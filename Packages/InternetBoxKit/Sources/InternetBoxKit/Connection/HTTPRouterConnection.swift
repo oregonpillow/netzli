@@ -26,6 +26,8 @@ public actor HTTPRouterConnection: RouterConnection {
     public nonisolated let address: RouterAddress
     public nonisolated let username: String
     public nonisolated let applicationName: String
+    /// Whether to log in again after HTTP 401. Only `ibox-probe`'s checks of sessions turn it off (08 › H1).
+    public nonisolated let renewsSession: Bool
     private let password: String?
     private let urlSession: URLSession
     private let trust: TrustEvaluator
@@ -37,10 +39,13 @@ public actor HTTPRouterConnection: RouterConnection {
 
     /// The last certificate that failed the check, with what a pin for it would be.
     public private(set) var lastCertificateFailure: CertificateDetails?
+    /// The user's groups from the last login, e.g. "http,admin".
+    public private(set) var groups: String?
 
     /// - Parameters:
     ///   - password: nil for a connection that only makes calls without a password.
     ///   - pin: the certificate pin the user accepted for this router, if any.
+    ///   - renewsSession: whether to log in again after HTTP 401.
     ///   - configuration: for tests, e.g. with a stubbed `URLProtocol`.
     public init(
         address: RouterAddress = .standard,
@@ -48,12 +53,14 @@ public actor HTTPRouterConnection: RouterConnection {
         password: String?,
         applicationName: String = HTTPRouterConnection.defaultApplicationName,
         pin: CertificatePin? = nil,
+        renewsSession: Bool = true,
         configuration: URLSessionConfiguration = .ephemeral
     ) {
         self.address = address
         self.username = username
         self.password = password
         self.applicationName = applicationName
+        self.renewsSession = renewsSession
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpCookieStorage = nil
@@ -72,6 +79,10 @@ public actor HTTPRouterConnection: RouterConnection {
     /// Whether a session is open.
     public var isLoggedIn: Bool { session != nil }
 
+    /// The certificate the router showed, once a request has been made: who it's for and who issued it, and how it
+    /// passed the check.
+    public nonisolated var certificate: CertificateDetails? { trust.accepted(for: address.host) }
+
     // MARK: - RouterConnection
 
     public func call(_ call: RouterCall) async throws -> RouterAnswer {
@@ -81,7 +92,7 @@ public actor HTTPRouterConnection: RouterConnection {
         }
         let session = try await currentSession()
         let (data, response) = try await send(request(for: call, session: session), limited: !call.longPoll)
-        guard response.statusCode == 401 else {
+        guard response.statusCode == 401, renewsSession else {
             return try RouterAnswer.checking(httpStatus: response.statusCode, data: data)
         }
         let renewed = try await loginAgain(refused: session)
@@ -164,6 +175,13 @@ public actor HTTPRouterConnection: RouterConnection {
 
     private func login() async throws -> Session {
         guard let password else { throw RouterError.wrongPassword }
+        let (data, response) = try await send(loginRequest(password: password), limited: false)
+        let session = try Self.session(fromLogin: response, data: data)
+        groups = (try? RouterAnswer(data: data))?.data?["groups"]?.stringValue
+        return session
+    }
+
+    private func loginRequest(password: String) throws -> URLRequest {
         var request = try makeRequest(path: "/ws", timeout: .seconds(30))
         request.setValue("X-Sah-Login", forHTTPHeaderField: "Authorization")
         let parameters: JSONValue = [
@@ -172,8 +190,16 @@ public actor HTTPRouterConnection: RouterConnection {
         request.httpBody = Data(
             ("{\"service\":\"sah.Device.Information\",\"method\":\"createContext\",\"parameters\":"
                 + parameters.jsonString() + "}").utf8)
-        let (data, response) = try await send(request, limited: false)
-        return try Self.session(fromLogin: response, data: data)
+        return request
+    }
+
+    /// One login with `password`, and the router's answer as it is: for `ibox-probe`'s check of a wrong password
+    /// (08 › H2). It doesn't keep the session: use it only with a wrong password.
+    public func loginAnswer(password: String) async throws -> (status: Int, headers: [String: String], body: Data) {
+        let (data, response) = try await send(loginRequest(password: password), limited: false)
+        let headers = Dictionary(
+            response.allHeaderFields.map { ("\($0.key)", "\($0.value)") }, uniquingKeysWith: { first, _ in first })
+        return (response.statusCode, headers, data)
     }
 
     /// The session from a login's answer: `data.contextID` and the `…/sessid` cookie (03 › Login).

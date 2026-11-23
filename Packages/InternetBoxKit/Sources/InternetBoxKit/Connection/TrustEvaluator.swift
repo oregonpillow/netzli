@@ -44,6 +44,7 @@ public struct CertificateDetails: Sendable, Hashable, Codable {
 final class TrustEvaluator: NSObject, URLSessionDelegate, Sendable {
     let pin: CertificatePin?
     private let failures = Mutex<[String: CertificateDetails]>([:])
+    private let passed = Mutex<[String: CertificateDetails]>([:])
 
     init(pin: CertificatePin?) {
         self.pin = pin
@@ -52,6 +53,11 @@ final class TrustEvaluator: NSObject, URLSessionDelegate, Sendable {
     /// The failed check for a host, once: the connection turns it into `RouterError.certificate`.
     func takeFailure(for host: String) -> CertificateDetails? {
         failures.withLock { $0.removeValue(forKey: host) }
+    }
+
+    /// The last certificate of a host that passed, with how it passed as its `reason`.
+    func accepted(for host: String) -> CertificateDetails? {
+        passed.withLock { $0[host] }
     }
 
     func urlSession(
@@ -64,16 +70,24 @@ final class TrustEvaluator: NSObject, URLSessionDelegate, Sendable {
             return (.performDefaultHandling, nil)
         }
         let host = challenge.protectionSpace.host
-        if let details = Self.check(trust, host: host, pin: pin) {
+        switch Self.evaluate(trust, host: host, pin: pin) {
+        case .passed(let details):
+            failures.withLock { _ = $0.removeValue(forKey: host) }
+            passed.withLock { $0[host] = details }
+            return (.useCredential, URLCredential(trust: trust))
+        case .failed(let details):
             failures.withLock { $0[host] = details }
             return (.cancelAuthenticationChallenge, nil)
         }
-        failures.withLock { _ = $0.removeValue(forKey: host) }
-        return (.useCredential, URLCredential(trust: trust))
     }
 
-    /// Nil if the certificate passes, otherwise what's wrong with it.
-    static func check(_ trust: SecTrust, host: String, pin: CertificatePin?) -> CertificateDetails? {
+    enum Verdict {
+        /// The reason says how: checked for a name, or pinned.
+        case passed(CertificateDetails)
+        case failed(CertificateDetails)
+    }
+
+    static func evaluate(_ trust: SecTrust, host: String, pin: CertificatePin?) -> Verdict {
         let address = RouterAddress(host: host, port: nil)
         var names = [RouterAddress.routerName]
         if !address.isIPAddress, host != RouterAddress.routerName { names.insert(host, at: 0) }
@@ -81,12 +95,23 @@ final class TrustEvaluator: NSObject, URLSessionDelegate, Sendable {
         for name in names {
             SecTrustSetPolicies(trust, SecPolicyCreateSSL(true, name as CFString))
             var error: CFError?
-            if SecTrustEvaluateWithError(trust, &error) { return nil }
+            if SecTrustEvaluateWithError(trust, &error) {
+                return .passed(details(of: trust, host: host, reason: "Checked for \(name)"))
+            }
             if let error { reason = CFErrorCopyDescription(error) as String? ?? reason }
         }
-        let details = details(of: trust, host: host, reason: reason)
-        if let pin, details.pin == pin { return nil }
-        return details
+        var found = details(of: trust, host: host, reason: reason)
+        if let pin, found.pin == pin {
+            found.reason = "Pinned: the key the user chose to trust"
+            return .passed(found)
+        }
+        return .failed(found)
+    }
+
+    /// Nil if the certificate passes, otherwise what's wrong with it.
+    static func check(_ trust: SecTrust, host: String, pin: CertificatePin?) -> CertificateDetails? {
+        if case .failed(let details) = evaluate(trust, host: host, pin: pin) { return details }
+        return nil
     }
 
     static func details(of trust: SecTrust, host: String, reason: String) -> CertificateDetails {

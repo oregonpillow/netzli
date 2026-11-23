@@ -1,0 +1,281 @@
+"""Replace personal data in recorded router answers, so they can go into a public repository (07, P0.5).
+
+The rules are those of InternetBoxKit's Anonymizer (Anonymizer.swift), which ibox-probe uses for --record. Both give
+the same result: Fixtures/anonymizer-sample.json has an input and the output this module gives for it, and the Swift
+tests check that Anonymizer gives the same output. CI rewrites the sample's output with this module and fails if it
+changed (--write-sample):
+
+    cd ../pyinternetbox
+    uv run python ../netzli/tools/anonymize.py --write-sample
+
+The same value gets the same stand-in everywhere, so the answers still fit together:
+
+1. Secrets, as hide_secrets finds them: "<hidden>".
+2. Names of devices and networks: the values of HostName, FriendlyName, UserFriendlyName, DeviceName, SSID and Alias,
+   and of Name in a device (an object with a MAC address in Key, PhysAddress or MACAddress) or in a device's list of
+   names (an object with Source). They become "Network 1" (SSIDs) or "Device 1". Serial numbers (SerialNumber) become
+   "SN0000000001". In DynDNS hosts (objects with service and hostname), the host name becomes "host1.example.net" and
+   the user name "user1". Names of 4 characters or more are replaced inside other text too, except in values of
+   DeviceType, Type, Source, Tags and DiscoverySource. Names that are MAC or IP addresses are left to rules 3, 5 and 6.
+3. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
+   00:00:00:00:00:00 or FF:FF:FF:FF:FF:FF. Once found, a MAC address is also replaced where it's written without
+   separators or inside a longer string, e.g. a DHCP client ID "01:3c:22:fb:11:22:33".
+4. Email addresses: "user1@example.com".
+5. Public IPv4 addresses: "203.0.113.1". Private (RFC 1918), shared (100.64.0.0/10), loopback, link-local, multicast
+   and reserved addresses stay: they're the same in many homes and don't identify one. Values of keys ending in Version
+   aren't addresses, even when they look like one ("1.2.3.4").
+6. IPv6 addresses: global ones "2001:db8::1", unique local ones "fd00::1", link-local ones "fe80::1". They're replaced
+   whole: the last half of an address is often made from the device's MAC address.
+7. Public keys (keys ending in PublicKey): 32 bytes of the stand-in's number, in base64.
+
+Stand-ins are numbered in the order the values first appear, reading objects by their sorted keys, so they're
+numbered the same way in Swift and Python.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import ipaddress
+import json
+import re
+import sys
+from pathlib import Path
+
+from internetbox_client.utils.helpers import HIDDEN, hide_secrets
+
+SAMPLE = Path(__file__).resolve().parent.parent / "Fixtures/anonymizer-sample.json"
+
+NAME_KEYS = {"HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "SSID", "Alias"}
+MAC_KEYS = ["Key", "PhysAddress", "MACAddress"]
+KEEP_TEXT_KEYS = {"DeviceType", "Type", "Source", "Tags", "DiscoverySource"}
+
+MAC = re.compile(
+    r"(?<![0-9A-Fa-f])(?<![0-9A-Fa-f][:-])[0-9A-Fa-f]{2}([:-])[0-9A-Fa-f]{2}(?:\1[0-9A-Fa-f]{2}){4}(?![0-9A-Fa-f])(?![:-][0-9A-Fa-f])"
+)
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+IPV4 = re.compile(r"(?<![0-9A-Za-z.])[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9A-Za-z])(?!\.[0-9])")
+IPV6 = re.compile(r"(?<![0-9A-Za-z:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![0-9A-Za-z:.])")
+OCTET = re.compile(r"0|[1-9][0-9]{0,2}")
+
+
+def is_mac(text: str) -> bool:
+    match = MAC.search(text)
+    return match is not None and match.group(0) == text
+
+
+def is_public_ipv4(text: str) -> bool | None:
+    """Whether a dotted address is public, i.e. could identify a home. None if it isn't an address: four numbers up to
+    255, without leading zeros."""
+    parts = text.split(".")
+    if len(parts) != 4 or not all(OCTET.fullmatch(part) for part in parts):
+        return None
+    octets = [int(part) for part in parts]
+    if any(octet > 255 for octet in octets):
+        return None
+    a, b, c, _ = octets
+    local = (
+        a in (0, 10, 127)
+        or a >= 224
+        or (a == 100 and 64 <= b <= 127)
+        or (a == 169 and b == 254)
+        or (a == 172 and 16 <= b <= 31)
+        or (a == 192 and b == 168)
+        or (a == 192 and b == 0 and c == 0)
+        or (a == 198 and 18 <= b <= 19)
+    )
+    documentation = (a == 192 and b == 0 and c == 2) or (a == 198 and b == 51 and c == 100) or (a == 203 and b == 0 and c == 113)
+    return not local and not documentation
+
+
+def parse_ipv6(text: str) -> ipaddress.IPv6Address | None:
+    """Like inet_pton: no zone (%en0)."""
+    if "%" in text:
+        return None
+    try:
+        return ipaddress.IPv6Address(text)
+    except ValueError:
+        return None
+
+
+def is_address(text: str) -> bool:
+    return is_mac(text) or is_public_ipv4(text) is not None or parse_ipv6(text) is not None
+
+
+class Anonymizer:
+    def __init__(self) -> None:
+        self.names: dict[str, str] = {}
+        self.name_counts: dict[str, int] = {}
+        self.names_in_text: list[tuple[str, str]] = []
+        self.macs: dict[str, int] = {}  # upper case, with colons
+        self.emails: dict[str, str] = {}
+        self.ipv4: dict[str, str] = {}
+        self.ipv6: dict[str, str] = {}
+        self.ipv6_counts: dict[str, int] = {}
+        self.public_keys: dict[str, str] = {}
+
+    def anonymize(self, values: list) -> list:
+        """Anonymize recorded values together: names and MAC addresses found in one are replaced in all."""
+        for value in values:
+            self._collect(value)
+        # Longest first, so "Anna's iPhone 2" is replaced before "Anna's iPhone".
+        found = [(name, stand_in) for name, stand_in in self.names.items() if len(name) >= 4]
+        self.names_in_text = sorted(found, key=lambda item: (-len(item[0]), item[0]))
+        return [self._transform(hide_secrets(value), None) for value in values]
+
+    # Collecting names and MAC addresses
+
+    def _collect(self, value: object) -> None:
+        if isinstance(value, dict):
+            is_device = any(isinstance(value.get(key), str) and is_mac(value[key]) for key in MAC_KEYS)
+            is_name_entry = "Source" in value
+            is_dyndns_host = "service" in value and "hostname" in value
+            for key in sorted(value):
+                self._collect_macs(key)
+                child = value[key]
+                if isinstance(child, str) and child:
+                    if key == "SerialNumber":
+                        self._name(child, "SN")
+                    elif is_dyndns_host and key in ("hostname", "username"):
+                        self._name(child, "host" if key == "hostname" else "user")
+                    elif key in NAME_KEYS or (key == "Name" and (is_device or is_name_entry)):
+                        self._name(child, "Network" if key == "SSID" else "Device")
+                self._collect(child)
+        elif isinstance(value, list):
+            for element in value:
+                self._collect(element)
+        elif isinstance(value, str):
+            self._collect_macs(value)
+
+    def _name(self, text: str, kind: str) -> None:
+        if text in self.names or HIDDEN in text or is_address(text):
+            return
+        count = self.name_counts.get(kind, 0) + 1
+        self.name_counts[kind] = count
+        stand_ins = {"SN": f"SN{count:010d}", "host": f"host{count}.example.net", "user": f"user{count}"}
+        self.names[text] = stand_ins.get(kind, f"{kind} {count}")
+
+    def _collect_macs(self, string: str) -> None:
+        for match in MAC.finditer(string):
+            normalized = match.group(0).upper().replace("-", ":")
+            if normalized not in ("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF") and normalized not in self.macs:
+                self.macs[normalized] = len(self.macs) + 1
+
+    # Transforming
+
+    def _transform(self, value: object, key: str | None) -> object:
+        if isinstance(value, dict):
+            result = {}
+            for child_key in sorted(value):
+                result[self._text(child_key, None)] = self._transform(value[child_key], child_key)
+            return result
+        if isinstance(value, list):
+            return [self._transform(element, key) for element in value]
+        if isinstance(value, str):
+            if key is not None and key.lower().endswith("publickey") and value and value != HIDDEN:
+                return self._public_key(value)
+            return self._text(value, key)
+        return value
+
+    def _text(self, string: str, key: str | None) -> str:
+        result = string
+        if key not in KEEP_TEXT_KEYS:
+            if string in self.names:
+                return self.names[string]
+            for name, stand_in in self.names_in_text:
+                result = result.replace(name, stand_in)
+        result = MAC.sub(lambda match: self._mac(match.group(0)), result)
+        result = self._replace_known_macs(result)
+        result = EMAIL.sub(lambda match: self._email(match.group(0)), result)
+        if not (key or "").endswith("Version"):
+            result = IPV4.sub(lambda match: self._ipv4(match.group(0)), result)
+        return IPV6.sub(lambda match: self._ipv6(match.group(0)), result)
+
+    # MAC addresses
+
+    @staticmethod
+    def _mac_stand_in(number: int, separator: str, lowercase: bool) -> str:
+        stand_in = separator.join(["02", "00", "00", "00", f"{(number >> 8) & 0xFF:02X}", f"{number & 0xFF:02X}"])
+        return stand_in.lower() if lowercase else stand_in
+
+    def _mac(self, match: str) -> str:
+        normalized = match.upper().replace("-", ":")
+        if normalized in ("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"):
+            return match
+        number = self.macs.setdefault(normalized, len(self.macs) + 1)
+        return self._mac_stand_in(number, "-" if "-" in match else ":", any(character.islower() for character in match))
+
+    def _replace_known_macs(self, string: str) -> str:
+        """Known MAC addresses written another way: without separators, or inside a longer string."""
+        result = string
+        for mac, number in sorted(self.macs.items(), key=lambda item: item[1]):
+            pairs = mac.split(":")
+            for separator in (":", "-", ""):
+                form = re.compile(re.escape(separator.join(pairs)), re.IGNORECASE)
+                result = form.sub(
+                    lambda match, sep=separator, n=number: self._mac_stand_in(n, sep, any(c.islower() for c in match.group(0))), result
+                )
+        return result
+
+    # Email addresses
+
+    def _email(self, match: str) -> str:
+        return self.emails.setdefault(match.lower(), f"user{len(self.emails) + 1}@example.com")
+
+    # IP addresses
+
+    def _ipv4(self, match: str) -> str:
+        if is_public_ipv4(match) is not True:
+            return match
+        if match not in self.ipv4:
+            number = len(self.ipv4) + 1
+            self.ipv4[match] = f"203.0.113.{number}" if number <= 254 else f"198.51.100.{(number - 254) % 254 + 1}"
+        return self.ipv4[match]
+
+    def _ipv6(self, match: str) -> str:
+        address = parse_ipv6(match)
+        if address is None:
+            return match
+        packed = address.packed
+        if packed[:4] == b"\x20\x01\x0d\xb8":
+            return match
+        if 0x20 <= packed[0] <= 0x3F:
+            kind = "2001:db8::"
+        elif 0xFC <= packed[0] <= 0xFD:
+            kind = "fd00::"
+        elif packed[0] == 0xFE and 0x80 <= packed[1] <= 0xBF:
+            kind = "fe80::"
+        else:
+            return match
+        canonical = address.compressed
+        if canonical not in self.ipv6:
+            number = self.ipv6_counts.get(kind, 0) + 1
+            self.ipv6_counts[kind] = number
+            self.ipv6[canonical] = f"{kind}{number:x}"
+        return self.ipv6[canonical]
+
+    # Public keys
+
+    def _public_key(self, key: str) -> str:
+        if key not in self.public_keys:
+            number = len(self.public_keys) + 1
+            self.public_keys[key] = base64.b64encode(bytes([number % 256]) * 32).decode()
+        return self.public_keys[key]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--write-sample", action="store_true", help=f"rewrite the output in {SAMPLE.name} from its input")
+    args = parser.parse_args()
+    if not args.write_sample:
+        parser.print_help()
+        return 2
+    sample = json.loads(SAMPLE.read_text())
+    sample["output"] = Anonymizer().anonymize(sample["input"])
+    SAMPLE.write_text(json.dumps(sample, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
+    print(f"Wrote {SAMPLE}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,265 @@
+{
+ "about": "Made-up router answers with personal data in them (input), and what tools/anonymize.py makes of them (output). The Swift tests check that InternetBoxKit's Anonymizer gives the same output. Rewrite the output with: uv run python ../netzli/tools/anonymize.py --write-sample",
+ "input": [
+  {
+   "status": {
+    "BaseMAC": "A4:CE:DA:00:12:30",
+    "BootloaderVersion": "4.2.1.7",
+    "ExternalIPAddress": "84.75.12.34",
+    "Manufacturer": "Arcadyan",
+    "ModelName": "IB4-00",
+    "ProvisioningCode": "Serial AB1234567890 provisioned",
+    "SerialNumber": "AB1234567890",
+    "SoftwareVersion": "15.21.36"
+   }
+  },
+  {
+   "status": [
+    {
+     "Active": true,
+     "ClientID": "01:3c:22:fb:11:22:33",
+     "DUID": "00:03:00:01:3C:22:FB:11:22:33",
+     "DeviceType": "iPhone",
+     "HostName": "Annas-iPhone",
+     "IPAddress": "192.168.1.23",
+     "IPv6Address": [
+      {
+       "Address": "2a02:1210:1234:5600:3e22:fbff:fe11:2233",
+       "Scope": "global"
+      },
+      {
+       "Address": "fe80::3e22:fbff:fe11:2233",
+       "Scope": "link"
+      }
+     ],
+     "Key": "3C:22:FB:11:22:33",
+     "LastConnection": "2026-11-23T10:15:30Z",
+     "Name": "Anna's iPhone",
+     "Names": [
+      {
+       "Name": "Anna's iPhone",
+       "Source": "webui"
+      },
+      {
+       "Name": "Annas-iPhone",
+       "Source": "dhcp"
+      }
+     ],
+     "RxBytes": 123456789,
+     "Tags": "lan edev mac physical iPhone",
+     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) from Anna's iPhone",
+     "mDNSService": [
+      {
+       "Name": "3c22fb112233@Annas-iPhone",
+       "ServiceName": "_airplay._tcp"
+      }
+     ]
+    },
+    {
+     "DeviceType": "Computer",
+     "HostName": "Mac",
+     "IPAddress": "192.168.1.24",
+     "Key": "3c:22:fb:44:55:66",
+     "Name": "Anna's iPhone 2",
+     "UniqueLocalAddress": "fd12:3456:789a::24"
+    },
+    {
+     "Alias": "Küche Radio",
+     "Description": "Küche Radio on Anna's network",
+     "HostName": "192.168.1.30",
+     "IPAddress": "192.168.1.30",
+     "Key": "B8:27:EB:00:00:01",
+     "Name": "B8:27:EB:00:00:01"
+    }
+   ]
+  },
+  {
+   "status": {
+    "Devices.Device.3C:22:FB:11:22:33": {
+     "Active": true
+    },
+    "guest": {
+     "Broadcast": "FF:FF:FF:FF:FF:FF",
+     "SSID": "Müller Gäste",
+     "Unset": "00:00:00:00:00:00"
+    },
+    "wl0": {
+     "BSSID": "a4-ce-da-00-12-31",
+     "KeyPassPhrase": "correct horse battery staple",
+     "SSID": "Müller WLAN"
+    },
+    "wl1": {
+     "BSSID": "A4:CE:DA:00:12:32",
+     "KeyPassPhrase": "",
+     "SSID": "Müller WLAN"
+    }
+   }
+  },
+  {
+   "status": {
+    "WireGuard.Server.1.": {
+     "ListenPort": 51820,
+     "PublicKey": "c2VydmVyLXB1YmxpYy1rZXktaW52ZW50ZWQtZm9yLXRlc3Q="
+    },
+    "WireGuard.Server.1.Client.1.": {
+     "Alias": "Anna laptop",
+     "AllowedIPs": "10.8.0.2/32, fd00:8::2/128",
+     "Endpoint": "[2a02:1210:1234:5600::1]:51820",
+     "PresharedKey": "",
+     "PrivateKey": "aW52ZW50ZWQtcHJpdmF0ZS1rZXktZm9yLXRlc3RzMDE=",
+     "PublicKey": "q2Jm1J3S7G0yQ0hAc3RhbmQtaW4ta2V5LWZvci10ZXN0cz0="
+    }
+   }
+  },
+  {
+   "status": {
+    "CarrierGrade": "100.64.0.1",
+    "DNSServers": "195.186.4.162,195.186.1.162,192.168.1.1",
+    "Documentation": "192.0.2.1 198.51.100.7 203.0.113.9",
+    "DynDNS": {
+     "hostname": "muellers.dyndns.org",
+     "password": "hunter2",
+     "service": "dyndns",
+     "username": "anna.mueller@example.ch"
+    },
+    "Gateway": "100.64.0.1",
+    "IPv6DNSServers": "2001:4860:4860::8888, ::1, ::, 2001:db8::5",
+    "Log": "DHCP lease for 3C:22:FB:11:22:33 (Annas-iPhone) at 192.168.1.23 from 84.75.12.34",
+    "NotAddresses": "1.2.3.4.5 01.2.3.4 256.1.1.1 v1.2.3.4",
+    "Reserved": "192.0.0.2 198.18.0.1",
+    "Times": "12:34:56 and 2026-11-23 10:15"
+   }
+  }
+ ],
+ "output": [
+  {
+   "status": {
+    "BaseMAC": "02:00:00:00:00:01",
+    "BootloaderVersion": "4.2.1.7",
+    "ExternalIPAddress": "203.0.113.1",
+    "Manufacturer": "Arcadyan",
+    "ModelName": "IB4-00",
+    "ProvisioningCode": "Serial SN0000000001 provisioned",
+    "SerialNumber": "SN0000000001",
+    "SoftwareVersion": "15.21.36"
+   }
+  },
+  {
+   "status": [
+    {
+     "Active": true,
+     "ClientID": "01:02:00:00:00:00:02",
+     "DUID": "00:03:00:01:02:00:00:00:00:02",
+     "DeviceType": "iPhone",
+     "HostName": "Device 1",
+     "IPAddress": "192.168.1.23",
+     "IPv6Address": [
+      {
+       "Address": "2001:db8::1",
+       "Scope": "global"
+      },
+      {
+       "Address": "fe80::1",
+       "Scope": "link"
+      }
+     ],
+     "Key": "02:00:00:00:00:02",
+     "LastConnection": "2026-11-23T10:15:30Z",
+     "Name": "Device 2",
+     "Names": [
+      {
+       "Name": "Device 2",
+       "Source": "webui"
+      },
+      {
+       "Name": "Device 1",
+       "Source": "dhcp"
+      }
+     ],
+     "RxBytes": 123456789,
+     "Tags": "lan edev mac physical iPhone",
+     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) from Device 2",
+     "mDNSService": [
+      {
+       "Name": "020000000002@Device 1",
+       "ServiceName": "_airplay._tcp"
+      }
+     ]
+    },
+    {
+     "DeviceType": "Computer",
+     "HostName": "Device 3",
+     "IPAddress": "192.168.1.24",
+     "Key": "02:00:00:00:00:03",
+     "Name": "Device 4",
+     "UniqueLocalAddress": "fd00::1"
+    },
+    {
+     "Alias": "Device 5",
+     "Description": "Device 5 on Anna's network",
+     "HostName": "192.168.1.30",
+     "IPAddress": "192.168.1.30",
+     "Key": "02:00:00:00:00:04",
+     "Name": "02:00:00:00:00:04"
+    }
+   ]
+  },
+  {
+   "status": {
+    "Devices.Device.02:00:00:00:00:02": {
+     "Active": true
+    },
+    "guest": {
+     "Broadcast": "FF:FF:FF:FF:FF:FF",
+     "SSID": "Network 1",
+     "Unset": "00:00:00:00:00:00"
+    },
+    "wl0": {
+     "BSSID": "02-00-00-00-00-05",
+     "KeyPassPhrase": "<hidden>",
+     "SSID": "Network 2"
+    },
+    "wl1": {
+     "BSSID": "02:00:00:00:00:06",
+     "KeyPassPhrase": "",
+     "SSID": "Network 2"
+    }
+   }
+  },
+  {
+   "status": {
+    "WireGuard.Server.1.": {
+     "ListenPort": 51820,
+     "PublicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+    },
+    "WireGuard.Server.1.Client.1.": {
+     "Alias": "Device 6",
+     "AllowedIPs": "10.8.0.2/32, fd00::2/128",
+     "Endpoint": "[2001:db8::2]:51820",
+     "PresharedKey": "",
+     "PrivateKey": "<hidden>",
+     "PublicKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+    }
+   }
+  },
+  {
+   "status": {
+    "CarrierGrade": "100.64.0.1",
+    "DNSServers": "203.0.113.2,203.0.113.3,192.168.1.1",
+    "Documentation": "192.0.2.1 198.51.100.7 203.0.113.9",
+    "DynDNS": {
+     "hostname": "host1.example.net",
+     "password": "<hidden>",
+     "service": "dyndns",
+     "username": "user1"
+    },
+    "Gateway": "100.64.0.1",
+    "IPv6DNSServers": "2001:db8::3, ::1, ::, 2001:db8::5",
+    "Log": "DHCP lease for 02:00:00:00:00:02 (Device 1) at 192.168.1.23 from 203.0.113.1",
+    "NotAddresses": "1.2.3.4.5 01.2.3.4 256.1.1.1 v1.2.3.4",
+    "Reserved": "192.0.0.2 198.18.0.1",
+    "Times": "12:34:56 and 2026-11-23 10:15"
+   }
+  }
+ ]
+}

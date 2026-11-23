@@ -117,6 +117,30 @@ struct HTTPRouterConnectionTests {
         #expect(await router.sessions == ["context-2"], "the first session was logged out")
     }
 
+    @Test("Without renewing sessions, a 401 is notPermitted at once (ibox-probe's check of sessions, 08 › H1)")
+    func withoutRenewing() async throws {
+        let router = FakeRouter()
+        let connection = HTTPRouterConnection(
+            address: RouterAddress(host: router.host, port: nil), password: FakeRouter.password, renewsSession: false,
+            configuration: StubURLProtocol.configuration())
+        _ = try await connection.call(Self.wanStatus)
+        #expect(await connection.groups == "http,admin")
+        await router.endSessions()
+        #expect(await routerError { try await connection.call(Self.wanStatus) }?.kind == "notPermitted")
+        #expect(await router.log == ["createContext", "/sysbus/NMC:getWANStatus", "/sysbus/NMC:getWANStatus"])
+    }
+
+    @Test("A login's answer as it is, for ibox-probe's check of a wrong password (08 › H2)")
+    func loginAnswer() async throws {
+        let router = FakeRouter()
+        let connection = await router.connection(password: nil)
+        let answer = try await connection.loginAnswer(password: "wrong")
+        #expect(answer.status == 401)
+        #expect(try JSONValue(data: answer.body)["errors"]?[0]?["description"] == "Permission denied")
+        #expect(await router.log == ["createContext"])
+        #expect(await !connection.isLoggedIn)
+    }
+
     @Test("HTTP 404 is notAvailable")
     func notAvailable() async throws {
         let router = FakeRouter()
@@ -344,5 +368,13 @@ struct CertificateTests {
         #expect(TrustEvaluator.check(try Self.trust(), host: "192.168.1.1", pin: pin) == nil)
         let other = CertificatePin(publicKeySHA256: Data(repeating: 7, count: 32).base64EncodedString())
         #expect(TrustEvaluator.check(try Self.trust(), host: "192.168.1.1", pin: other) != nil)
+
+        guard case .passed(let details) = TrustEvaluator.evaluate(try Self.trust(), host: "192.168.1.1", pin: pin)
+        else {
+            Issue.record("Not passed with its pin")
+            return
+        }
+        #expect(details.reason.hasPrefix("Pinned"))
+        #expect(details.subject == "internetbox.swisscom.ch")
     }
 }
