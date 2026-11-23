@@ -1,0 +1,657 @@
+{
+ "about": "Made-up router answers with personal data in them (input), and what tools/anonymize.py makes of them (output). The Swift tests check that InternetBoxKit's Anonymizer gives the same output. Rewrite the output with: uv run python ../netzli/tools/anonymize.py --write-sample",
+ "input": [
+  {
+   "status": {
+    "BaseMAC": "A4:CE:DA:00:12:30",
+    "BootloaderVersion": "4.2.1.7",
+    "ExternalIPAddress": "84.75.12.34",
+    "Manufacturer": "Arcadyan",
+    "ModelName": "IB4-00",
+    "ProvisioningCode": "Serial AB1234567890 provisioned",
+    "SerialNumber": "AB1234567890",
+    "SoftwareVersion": "15.21.36"
+   }
+  },
+  {
+   "status": [
+    {
+     "Actions": [
+      {
+       "Arguments": [
+        {
+         "Name": "name",
+         "Type": "string"
+        }
+       ],
+       "Function": "setName",
+       "Name": "setName"
+      }
+     ],
+     "Active": true,
+     "ClientID": "01:3c:22:fb:11:22:33",
+     "DUID": "00:03:00:01:3C:22:FB:11:22:33",
+     "DeviceType": "iPhone",
+     "HostName": "Annas-iPhone",
+     "IPAddress": "192.168.1.23",
+     "IPv6Address": [
+      {
+       "Address": "2a02:1210:1234:5600:3e22:fbff:fe11:2233",
+       "Scope": "global"
+      },
+      {
+       "Address": "fe80::3e22:fbff:fe11:2233",
+       "Scope": "link"
+      }
+     ],
+     "Key": "3C:22:FB:11:22:33",
+     "LastConnection": "2026-11-23T10:15:30Z",
+     "Name": "Anna's iPhone",
+     "Names": [
+      {
+       "Name": "Anna's iPhone",
+       "Source": "webui"
+      },
+      {
+       "Name": "Annas-iPhone",
+       "Source": "dhcp"
+      }
+     ],
+     "RxBytes": 123456789,
+     "Tags": "lan edev mac physical iPhone",
+     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) from Anna's iPhone",
+     "UserAgents": [
+      {
+       "Id": "1",
+       "LastSeen": "2026-10-01T08:00:00Z",
+       "Source": "captiveportal",
+       "Type": "HTTP",
+       "UserAgent": "Podcasts/1.2.3 CFNetwork/1000 Darwin/25.0.0"
+      },
+      {
+       "Id": "2",
+       "LastSeen": "2026-10-01T09:30:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)"
+      },
+      {
+       "Id": "3",
+       "LastSeen": "2026-10-02T07:00:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Podcasts/1.2.3 CFNetwork/1000 Darwin/25.0.0"
+      }
+     ],
+     "mDNSService": [
+      {
+       "Name": "3c22fb112233@Annas-iPhone",
+       "ServiceName": "_airplay._tcp"
+      }
+     ]
+    },
+    {
+     "DeviceType": "Computer",
+     "HostName": "Mac",
+     "IPAddress": "192.168.1.24",
+     "Key": "3c:22:fb:44:55:66",
+     "Name": "Anna's iPhone 2",
+     "UniqueLocalAddress": "fd12:3456:789a::24"
+    },
+    {
+     "Alias": "Küche Radio",
+     "Description": "Küche Radio on Anna's network",
+     "HostName": "192.168.1.30",
+     "IPAddress": "192.168.1.30",
+     "Key": "B8:27:EB:00:00:01",
+     "Name": "B8:27:EB:00:00:01"
+    }
+   ]
+  },
+  {
+   "status": {
+    "Devices.Device.3C:22:FB:11:22:33": {
+     "Active": true
+    },
+    "guest": {
+     "Broadcast": "FF:FF:FF:FF:FF:FF",
+     "SSID": "Müller Gäste",
+     "Unset": "00:00:00:00:00:00"
+    },
+    "wl0": {
+     "BSSID": "a4-ce-da-00-12-31",
+     "IEEE80211r": {
+      "Enabled": true,
+      "MobilityDomain": 4660,
+      "NASIdentifier": "A1B2C3D4E5F60718",
+      "R0KHKey": "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+     },
+     "KeyPassPhrase": "correct horse battery staple",
+     "SSID": "Müller WLAN"
+    },
+    "wl1": {
+     "BSSID": "A4:CE:DA:00:12:32",
+     "KeyPassPhrase": "",
+     "SSID": "Müller WLAN"
+    }
+   }
+  },
+  {
+   "status": {
+    "WireGuard.Server.1.": {
+     "Alias": "default",
+     "ListenPort": 51820,
+     "PublicKey": "c2VydmVyLXB1YmxpYy1rZXktaW52ZW50ZWQtZm9yLXRlc3Q="
+    },
+    "WireGuard.Server.1.Client.1.": {
+     "Alias": "Anna laptop",
+     "AllowedIPs": "10.8.0.2/32, fd00:8::2/128",
+     "Endpoint": "[2a02:1210:1234:5600::1]:51820",
+     "PreSharedKey": "",
+     "PrivateKey": "aW52ZW50ZWQtcHJpdmF0ZS1rZXktZm9yLXRlc3RzMDE=",
+     "PublicKey": "q2Jm1J3S7G0yQ0hAc3RhbmQtaW4ta2V5LWZvci10ZXN0cz0="
+    }
+   }
+  },
+  {
+   "status": {
+    "CarrierGrade": "100.64.0.1",
+    "DNSServers": "195.186.4.162,195.186.1.162,192.168.1.1",
+    "Documentation": "192.0.2.1 198.51.100.7 203.0.113.9",
+    "DynDNS": {
+     "hostname": "muellers.dyndns.org",
+     "password": "hunter2",
+     "service": "dyndns",
+     "username": "anna.mueller@example.ch"
+    },
+    "Gateway": "100.64.0.1",
+    "IPv6DNSServers": "2001:4860:4860::8888, ::1, ::, 2001:db8::5",
+    "Log": "DHCP lease for 3C:22:FB:11:22:33 (Annas-iPhone) at 192.168.1.23 from 84.75.12.34",
+    "NotAddresses": "1.2.3.4.5 01.2.3.4 256.1.1.1 v1.2.3.4",
+    "Reserved": "192.0.0.2 198.18.0.1",
+    "Times": "12:34:56 and 2026-11-23 10:15"
+   }
+  },
+  {
+   "status": {
+    "Key": "ETH4",
+    "LLinks": [
+     {
+      "Key": "3C:22:FB:11:22:33",
+      "Type": "lan"
+     }
+    ],
+    "Name": "ETH4",
+    "Names": [
+     {
+      "Name": "ETH4",
+      "Source": "default"
+     }
+    ],
+    "NetDevName": "eth4.0"
+   }
+  },
+  {
+   "status": {
+    "Info": "TV in the kitchen, not TVs or a TV2",
+    "Key": "3C:22:FB:11:22:33",
+    "Name": "TV"
+   }
+  },
+  {
+   "status": [
+    {
+     "DiscoveredDeviceName": "Living-Room-Bridge-X12AB3",
+     "DiscoverySource": "import",
+     "Key": "AC:BC:32:00:00:07",
+     "ModelName": "Bridge",
+     "Name": "Living Room",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Device",
+       "Source": "default",
+       "Suffix": "7"
+      },
+      {
+       "Id": "dil",
+       "Name": "Bridge",
+       "Source": "dil",
+       "Suffix": ""
+      },
+      {
+       "Id": "webui",
+       "Name": "Living Room",
+       "Source": "webui",
+       "Suffix": ""
+      }
+     ],
+     "UniqueID": "urn:uuid:4f9c2a7e-1b3d-4c5e-9f00-0a1b2c3d4e5f",
+     "mDNSRecord": [
+      {
+       "Entry": "_hap._tcp.local.",
+       "Id": "PTR-_hap__tcp_local_",
+       "Type": "PTR",
+       "Value": "Bridge X12AB3._hap._tcp.local. "
+      },
+      {
+       "Entry": "Bridge X12AB3._hap._tcp.local.",
+       "Id": "SRV-Bridge_X12AB3__hap__tcp_local_",
+       "Type": "SRV",
+       "Value": "LR-X12AB3.local. "
+      },
+      {
+       "Entry": "Bridge X12AB3._hap._tcp.local.",
+       "Id": "TXT-Bridge_X12AB3__hap__tcp_local_-id",
+       "Type": "TXT",
+       "Value": "id=1A:2B:3C:4D:5E:6F"
+      },
+      {
+       "Entry": "_workstation._tcp.local.",
+       "Id": "PTR-_workstation__tcp_local_",
+       "Type": "PTR",
+       "Value": "kitchen-pi [b8:27:eb:00:00:02]._workstation._tcp.local. "
+      },
+      {
+       "Entry": "kitchen-pi [b8:27:eb:00:00:02]._workstation._tcp.local.",
+       "Id": "SRV-kitchen-pi_[b8:27:eb:00:00:02]__workstation__tcp_local_",
+       "Type": "SRV",
+       "Value": "kitchen-pi.local. "
+      }
+     ],
+     "mDNSService": [
+      {
+       "Domain": "local",
+       "Id": "_hap__tcp",
+       "Name": "Bridge X12AB3",
+       "Port": "8080",
+       "ServiceName": "_hap._tcp",
+       "Text": "id=1A:2B:3C:4D:5E:6F md=Bridge"
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "dhcp",
+     "Key": "AC:BC:32:00:00:08",
+     "Name": "Device-8",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Device",
+       "Source": "default",
+       "Suffix": "8"
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "upnpDev",
+     "Key": "uuid:5f0e8d9c-2b1a-4d3c-8e7f-6a5b4c3d2e1f",
+     "Name": "Anna's TV",
+     "Names": [
+      {
+       "Id": "upnpfriendlyname",
+       "Name": "Anna's TV",
+       "Source": "upnpfriendlyname",
+       "Suffix": ""
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "selflan",
+     "Key": "lan",
+     "Name": "lan",
+     "Names": [
+      {
+       "Name": "lan",
+       "Source": "default"
+      }
+     ],
+     "PhysAddress": "A4:CE:DA:00:12:33"
+    },
+    {
+     "DiscoverySource": "voice_handsets",
+     "Key": "Account1",
+     "Name": "Account1",
+     "Names": [
+      {
+       "Name": "Account1",
+       "Source": "default"
+      }
+     ]
+    },
+    {
+     "Nil": "00000000-0000-0000-0000-000000000000",
+     "NotUUID": "4f9c2a7e-1b3d-4c5e-9f00-0a1b2c3d4e5f0",
+     "Upper": "4F9C2A7E-1B3D-4C5E-9F00-0A1B2C3D4E5F"
+    }
+   ]
+  }
+ ],
+ "output": [
+  {
+   "status": {
+    "BaseMAC": "02:00:00:00:00:01",
+    "BootloaderVersion": "4.2.1.7",
+    "ExternalIPAddress": "203.0.113.1",
+    "Manufacturer": "Arcadyan",
+    "ModelName": "IB4-00",
+    "ProvisioningCode": "Serial SN0000000001 provisioned",
+    "SerialNumber": "SN0000000001",
+    "SoftwareVersion": "15.21.36"
+   }
+  },
+  {
+   "status": [
+    {
+     "Actions": [
+      {
+       "Arguments": [
+        {
+         "Name": "name",
+         "Type": "string"
+        }
+       ],
+       "Function": "setName",
+       "Name": "setName"
+      }
+     ],
+     "Active": true,
+     "ClientID": "01:02:00:00:00:00:02",
+     "DUID": "00:03:00:01:02:00:00:00:00:02",
+     "DeviceType": "iPhone",
+     "HostName": "Device 1",
+     "IPAddress": "192.168.1.23",
+     "IPv6Address": [
+      {
+       "Address": "2001:db8::1",
+       "Scope": "global"
+      },
+      {
+       "Address": "fe80::1",
+       "Scope": "link"
+      }
+     ],
+     "Key": "02:00:00:00:00:02",
+     "LastConnection": "2026-11-23T10:15:30Z",
+     "Name": "Device 2",
+     "Names": [
+      {
+       "Name": "Device 2",
+       "Source": "webui"
+      },
+      {
+       "Name": "Device 1",
+       "Source": "dhcp"
+      }
+     ],
+     "RxBytes": 123456789,
+     "Tags": "lan edev mac physical iPhone",
+     "UserAgent": "Agent 1",
+     "UserAgents": [
+      {
+       "Id": "1",
+       "LastSeen": "2026-10-01T08:00:00Z",
+       "Source": "captiveportal",
+       "Type": "HTTP",
+       "UserAgent": "Agent 2"
+      },
+      {
+       "Id": "2",
+       "LastSeen": "2026-10-01T09:30:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Agent 3"
+      },
+      {
+       "Id": "3",
+       "LastSeen": "2026-10-02T07:00:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Agent 2"
+      }
+     ],
+     "mDNSService": [
+      {
+       "Name": "Device 3",
+       "ServiceName": "_airplay._tcp"
+      }
+     ]
+    },
+    {
+     "DeviceType": "Computer",
+     "HostName": "Device 4",
+     "IPAddress": "192.168.1.24",
+     "Key": "02:00:00:00:00:03",
+     "Name": "Device 5",
+     "UniqueLocalAddress": "fd00::1"
+    },
+    {
+     "Alias": "Device 6",
+     "Description": "Device 6 on Anna's network",
+     "HostName": "192.168.1.30",
+     "IPAddress": "192.168.1.30",
+     "Key": "02:00:00:00:00:04",
+     "Name": "02:00:00:00:00:04"
+    }
+   ]
+  },
+  {
+   "status": {
+    "Devices.Device.02:00:00:00:00:02": {
+     "Active": true
+    },
+    "guest": {
+     "Broadcast": "FF:FF:FF:FF:FF:FF",
+     "SSID": "Network 1",
+     "Unset": "00:00:00:00:00:00"
+    },
+    "wl0": {
+     "BSSID": "02-00-00-00-00-05",
+     "IEEE80211r": {
+      "Enabled": true,
+      "MobilityDomain": 4660,
+      "NASIdentifier": "0000000000000001",
+      "R0KHKey": "<hidden>"
+     },
+     "KeyPassPhrase": "<hidden>",
+     "SSID": "Network 2"
+    },
+    "wl1": {
+     "BSSID": "02:00:00:00:00:06",
+     "KeyPassPhrase": "",
+     "SSID": "Network 2"
+    }
+   }
+  },
+  {
+   "status": {
+    "WireGuard.Server.1.": {
+     "Alias": "default",
+     "ListenPort": 51820,
+     "PublicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+    },
+    "WireGuard.Server.1.Client.1.": {
+     "Alias": "Device 7",
+     "AllowedIPs": "10.8.0.2/32, fd00::2/128",
+     "Endpoint": "[2001:db8::2]:51820",
+     "PreSharedKey": "",
+     "PrivateKey": "<hidden>",
+     "PublicKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+    }
+   }
+  },
+  {
+   "status": {
+    "CarrierGrade": "100.64.0.1",
+    "DNSServers": "203.0.113.2,203.0.113.3,192.168.1.1",
+    "Documentation": "192.0.2.1 198.51.100.7 203.0.113.9",
+    "DynDNS": {
+     "hostname": "host1.example.net",
+     "password": "<hidden>",
+     "service": "dyndns",
+     "username": "user1"
+    },
+    "Gateway": "100.64.0.1",
+    "IPv6DNSServers": "2001:db8::3, ::1, ::, 2001:db8::5",
+    "Log": "DHCP lease for 02:00:00:00:00:02 (Device 1) at 192.168.1.23 from 203.0.113.1",
+    "NotAddresses": "1.2.3.4.5 01.2.3.4 256.1.1.1 v1.2.3.4",
+    "Reserved": "192.0.0.2 198.18.0.1",
+    "Times": "12:34:56 and 2026-11-23 10:15"
+   }
+  },
+  {
+   "status": {
+    "Key": "ETH4",
+    "LLinks": [
+     {
+      "Key": "02:00:00:00:00:02",
+      "Type": "lan"
+     }
+    ],
+    "Name": "ETH4",
+    "Names": [
+     {
+      "Name": "ETH4",
+      "Source": "default"
+     }
+    ],
+    "NetDevName": "eth4.0"
+   }
+  },
+  {
+   "status": {
+    "Info": "Device 8 in the kitchen, not TVs or a TV2",
+    "Key": "02:00:00:00:00:02",
+    "Name": "Device 8"
+   }
+  },
+  {
+   "status": [
+    {
+     "DiscoveredDeviceName": "Device 9",
+     "DiscoverySource": "import",
+     "Key": "02:00:00:00:00:07",
+     "ModelName": "Bridge",
+     "Name": "Device 10",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Device",
+       "Source": "default",
+       "Suffix": "7"
+      },
+      {
+       "Id": "dil",
+       "Name": "Bridge",
+       "Source": "dil",
+       "Suffix": ""
+      },
+      {
+       "Id": "webui",
+       "Name": "Device 10",
+       "Source": "webui",
+       "Suffix": ""
+      }
+     ],
+     "UniqueID": "urn:uuid:00000000-0000-0000-0000-000000000001",
+     "mDNSRecord": [
+      {
+       "Entry": "_hap._tcp.local.",
+       "Id": "PTR-_hap__tcp_local_",
+       "Type": "PTR",
+       "Value": "Device 11._hap._tcp.local. "
+      },
+      {
+       "Entry": "Device 11._hap._tcp.local.",
+       "Id": "SRV-Device_11__hap__tcp_local_",
+       "Type": "SRV",
+       "Value": "Device 12.local. "
+      },
+      {
+       "Entry": "Device 11._hap._tcp.local.",
+       "Id": "TXT-Device_11__hap__tcp_local_-id",
+       "Type": "TXT",
+       "Value": "id=02:00:00:00:00:08"
+      },
+      {
+       "Entry": "_workstation._tcp.local.",
+       "Id": "PTR-_workstation__tcp_local_",
+       "Type": "PTR",
+       "Value": "Device 13._workstation._tcp.local. "
+      },
+      {
+       "Entry": "Device 13._workstation._tcp.local.",
+       "Id": "SRV-Device_13__workstation__tcp_local_",
+       "Type": "SRV",
+       "Value": "Device 14.local. "
+      }
+     ],
+     "mDNSService": [
+      {
+       "Domain": "local",
+       "Id": "_hap__tcp",
+       "Name": "Device 11",
+       "Port": "8080",
+       "ServiceName": "_hap._tcp",
+       "Text": "id=02:00:00:00:00:08 md=Bridge"
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "dhcp",
+     "Key": "02:00:00:00:00:0A",
+     "Name": "Device-8",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Device",
+       "Source": "default",
+       "Suffix": "8"
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "upnpDev",
+     "Key": "uuid:00000000-0000-0000-0000-000000000002",
+     "Name": "Device 15",
+     "Names": [
+      {
+       "Id": "upnpfriendlyname",
+       "Name": "Device 15",
+       "Source": "upnpfriendlyname",
+       "Suffix": ""
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "selflan",
+     "Key": "lan",
+     "Name": "lan",
+     "Names": [
+      {
+       "Name": "lan",
+       "Source": "default"
+      }
+     ],
+     "PhysAddress": "02:00:00:00:00:0B"
+    },
+    {
+     "DiscoverySource": "voice_handsets",
+     "Key": "Account1",
+     "Name": "Account1",
+     "Names": [
+      {
+       "Name": "Account1",
+       "Source": "default"
+      }
+     ]
+    },
+    {
+     "Nil": "00000000-0000-0000-0000-000000000000",
+     "NotUUID": "4f9c2a7e-1b3d-4c5e-9f00-0a1b2c3d4e5f0",
+     "Upper": "00000000-0000-0000-0000-000000000001"
+    }
+   ]
+  }
+ ]
+}

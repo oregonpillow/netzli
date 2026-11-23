@@ -1,0 +1,25 @@
+# Xcode: the project is generated from project.yml (XcodeGen)
+*.xcodeproj
+*.xcworkspace
+!Packages/**/*.xcworkspace
+xcuserdata/
+DerivedData/
+*.xcresult
+# Your own build settings, e.g. the signing team (README › Building)
+App/Config/Local.xcconfig
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Python (the tools run in pyinternetbox's environment)
+__pycache__/
+*.pyc
+
+# Recordings and other local output: they can hold personal data
+*.local.json
+/tmp/
+
+# macOS
+.DS_Store

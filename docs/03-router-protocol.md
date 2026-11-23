@@ -1,6 +1,6 @@
 # 03 · Router protocol
 
-How to talk to an Internet Box. The examples come from an Internet Box 4 (IB4-00, hardware 4.3, firmware 15.21.36), checked on 2026-11-22; addresses, serial numbers and keys are replaced. pyinternetbox's `utils/APIClient.py` is the reference implementation of everything here.
+How to talk to an Internet Box. The examples come from an Internet Box 4 (IB4-00, hardware 4.3, firmware 15.21.36), checked on 2026-11-22 and 2026-11-23; addresses, serial numbers and keys are replaced. pyinternetbox's `utils/APIClient.py` is the reference implementation of everything here.
 
 ## Base
 
@@ -49,7 +49,9 @@ Set-Cookie: 6d7167c4/sessid=…; path=/; SameSite=Strict; HttpOnly
 
 - Success is `data.contextID` plus the cookie. (`status` is `0` here, unlike other answers.)
 - The cookie's name is 8 hex digits, a slash and `sessid`; the digits differ between routers. Keep the whole name.
-- A wrong password gives an HTTP error and no `contextID` (check the exact answer: 08 › H2).
+- `applicationName`: pyinternetbox sends `"webui"`, like the web interface. The app sends `"netzli"`, as it names itself in a restart's reason (*Quirks to keep*); the router treats it the same (08 › H1).
+- A wrong password gives HTTP 401, no cookie, and `{"status": 1, "data": {}}`. Whether several in a row lock the account is still to check (08 › H2).
+- One user can have many sessions at once: the Internet Box 4 kept 50 valid, and logging out of one left the others (08 › H1).
 
 Then send with **every** request:
 
@@ -63,7 +65,7 @@ Cookie: 6d7167c4/sessid=…
 
 The session ends after **600 s without requests** (`HTTPService:get` → `{"SessionTimeout": 600}`), when the router restarts, or at logout. Then requests get HTTP 401: log in again and resend once (02 › *Session*).
 
-**Logout**:
+**Logout**, with the same `applicationName` as the login:
 
 ```http
 POST /ws
@@ -89,7 +91,13 @@ Accept: application/json, text/javascript, */*; q=0.01
             "SoftwareVersion": "15.21.36", "UpTime": 248784, "DeviceStatus": "Up", "BaseMAC": "…", …}}
 ```
 
-Functions that change settings refuse without a session: HTTP 401. 05's *Auth* column lists the functions that work without one.
+Functions that change settings refuse without a session: HTTP 401. So do reads that need one, e.g. the internet counters (08 › H3):
+
+```json
+HTTP 401  {"status": null, "errors": [{"error": 13, "description": "Permission denied", "info": "NeMo/Intf/veip0"}]}
+```
+
+Some answer with less instead, as without the cookie: `NMC:getWANStatus` then has only `ConnectionState`, `LinkState`, `LinkType` and `Protocol` (pyinternetbox's `nmc.wan_status()` without `details`). 05's *Auth* column lists the functions that work without a session.
 
 ## Answers
 
