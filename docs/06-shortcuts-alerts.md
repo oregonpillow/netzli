@@ -1,0 +1,208 @@
+# 06 · Shortcuts and alerts
+
+What the app offers outside its own screens. This comes after v1: Shortcuts is phase P6, alerts are P7 (07). v1 already prepares for them: the router client is a package (D8), and storage is in one place (02 › *The app*).
+
+There's no Siri, no widgets and no Control Center controls (00 › *Not goals*). People can still put the app's actions on the Action button or in Control Center through Shortcuts (*The Action button and Control Center*).
+
+## What people get
+
+- Use the app's actions in Shortcuts and in automations: dim the router's lights at bedtime, run a speed test every week and keep the results in a note, turn on the guest Wi-Fi with an NFC tag by the door.
+- Press the Action button to turn on the guest Wi-Fi, through a shortcut made with the app's actions.
+- Hear about new devices on the network, when iOS lets the app check.
+
+## The limits, said plainly
+
+They come from iOS and from the router. The app explains them where they matter.
+
+1. **Only at home or on the VPN.** Every action talks to the router directly (D4). An automation that runs while the iPhone is elsewhere, without the router's VPN on, fails with "Can't reach your router". It fails within a few seconds; it doesn't hang.
+2. **The router's own schedules are more reliable.** A device schedule or the Wi-Fi schedule runs on the router, whether this iPhone is at home, turned off or on holiday. An automation only runs when this iPhone runs it. So for "every night", recommend a schedule, and say so in the descriptions of the block and Wi-Fi actions.
+3. **30 seconds.** iOS gives an action about 30 seconds in the background. Everything fits, except the speed test, which takes about a minute (*Speed test* below).
+4. **Background checks are rare.** iOS decides when the app may check the router in the background: a few times a day at best, never on a schedule. So alerts can be hours old.
+5. **No secrets where others can see them.** Passwords never show on the Lock Screen or in notifications. Actions that reveal one need Face ID or the passcode.
+
+## How it's built
+
+### Where the code goes
+
+Everything is in the app target; there's no extension (02 › *Repository layout*):
+
+```text
+App/Sources/
+├── RouterAccess/   # short jobs outside the screens: actions and background refresh
+├── Intents/        # from P6: the actions (App Intents) and their entities
+└── Alerts/         # from P7: background refresh and notifications
+```
+
+- **Actions run in the app.** When one runs while the app isn't open, e.g. from an automation, the Action button or a shortcut on the Home Screen, iOS starts the app in the background to run it, without showing it. Only *Open device*, and the speed test before iOS 27 (*Speed test*), open the app.
+- **Actions don't use the screens' stores.** They go through `RouterAccess` and `InternetBoxKit` only, so they behave the same whether the app is open or not.
+
+### RouterAccess
+
+One entry point for code that isn't a screen of the app: actions and background refresh.
+
+```swift
+/// Connects to a saved router for one short job, then logs out. (06)
+public enum RouterAccess {
+    public static func run<T: Sendable>(
+        on router: RouterProfile.ID? = nil,        // nil: the active router, or else any saved one that answers
+        within limit: Duration = .seconds(20),
+        _ job: @Sendable (InternetBox) async throws -> T
+    ) async throws -> T
+}
+```
+
+1. **Find the router.** The one asked for; otherwise the active profile; otherwise every saved profile at once. A router answers when `DeviceInfo:get` (no password needed) returns within 3 seconds with the profile's serial number. If none does: `unreachable`.
+2. **Log in** with the password from the Keychain, **run the job**, and **log out**, also when the job fails (02 › *Session*). A job has its own session, separate from the one the app's screens use, even when the app is open; how many sessions the router allows is unknown (08 › H1).
+3. **A refused password isn't tried again** in the background. After one refused login, the profile is marked "password needed", and only the app's password screen clears that, when the user enters the password. Retrying in a loop could lock the account (08 › H2).
+4. **Update the snapshot cache** with what the job read or changed, e.g. the guest Wi-Fi is now on, so the app and the device pickers show it.
+5. **Demo mode**: while the app is in demo mode, `RouterAccess` uses the app's `DemoRouter`, so App Review can try every action. When iOS starts the app just for an action, the demo starts fresh. That's fine.
+
+Tests inject a `ScriptedConnection` or a `DemoRouter` instead of the network.
+
+### Errors
+
+Actions say the same things as the app, in the words of 01 › *Connection states*. Actions throw an error with a localized message (`CustomLocalizedStringResourceConvertible`), which Shortcuts shows.
+
+| Case | Message |
+| --- | --- |
+| No router set up | "Set up your router in the app first." |
+| `unreachable` | "Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN." |
+| `wrongPassword`, or the profile needs a password | "The router didn't accept the password. Open the app to enter it again." |
+| Timeout, router busy | "The router isn't answering. Try again in a moment." |
+| `notAvailable` | "Your router doesn't have this." |
+| `rejected` | "The router didn't accept this: \<its reason\>." |
+| `invalidInput` | the check's own message, e.g. the Wi-Fi password rules |
+| A device that's gone | "\<name\> isn't on your router's list any more." |
+
+### Entities
+
+| Entity | ID | Shown as | Properties, for Shortcuts | Where the list comes from |
+| --- | --- | --- | --- | --- |
+| `DeviceEntity` | `<serial>/<MAC>` | its name, how it's connected ("Wi-Fi 5 GHz", "Ethernet · ETH3", "Offline") and its icon | name, MAC address, IP address, type, connected, connection, blocked | the snapshot cache |
+| `RouterEntity` | serial number | the profile's name ("Home") and model | name, model, address | the saved profiles |
+| `PortForwardEntity` | `<serial>/<rule ID>` | the rule's name and ports | name, device, ports, protocol, on | the snapshot cache |
+| `VPNClientEntity` | `<serial>/<name>` | the WireGuard client's name | name, on, connected | the snapshot cache |
+
+- **Pickers work away from home.** The cache holds every device the app has seen, without secrets. Searching by name works (`EntityStringQuery`). Suggested first: connected devices, then devices with a schedule or a time limit.
+- A device chosen in a shortcut is stored by its ID, so renaming it doesn't break the shortcut.
+- **One router is the usual case.** Actions that aren't about a device have an optional *Router* parameter. Left empty, `RouterAccess` picks the router.
+- **Results** that have several values are entities too, so Shortcuts can use each value: `InternetStatus` (working, connection type, public IPv4 address, download and upload now in Mbit/s, router uptime) and `SpeedTestResult` (date, ping in ms, download and upload in Mbit/s).
+- **Choices** are `AppEnum`s: `GuestDuration` (*1 hour*, *4 hours*, *1 day*, *Until I turn it off*: 1, 4, 24 and 0 hours), `RouterLight` (*Status light*, *Wi-Fi light*, *Both*), `DeviceFilter` (*All*, *Wi-Fi*, *Wired*, *Guest*), `ScheduleChoice` (*Follow the schedule*, *Allow until the schedule next blocks*, *Block until the schedule next allows*: 01 › *Devices*).
+
+## Actions
+
+Phase P6. Each action has a `parameterSummary` that reads as a sentence in Shortcuts, e.g. "Turn **on** the guest Wi-Fi for **4 hours**". Its result is something Shortcuts can use, and a short sentence that Shortcuts shows when it runs, e.g. from the Action button (`ProvidesDialog`).
+
+### Everyday
+
+| Action | Parameters | Result, and the sentence shown | Router functions (05) |
+| --- | --- | --- | --- |
+| **Check internet** | router | `InternetStatus`. "Your internet is working. Right now it's using 85 Mbit/s down and 12 up." | `nmc.wan_status(details: true)`; `devices.network_xt`, whose last two samples give the speed now |
+| **Get devices** | which (`DeviceFilter`), connected only (on) | the devices. "13 devices are connected: 4 on Wi-Fi and 9 wired." | `devices.summary` |
+| **Is device connected** | device | true or false. "Anna's iPad is connected, on Wi-Fi." | `devices.summary` |
+| **Block internet** | device | — Like the switch on the device's screen (01 › *Devices*): a device without a schedule is blocked until *Allow internet*; one with a schedule follows it again. The sentence says which: "Anna's iPad can't use the internet now." or "Anna's iPad follows its schedule again. It's allowed now." | `devices.block` |
+| **Allow internet** | device | — Turns the schedule and the time limit off, and keeps them. | `devices.unblock` |
+| **Change schedule for now** | device, choice (`ScheduleChoice`) | — Fails with "\<name\> has no schedule." when it has none, and, for *Allow* and *Block*, "\<name\>'s schedule is off." when it's off. | `scheduler.override_device_schedule` |
+| **Turn guest Wi-Fi on or off** | on, for how long (`GuestDuration`, 4 hours by default), ask first | — "The guest Wi-Fi is on. It turns off at 22:15." | `wifi.set_guest_enabled` |
+| **Get guest Wi-Fi** | router | on, time left, name, devices on it | `wifi.guest`, `wifi.activation_timer`, `devices.summary` |
+| **Share Wi-Fi** | network: *Home* or *Guest*; by default the guest network when it's on, otherwise home | shows the QR code, the name and the password; returns the QR code as an image | `wifi.summary` |
+| **Get Wi-Fi password** | network | the password, as text | `wifi.summary` |
+| **Wake device** | device | — | `devices.wake_on_lan` |
+| **Set router lights** | light (`RouterLight`), brightness in % | — | `led.set` |
+| **Run speed test** | router | `SpeedTestResult`. "Download 940 Mbit/s, upload 910, ping 3 ms." | `speedtest.start`, `speedtest.status` |
+| **Get last speed test** | router | `SpeedTestResult`, from the app's own list (no router needed) | — |
+| **Turn Wi-Fi on or off** | on, ask first | — | `wifi.set_enabled` |
+| **Turn VPN device on or off** | VPN client (`VPNClientEntity`), on | — | `wireguard.set_client` |
+| **Restart router** | router, ask first | — "Your router is restarting. Internet and Wi-Fi are back in about 3 minutes." | `nmc.reboot` |
+| **Open device** | device | opens its screen in the app (`OpenIntent`) | — |
+
+### Advanced
+
+For settings that are Advanced in the app (05). **They only run while Advanced mode is on** (08 › Q9). Otherwise they fail with "Turn on Advanced mode in the app to use this."
+
+| Action | Parameters | What it does |
+| --- | --- | --- |
+| **Turn port forwarding on or off** | rule (`PortForwardEntity`), on | `firewall.port_forwarding`, then `firewall.set_port_forwarding` with the rule as it is and the new `enabled` |
+| **Set DNS servers for devices** | up to 2 addresses; none means "the router". E.g. a Pi-hole on and off again. | `dns.set_device_servers` |
+
+Advanced mode can't hide actions from Shortcuts, which reads its list when the app is installed; refusing to run is the next best thing. A shortcut made while Advanced mode was on stops working when it's turned off, and says why. Each Advanced action checks the setting first, before it contacts the router.
+
+### Asking first, and Face ID
+
+- **Ask first.** Actions whose router function has a question (05 › *Questions to ask first*) have an *Ask first* parameter, on by default. When it's on and the question's condition applies, the action asks with `requestConfirmation`, using the same question as the app, plus "This iPhone will lose its connection to the router." when that applies (01 › *Safety*). An automation that must run unattended, e.g. a restart at night, can turn *Ask first* off; that's the user's own choice.
+- **Authentication** (`authenticationPolicy`):
+  - Face ID or the passcode every time (`.requiresLocalDeviceAuthentication`): *Share Wi-Fi*, *Get Wi-Fi password*.
+  - Allowed while locked (`.alwaysAllowed`): *Check internet*, *Get guest Wi-Fi*, *Get last speed test*.
+  - An unlocked iPhone (`.requiresAuthentication`): every other action. So nobody can unblock a device or turn on the guest Wi-Fi from a locked iPhone, e.g. with the Action button.
+
+### Speed test
+
+The router's test takes about a minute and has to be followed every second (03, and `run_speed_test` in pyinternetbox's MCP server: start one, or follow one that's already running; keep each phase's result as it comes). That doesn't fit in 30 seconds:
+
+- **iOS 27 and later**: a `LongRunningIntent` runs the test in `performBackgroundTask`, and reports progress: ping, download, upload, a third each. iOS shows the progress as a Live Activity.
+- **Earlier iOS**: the action opens the app (`openAppWhenRun`), whose *Speed test* screen runs the test, and returns the result when it's done. Check that Shortcuts gets the result this way (08 › H19). If not: the action starts the test and says "The speed test is running. The result is in the app in about a minute." *Get last speed test* reads it afterwards.
+- Every result goes into the app's list of results (01 › *Speed test*), whatever started the test.
+
+### No Siri
+
+No Siri phrases (*App Shortcuts*), no spoken answers and no Siri tips in the app (00 › *Not goals*). So the actions don't show as ready-made shortcuts in Spotlight or on the app's page in Shortcuts: people find them in Shortcuts' list of actions by searching for the app's name. iOS itself still lets Siri run a shortcut someone made, by its name; there's nothing to build or stop for that.
+
+### More › Shortcuts
+
+A short page in the app: the automation ideas below, how to put a shortcut on the Action button or in Control Center (*The Action button and Control Center*), and *Open Shortcuts* (the `shortcuts://` URL).
+
+## Automations
+
+Ideas for More › Shortcuts and for the README. Each one is a Shortcuts personal automation, made of the app's actions.
+
+| Idea | When | Actions |
+| --- | --- | --- |
+| Guest Wi-Fi by the door | An NFC tag is held | *Turn guest Wi-Fi on* for 4 hours, then *Share Wi-Fi* |
+| A dark bedroom | 22:00, or the Sleep focus starts | *Set router lights* to 0 %; at 07:00, back to 100 % |
+| A speed log | Sundays at 20:00 | *Run speed test*, then add the result to a note or a spreadsheet |
+| Homework time | A button on the Home Screen | *Change schedule for now* › *Block until the schedule next allows* for the children's tablets (*Block internet* for a tablet without a schedule); a second button sets *Follow the schedule* again |
+| Wake the PC | The Action button | *Wake device* |
+| A restart at night | Every day at 04:00, *Ask first* off | *Restart router* |
+
+- An automation that runs on a time runs wherever the iPhone is. Away from home, without the VPN, it fails, and Shortcuts shows the message.
+- For the same thing every school night, a schedule (01 › *Devices*) is better: the router keeps it, even when no iPhone is at home.
+- Whether Shortcuts runs an automation without asking is the user's setting in Shortcuts. It's separate from the action's own *Ask first*.
+
+## The Action button and Control Center
+
+The app has no widgets or controls of its own (00 › *Not goals*), but people can put any of its actions there:
+
+- **Action button**: make a shortcut with the action, then choose it in Settings › Action Button › Shortcut.
+- **Control Center and the Lock Screen**: add Shortcuts' own control and choose the shortcut.
+
+More › Shortcuts explains this, with two ready examples: *Turn guest Wi-Fi on* for 4 hours, and *Block internet* for a chosen device. Actions that change something need an unlocked iPhone (*Asking first, and Face ID*), so nothing changes from a locked one.
+
+## Alerts
+
+Phase P7, in the app. Settings › **Alerts**, each one off until turned on. Turning the first one on asks for permission to send notifications.
+
+- **New device**: "New on Home: Galaxy-S24, on Wi-Fi 5 GHz." Buttons: *Block internet* (needs an unlocked iPhone; a new device has no schedule, so it's blocked until allowed again) and *Show*, which opens the device's screen through the app's navigation (02 › *The app*).
+- **Router restarted**: "Your router restarted at 03:12, after a power cut." From `nmc.reboot_info` and `nmc.reboot_history`.
+- **IP address conflict**: from `nmc.ip_conflicts`.
+
+How it works:
+
+- **Background refresh**: a `BGAppRefreshTask`, asked for whenever the app goes to the background, at the earliest 30 minutes later. iOS chooses when it actually runs. Info.plist: `UIBackgroundModes` with `fetch`, and the task's identifier in `BGTaskSchedulerPermittedIdentifiers`.
+- The task runs `RouterAccess` with a limit of 20 seconds: `devices.summary`, `nmc.reboot_info`, `nmc.ip_conflicts`. It compares them with what's known (the MAC addresses already seen on each router, and the boot counter, kept with the router's profile), sends notifications and updates the cache. When iOS says the time is up, it stops.
+- The same comparison runs when the app opens. Home's "2 new since you last looked" uses it (01), and that part is in v1.
+- Under the switches: "Alerts come when iOS lets the app check, which can be hours later, and only while this iPhone is at home or on the VPN."
+- Phones with a rotating private Wi-Fi address look new whenever their address changes. The alert says "new device", which is what the router sees.
+
+No Live Activity of the app's own: it would need a widget extension. On iOS 27, the speed test action's progress shows as a Live Activity that iOS draws itself (*Speed test*).
+
+## Testing
+
+- **Actions**: `perform()` of each action against a `DemoRouter` and a `ScriptedConnection`, including the errors of *Errors*: unreachable, wrong password, not available, a device that's gone.
+- **Entity queries**: from a cache fixture, with renamed and forgotten devices, and two routers.
+- **Background refresh**: the comparison (new devices, a new boot counter) from cache fixtures. On a device, start the task from the debugger with `BGTaskScheduler`'s `_simulateLaunchForTaskWithIdentifier:`.
+- **On a device**, before each release with P6 or P7 work (07): an automation at home and one away from home; a shortcut on the Action button; the actions in Shortcuts from a TestFlight build; the alerts after a day of normal use.
+
+## Later
+
+- **iPad and Mac** (P8): the same actions and alerts. On the Mac there's no 30-second limit, so the speed test can run in the background.
+- **Languages** (P9): titles, parameter names and dialogs are in string catalogs from P6 on; P9 translates them.

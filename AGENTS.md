@@ -1,0 +1,56 @@
+# AGENTS.md
+
+Instructions for anyone, human or AI, implementing Netzli from this specification.
+
+## Read first
+
+1. [README.md](README.md), then the docs in order: 00 → 08. 05 is a long reference table: skim it, then look things up as you need them.
+2. Work one phase of [docs/07-roadmap.md](docs/07-roadmap.md) at a time. A phase is done when every item on its checklist is. Steps marked **[owner]** are the owner's: prepare them, say exactly what to do, and leave them (07 › *Who does what*).
+
+## The reference implementation
+
+pyinternetbox (`../pyinternetbox`, or https://github.com/oregonpillow/pyinternetbox) already talks to the router correctly. **Port from it; don't guess.**
+
+- For every router function, read the Python method in `internetbox_client/resources/<group>.py`. Send the same endpoint and the same payload, in the same request form (`/ws` or `/sysbus/...`), and in the same order when a method makes several calls.
+- Docstrings hold what was learned about the router, e.g. "the router silently drops a period that wraps past Sunday midnight". Keep those rules, and keep them in a doc comment on the Swift function.
+- Port the input checks too, e.g. Wi-Fi names and passwords, MAC addresses, schedule times, DNS server addresses and WireGuard client names. Their error messages explain the rule to the user: keep the meaning, in the app's words.
+- `utils/APIClient.py` is the session: login, a new login after HTTP 401, logout, file transfers. `utils/confirmations.py` holds the questions to ask before a disruptive change (05 shows them, in the app's wording where it differs). `utils/helpers.py` hides secrets and normalizes MAC addresses. `internetbox_client/mcp_server/server.py` combines functions into overviews (`router_overview`, `firewall_overview`, ...) and has the speed test's polling loop; those are good models for screens.
+- **Port only the functions [docs/05-feature-catalog.md](docs/05-feature-catalog.md) puts in the app** (Everyday, Advanced or Internal). The others are left out on purpose (00 › D3). To add one, move it in the generator's map first (05 › *Keeping this up to date*).
+- `docs/API_MAP.md` lists every endpoint the router has. Don't call endpoints, or send parameters, that pyinternetbox doesn't: they go into pyinternetbox first, with its tests, so both projects stay in step. pyinternetbox is the owner's project: propose the change, don't make it.
+
+## Rules
+
+- **The real router: read, don't change.** With `IB_PASSWORD` set (and `IB_HOSTNAME`, which defaults to `https://internetbox.swisscom.ch`, as in pyinternetbox), reading from the owner's router is fine: `ibox-probe`, the fixture script, the E2E tests' reads. Never change its settings: don't set `IB_E2E_WRITES` or `IB_E2E_DISRUPTIVE`, don't use `ibox-probe --allow-writes`, and never send more than one wrong password (08 › H2). The E2E tests that change something run only with `IB_E2E_WRITES=1`, disruptive ones (Wi-Fi off, restarts, new passwords) only with `IB_E2E_DISRUPTIVE=1` too, and only the owner sets them. pyinternetbox's disruptive tests need `IB_E2E_DISRUPTIVE=1` too; it has no `IB_E2E_WRITES`.
+- **Never log, print, store in plain files or send secrets**: the router password, Wi-Fi passwords, WireGuard keys and configurations, backup files. Logs go through the redaction in 02 › *Security and privacy* (Logging).
+- **No third-party dependencies** without a short written reason in [docs/00-overview.md](docs/00-overview.md) › Decisions. Apple's frameworks cover what's needed.
+- **No servers, analytics or crash reporters** that send data off the phone.
+- **Swift 6 with strict concurrency**, SwiftUI, Observation (`@Observable`), Swift Testing. Minimum iOS 18.
+- **The project file is generated**: edit `project.yml` (XcodeGen), never `*.xcodeproj` by hand.
+- **Everything works in demo mode**: every screen, without a router. App Review depends on it, and so do previews and UI tests.
+- **The look is stock iOS** ([docs/01-product-spec.md](docs/01-product-spec.md) › *Look*): system components and colours, nothing custom without a reason.
+- **Advanced features stay hidden** in the app unless Advanced mode is on. [docs/05-feature-catalog.md](docs/05-feature-catalog.md) says which features are Advanced. Shortcuts can't hide actions, so Advanced actions refuse to run while Advanced mode is off ([docs/06-shortcuts-alerts.md](docs/06-shortcuts-alerts.md) › *Advanced*).
+- **Disruptive changes ask first**, and warn when they'll cut off this iPhone too (01 › *Safety*).
+
+## Writing for users
+
+The app's text follows pyinternetbox's documentation style: plain words, short sentences, what happens rather than how it works.
+
+- "Block internet", not "Enable ToD schedule". "Turns off in 3 hours", not "ActivationTimeout: 3".
+- Say what a change does to people: "Every device on Wi-Fi will lose its connection, including this iPhone."
+- Units: speeds in Mbit/s or Gbit/s, amounts in MB or GB (decimal), signal in dBm with a word for it: "Excellent", "Good", "Fair" or "Weak".
+- Use string catalogs (`Localizable.xcstrings`) from the start. English first; German, French and Italian come later (P9).
+
+## Done means
+
+For every phase:
+
+- `xcodegen generate` and a clean build succeed, with no warnings in our code.
+- `swift test` in `Packages/InternetBoxKit` and the app's tests pass.
+- New router functions have a golden-request test (02 › *Testing*) and a decoder test with a fixture.
+- The new screens work in demo mode and have SwiftUI previews.
+- What you learned about the router goes into the docs: into [docs/03-router-protocol.md](docs/03-router-protocol.md) or [docs/04-live-metrics.md](docs/04-live-metrics.md), and the checks you did in [docs/08-open-questions.md](docs/08-open-questions.md) have their answers there.
+- If the spec was wrong or unclear, it's fixed in the same change.
+
+## When something is unclear
+
+Look for the answer in this order: this spec, the pyinternetbox source and docstrings, pyinternetbox's `docs/`. If it's still open, choose the simplest option that keeps the rules above, write it down in [docs/08-open-questions.md](docs/08-open-questions.md) › *Decided during implementation*, and carry on.

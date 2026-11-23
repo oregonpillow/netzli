@@ -1,0 +1,187 @@
+# 03 · Router protocol
+
+How to talk to an Internet Box. The examples come from an Internet Box 4 (IB4-00, hardware 4.3, firmware 15.21.36), checked on 2026-11-22; addresses, serial numbers and keys are replaced. pyinternetbox's `utils/APIClient.py` is the reference implementation of everything here.
+
+## Base
+
+- `https://<host>`, where the host is `internetbox.swisscom.ch` or the router's IP address. HTTPS only: the router doesn't serve the API over HTTP. The certificate: 02 › *TLS*.
+- Every call is a `POST` with a JSON body and `Content-Type: application/x-sah-ws-4-call+json`, except file transfers.
+
+## Requests
+
+Two forms reach the same functions. pyinternetbox uses both: **use the form the Python method uses**.
+
+**`/ws`**: the service and method in the body.
+
+```http
+POST /ws
+{"service": "Devices.Device.HGW", "method": "getEventLog", "parameters": {"type": "network_xt"}}
+```
+
+**`/sysbus`**: the service in the path, its dots as slashes, then `:method`.
+
+```http
+POST /sysbus/NMC/Wifi:get
+{"parameters": {}}
+```
+
+`/sysbus/NMC:getWANStatus` and `/ws` with `{"service": "NMC", "method": "getWANStatus"}` gave the same answer.
+
+## Login
+
+```http
+POST /ws
+Content-Type: application/x-sah-ws-4-call+json
+Authorization: X-Sah-Login
+
+{"service": "sah.Device.Information", "method": "createContext",
+ "parameters": {"applicationName": "webui", "username": "admin", "password": "…"}}
+```
+
+Answer: HTTP 200 and
+
+```http
+Set-Cookie: 6d7167c4/sessid=…; path=/; SameSite=Strict; HttpOnly
+```
+```json
+{"status": 0, "data": {"contextID": "…", "username": "admin", "groups": "http,admin"}}
+```
+
+- Success is `data.contextID` plus the cookie. (`status` is `0` here, unlike other answers.)
+- The cookie's name is 8 hex digits, a slash and `sessid`; the digits differ between routers. Keep the whole name.
+- A wrong password gives an HTTP error and no `contextID` (check the exact answer: 08 › H2).
+
+Then send with **every** request:
+
+```http
+Content-Type: application/x-sah-ws-4-call+json
+Authorization: X-Sah <contextID>
+Cookie: 6d7167c4/sessid=…
+```
+
+> **Both are needed.** With the `Authorization` header but without the cookie, the router still answers HTTP 200, with less data: `NMC:getWANStatus` then has `LinkType`, `LinkState`, `Protocol` and `ConnectionState`, but no MAC or IP addresses. Nothing says that the session wasn't used. Treat a login without the cookie as failed.
+
+The session ends after **600 s without requests** (`HTTPService:get` → `{"SessionTimeout": 600}`), when the router restarts, or at logout. Then requests get HTTP 401: log in again and resend once (02 › *Session*).
+
+**Logout**:
+
+```http
+POST /ws
+Authorization: X-Sah-Logout <contextID>
+{"service": "sah.Device.Information", "method": "releaseContext", "parameters": {"applicationName": "webui"}}
+```
+
+## Without a password
+
+Some functions answer without logging in. Send:
+
+```http
+Authorization: X-Sah null
+X-Context: null
+Accept: application/json, text/javascript, */*; q=0.01
+```
+
+`/sysbus/DeviceInfo:get` answers then, which makes it the check for discovery (02):
+
+```json
+{"status": {"Manufacturer": "Arcadyan", "ModelName": "IB4-00", "Description": "IB4-00 Arcadyan ch",
+            "ProductClass": "IB4-00", "SerialNumber": "…", "HardwareVersion": "4.3",
+            "SoftwareVersion": "15.21.36", "UpTime": 248784, "DeviceStatus": "Up", "BaseMAC": "…", …}}
+```
+
+Functions that change settings refuse without a session: HTTP 401. 05's *Auth* column lists the functions that work without one.
+
+## Answers
+
+| Shape | Meaning | Example |
+| --- | --- | --- |
+| `{"status": X}` | X is the result | `NMC/Wifi:get`, `NeMo/Intf/veip0:getNetDevStats` |
+| `{"status": true, "data": X}` | X is the result (functions with output parameters) | `NMC:getWANStatus` |
+| `{"status": null}` | done, for some setters | `NeMo/Intf/wl0:setWLANConfig` succeeds like this |
+| `{"status": false}` | nothing there | `Scheduler:getSchedule` for a device without a schedule |
+| `{"status": null, "errors": [...]}` | refused | below |
+
+The useful part, as pyinternetbox's MCP server takes it (`_body`): when the only keys are `status` and `data`, take `data` if it's there, otherwise `status`.
+
+**Errors** come with an HTTP error status, and sometimes with HTTP 200 (e.g. `setWLANConfig`): **check both**.
+
+```json
+HTTP 404  {"status": null, "errors": [{"error": 196618, "description": "Object or parameter not found", "info": "getNetDevStats"}]}
+HTTP 401  {"status": null, "errors": [{"error": 13, "description": "Permission denied", "info": "NeMo/Intf/eth0"}]}
+```
+
+- **401 without a valid session**: log in again, resend once.
+- **401 "Permission denied" with a valid session**: the admin account may not do this, e.g. the Ethernet ports' counters (`NeMo/Intf/eth0:getNetDevStats`). Don't log in again in a loop: a second 401 is final (`notPermitted`).
+- **404 "Object or parameter not found"**: this router doesn't have the object or function. A capability is missing, not an error (02 › *Capabilities*).
+- Show `description` and `info` to the user under *Details*, e.g. "Invalid port-range (InternalPort, ExternalPort)".
+
+Some answers contain JSON as a string inside the JSON, e.g. the speed test's: `"{\n\t\"event\":\t\"IDLE\"\n}"`. Decode those strings too (pyinternetbox's `decode_nested_json`).
+
+## Files
+
+**Backup** (`nmc.backup`): `GET /backup?context=<contextID>`, with the session's headers and cookie. The answer is the configuration file. It contains secrets, so it goes straight to the share sheet or Files and isn't kept.
+
+**Restore** (`nmc.restore`): `POST /restore` as `multipart/form-data`, with the field `context` (the context ID) **first**, then the file in the field `restore`, named `internetbox.cfg`, type `application/octet-stream`. The answer is an HTML page: it worked if it contains `restore-success`. The router then restarts. 200 s timeout for both.
+
+## Event channels
+
+The router pushes events to subscribers. Live metrics use them (04).
+
+**Open** a channel with its subscriptions:
+
+```http
+POST /ws
+{"service": "eventmanager", "method": "open_channel", "parameters": {"events": [
+  {"service": "Devices.Device.HGW", "event": "sysinfo", "data": {"types": "sysinfo"}},
+  {"service": "Devices.Device.HGW", "event": "cpu"},
+  {"service": "Devices.Device", "event": "wifi_device_updated"},
+  {"service": "Devices.Device", "event": "eth_device_updated"}
+]}}
+→ {"status": {"channelid": 42, "events": []}}
+```
+
+**Poll** it in a loop:
+
+```http
+POST /ws
+{"service": "eventmanager", "method": "get_events", "parameters": {"channelid": 42}}
+→ {"status": {"channelid": 42, "events": [
+     {"data": {"handler": "Devices.Device.HGW",
+               "object": {"reason": "sysinfo", "attributes": {"HGW": {"Timestamp": "2026-11-22T16:56:09Z", …}}}}}
+   ]}}
+```
+
+- **A poll answers at once** when events are waiting, otherwise after **about 30 s** with `"events": []`. Poll again straight away: the channel closes if it isn't polled for about 10 s (pyinternetbox's `events.poll` docstring; check: 08 › H7). A waiting poll uses no processor time on the router, so it has its own timeout and doesn't count towards the limit of 3 requests (02 › *Session*).
+- Channel IDs count up across sessions. After a new login, open a new channel.
+- `subscribe` and `unsubscribe` change an open channel's subscriptions (same parameters, plus `channelid`).
+- `{"handler": "NMC.Wifi"}` style subscriptions exist too: see pyinternetbox's `events.py`.
+
+Payloads seen: 04 › *Examples* (S8 and S9).
+
+## Quirks to keep
+
+pyinternetbox's methods already handle these; when porting, keep them. Each one is in the method's docstring.
+
+- **MAC addresses**: devices are keyed by the upper-case, colon-separated MAC (`normalize_mac`). Daily time limits (MST) are keyed by the lower-case MAC without separators (`_mst_id`), with `"subject": "MAC:<MAC>"`.
+- **Schedules**: times are seconds since Monday 00:00 (one week = 604 800). **The router silently drops a period that runs past Sunday midnight** (begin > end): split it in two, then sort and merge (`scheduler._blocked_periods`). Blocked periods have `"state": "Disable"`. `"value": "Disable"` in an answer means blocked right now.
+- **Blocking a device** (`devices.block`) turns its parental controls on: a schedule that blocks all week if it has none, the existing schedule otherwise, so a device with a schedule is only blocked when the schedule says so. An override that allows access is ended first, and its daily time limit turned on. Unblocking turns both off but keeps them. How the app shows this: 01 › *Devices* (*Internet access*).
+- **Overrides** (`scheduler.override_device_schedule`): `until_next_change` sends `Scheduler:overrideState` (until the schedule next switches the other way); otherwise `Scheduler:overrideSchedule`, which lasts until set back to `schedule`. A schedule's `scheduleInfo` shows them: `override` for a lasting one, `temporaryOverride` for the other. `value` is `Unsynchronized` while the schedule is off.
+- **Restarts** (`nmc.reboot`): the app sends the reason `"Netzli"` (the web UI sends `"WebUI"`, pyinternetbox `"pyinternetbox"`). The boot history shows it as `ShutdownReason`.
+- **Removing a schedule** that was turned on with `enableSchedule` is ignored until it's turned off: turn it off first (`remove_device_schedule`).
+- **Forgetting a device** (`devices.remove`): only offline devices (a connected one reappears straight away). Delete its fixed IP first (deleting it after the device brings the device back), then its schedule and time limit, then the device.
+- **Wi-Fi settings** (`wifi.set_network`, `set_guest_network`): send the access point's whole `SSID` and `Security` (`KeyPassPhrase`, `WEPKey`, `ModeEnabled`) through `setWLANConfig`, keeping what doesn't change. `set_network` also sends `SSIDAdvertisementEnabled` (whether the network is visible); `set_guest_network` doesn't, so the guest network can't be hidden. The router answers `{"status": null}` when it accepts. Bands with the same name need the same password. The 5 GHz settings are copied to the 6 GHz entry for WLAN-Boxes (`_copy_to_6ghz`), ignoring errors like the web UI. The main and guest names and passwords must differ.
+- **Wi-Fi on or off** (`wifi.set_enabled`): send `Enable` and `Status`, and keep `ConfigurationMode` as it is. Internet Box 5 models may need `TempEnable` (untested).
+- **Guest Wi-Fi on** sets the activation timer as a second call (`Timeout` in hours, 0 = stays on). There's no call for the timer alone: to change how long a guest network that's already on stays on, turn it on again with the new time.
+- **Channels**: only offer what the web UI offers (`_5GHZ_CHANNELS`, the radio's `PossibleChannels` for 2.4 GHz, and `_BANDWIDTHS`). On 5 GHz channels 52 to 112 the router listens for radar for about a minute first.
+- **Port forwarding**: the protocol is `"6"` (TCP), `"17"` (UDP) or `"6,17"` (both); rules made by the web UI and the app have `origin: "webui"` and the ID `webui_<name>`.
+- **Firewall changes** that pyinternetbox follows with `Firewall:commit` need it here too.
+- **WireGuard clients** (`wireguard.add_client`): add, set `Enable` and `IntranetAccess`, then `GeneratePrivateKeyAndGetQRConfig`, which returns the `[Interface]…` configuration. The router writes its public IPv4 address as the endpoint: put the chosen endpoint in its place. If a step fails, delete the half-made client. The router doesn't keep the private key.
+- **Units in answers**:
+  - fibre optical power in thousandths of a dBm (`SignalRxPower: -18500` is −18.5 dBm)
+  - fibre line rates in kbit/s
+  - Wi-Fi link rates (`LastDataDownlinkRate`) in kbit/s
+  - load averages multiplied by 65 536
+  - memory in bytes (`mem_unit: 1`)
+  - uptime in seconds
+  - times as ISO 8601 UTC (`2026-11-22T16:56:09Z`). `0001-01-01T00:00:00Z` means "never".
+- **Speed test**: the service is `com.vestiacom.speedtest/com/vestiacom/speedtest.com.vestiacom.speedtest`, with the methods `TestStart` (`{"origin": "webui", "waitforlanresult": "false"}`) and `TestStatus`. While a test runs, `event` names the phase: ping, download, upload, then `*_DONE` with `average`, and in between `current_value`. Results disappear when the test ends, so poll every second and keep them (see `run_speed_test` in pyinternetbox's MCP server).

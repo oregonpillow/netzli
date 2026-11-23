@@ -1,0 +1,229 @@
+# 07 · Roadmap
+
+How to build the app, one phase at a time. **v1, the first App Store release, is P0 to P5**, in that order. P6 to P9 come after, in any order, except that P7 builds on P6's `RouterAccess`.
+
+## How to work a phase
+
+1. Read [AGENTS.md](../AGENTS.md) and the docs the phase names.
+2. Work through its checklist. Tick each item in this file when it's done, in the same change.
+3. For every router function you port, in the same change:
+   - the Swift function, ported from the Python method (AGENTS › *The reference implementation*);
+   - its entry in `FunctionRegistry`, and its golden cases passing (02 › *Testing*);
+   - a typed model with a decoder test, if a screen shows it;
+   - an answer in `DemoRouter`.
+4. Stop when every point of *Done when* is true, for review. Don't start the next phase in the same change.
+5. Write down what you learned: router behaviour in 03 or 04, answers in 08, and your own decisions in 08 › *Decided during implementation*.
+
+**Which functions a phase ports**: 05 says for each function its tier and screen. A phase ports the functions of the screens it builds. From P4 on, every function 05 puts in the app must be there. Left-out functions aren't ported (D3).
+
+| Phase | Ends with | Main docs |
+| --- | --- | --- |
+| P0 · Foundations | The router client talks to a real router; `ibox-probe info` works; CI is green | 02, 03 |
+| P1 · Read-only app | Onboarding, Home, Devices, Wi-Fi and More, all reading; demo mode | 01, 02 |
+| P2 · Live | Live tab, live speeds of devices and ports, router health | 04 |
+| P3 · Everyday controls | Every Everyday change, with questions and read-back | 01 › *Safety*, 05 |
+| P4 · Advanced mode | The handful of Advanced features; every function 05 puts in the app | 01, 05 |
+| P5 · Release | Accessibility, polish, App Store: **v1.0** | 02 › *Release*, 08 |
+| P6 · Shortcuts | Actions and automations; no Siri | 06 |
+| P7 · Alerts | Background refresh; alerts for new devices, restarts and IP address conflicts | 06 |
+| P8 · iPad and Mac | Sidebar layouts; a Mac app | below |
+| P9 · German, French, Italian | Translated app, actions and App Store page | 01 › *Accessibility and languages* |
+
+## Who does what
+
+An agent does every step that isn't marked **[owner]**. It may read from the owner's router: with `IB_PASSWORD` set, reading is fine, and changing settings isn't (AGENTS › *Rules*). **[owner]** marks what only the project's owner can do: change the real router's settings (the E2E tests with `IB_E2E_WRITES=1`), use a physical iPhone, the VPN or mobile data, use the Apple and GitHub accounts, and judge things such as captured data before it's published. The agent prepares those steps (the code, the tests, and exact instructions in its summary), and the owner does them during review. Their answers go into the docs like any other.
+
+## P0 · Foundations
+
+The groundwork: project, CI, the router client's core, and the tools that keep it in step with pyinternetbox. No real screens yet.
+
+- [ ] **P0.0 Before the first agent [owner]**:
+  - A GitHub repository, `oregonpillow/netzli`, with this spec as its first commit. Agents work in branches or pull requests; CI runs there.
+  - Select Xcode: `sudo xcode-select -s /Applications/Xcode-27.2.0.app/Contents/Developer`. The active developer directory is still the Command Line Tools, so `xcodebuild` and `simctl` fail. Xcode 27.2 (Swift 6.4) and the iOS 18.6 and 26.2 simulators are installed; `swift-format` comes with Xcode (`xcrun swift-format`).
+  - `brew install xcodegen`.
+  - `uv sync` in `../pyinternetbox`: the scripts in `tools/` run in its environment.
+  - `IB_PASSWORD` in the agent's environment, for reading from the router; it's set already. `IB_HOSTNAME` is optional and defaults to `https://internetbox.swisscom.ch`, as in pyinternetbox. `IB_E2E_WRITES` and `IB_E2E_DISRUPTIVE` are never set for an agent.
+  - From P1.12 on: a signing team in Xcode, to run the app on an iPhone. The simulator needs none.
+- [ ] **P0.1 Project.** `project.yml` with the app target and its unit and UI test targets. `Packages/InternetBoxKit` with the targets of 02 › *Repository layout*. Placeholder bundle IDs until 08 › Q2 is decided. `.gitignore`, a swift-format configuration, and a *Building* section in README. The app shows a placeholder screen.
+- [ ] **P0.2 CI** as in 02 › *CI*. A second job checks out pyinternetbox at the commit recorded in `Fixtures/golden-requests.json`, sets it up with `uv sync`, runs `tools/export_golden_requests.py` and `tools/gen_feature_catalog.py` (P0.3, P0.4), and fails if anything they write differs from what's committed.
+- [ ] **P0.3 Golden requests**: `tools/export_golden_requests.py` in this repository, run in pyinternetbox's environment like the generator of 05.
+  - It covers every function 05 puts in the app: it imports the generator's map, so the two lists can't differ. Left-out functions get no cases.
+  - It replaces the session with a recorder that answers from a script, and calls each method with sample arguments.
+  - At least one case per function; more where a method branches, e.g. `wifi.set_guest_enabled` on and off, `scheduler.set_device_schedule` with a period across Sunday midnight, `devices.block` with and without a schedule, `wifi.set_network` on one band and on both.
+  - Methods that use an answer get one written into the case by hand: the smallest answer the method accepts. E.g. the access points for `wifi.set_network`, `{"status": null}` for its `setWLANConfig` (anything else is refused), the schedule for `devices.block`, a device list for `devices.summary`, a page with `restore-success` for `nmc.restore`. Only calls whose answer the method passes on unread get `{"status": true}`.
+  - Cases for the input checks that fail, with the `ValueError` text.
+  - No waiting: patch `time.sleep`.
+  - It writes `Fixtures/golden-requests.json` (the format is in 02 › *Testing*), with pyinternetbox's commit.
+- [ ] **P0.4 Function catalog in Swift.** Extend `tools/gen_feature_catalog.py` to also write `Packages/InternetBoxKit/Sources/InternetBoxKit/Generated/FunctionCatalog.swift`: each function's name, group, signature (parameter names, types, defaults), action, secret result, password needed, tier, screen, question (the app's wording), when to ask, and what to read back (the text, and the functions it names). The condition as data where it's simple (always; when a Boolean argument is true or false), and as a named rule for the other one (`scheduler.set_wifi_schedule`: on, with off periods) implemented by hand. Only the functions in the app, not the left-out ones.
+- [ ] **P0.5 Fixtures**: `tools/capture_fixtures.py` in this repository, run in pyinternetbox's environment against the real router (reads only).
+  - It records every request and its answer, and calls every read function 05 puts in the app, **except** those with a secret result (`nmc.backup`) and the event channel (`events.open_channel`, `poll`, `subscribe`, `unsubscribe`).
+  - Functions with arguments are called for each value the router has: each access point (`wifi.station_stats`), radio (`wifi.radio`) and port (`lan.ethernet_port`, `events.log("ETH<n>")`); each Wi-Fi device (`events.log`); each device with a schedule (`scheduler.device_schedule`) or a time limit (`mst.config`, `mst.stats`); both pools (`dhcp.static_leases`); each WireGuard client (`wireguard.client_status`).
+  - It writes one file per router model, `Packages/InternetBoxKit/Sources/DemoRouter/Resources/Fixtures/IB4-00.json`: the model, firmware and date, and a list of `{"function", "arguments", "call": {"verb", "path", "body"}, "answer"}`. A request finds its answer by its call (path, and body by JSON equality), so a function can have one answer per argument.
+  - It replaces personal data consistently, so the same MAC address gets the same stand-in everywhere: MAC and IP addresses, serial numbers, device and network names, public addresses, keys, and everything `hide_secrets` finds.
+  - Some answers can't be recorded from the router as it is: it has no schedule with blocked periods, no override and no time limit in use (2026-11-23). Either **[owner]** sets them up on a test device before the capture and removes them afterwards, or the agent writes those entries by hand, in the shape of what it did record, marked `"source": "hand-written"`.
+  - An agent runs it on the Internet Box 4. **[owner]** Review the output before it's committed: it goes into a public repository.
+- [ ] **P0.6 Core types**: `JSONValue`, `RouterCall`, `RouterAnswer`, `RouterError`, `RouterConnection`, `ScriptedConnection`, `RecordingConnection` (02 › *InternetBoxKit*).
+- [ ] **P0.7 HTTP connection**: `HTTPRouterConnection` with both request forms, login and logout with the cookie by hand, one new login after a 401 (logging out the refused session first), calls without a password, the limits and timeouts (long polls outside the limit), file download and upload, and the certificate checks with the pin (02 › *Talking to the router*, 03). Tests with a stubbed `URLProtocol`: a login without a cookie fails; a 401 logs out, logs in again once and resends; a second 401 is `notPermitted`; a 404 is `notAvailable`; errors that come with HTTP 200 are found; two requests at once log in once; a waiting long poll doesn't hold up 3 other requests.
+- [ ] **P0.8 Discovery and capabilities** (02 › *Discovery*, *Capabilities*), with tests for the address guessing.
+- [ ] **P0.9 Registry and golden tests**: `FunctionRegistry` (02 › *The API groups*), a test that runs every golden case whose function is registered, and a parity test that lists the functions of the catalog not registered yet. Until P4 the list may shrink but never grow; in P4 it must become empty.
+- [ ] **P0.10 First functions**, those discovery and capabilities need (02 › *Capabilities*): `devices.info`, `nmc.status`, `nmc.wan_status`, `sysbus.mibs`, `devices.network_xt`, `devices.get`, `devices.summary`, `wifi.summary` (with the internal `_access_points` helper), `wifi.ssid`, `lan.ethernet_port`, `wireguard.app_status`.
+- [ ] **P0.11 `ibox-probe`** (02 › *Testing*): `info`, `call <group.function> --arg name=value`, `--record FILE`. It reads `IB_PASSWORD` and `IB_HOSTNAME` (with pyinternetbox's default), and refuses functions that change something unless given `--allow-writes`, which agents don't use.
+- [ ] **P0.12 `DemoRouter`**, first version: a state model in memory, seeded from the fixture file. For now it answers every registered read with the recorded answer to the same call; anything else is `notAvailable`. It knows which calls are reads and which change something, and says so to tests. P1.9 makes the state into the Müllers' household; P3.6 applies changes to it.
+- [ ] **P0.13 Router checks** with `ibox-probe`: H1 to H3 in 08. Write the answers there. In H2 the agent sends **one** wrong password, to record the answer; **[owner]** tries the rest.
+
+**Done when**
+
+- `swift run ibox-probe info` on the Mac at home prints the model, firmware and serial number, both with `internetbox.swisscom.ch` and with the router's IP address, with the certificate checked.
+- `golden-requests.json` has cases for every function in 05's tables; those of the ported functions pass.
+- `swift test` and CI pass, including the generated-files check.
+- The app builds and starts in the simulator.
+
+## P1 · Read-only app
+
+A useful app that changes nothing on the router.
+
+- [ ] **P1.1 Storage**: router profiles, the Keychain, the snapshot cache, Advanced mode and demo flags, behind one `Storage` type (02 › *The app*, *Security and privacy*).
+- [ ] **P1.2 Onboarding** (01 › *Onboarding*): welcome, the Local Network permission, discovery, password check, naming, and the certificate pin question when the check fails.
+- [ ] **P1.3 App shell**: the five tabs, the connection banner and its states (01 › *Connection states*), refresh on foreground and logout in the background, the `.advanced()` modifier, Settings (Routers, Advanced mode, App lock, Demo mode, About). *Live updates* comes in P2.
+- [ ] **P1.4 This iPhone** (02 › *This iPhone*).
+- [ ] **P1.5 Home** (01 › *Home*): status line, devices with "new since you last looked", Wi-Fi (reading), router health from `temperature.sensor`, `mitigation.status` and `devices.memory_status`, alerts, *Share Wi-Fi*. *Internet now* and the CPU come in P2.
+- [ ] **P1.6 Devices**: the list with search, filters, sorting, "New" badges and "blocked" (01 › *Devices*); the device screen's reading parts: connection, addresses, internet access (which switch, its state, the schedule and time limit summaries). Usage (S13) comes in P2.
+- [ ] **P1.7 Wi-Fi** (reading): the network cards, passwords behind Face ID, *Share Wi-Fi* with the QR code, the Wi-Fi schedule summary.
+- [ ] **P1.8 More** (reading): Internet with the fibre signal, Family, Remote access, Network, Router.
+- [ ] **P1.9 Demo household** (01 › *Demo mode*), built on the fixtures. Its traffic simulation can wait for P2.
+- [ ] **P1.10 Port** the read functions of these screens (05).
+- [ ] **P1.11 Tests**:
+  - UI tests in demo mode: onboarding to Home; each tab; the error and empty states of 01 › *When something's missing*.
+  - Read only: each store's refresh, run against `DemoRouter`, makes only calls that `DemoRouter` counts as reads.
+  - `.advanced()` hides its content while Advanced mode is off (a unit test with a sample view: nothing Advanced exists before P2 and P4).
+- [ ] **P1.12 iPhone checks**: H16 to H18 in 08. H16 works in the simulator; **[owner]** H17 and H18 need an iPhone.
+
+**Done when**
+
+- 01 › *Onboarding*'s acceptance holds on the Internet Box 4 in the simulator, with the router's DNS. **[owner]** On an iPhone, also with a DNS server that doesn't know `internetbox.swisscom.ch`, e.g. a Pi-hole, or the Wi-Fi's DNS set to 1.1.1.1 by hand: discovery finds the router by guessing its address.
+- Every tab shows real data from the Internet Box 4, and from the demo. For the router, a UI test goes through onboarding and opens every tab; it's skipped unless the password reaches it (`TEST_RUNNER_IB_PASSWORD`, and optionally `TEST_RUNNER_IB_HOSTNAME`, which Xcode passes to UI tests without the prefix). **[owner]** Looks at each tab on an iPhone too.
+- Not at home: with a saved address that doesn't answer (a test), and **[owner]** on an iPhone on mobile data, the app shows the banner and the cached data, and no error alerts.
+- The tests of P1.11 pass.
+
+## P2 · Live
+
+Live traffic and health, as in 04.
+
+- [ ] **P2.1 Speed calculation** in `LiveMetrics`: samples, speeds, the directions table (04 › *Directions*: one test per row), counter resets, gaps, the first sample, averaging, and history and live samples joined with the clock offset.
+- [ ] **P2.2 `LiveEngine`** (04 › *The engine*): topics and subscriptions, paces, shared requests, backoff, dropping a source after a 404 or a "Permission denied". Settings › *Live updates* sets the pace (01 › *Settings*).
+- [ ] **P2.3 Event channel**: open, long polling with its own timeout outside the limit of 3 (02 › *Session*), a new channel after a new login, `sysinfo` and `cpu` events.
+- [ ] **P2.4 Live › Now**: Internet, Breakdown with its filters, Top devices, Router health, (A) Wi-Fi radios.
+- [ ] **P2.5 Live › Usage** (S13), and *Usage* on the device screen.
+- [ ] **P2.6 Device › Now** (Wi-Fi: S6, then S7; guest Wi-Fi: S6 only, 04 › *Guest Wi-Fi*; wired: its port) and the **Port** screen.
+- [ ] **P2.7 Home**: *Internet now* (S1 every 30 s) and the live router health with the CPU (S8).
+- [ ] **P2.8 `ibox-probe live`** (02 › *Testing*).
+- [ ] **P2.9 Demo**: one simulation behind all sources, so that the figures add up across Live's sections (02 › *Demo*).
+- [ ] **P2.10 Router checks**: H5 to H11 in 08. Update 04 with what you find. **[owner]** H10 needs a device to reconnect and change bands; the agent says when.
+
+**Done when**
+
+- 01 › *Live*'s three acceptance points hold on the Internet Box 4. **[owner]** The second needs a download running on a Wi-Fi device.
+- The load test (04 › *Load on the router*) is within its goal, or the paces are slowed down until it is.
+- A test with a `RecordingConnection` and a test clock shows that no request is made after the last subscriber leaves.
+
+## P3 · Everyday controls
+
+Every change in the Everyday tier, made safely.
+
+- [ ] **P3.1 `ChangeCoordinator`** (02 › *The app*): questions from `FunctionCatalog`, the *This iPhone* warning, one change at a time, expected disconnections with reconnecting, read-back, errors in plain words.
+- [ ] **P3.2 Devices**: rename, icon, *Block internet* and *Parental controls* with the *Right now* choices (01 › *Devices*), the schedule editor (presets; periods across Sunday midnight), daily time limit, fixed IP, Wake-on-LAN, forget.
+- [ ] **P3.3 Wi-Fi**: on and off, editing networks with the live password checklist, guest Wi-Fi on for a time and off, guest settings, the Wi-Fi schedule (the week editor; on, off, delete), *Share new Wi-Fi* after a change.
+- [ ] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Family (*Add a device*).
+- [ ] **P3.5 Port** the Everyday functions that change something (05: tier Everyday, action write or disruptive).
+- [ ] **P3.6 Demo**: changes apply in memory, so read-back shows them.
+- [ ] **P3.7 E2E tests** for the changes (02 › *Testing*), each restoring what it changed. The agent writes them and runs them against `DemoRouter`; **[owner]** runs them on the router, and answers H4 (08) on the way.
+
+**Done when**
+
+- Every Everyday function of 05 can be used from its screen.
+- Every disruptive change asks first; unit tests cover the four cases of 01 › *Safety* where the *This iPhone* warning shows.
+- **[owner]** The E2E tests pass on the Internet Box 4, with `IB_E2E_WRITES=1` and with `IB_E2E_DISRUPTIVE=1`.
+- **[owner]** Changing the Wi-Fi password from an iPhone on that Wi-Fi: the app shows "Reconnecting…", offers *Share new Wi-Fi*, and shows the new settings once the iPhone has joined again.
+
+## P4 · Advanced mode
+
+The handful of Advanced settings (D3), behind Advanced mode. Nothing that 05 leaves out.
+
+- [ ] **P4.1 Wi-Fi radios** (01 › *Wi-Fi*): each radio's channel and width, its live load, interference and noise, *Find a better channel now*; the neighbouring networks scan; band steering on or off.
+- [ ] **P4.2 Security** (01 › *Security (A)*): the firewall levels for IPv4 and IPv6 (showing *Custom* without offering it), UPnP, port forwarding (add, edit, delete; offer a fixed IP first; also on the device screen), DMZ, and Home's alerts for the DMZ and UPnP.
+- [ ] **P4.3 DNS servers for devices** (01 › *Network*), for IPv4 and IPv6.
+- [ ] **P4.4 Backups** (01 › *Router*): save to a file; restore from a file, with the "Restarting…" screen. They use the download and upload of 02 › *Connections*.
+- [ ] **P4.5 Port** the Advanced functions (05: tier Advanced), and any function of 05 not ported yet.
+
+**Done when**
+
+- The parity test is strict and passes: `FunctionRegistry` has exactly the functions of `FunctionCatalog` (05's Everyday, Advanced and Internal ones), each with passing golden cases.
+- Every Advanced function of 05 can be used from its screen with Advanced mode on. A UI test walks every screen with Advanced mode on and off, and finds nothing Advanced while it's off.
+- **[owner]** The E2E tests pass on the Internet Box 4, including the Advanced changes, each restoring what it changed.
+
+## P5 · Release
+
+From a working app to the App Store.
+
+- [ ] **P5.1 Name and identifiers** (08 › Q1, Q2) **[owner]**: *Netzli* is held in App Store Connect, the bundle ID is chosen, and the agent replaces the placeholders.
+- [ ] **P5.2 Accessibility** (01 › *Accessibility and languages*): VoiceOver on every screen, the largest Dynamic Type sizes, chart summaries, Reduce Motion.
+- [ ] **P5.3 Speed**: from a cold start to Home with cached data in under 1 second on a recent iPhone **[owner]**; memory stays flat with Live open for 30 minutes.
+- [ ] **P5.4 Privacy** (02 › *Security and privacy*): the privacy manifest, the Info.plist texts, "Data Not Collected", a privacy policy page and a support link.
+- [ ] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved.
+- [ ] **P5.6 Router checks**: every check in 08 is answered, or explicitly left for later with a reason.
+- [ ] **P5.7 TestFlight** **[owner]** with a few households, ideally including one with DSL (Internet Box 3 or 5) and one with WLAN-Boxes. The agent fixes what they find.
+- [ ] **P5.8 Release 1.0** **[owner]**.
+
+**Done when**: App Review has approved v1.0, it's tagged `v1.0.0`, and README links to the App Store.
+
+## P6 · Shortcuts
+
+As in 06. First, check the minimum iOS again (08 › Q8).
+
+- [ ] **P6.1** `RouterAccess` and the error messages (06 › *RouterAccess*, *Errors*).
+- [ ] **P6.2** The entities and their queries, and the `AppEnum`s (06 › *Entities*).
+- [ ] **P6.3** The Everyday actions, with *Ask first* and the authentication rules (06 › *Actions*).
+- [ ] **P6.4** The speed test action (06 › *Speed test*).
+- [ ] **P6.5** The Advanced actions, which only run while Advanced mode is on (06 › *Advanced*).
+- [ ] **P6.6** More › Shortcuts: the automation ideas, the Action button and Control Center, and *Open Shortcuts* (06 › *More › Shortcuts*).
+- [ ] **P6.7** Tests (06 › *Testing*).
+
+**Done when**
+
+- **[owner]** Every action works from a shortcut on an iPhone, at home and through the VPN.
+- An Advanced action, with Advanced mode off, fails with "Turn on Advanced mode in the app to use this."
+- **[owner]** The actions are in Shortcuts in a TestFlight build, and a shortcut made with them runs from the Action button.
+- **[owner]** An automation run away from home, without the VPN, fails with "Can't reach your router" within 5 seconds.
+- 08 › H19 is answered.
+
+## P7 · Alerts
+
+As in 06 › *Alerts*. In the app; no extension.
+
+- [ ] **P7.1** Background refresh: the `BGAppRefreshTask`, its Info.plist entries, and the comparison with what's already known.
+- [ ] **P7.2** The alerts and Settings › Alerts, with the notification permission, and the *Block internet* and *Show* buttons.
+- [ ] **P7.3** Tests (06 › *Testing*).
+
+**Done when**
+
+- **[owner]** On a test iPhone used normally for a week, background refresh ran and a new device was announced.
+- **[owner]** *Block internet* from a notification on a locked iPhone asks to unlock first, then works.
+- 08 › H20 is answered.
+
+## P8 · iPad and Mac
+
+- [ ] **P8.1 iPad**: on wide screens, a sidebar (`NavigationSplitView`) instead of the tabs, with lists and details side by side (Devices, Live's breakdown); keyboard shortcuts (⌘R refreshes); pointer hover; several windows.
+- [ ] **P8.2 Mac**: a native macOS destination of the same SwiftUI code (InternetBoxKit already runs on macOS 15), not Mac Catalyst, unless that turns out much simpler; write down why in 08. macOS has its own Local Network permission (macOS 15) and needs the App Sandbox's outgoing-network entitlement.
+- [ ] **P8.3 A menu bar item** on the Mac: ↓ and ↑ now, at the *Gentle* pace, and the internet status. A Mac at home is often on all day: show what's gathered since the app started, still kept in memory only.
+- [ ] **P8.4** The actions and alerts on iPad and Mac (06 › *Later*).
+
+**Done when**: every screen works on iPad in both orientations, in split view and in Stage Manager, and on the Mac with keyboard and mouse; **[owner]** the Mac app is on TestFlight.
+
+## P9 · German, French and Italian
+
+- [ ] **P9.1** Translate the string catalogs, including the actions and their dialogs. German in Swiss spelling (ss, not ß). Where the router's web interface has a known term, use it: read its own translations once with pyinternetbox's `static.translations` (left out of the app, 05).
+- [ ] **P9.2** Plurals through the string catalogs' plural variants; long German texts checked in the UI tests with the largest text size.
+- [ ] **P9.3** A native speaker reviews each language **[owner]**.
+- [ ] **P9.4** App Store texts and screenshots in all four languages.
+
+**Done when**: the app, its actions and its App Store page work in English, German, French and Italian, and a native speaker has approved each.

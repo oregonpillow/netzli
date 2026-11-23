@@ -1,0 +1,254 @@
+# 01 · Product specification
+
+What the app does and how it behaves. How it's built is in 02; which router function each feature uses is in 05.
+
+## Principles
+
+1. **Plain language.** Say what happens, in everyday words: "Block internet", "Turns off in 3 hours", "Every device on Wi-Fi will lose its connection". Router terms (ToD, MST, MIBs, VAP) never appear outside Advanced mode, and only where there's no better word.
+2. **Everyday first.** The everyday features are always there. A handful of advanced settings need *Advanced mode* (Settings), which is off by default. With Advanced mode off, the app should feel like a simple, friendly app for the home network. The rest of what pyinternetbox can do is left out (D3); *About* points to pyinternetbox and the router's web page for it.
+3. **Safe.** Changes that cut someone off ask first, and say so when they'll cut off this iPhone too. After every change, the app reads the setting back from the router and shows what the router says.
+4. **Honest data.** Show how fresh data is ("Updated 4 s ago"), how detailed it is ("every 15 s"), and when a number is an estimate. Don't show data the router doesn't have as if it did.
+5. **Quick.** On launch, show the last known state at once, then refresh it. Never leave a blank screen with a spinner if there's something to show.
+6. **Private.** Everything stays between the phone and the router (D4). Secrets are hidden until Face ID or the passcode unlocks them.
+
+## Navigation
+
+iPhone: a tab bar with five tabs. iPad and Mac get a sidebar later (P8).
+
+| Tab | Purpose |
+| --- | --- |
+| **Home** | Is everything OK? The main facts, alerts and quick actions. |
+| **Live** | What the network is doing right now, and how much each Wi-Fi device has used. |
+| **Devices** | Everything that is or was connected, and what can be done with each device. |
+| **Wi-Fi** | The Wi-Fi and guest networks: on or off, names, passwords, sharing. |
+| **More** | Internet, speed test, family, remote access, network, router, security (A), settings. |
+
+Screens marked **(A)** below, or sections and actions inside screens marked so, only show with Advanced mode on.
+
+## Onboarding
+
+1. **Welcome**: what the app does, in two lines, and that it isn't from Swisscom. Two buttons: *Get started* and *Try the demo*.
+2. **Local network**: explain why the app needs to reach devices on the home network, then trigger iOS's *Local Network* permission prompt (the first request to the router does it). If it's denied, explain how to allow it in Settings.
+3. **Find the router**: automatic (02 › *Discovery*). Show what was found, e.g. "Internet-Box 4 found at 192.168.1.1", with the model from the router. If nothing is found: "Connect to your home Wi-Fi", *Try again*, and *Enter address* (a host name or IP address).
+4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password."
+5. **Name it**: suggest "Home", editable. The router is remembered by its serial number.
+6. **Done**: Home tab. A one-time tip: "Away from home? Set up a VPN in More › Remote access."
+
+**Acceptance**: a new user with the password gets from first launch to the Home tab in under a minute on an Internet Box 4, without typing an address, when the phone uses the router's DNS. When it doesn't (e.g. a Pi-hole), discovery still finds the router by its address.
+
+## Home
+
+The answer to "is everything OK?" in one screen.
+
+- **Status line**, colour plus words:
+  - "Internet is working": `nmc.wan_status` has `LinkState` `up` and `ConnectionState` `Bound` (seen on fibre; DSL may differ: 08 › H12).
+  - "No internet connection": the router answers, but not with that.
+  - "Can't reach your router": the router doesn't answer (*Connection states*).
+
+  Underneath: the connection type ("Fibre" for `LinkType` `gpon`, "DSL" for a DSL line; other values as the router names them), the public IPv4 address (tap to copy) and the router's uptime ("Running for 3 days"). No speed: the line's rate isn't the subscription's, and the speed test is one tap away.
+- **Internet now**: ↓ download and ↑ upload, in Mbit/s, with the last 15 minutes as a small chart. Tap: Live.
+- **Devices**: "13 connected · 4 on Wi-Fi, 9 wired", and "2 new since you last looked" when there are any. Tap: Devices.
+- **Wi-Fi**: "Wi-Fi on · Guest off", a guest Wi-Fi switch, and *Share Wi-Fi* (QR code).
+- **Router**: the CPU with "Normal" or "Busy", the hottest temperature with "Normal" or "Hot" (08 › Q7), and memory used in %, without a word. Tap: Router health.
+- **Alerts**, only when there are any, most important first:
+  - IP address conflicts (`nmc.ip_conflicts`)
+  - "The router restarted 20 minutes ago", with the reason from the boot history: power cut, restart or watchdog
+  - "Wi-Fi is off until 06:00", while the Wi-Fi schedule has it off
+  - Devices blocked right now by their schedule (*Devices*). Used-up time limits show in Family.
+  - A weak fibre signal (thresholds: 08 › Q4)
+  - (A) A DMZ host is set; UPnP is on
+- **Quick actions**: *Speed test*, *Share Wi-Fi*, *Restart router*.
+
+**States**: while loading, the cached snapshot and "Updated 2 h ago". When the router can't be reached: the connection banner (*Connection states*), with the cached data dimmed.
+
+## Live
+
+A segmented control at the top: **Now** and **Usage**. What data exists, how often it updates and how speeds are calculated is in 04; this section is about what the screen shows.
+
+### Now
+
+- **Internet**: large ↓ and ↑ figures (the average of the last few seconds), and a chart with the last ~16 minutes from the router, extended live while the screen is open. "Live · every 2 s".
+- **Breakdown**: a stacked chart and a list: *Wired*, *Wi-Fi 2.4 GHz*, *Wi-Fi 5 GHz*, *Wi-Fi 6 GHz* (when there is one) and *Guest*, each with its current ↓/↑. Filter chips: **All · Wired · Wi-Fi · 2.4 · 5 · 6 · Guest**. "Wired" includes traffic inside the home, e.g. from a NAS to a TV, so the breakdown can add up to more than the internet figure: say so in a footnote.
+- **Top devices**: sorted by current speed.
+  - Wi-Fi devices: speed every few seconds. Guest Wi-Fi devices aren't listed in v1: the router's live data for each device can't be read on the guest network yet (04 › *Guest Wi-Fi*). The *Guest* row of the breakdown has their total.
+  - Wired: by port. When a port has one device, the row is the device ("Apple TV · ETH3"). When it has several, the row is the port ("ETH4 · 9 devices"); expanding it lists the devices but has no speed for each, because the router doesn't measure them. Say so once, in plain words.
+- **Router health**: CPU % (all cores and each core), memory used, load, temperatures. Tap: a detail screen with a chart of what was gathered while the app is open.
+- **(A) Wi-Fi radios**: for each band, the channel, channel load %, interference % and noise. Tap: the radio screen in Wi-Fi.
+
+Tapping a band opens its devices with their speeds, signal and link rate. Tapping a port opens **Port**: its link speed and duplex ("1 Gbit/s, full duplex"), its traffic over the last ~18 minutes, and the devices behind it.
+
+### Usage
+
+How much each **Wi-Fi** device received and sent over the last day, week and month, as bars, sorted by the selected period. The router only counts Wi-Fi devices (04 › *Sources*, S13): say "The router doesn't count data for wired devices."
+
+**Acceptance**:
+- Opening Live shows the internet chart with history within 2 seconds on the home network.
+- With a download running on a Wi-Fi device, that device tops *Top devices* within 10 seconds.
+- Leaving the tab or the app stops every request Live makes.
+
+## Devices
+
+**List**
+
+- Sections: *Connected* and *Offline* (collapsed, sorted by when last seen).
+- Each row: an icon for the device type (*Names and icons*), the name, and how it's connected: "Wi-Fi 5 GHz · Excellent signal", "Ethernet · ETH3", "Guest Wi-Fi", or "Offline · seen 2 days ago". Trailing: the current download speed if known, or a "blocked" badge.
+- **Blocked** means the device's schedule is on and blocks it now: `scheduler.complete_schedules("ToD")` has every device's schedule in one call, with `enable` and `value` (`Disable` while blocked). A used-up daily time limit shows in Family and on the device's screen, not in the list: it takes two calls for each device.
+- **This iPhone** gets a badge: the app finds itself in the list by its own IP address (02 › *This iPhone*).
+- Search: name, IP address, MAC address, manufacturer. Filters: **All · Wi-Fi · Wired · Guest · Blocked**. Sort: *Name*, *Activity*, *Last seen*.
+- "New" badge for devices first seen since the app last showed the list.
+
+**Device**
+
+- **Header**: icon, name (tap to rename), type (tap: icon picker with the router's types, 05 › `devices.set_type`), "Connected via Wi-Fi 5 GHz for 8 h" or "Offline since Tue 14:02".
+- **Now** (connected devices):
+  - Wi-Fi: ↓/↑ speed with the last ~25 minutes from the router and live updates; signal strength with a word and its last 25 minutes; link rate ↓/↑, Wi-Fi standard ("Wi-Fi 6"), channel width, signal-to-noise ratio. On the guest network: the router's history only, every 15 s, without link rates (04 › *Guest Wi-Fi*).
+  - Wired: the port and its link speed. The port's traffic if the device is alone on it; otherwise "Shares ETH4 with 8 other devices".
+- **Usage** (Wi-Fi): last day, week, month.
+- **Internet access** works like the router's own parental controls (`devices.block` and `unblock`). What it shows depends on whether the device has a schedule of its own, one that isn't simply "all week":
+  - **Without one** (no schedule, or the all-week one this switch makes): a *Block internet* switch, on while that schedule is on. On: `devices.block`, which gives the device a schedule that blocks it all week, and turns on its daily time limit, creating one without a limit if it has none. Off: `devices.unblock`, which turns both off and keeps them. Under it: "Blocks this device's internet until you turn this off." And *Set a schedule*, which opens the schedule editor.
+  - **With one**: a *Parental controls* switch, with the schedule's summary ("Blocked Sun–Thu, 21:00–07:00"; tap: the schedule editor) and the state now: "Blocked now" or "Allowed now". On: `devices.block`, which turns the schedule and the time limit on, and ends an *Allow* below. Off: `devices.unblock`, which turns both off and keeps them. *Delete schedule* (`scheduler.remove_device_schedule`).
+  - **Right now**, while parental controls are on: *Allow until the schedule next blocks* and *Block until the schedule next allows* (`scheduler.override_device_schedule` with `until_next_change`, so they end by themselves), and *Follow the schedule*, which ends an override (access `schedule`, without `until_next_change`). An override that lasts until it's set back, e.g. one made with pyinternetbox, shows as "Allowed until you choose *Follow the schedule*" (or "Blocked …").
+  - *Daily time limit*: "2 h on weekdays, 4 h at weekends", the same for every day or per day; today's use and what's left (`mst.stats`). A limit of 1440 minutes on every day is no limit: show "No time limit". `devices.block` creates one like that, and the router may have them for many devices.
+- **Network**: IPv4 and IPv6 addresses, MAC address, manufacturer. *Always use the same IP address* (fixed IP), on the network the device is on, home or guest, with the address to use: suggest its current one, or its last one when it's offline. Check that the address is in that network's range before sending it: the home network's from `nmc.lan_ip`, the guest network's is 10.128.0.0/16. (A) *Port forwarding* to this device: its rules, and *Add* (*Security (A)*).
+- **Actions**: *Wake up* (Wake-on-LAN), *Forget device* (offline only: also deletes its fixed IP, schedule and time limit, and says so).
+
+**Schedule editor**: a week grid, Monday to Sunday by 24 hours, where the user drags over the blocked hours (15-minute steps). Presets: *School nights* (Sun–Thu, 21:00–07:00), *Every night* (21:00–07:00), *All week*. Periods across midnight, including Sunday to Monday, are fine; the app splits them for the router (03 › *Quirks to keep*, Schedules). The same editor sets the Wi-Fi schedule, for when Wi-Fi is off.
+
+## Wi-Fi
+
+- **Wi-Fi switch**: on or off for all networks. Turning it off asks first (*Safety*).
+- **Home network** card: the name; the password, hidden until Face ID or the passcode reveals it, with *Copy*; the bands and their channels; how many devices are connected. Buttons: *Share*, *Edit*.
+  - When the bands have separate settings, a card for each band.
+- **Guest network** card: a switch; when on, "Turns off in 3 h" or "Stays on"; name, password, devices. *Share*, *Edit*. Turning it on asks how long: *1 hour*, *4 hours*, *1 day*, *Until I turn it off*.
+- **Share Wi-Fi**: a full-screen QR code (`WIFI:T:WPA;S:<name>;P:<password>;;`, escaped) that phone cameras recognise, with the name and password in large type underneath, and *Share* (image) and *Print*. Opening it needs Face ID or the passcode, as it shows the password.
+- **Edit network**: name and password, and for the home network *Hidden network* (the guest network can't be hidden: `wifi.set_guest_network` has no such setting). The password rules show as a live checklist: 12–63 characters, lower-case, upper-case, a digit, a symbol. Save asks first. Afterwards, offer *Share new Wi-Fi* so devices can join again quickly.
+- **Wi-Fi schedule**: when Wi-Fi is off, e.g. at night. A summary when there is one ("Off every night, 00:00–06:00"); edit it with the week editor (*Schedule editor*), turn it on or off, delete it. Turning it on asks first.
+- **(A)**:
+  - Each radio: channel (or automatic, and *Find a better channel now*), channel width, and live channel load, interference and noise.
+  - Neighbouring networks: a scan.
+  - Band steering on or off: the router moves devices between 2.4 and 5 GHz. Turning it on needs the same name and password on both bands, and asks first.
+
+## More
+
+### Internet
+
+Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6 (copy), gateway and the provider's DNS servers, and traffic since the router started (GB). Fibre: received and sent optical power in dBm with a word, the line's maximum rates, the PON mode.
+
+### Speed test
+
+*Start test*, after a warning: "It takes about a minute and uses the whole connection, so everyone's internet slows down meanwhile." While it runs: live ping, download and upload, as gauges. Then a result card. The app keeps its own list of results on the phone, since the router doesn't keep them; it can be deleted. A test that's already running, e.g. one started in the web interface, is shown instead of starting another.
+
+### Family
+
+Every device that has a schedule with blocked periods, or a daily time limit below 24 hours on some day (1440 minutes every day is no limit): whether it's blocked now, until when, and today's use. *Add a device* opens a device picker, then the schedule editor. Tapping a device opens its *Internet access* section.
+
+### Security (A)
+
+All of it needs Advanced mode.
+
+- **Firewall level** for IPv4 (*Low*, *Medium*, *High*) and IPv6 (*Off*, *Medium*, *High*), each with one line on what it lets through. When the router is set to *Custom*, show "Custom (set on the router's web page)" and don't offer it: custom rules are left out (D3).
+- **UPnP** on or off: "Lets devices such as game consoles open ports by themselves."
+- **Port forwarding**: the rules (name, device, ports, protocol, on or off). *Add* or edit: name, device (picked from the device list, not typed as an IP address), external port or range, internal port (the same by default), protocol (TCP, UDP or both), on or off. If the device has no fixed IP, offer to give it one first, since the rule stops working when its address changes. Delete. Each device's screen shows its own rules too.
+- **DMZ**: one device that gets every connection from the internet that no rule handles. Set it (device picker), change it, remove it. Warn: "This device is then exposed to the internet."
+
+### Remote access
+
+- **VPN (WireGuard)**: the server switch, with a plain explanation ("Use your home network from anywhere, and reach your devices at home"). The clients (VPN devices): name, connected or not, data sent and received; on or off, whether it may reach devices at home, *Delete*.
+- **Add a VPN device**: a name (3–16 letters, digits, `-` or `_`), whether it may reach devices at home (on by default), and where it finds the router: the public IP address by default, or a DynDNS host name when there is one; suggest it. The result shows **once**: a QR code to scan with the WireGuard app on another device, and *Send to WireGuard*, which shares the `.conf` file to the WireGuard app on this iPhone. "Keep it safe. It's shown only now: the router doesn't keep the private key."
+
+### Network
+
+The router's address and the range of addresses it gives out (read only: changing them is left out on purpose). Fixed IP addresses, on the home network and on the guest network: listed by device, and deleted here. They're added on a device's screen (*Always use the same IP address*).
+
+**(A) DNS servers for devices**: the DNS servers the router gives devices, for IPv4 and IPv6, e.g. a Pi-hole. Up to two addresses each, or *The router* (the default). Say under it: "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect."
+
+### Router
+
+Model, firmware, uptime, number of starts and why it last started ("after a power cut"); *Restart* (asks first; then a "Restarting…" screen that waits until the router answers again, about 3 minutes). Lights: the brightness of the status and Wi-Fi lights. Temperatures.
+
+**(A) Backups**: save the settings to a file (Files or share sheet), and restore from a file (asks first; the router restarts).
+
+### Settings
+
+- **Routers**: the saved routers (name, model, address), add, remove, rename, and which one is active. The app switches by itself when it finds a different saved router.
+- **Advanced mode** switch, with one line about what it shows.
+- **Live updates**: *Gentle* (5 s), *Normal* (2 s, the default), *Fast* (1 s, the internet figure only).
+- **App lock**: Face ID or the passcode when the app opens. Off by default.
+- **Demo mode**: enter or leave.
+- Later: **Alerts** (P7), and a **Shortcuts** page in More (P6): see 06.
+- **About**: version, source code, pyinternetbox, licences, the disclaimer, the privacy policy, "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that" (link), and "Need a setting that isn't here? The router's web page and pyinternetbox have the rest" (links).
+
+## Safety
+
+1. **Ask before disruptive changes.** 05 › *Questions to ask first* has each question and when to ask it, from pyinternetbox. The sheet shows the question, what will change (secrets masked) and a red confirm button.
+2. **Warn when this iPhone will be cut off.** The app knows which network this iPhone is on (*This iPhone*, 02). Add "This iPhone will lose its connection to the router too." when the change affects it:
+   - Wi-Fi off, or the Wi-Fi schedule turned on, while the iPhone is on Wi-Fi
+   - A new name or password, or a new channel or band steering, on the iPhone's network or band
+   - Guest Wi-Fi off, or its settings changed, while the iPhone is on the guest network
+   - A restart or a restore, always
+   For these changes, a lost connection right after is expected: show "Reconnecting…" and check again, rather than an error.
+3. **Deleting** asks first when it can't be undone, e.g. deleting a port forward or a VPN device, or forgetting a device.
+4. **Read back.** After every change, read the setting again and show the router's state. Never assume a change worked.
+5. **One change at a time.** Changes queue; the control shows progress and is disabled until the router has answered.
+6. **Errors in plain words**, with the router's own reason under *Details*, e.g. "The router didn't accept this rule. Details: Invalid port-range (InternalPort, ExternalPort)".
+
+## Secrets
+
+- Wi-Fi passwords, the WireGuard configuration and backups show only after Face ID or the passcode (LocalAuthentication), for 1 minute.
+- *Copy* puts them on this device's pasteboard only (not Handoff), for 2 minutes.
+- The router password lives in the Keychain (02). Backups and WireGuard configurations aren't kept by the app.
+- Screenshots of secret screens are allowed (people share Wi-Fi that way), but the app hides them in the app switcher.
+
+## Connection states
+
+One banner at the top of every screen, with cached data dimmed under it:
+
+| State | Banner | Action |
+| --- | --- | --- |
+| Connecting | "Connecting to Home…" | — |
+| Not at home | "Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN." | *Try again* |
+| Wrong password | "The router didn't accept the password." | *Enter password* |
+| Router busy | "The router isn't answering. Trying again…" | backs off by itself |
+| Restarting | "Your router is restarting. This takes a few minutes." | progress |
+| A different router | "This isn't Home, it's another Internet-Box." | *Add it* |
+| Demo | "Demo: these aren't real devices." | *Leave demo* |
+
+A function the router doesn't have (HTTP 404, or a missing capability) isn't an error: its feature is hidden (02 › *Capabilities*). Which state applies is decided as in 02 › *Discovery* (*Not at home, or busy?*).
+
+## When something's missing
+
+The banner is for the connection as a whole. Inside a screen:
+
+- **First launch, nothing cached yet**: each section shows its shape as a placeholder (`.redacted(reason: .placeholder)`) until its data arrives. Never a blank screen with only a spinner.
+- **One section fails** while the rest works: that section keeps its cached data, dimmed, with "Couldn't update" and *Try again*. Without cached data, one line: "Couldn't load this." The other sections carry on.
+- **Not available** (404) or **not permitted** (a 401 that stays after a new login): the section or row is hidden, and the reason goes to the log.
+- **Empty lists** say what's normal and offer the next step: "No device has a schedule yet." with *Add a device*; "No port forwarding rules." with *Add*; "No VPN devices yet." with *Add a VPN device*.
+- **Live, away from home**: "Live needs your home network or your VPN." Live keeps nothing on the phone, so there's nothing cached to show.
+
+## Look
+
+Stock iOS, so it feels at home and stays easy to build:
+
+- System lists and grouped forms; on Home, simple cards (rounded, grouped background). SF Symbols, Swift Charts with their standard styles, the system font, system colours, the system blue as accent. Light and dark mode.
+- Status in colour **and** words or a symbol: green when fine, orange when something needs a look, red when it isn't working.
+- No custom fonts, illustrations or animations beyond the system's.
+- App icon: a simple placeholder until the owner provides one (07 › P5.5).
+
+### Names and icons
+
+- **Device icons**: each of the router's device types (`DEVICE_TYPES` in pyinternetbox's `devices.py`) has an SF Symbol, in one table in the app; unknown types get the generic one. A test checks that every type has a symbol. The icon picker shows the same symbols with plain names, e.g. "Tablet" for `tablette` and "Smart plug" for `ha-switch`.
+- **Router models**: `ModelName` from `DeviceInfo:get` shows as "Internet-Box 4" for `IB4-…`, "Internet-Box 3" for `IB3-…`, and so on; anything else as the router names it. Only `IB4-00` has been seen so far (pyinternetbox's models page).
+
+## Demo mode
+
+Required for App Review, and used by previews and UI tests (02 › *Demo*).
+
+- A made-up household, the Müllers: an Internet Box 4 on fibre, about 18 devices (phones, laptops, a TV, a NAS, two kids' iPads with schedules and time limits, smart plugs, a printer), a guest network, a port forward to the NAS, two WireGuard clients.
+- Live traffic is simulated: a TV streaming, a laptop downloading, quiet periods, so every chart moves believably.
+- Changes work, in memory, and are gone when the demo is left.
+- A "Demo" banner is always visible. Entered from Welcome or Settings.
+
+## Accessibility and languages
+
+- Dynamic Type everywhere, VoiceOver labels for every control, chart summaries for VoiceOver (Swift Charts' accessibility, and audio graphs where easy), information never by colour alone, Reduce Motion respected.
+- English in v1, German, French and Italian in P9. Every user-facing string is in a string catalog from the start. Numbers, dates and units use the formatters of the user's locale, e.g. de-CH writes 1’000. Names from the router (networks, devices) are never translated.
