@@ -2,7 +2,7 @@
 
 Netzli, Swiss German for "little network", is an iPhone app to look after a Swisscom Internet Box: see what's on the network and what the internet is doing right now, and change the router's settings. It's built on what [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) learned about the router, rewritten in Swift.
 
-> **Status: planning.** This repository holds the specification only; there is no code yet.
+> **Status: P0, the foundations, is done**: the router client, its tools and CI, tested against an Internet Box 4. The app shows a placeholder screen; the real screens come with P1 ([docs/07-roadmap.md](docs/07-roadmap.md)).
 
 ## What it will do
 
@@ -82,6 +82,13 @@ swift test --filter E2ETests                    # tests that read from the route
 ```
 
 They only read. Functions that change something need `--allow-writes`.
+
+**Fixtures.** Demo mode and the decoder tests use the router's real answers, with personal data replaced: `Packages/InternetBoxKit/Sources/DemoRouter/Resources/Fixtures/IB4-00.json`. To record them again, on the home network with `IB_PASSWORD` set (it only reads), then check the file before committing it, as it goes into a public repository:
+
+```sh
+cd ../pyinternetbox
+uv run python ../netzli/tools/capture_fixtures.py
+```
 
 **Generated files.** `docs/05-feature-catalog.md`, `FunctionCatalog.swift`, `Fixtures/golden-requests.json` and `Fixtures/anonymizer-sample.json` are written by the scripts in `tools/`, in pyinternetbox's environment (`uv sync` in a checkout at `../pyinternetbox`). CI fails if they're out of date:
 

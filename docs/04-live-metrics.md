@@ -23,7 +23,7 @@ Not possible: the traffic of each wired device when several share a port; traffi
 | # | Source | Call | Gives | Auth |
 | --- | --- | --- | --- | --- |
 | S1 | Internet history | `/ws` `Devices.Device.HGW:getEventLog` `{"type": "network_xt"}` (`devices.network_xt`) | 100 samples, every 10 s: counters of `veip0` (and `brmptcp`, ignore it) | yes |
-| S2 | Internet counters | `/sysbus/NeMo/Intf/veip0:getNetDevStats` (`sysbus.net_dev_stats`) | bytes, packets, errors and drops since the router started | yes (08 › H3) |
+| S2 | Internet counters | `/sysbus/NeMo/Intf/veip0:getNetDevStats` (`sysbus.net_dev_stats`) | bytes, packets, errors and drops since the router started | yes ✅ (08 › H3) |
 | S3 | Wi-Fi network counters | `/sysbus/NeMo/Intf/<ap>:getNetDevStats` for each access point: `wl0`, `wl1`, `wlguest2`, … | the same, for each access point | yes |
 | S4 | Home network counters | `/sysbus/NeMo/Intf/bridge:getNetDevStats` | the same, for the bridge | yes |
 | S5 | Port history | `/ws` `Devices.Device.ETH<n>:getEventLog` `{"type": "network"}` (`events.log("ETH<n>")`) | 72 samples, every 15 s: the port's counters. Empty for ports without a link. | yes |
@@ -205,7 +205,13 @@ The router counts traffic **by port**, not by wired device (no `Bandwidth` field
 
 ## DSL lines
 
-S1 to S12 were checked on fibre. On DSL (Internet Box 3, 5) the internet interface isn't `veip0`. Take its name from `nmc.status` (`ActiveWANInterface`) and from the interface keys in S1's samples, and hide *Fibre*. Check on a DSL box (08 › H12).
+S1 to S12 were checked on fibre. On DSL (Internet Box 3, 5) the internet interface isn't `veip0`, so the capabilities find it (02 › *Capabilities*, `InternetLine`):
+
+- **The kind of line** from `nmc.wan_status`'s `LinkType`: `gpon` on the Internet Box 4's fibre. Names with `pon`, and `sfp`, are fibre; names with `dsl` are DSL; names starting with `eth` are a line through the WAN port. The DSL and Ethernet names are a guess until H12.
+- **The interface**: one that S1's samples have (their keys, without `Timestamp` and `brmptcp`) and that `sysbus.mibs` lists as an internet interface (its `wan` section), preferring one in the section of the line's kind (`gpon` or `sfp`, `dslline` or `dsl`, `eth`). Without one: any sampled interface in `wan`, then the `wan` interface of the line's kind, then any sampled one. On the Internet Box 4, `wan` has `eth5` (the WAN port) and `veip0`, `gpon` has `veip0`, and S1 samples `veip0`.
+- `nmc.status`'s `ActiveWANInterface` is a label, not an interface's name: `XGS-PON` on the Internet Box 4.
+
+Hide *Fibre* on other lines. Check all this on a DSL box (08 › H12).
 
 ## Load on the router
 

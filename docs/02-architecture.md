@@ -22,7 +22,7 @@ No third-party dependencies (D6).
 
 ```text
 netzli/
-├── AGENTS.md  README.md  LICENSE (MIT)
+├── AGENTS.md  README.md  LICENSE (MIT)  .swift-format (4 spaces, lines of 120)
 ├── project.yml                         # XcodeGen: the app and its tests. No extensions (00 › Not goals)
 ├── App/
 │   ├── Sources/
@@ -37,11 +37,14 @@ netzli/
 │   │   ├── Alerts/                     # from P7: background refresh and notifications (06)
 │   │   └── Support/                    # Face ID, lookup tables (device icons, model names)
 │   ├── Resources/                      # Assets, Localizable.xcstrings, PrivacyInfo.xcprivacy, Info.plist
+│   ├── Config/                         # Netzli.xcconfig; Local.xcconfig, not committed: signing team, bundle ID
 │   └── Tests/                          # app unit tests; UITests run in demo mode
 ├── Packages/InternetBoxKit/
 │   ├── Package.swift
 │   ├── Sources/
 │   │   ├── InternetBoxKit/             # connection, session, calls, the API groups, models, checks
+│   │   │   └── Generated/              # FunctionCatalog.swift, written by tools/gen_feature_catalog.py (P0.4)
+│   │   ├── CResolv/                    # module map for the system's libresolv: the DNS servers (Discovery)
 │   │   ├── LiveMetrics/                # samples, speed calculation, the polling engine, event channels
 │   │   ├── DemoRouter/                 # a simulated router for demo mode, previews and UI tests
 │   │   │   └── Resources/Fixtures/     # IB4-00.json: real answers, personal data replaced (07 › P0.5)
@@ -51,8 +54,10 @@ netzli/
 │       ├── LiveMetricsTests/
 │       └── E2ETests/                   # against a real router, only with IB_* variables set
 ├── Fixtures/
-│   └── golden-requests.json            # exported from pyinternetbox (Testing); tests read it by path
+│   ├── golden-requests.json            # exported from pyinternetbox (Testing); tests read it by path
+│   └── anonymizer-sample.json          # keeps anonymize.py and Swift's Anonymizer in step (Tools and pyinternetbox)
 ├── tools/                              # Python, run in pyinternetbox's environment (Tools and pyinternetbox)
+├── .github/workflows/ci.yml            # CI
 └── docs/
 ```
 
@@ -139,7 +144,7 @@ extension InternetBox.WiFi {
 ```
 
 - **Raw and typed.** Every function returns a `RouterAnswer`, like pyinternetbox's strings. Functions the UI shows also get typed models (`DeviceSummary`, `NetDevStats`, `StationStats`, `WANStatus`, `WiFiSummary`, `Schedule`, `PortForward`, `WireGuardClient`, …).
-- **Lenient decoding.** Fields are optional unless the UI can't work without them. The router sometimes sends numbers as strings (`"Protocol": "6,17"`): decode both. Unknown fields are ignored.
+- **Lenient decoding.** Fields are optional unless the UI can't work without them. The router sometimes sends numbers as strings (`"Protocol": "6,17"`): decode both. Unknown fields are ignored. Typed models are made with `init(json:)` from the answer's `JSONValue`, which can't fail, and are `Codable` for the cache. Where pyinternetbox goes through an answer's object in the router's order, Swift sorts the keys (a dictionary has no order); the golden answers are written with sorted keys, so both see the same order.
 - **Combined functions** that pyinternetbox builds on the client (`devices.summary`, `wifi.summary`) are ported with the same calls and the same logic. Their Swift result is a typed value, e.g. `[DeviceSummary]` with the interface and band as enums, not pyinternetbox's English text ("Ethernet (ETH4)", "guest Wi-Fi 2.4GHz"): the app words it. Their golden cases compare the calls.
 - **Input checks** throw `RouterError.invalidInput(message)` before anything is sent, wherever Python raises `ValueError`.
 - **The function catalog**: `FunctionCatalog.swift` lists each function's name, group, action (read, write, disruptive), whether its result is a secret, its tier, its question and what to read back after it, for the functions in the app only. It's generated from pyinternetbox like 05 (task P0.4). Confirmations, read-back and Advanced mode use it.
@@ -170,14 +175,14 @@ The protocol is in 03 › *Login*. In the client:
 
 - **Log in when first needed**, once even when several requests start at the same time (one shared login task).
 - **Cookie by hand.** Read the `…/sessid` cookie from the login answer's `Set-Cookie` and send it as a `Cookie` header with every request; turn off URLSession's own cookie handling (`httpShouldSetCookies = false`). This avoids surprises with IP-address hosts and the cookie's unusual name. **Without the cookie the router doesn't refuse requests: it answers with less data** (03), so a login without a cookie is an error.
-- **HTTP 401**: log out the refused session (ignoring errors), log in again and resend once, unless another request already did (compare context IDs, like `SessionManager._login_again`). Logging out first matters: the session may still be valid if only that function refused it, and the number of sessions may be limited (08 › H1). A second 401 is `notPermitted`, not a wrong password: some functions answer 401 to every session, e.g. the Ethernet ports' counters.
-- **Log out** when the app goes to the background (inside a short background task) and when a job of `RouterAccess` ends (06). The router ends idle sessions after 10 minutes anyway. How many sessions it allows at once is unknown (08 › H1), so don't leave them open.
+- **HTTP 401**: log out the refused session (ignoring errors), log in again and resend once, unless another request already did (compare context IDs, like `SessionManager._login_again`). Logging out first matters: the session may still be valid if only that function refused it, and an abandoned session stays open on the router for 10 minutes. A second 401 is `notPermitted`, not a wrong password: some functions answer 401 to every session, e.g. the Ethernet ports' counters.
+- **Log out** when the app goes to the background (inside a short background task) and when a job of `RouterAccess` ends (06). The router ends idle sessions after 10 minutes anyway. The Internet Box 4 allowed 50 at once without complaint (08 › H1), but other models and tools share the router, so don't leave them open.
 - **Limits**: at most 3 requests at a time per router; changes one at a time. The router's processor is small: a load average of 2.4 was normal on the tested box. **Event polls don't count** (`longPoll`): the router holds them for up to about 30 s while there are no events (03 › *Event channels*), so they'd block the other requests.
 - **Timeouts**: 30 s per request (`timeoutIntervalForRequest`), 45 s for event polls, 200 s for backups and restores, 3 s when probing addresses during discovery.
 
 ### TLS
 
-The router's certificate is a real one from SwissSign for `internetbox.swisscom.ch` (checked on an Internet Box 4: valid January 2026 to January 2027). So the app can check it properly even when it reaches the router by IP address. Never turn checking off.
+The router's certificate is a real one from SwissSign for `internetbox.swisscom.ch` (checked on an Internet Box 4 on 2026-11-23: issued by *SwissSign RSA TLS OV ICA 2022 - 1*, valid from 2026-01-08 to 2027-01-08). So the app can check it properly even when it reaches the router by IP address. Never turn checking off.
 
 In `urlSession(_:didReceive:completionHandler:)`, for server trust:
 
@@ -189,8 +194,8 @@ Info.plist: `NSAppTransportSecurity › NSAllowsLocalNetworking = YES` (check wh
 
 ### Discovery
 
-1. Try `https://internetbox.swisscom.ch` with `POST /sysbus/DeviceInfo:get`, which works without a password (03). The router's DNS answers this name with the router's address.
-2. If that fails (e.g. the phone uses a Pi-hole or another DNS): take the phone's Wi-Fi IPv4 address and netmask (`getifaddrs`, `en0`) and try `.1` and `.254` of that network (192.168.1.1 is Swisscom's default; the tested box is at 192.168.0.254), plus the network's DNS server if it's a private address. Try them in parallel, 3 s each.
+1. Try `https://internetbox.swisscom.ch` with `POST /sysbus/DeviceInfo:get`, which works without a password (03). The router's DNS answers this name with the router's address. Public DNS servers, and a Pi-hole that asks them, answer with Swisscom's public address, 138.188.117.153, and the router answers there too, over IPv4. Swisscom's public IPv6 address for the name, `2a02:a90:400e::1`, doesn't answer, so the system's first try over IPv6 costs time: finding the router by name took about 2.5 s, close to the limit of 3 s, against 0.5 s by IP address (checked on 2026-11-23 from a Mac whose DNS servers were Pi-holes).
+2. If that fails (e.g. the phone's DNS doesn't answer the name): take the phone's Wi-Fi IPv4 address and netmask (`getifaddrs`, `en0`) and try the first and last addresses of that network (`.1` and `.254` on a /24: 192.168.1.1 is Swisscom's default; the tested box is at 192.168.0.254), the same in the phone's /24 when the network is larger, and the DNS servers the phone uses, if their address is private. The DNS servers come from the system's resolver (`res_9_getservers` in libresolv, through the `CResolv` module map). Try them in parallel, 3 s each; if several are Internet Boxes, the first in this order wins.
 3. A host is an Internet Box when `DeviceInfo:get` answers with its fields (`Manufacturer`, `ModelName`, `SerialNumber`, `SoftwareVersion`).
 4. Otherwise: *Enter address*.
 
@@ -211,13 +216,15 @@ Probed after login, cached for each router, refreshed when the firmware version 
 | Capability | How to find it |
 | --- | --- |
 | Model, firmware | `DeviceInfo:get` |
-| Internet line: fibre or DSL, and its interface | `nmc.wan_status` `LinkType` (e.g. `gpon`), `nmc.status` `ActiveWANInterface`, the internet interfaces in `sysbus.mibs`, the interface names in `devices.network_xt` (04 › *DSL lines*) |
+| Internet line: fibre or DSL, and its interface | `nmc.wan_status` `LinkType` (e.g. `gpon`), `nmc.status` `ActiveWANInterface` (a label, e.g. `XGS-PON`), the internet interfaces in `sysbus.mibs`, the interface names in `devices.network_xt`; the rule is in 04 › *DSL lines* |
 | Wi-Fi access points, their radios and bands | pyinternetbox's private helper `wifi._access_points()`, ported as an internal function of the Wi-Fi group: `getMIBs` on `lan` and `guest`, filtered to `wlanvap || wlanradio || base` (a few KB, instead of about 60 KB for the unfiltered `lan.mibs`, which the app leaves out). E.g. `wl0` → `wifi0_bcm` → 5 GHz; `wlguest2` → 2.4 GHz. **Never hard-code these names.** Its requests are checked through the golden cases of `wifi.summary` and the other Wi-Fi functions that use it. |
-| 6 GHz | a third radio, or a band-6 entry in `wifi.ssid()` (WLAN-Boxes) |
+| 6 GHz | an access point of the router's on 6 GHz (a third radio), or a band-6 entry in `wifi.ssid()` with `HasLocalBSS` true. The Internet Box 4 has band-6 entries without it (`priv6g`, `guest6g`), for WLAN-Boxes: the capabilities list their band, but the router has no 6 GHz |
 | Ethernet ports | `ETH0` to `ETH4` from `lan.ethernet_port` |
 | WireGuard | `wireguard.app_status` |
 | WLAN-Boxes | devices of type `wlan box` in `devices.summary` |
-| Single functions | a `notAvailable` (404) answer marks the function missing on this router, and its feature hides. Except for reads of one item by its ID, e.g. `mst.config(id)`, `mst.stats(id)`, `wireguard.client_status(name)`, `events.log(mac)`: there a 404 means that item doesn't exist. |
+| Single functions | a `notAvailable` (404) answer marks the function missing on this router, and its feature hides; so does a 401 that a new login doesn't cure (`notPermitted`). Except for reads of one item by its ID, e.g. `mst.config(id)`, `mst.stats(id)`, `wireguard.client_status(name)`, `events.log(mac)`: there a 404 means that item doesn't exist. |
+
+The probe reads about 15 things, at most 3 at a time. Other refusals leave that capability out without marking anything. It fails if the router can't be reached, the login is refused or the certificate fails the check, and if `DeviceInfo:get`, which every Internet Box has, gives no answer.
 
 ## The app
 
@@ -269,6 +276,8 @@ Probed after login, cached for each router, refreshed when the firmware version 
 
 SwiftUI previews use `DemoRouter`; UI tests launch with `-demo`.
 
+Its first version (07 › P0.12) only replays the fixture: a read gets the answer recorded for the same call (path, body by JSON equality, and sent with the session or without it, like the request, when both were recorded); anything else is `notAvailable`. It keeps every request and tells reads from changes by the method (`get…`, `_get…`, `list…`, and a list of other reading methods checked against every golden case; downloads read, uploads change), so tests can check that something only reads.
+
 ## Testing
 
 1. **Golden requests: the same requests as pyinternetbox.** A script (task P0.3) calls every function 05 puts in the app, with sample arguments, against a scripted fake router, and writes every HTTP call it makes (method, path, JSON body), with the fake's answers and any `ValueError`, to `Fixtures/golden-requests.json`: `{"pyinternetbox": "<commit>", "cases": [ … ]}`, with cases like this one:
@@ -280,13 +289,19 @@ SwiftUI previews use `DemoRouter`; UI tests launch with `-demo`.
      "arguments": {"enable": true, "hours": 4},
      "answers": ["{\"status\": true}", "{\"status\": true}"],
      "calls": [
-       {"verb": "POST", "path": "/sysbus/NMC/Guest:set", "body": {"parameters": {"Enable": true}}},
+       {"verb": "POST", "path": "/sysbus/NMC/Guest:set", "body": {"parameters": {"Enable": true}}, "auth": true},
        {"verb": "POST", "path": "/sysbus/NMC/WlanTimer:setActivationTimer",
-        "body": {"parameters": {"InterfaceName": "guest", "Timeout": 4}}}
+        "body": {"parameters": {"InterfaceName": "guest", "Timeout": 4}}, "auth": true}
      ],
      "error": null
    }
    ```
+
+   - `auth`: whether pyinternetbox sent the call with the session (05's *Auth*: `devices.info` doesn't).
+   - `answers`: the fake's answers in order, each the router's JSON as text, or `{"http_status": 500, "body": "…"}` for an HTTP error.
+   - `error`: null, or the text of Python's `ValueError`.
+   - `case`: the Python call, with a note after a colon where a method has several cases, e.g. `devices.block(mac='aa-bb-cc-dd-ee-ff'): without a schedule`.
+   - The export is the same on every run: keys sorted, also in the answers, `time.sleep` patched, and pyinternetbox's full commit. So CI can compare it.
 
    A Swift test runs each case through a `ScriptedConnection` with the same answers and checks that the calls are equal (JSON equality), or that an input check throws where Python raised. It runs every case whose function is registered; until P4, the parity test lists the functions still missing (07 › P0.9). This checks multi-step functions too, e.g. `wifi.set_network` reading the access points first. **No router function ships without a golden case.**
 
@@ -296,11 +311,16 @@ SwiftUI previews use `DemoRouter`; UI tests launch with `-demo`.
 4. **Input checks**: port pyinternetbox's unit tests for its checks (`tests/test_resources.py`): the same good and bad inputs.
 5. **UI tests** in demo mode: onboarding to Home, each tab, a change with its confirmation, Advanced mode showing and hiding things, secrets needing authentication (simulated).
 6. **Against a real router** (`Tests/E2ETests`, run on a Mac on the home network): skipped unless `IB_PASSWORD` is set. `IB_HOSTNAME` defaults to `https://internetbox.swisscom.ch`, as in pyinternetbox (its `docs/reference/environment-variables.md`). Reads always. Changes need `IB_E2E_WRITES=1`, and each test restores what it changed, as pyinternetbox's E2E tests do. Disruptive ones need `IB_E2E_DISRUPTIVE=1` too, as in pyinternetbox. (pyinternetbox has no `IB_E2E_WRITES`: its tests that change settings are marked `destructive` and run unless excluded. This app is stricter, because agents run its tests.) Only the owner sets these two (07).
-7. **`ibox-probe`** (macOS): `swift run ibox-probe call wifi.station_stats --arg id=0` prints the answer; `ibox-probe live --seconds 60` prints the speeds of 04 every 2 s; `--record FILE` saves the answers in the fixture format (07 › P0.5), with personal data replaced. For checking things on a router quickly, and for the open questions in 08.
+7. **`ibox-probe`** (macOS): `swift run ibox-probe call wifi.station_stats --arg id=0` prints the answer, with secrets hidden; `ibox-probe live --seconds 60` (P2.8) prints the speeds of 04 every 2 s; `--record FILE` saves the answers in the fixture format (07 › P0.5), with personal data replaced. For checking things on a router quickly, and for the open questions in 08. Its other commands: `info` (model, firmware, serial number and certificate, without the password), `capabilities` (as the app probes them), `functions`, `discover` (as the app looks for the router), `sessions` (08 › H1) and `wrong-password` (08 › H2: one login with a wrong password). `call --without-password` sends the calls without a session (08 › H3). `call` refuses functions that change something unless given `--allow-writes`, which agents never use, and functions whose result is a secret (`nmc.backup`); it exits with 1 when the router refuses.
 
 ## CI
 
-GitHub Actions on macOS: install XcodeGen, `xcodegen generate`, `swift test` in the package, `xcodebuild test` for the app on a simulator (unit and demo UI tests), and `swift format lint`. A second job installs `uv` and checks that the generated files are up to date (07 › P0.2). No router and no secrets in CI.
+GitHub Actions (`.github/workflows/ci.yml`), on pull requests and on `main`:
+
+- **Build and test**, on GitHub's macOS runner with Xcode 27.2 (`runs-on: xcode-27`, then `xcode-select`): `swift-format lint --strict`, `swift test` in the package, XcodeGen and `xcodegen generate`, and `xcodebuild test` for the app on an iPhone 17 simulator with iOS 27.2 (unit and demo UI tests). Warnings are errors (`-warnings-as-errors`, `SWIFT_TREAT_WARNINGS_AS_ERRORS`). If it fails, the test results are kept for 7 days.
+- **Generated files**, on Linux: checks out pyinternetbox at the commit in `golden-requests.json`, sets it up with `uv sync --locked`, checks `tools/` with ruff (lines of 140), runs the scripts that write 05, `FunctionCatalog.swift`, `golden-requests.json` and the anonymizer sample's output, and fails if anything differs from what's committed (07 › P0.2).
+
+No router and no secrets in CI. macOS minutes cost more than Linux ones (10 times, for a private repository), so push in batches.
 
 ## Release
 
@@ -316,9 +336,10 @@ The scripts in `tools/` are about the app, so they live in this repository. They
 
 - `gen_feature_catalog.py`: writes 05, and from P0.4 `FunctionCatalog.swift`. Its map of tiers, screens, questions and read-back is about the app, not the library.
 - `export_golden_requests.py` (P0.3): writes `golden-requests.json` (*Testing*), for the functions in the generator's map.
-- `capture_fixtures.py` (P0.5): records the answers of the app's read functions from a real router, with personal data replaced, for decoder tests and demo mode. `ibox-probe --record` can do the same from the Swift side.
+- `capture_fixtures.py` (P0.5): records the answers of the app's read functions from a real router, with personal data replaced, for decoder tests and demo mode. `ibox-probe --record` can do the same from the Swift side. It only reads, keeps the router's answers in memory only, and checks its work before writing: if anything personal is left, or replacing it changed a call other than in its arguments, MAC addresses and UUIDs (then `DemoRouter` couldn't find it), it fails and writes `<model>.local.json` instead, which git ignores. It lists the text it left that may still hold a name, for the owner's review.
+- `anonymize.py`: the rules for replacing personal data, the same as `Anonymizer.swift` (which `ibox-probe --record` uses). The same value gets the same stand-in everywhere, so the answers still fit together: secrets as `hide_secrets` finds them; names of devices and networks, but not the names the router gives devices itself (`Device`, models), which requests use; UUIDs; MAC addresses; e-mail addresses; public IPv4 addresses (private ones stay: they're the same in many homes); IPv6 addresses; public keys; user agents. The docstring has every rule. `Fixtures/anonymizer-sample.json` holds an input and this script's output for it: a Swift test checks that `Anonymizer` gives the same, and CI that the output is up to date (`--write-sample`).
 
 Changes to pyinternetbox itself are the owner's, like any new router function (AGENTS):
 
-- A small fix to its docs: `docs/reference/without-password.md` lists `sysbus.net_dev_stats` as working without a password, but the method logs in (08 › H3).
+- A small fix to its docs: `docs/reference/without-password.md` lists `sysbus.net_dev_stats` as working without a password, but the router refuses it without a session (08 › H3), and the method logs in.
 - Later: `wifi.station_stats` taking an access point's name, so guest devices get live speeds (04 › *Guest Wi-Fi*).

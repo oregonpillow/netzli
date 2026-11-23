@@ -52,7 +52,7 @@ public enum RouterAccess {
 ```
 
 1. **Find the router.** The one asked for; otherwise the active profile; otherwise every saved profile at once. A router answers when `DeviceInfo:get` (no password needed) returns within 3 seconds with the profile's serial number. If none does: `unreachable`.
-2. **Log in** with the password from the Keychain, **run the job**, and **log out**, also when the job fails (02 › *Session*). A job has its own session, separate from the one the app's screens use, even when the app is open; how many sessions the router allows is unknown (08 › H1).
+2. **Log in** with the password from the Keychain, **run the job**, and **log out**, also when the job fails (02 › *Session*). A job has its own session, separate from the one the app's screens use, even when the app is open; the Internet Box 4 allowed 50 sessions at once (08 › H1).
 3. **A refused password isn't tried again** in the background. After one refused login, the profile is marked "password needed", and only the app's password screen clears that, when the user enters the password. Retrying in a loop could lock the account (08 › H2).
 4. **Update the snapshot cache** with what the job read or changed, e.g. the guest Wi-Fi is now on, so the app and the device pickers show it.
 5. **Demo mode**: while the app is in demo mode, `RouterAccess` uses the app's `DemoRouter`, so App Review can try every action. When iOS starts the app just for an action, the demo starts fresh. That's fine.
