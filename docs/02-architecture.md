@@ -157,6 +157,7 @@ public enum RouterError: Error, Sendable {
     case unreachable(underlying: any Error)          // no connection, timeout
     case certificate(String)                          // TLS check failed (TLS)
     case wrongPassword                                // login refused
+    case loginBlocked(seconds: Int)                   // too many wrong passwords: logins refused for this long (03 › Login)
     case notPermitted(String)                         // HTTP 401 again after a new login: e.g. "Permission denied"
     case notAvailable(String)                         // HTTP 404 "Object or parameter not found": a capability is missing
     case rejected(httpStatus: Int, reasons: [RouterReason])   // the router refused, with its reasons
@@ -342,4 +343,5 @@ The scripts in `tools/` are about the app, so they live in this repository. They
 Changes to pyinternetbox itself are the owner's, like any new router function (AGENTS):
 
 - A small fix to its docs: `docs/reference/without-password.md` lists `sysbus.net_dev_stats` as working without a password, but the router refuses it without a session (08 › H3), and the method logs in.
+- Logins blocked after too many wrong passwords (08 › H2): `APIClient._login` doesn't tell them from a wrong password, so the CLI and the MCP server say to check the password. With the wait from the answer's `waittime`, they could say how long to wait instead (03 › *Login*).
 - Later: `wifi.station_stats` taking an access point's name, so guest devices get live speeds (04 › *Guest Wi-Fi*).
