@@ -1,0 +1,27 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "InternetBoxKit",
+    platforms: [.iOS(.v18), .macOS(.v15)],
+    products: [
+        .library(name: "InternetBoxKit", targets: ["InternetBoxKit"]),
+        .library(name: "LiveMetrics", targets: ["LiveMetrics"]),
+        .library(name: "DemoRouter", targets: ["DemoRouter"]),
+        .executable(name: "ibox-probe", targets: ["ibox-probe"]),
+    ],
+    targets: [
+        .target(name: "InternetBoxKit"),
+        .target(name: "LiveMetrics", dependencies: ["InternetBoxKit"]),
+        .target(
+            name: "DemoRouter",
+            dependencies: ["InternetBoxKit"],
+            resources: [.copy("Resources/Fixtures")]
+        ),
+        .executableTarget(name: "ibox-probe", dependencies: ["InternetBoxKit"]),
+        .testTarget(name: "InternetBoxKitTests", dependencies: ["InternetBoxKit", "DemoRouter"]),
+        .testTarget(name: "LiveMetricsTests", dependencies: ["LiveMetrics"]),
+        .testTarget(name: "E2ETests", dependencies: ["InternetBoxKit"]),
+    ],
+    swiftLanguageModes: [.v6]
+)
