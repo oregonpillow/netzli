@@ -43,6 +43,55 @@ Read in this order:
 
 Phases are small enough to review, and each ends with something that runs.
 
+## Building
+
+You need Xcode 27.2 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The Xcode project is generated from `project.yml` and isn't committed:
+
+```sh
+xcodegen generate
+open Netzli.xcodeproj
+```
+
+Run the *Netzli* scheme on a simulator. Without a router, start it in demo mode: the UI tests pass `-demo`.
+
+To run it on an iPhone, put your signing team in `App/Config/Local.xcconfig` (not committed), then run `xcodegen generate` again. If Xcode can't register the placeholder bundle ID, choose one of your own there too:
+
+```text
+DEVELOPMENT_TEAM = ABCDE12345
+NETZLI_BUNDLE_ID = com.yourname.netzli
+```
+
+**Tests.** CI runs the same:
+
+```sh
+(cd Packages/InternetBoxKit && swift test)
+xcodebuild test -project Netzli.xcodeproj -scheme Netzli -destination 'platform=iOS Simulator,name=iPhone 17'
+find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.swift' -print0 | xargs -0 xcrun swift-format lint --strict
+```
+
+`xcrun swift-format format --in-place` formats a file; leave `Generated/FunctionCatalog.swift` alone, as its generator writes it.
+
+**The router.** With the router's password in `IB_PASSWORD` (and `IB_HOSTNAME` if it isn't `https://internetbox.swisscom.ch`), on the home network:
+
+```sh
+cd Packages/InternetBoxKit
+swift run ibox-probe info                       # model, firmware, serial number; needs no password
+swift run ibox-probe call wifi.summary          # any function of the app, with secrets hidden
+swift run ibox-probe help                       # the other commands
+swift test --filter E2ETests                    # tests that read from the router; skipped without IB_PASSWORD
+```
+
+They only read. Functions that change something need `--allow-writes`.
+
+**Generated files.** `docs/05-feature-catalog.md`, `FunctionCatalog.swift`, `Fixtures/golden-requests.json` and `Fixtures/anonymizer-sample.json` are written by the scripts in `tools/`, in pyinternetbox's environment (`uv sync` in a checkout at `../pyinternetbox`). CI fails if they're out of date:
+
+```sh
+cd ../pyinternetbox
+uv run python ../netzli/tools/gen_feature_catalog.py ../netzli/docs/05-feature-catalog.md
+uv run python ../netzli/tools/export_golden_requests.py
+uv run python ../netzli/tools/anonymize.py --write-sample
+```
+
 ## Disclaimer
 
 Not affiliated with or endorsed by Swisscom. The router's API isn't public: this app uses it the way the router's web interface does, as pyinternetbox does. Use at your own risk.

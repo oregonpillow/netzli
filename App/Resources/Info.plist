@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Netzli</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID shows your Wi-Fi passwords and other secrets, and locks Netzli if you turn on App lock.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Netzli talks to your Internet-Box on your home network, to show what's connected and change its settings.</string>
+</dict>
+</plist>

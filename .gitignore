@@ -5,6 +5,8 @@
 xcuserdata/
 DerivedData/
 *.xcresult
+# Your own build settings, e.g. the signing team (README › Building)
+App/Config/Local.xcconfig
 
 # Swift Package Manager
 .build/

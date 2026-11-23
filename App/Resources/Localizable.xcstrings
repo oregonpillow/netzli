@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Demo" : {
+      "comment" : "Shown at the top of the screen in demo mode."
+    },
+    "Netzli" : {
+      "comment" : "The app's name.",
+      "shouldTranslate" : false
+    },
+    "See what's on your home network and look after your Internet-Box. Coming soon." : {
+      "comment" : "The placeholder screen of early builds."
+    }
+  },
+  "version" : "1.0"
+}

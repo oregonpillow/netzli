@@ -1,0 +1,99 @@
+# The Xcode project is generated from this file: run `xcodegen generate` (README › Building). Netzli.xcodeproj
+# isn't committed; don't edit it by hand.
+name: Netzli
+
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: en
+  xcodeVersion: "27.2"
+  createIntermediateGroups: true
+
+# NETZLI_BUNDLE_ID, and your own settings in App/Config/Local.xcconfig.
+configFiles:
+  Debug: App/Config/Netzli.xcconfig
+  Release: App/Config/Netzli.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  InternetBoxKit:
+    path: Packages/InternetBoxKit
+
+targets:
+  Netzli:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: InternetBoxKit
+        product: InternetBoxKit
+      - package: InternetBoxKit
+        product: LiveMetrics
+      - package: InternetBoxKit
+        product: DemoRouter
+    settings:
+      base:
+        PRODUCT_NAME: Netzli
+        PRODUCT_BUNDLE_IDENTIFIER: $(NETZLI_BUNDLE_ID)
+        INFOPLIST_FILE: App/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: >-
+          UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+
+  NetzliTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - App/Tests/NetzliTests
+    dependencies:
+      - target: Netzli
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NETZLI_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # They start the app in demo mode (02 › Demo).
+  NetzliUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/Tests/NetzliUITests
+    dependencies:
+      - target: Netzli
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NETZLI_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+schemes:
+  Netzli:
+    build:
+      targets:
+        Netzli: all
+        NetzliTests: [test]
+        NetzliUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - NetzliTests
+        - NetzliUITests
