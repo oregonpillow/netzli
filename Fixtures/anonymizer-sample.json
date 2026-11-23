@@ -16,6 +16,18 @@
   {
    "status": [
     {
+     "Actions": [
+      {
+       "Arguments": [
+        {
+         "Name": "name",
+         "Type": "string"
+        }
+       ],
+       "Function": "setName",
+       "Name": "setName"
+      }
+     ],
      "Active": true,
      "ClientID": "01:3c:22:fb:11:22:33",
      "DUID": "00:03:00:01:3C:22:FB:11:22:33",
@@ -129,6 +141,32 @@
     "Reserved": "192.0.0.2 198.18.0.1",
     "Times": "12:34:56 and 2026-11-23 10:15"
    }
+  },
+  {
+   "status": {
+    "Key": "ETH4",
+    "LLinks": [
+     {
+      "Key": "3C:22:FB:11:22:33",
+      "Type": "lan"
+     }
+    ],
+    "Name": "ETH4",
+    "Names": [
+     {
+      "Name": "ETH4",
+      "Source": "default"
+     }
+    ],
+    "NetDevName": "eth4.0"
+   }
+  },
+  {
+   "status": {
+    "Info": "TV in the kitchen, not TVs or a TV2",
+    "Key": "3C:22:FB:11:22:33",
+    "Name": "TV"
+   }
   }
  ],
  "output": [
@@ -147,6 +185,18 @@
   {
    "status": [
     {
+     "Actions": [
+      {
+       "Arguments": [
+        {
+         "Name": "name",
+         "Type": "string"
+        }
+       ],
+       "Function": "setName",
+       "Name": "setName"
+      }
+     ],
      "Active": true,
      "ClientID": "01:02:00:00:00:00:02",
      "DUID": "00:03:00:01:02:00:00:00:00:02",
@@ -178,7 +228,7 @@
      ],
      "RxBytes": 123456789,
      "Tags": "lan edev mac physical iPhone",
-     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) from Device 2",
+     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Device 3 OS X) from Device 2",
      "mDNSService": [
       {
        "Name": "020000000002@Device 1",
@@ -259,6 +309,32 @@
     "NotAddresses": "1.2.3.4.5 01.2.3.4 256.1.1.1 v1.2.3.4",
     "Reserved": "192.0.0.2 198.18.0.1",
     "Times": "12:34:56 and 2026-11-23 10:15"
+   }
+  },
+  {
+   "status": {
+    "Key": "ETH4",
+    "LLinks": [
+     {
+      "Key": "02:00:00:00:00:02",
+      "Type": "lan"
+     }
+    ],
+    "Name": "ETH4",
+    "Names": [
+     {
+      "Name": "ETH4",
+      "Source": "default"
+     }
+    ],
+    "NetDevName": "eth4.0"
+   }
+  },
+  {
+   "status": {
+    "Info": "Device 7 in the kitchen, not TVs or a TV2",
+    "Key": "02:00:00:00:00:02",
+    "Name": "Device 7"
    }
   }
  ]

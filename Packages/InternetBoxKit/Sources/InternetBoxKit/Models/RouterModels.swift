@@ -74,7 +74,8 @@ public struct WANStatus: Sendable, Hashable, Codable {
 
 /// The router's network status, from `nmc.status()` (`NMC:get`). Works without the password.
 public struct NMCStatus: Sendable, Hashable, Codable {
-    /// The interface that connects to the internet, e.g. "veip0" on fibre (04 › DSL lines).
+    /// What connects to the internet, e.g. "XGS-PON" on the Internet Box 4's fibre: a label, not an interface's name.
+    /// The interface ("veip0") comes from `sysbus.mibs` and `devices.network_xt` (`InternetLine.interface`).
     public var activeWANInterface: String?
     public var wanMode: String?
 

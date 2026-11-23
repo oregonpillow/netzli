@@ -7,11 +7,12 @@ import Foundation
 /// 1. Secrets, as `Secrets.hide` finds them: "<hidden>".
 /// 2. Names of devices and networks: the values of `HostName`, `FriendlyName`, `UserFriendlyName`, `DeviceName`,
 ///    `SSID` and `Alias`, and of `Name` in a device (an object with a MAC address in `Key`, `PhysAddress` or
-///    `MACAddress`) or in a device's list of names (an object with `Source`). They become "Network 1" (SSIDs) or
-///    "Device 1". Serial numbers (`SerialNumber`) become "SN0000000001". In DynDNS hosts (objects with `service` and
-///    `hostname`), the host name becomes "host1.example.net" and the user name "user1". Names of 4 characters or
-///    more are replaced inside other text too, except in values of `DeviceType`, `Type`, `Source`, `Tags` and
-///    `DiscoverySource`. Names that are MAC or IP addresses are left to rules 3, 5 and 6.
+///    `MACAddress`) and in a device's list of names (objects with `Source` inside a device). They become "Network 1"
+///    (SSIDs) or "Device 1". Serial
+///    numbers (`SerialNumber`) become "SN0000000001". In DynDNS hosts (objects with `service` and `hostname`), the
+///    host name becomes "host1.example.net" and the user name "user1". Names of 2 characters or more are replaced
+///    inside other text too, as whole words (not next to a letter or digit), except in values of `DeviceType`,
+///    `Type`, `Source`, `Tags` and `DiscoverySource`. Names that are MAC or IP addresses are left to rules 3, 5 and 6.
 /// 3. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
 ///    00:00:00:00:00:00 or FF:FF:FF:FF:FF:FF. Once found, a MAC address is also replaced where it's written without
 ///    separators or inside a longer string, e.g. a DHCP client ID "01:3c:22:fb:11:22:33".
@@ -32,7 +33,8 @@ public struct Anonymizer: Sendable {
 
     private var names: [String: String] = [:]
     private var nameCounts: [String: Int] = [:]
-    private var namesInText: [(String, String)] = []
+    /// The names as whole words, longest first, so "Anna's iPhone 2" is replaced before "Anna's iPhone".
+    private var namesInText: NSRegularExpression?
     /// Upper-case MAC addresses with colons, and their numbers.
     private var macs: [String: Int] = [:]
     private var emails: [String: String] = [:]
@@ -45,13 +47,16 @@ public struct Anonymizer: Sendable {
 
     /// Anonymizes recorded values together: names and MAC addresses found in one are replaced in all.
     public mutating func anonymize(_ values: [JSONValue]) -> [JSONValue] {
-        for value in values { collect(value) }
-        namesInText = names.filter { $0.key.unicodeScalars.count >= 4 }
+        for value in values { collect(value, inDevice: false) }
+        let words = names.keys.filter { $0.unicodeScalars.count >= 2 }
             .sorted { first, second in
-                // Longest first, so "Anna's iPhone 2" is replaced before "Anna's iPhone".
-                let (a, b) = (first.key.unicodeScalars, second.key.unicodeScalars)
+                let (a, b) = (first.unicodeScalars, second.unicodeScalars)
                 return a.count != b.count ? a.count > b.count : a.lexicographicallyPrecedes(b)
             }
+        if !words.isEmpty {
+            let alternatives = words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+            namesInText = try? NSRegularExpression(pattern: "(?<![0-9A-Za-z])(?:\(alternatives))(?![0-9A-Za-z])")
+        }
         return values.map { transform(Secrets.hide($0), key: nil) }
     }
 
@@ -62,11 +67,11 @@ public struct Anonymizer: Sendable {
 
     // MARK: - Collecting names and MAC addresses
 
-    private mutating func collect(_ value: JSONValue) {
+    private mutating func collect(_ value: JSONValue, inDevice: Bool) {
         switch value {
         case .object(let object):
             let isDevice = Self.macKeys.contains { object[$0]?.stringValue.map(Self.isMAC) ?? false }
-            let isNameEntry = object["Source"] != nil
+            let hasName = isDevice || (inDevice && object["Source"] != nil)
             let isDynDNSHost = object["service"] != nil && object["hostname"] != nil
             for key in Self.sortedKeys(object) {
                 collectMACs(in: key)
@@ -76,14 +81,14 @@ public struct Anonymizer: Sendable {
                         name(text, kind: "SN")
                     } else if isDynDNSHost && (key == "hostname" || key == "username") {
                         name(text, kind: key == "hostname" ? "host" : "user")
-                    } else if Self.nameKeys.contains(key) || (key == "Name" && (isDevice || isNameEntry)) {
+                    } else if Self.nameKeys.contains(key) || (key == "Name" && hasName) {
                         name(text, kind: key == "SSID" ? "Network" : "Device")
                     }
                 }
-                collect(child)
+                collect(child, inDevice: inDevice || isDevice)
             }
         case .array(let array):
-            for element in array { collect(element) }
+            for element in array { collect(element, inDevice: inDevice) }
         case .string(let string):
             collectMACs(in: string)
         default:
@@ -141,8 +146,9 @@ public struct Anonymizer: Sendable {
         var result = string
         if !(key.map(Self.keepTextKeys.contains) ?? false) {
             if let standIn = names[string] { return standIn }
-            for (name, standIn) in namesInText {
-                result = result.replacingOccurrences(of: name, with: standIn, options: .literal)
+            if let namesInText {
+                let names = names
+                result = replace(namesInText, in: result) { _, match in names[match] ?? match }
             }
         }
         result = replace(Self.macPattern, in: result) { this, match in this.mac(match) }

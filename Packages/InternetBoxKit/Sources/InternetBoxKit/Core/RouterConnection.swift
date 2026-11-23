@@ -38,6 +38,14 @@ public enum RouterRequest: Sendable, Hashable {
 }
 
 extension RouterAnswer {
+    /// An answer with HTTP 200, or the refusal it stands for: the router can send its reasons with HTTP 200 too (03 ›
+    /// Answers).
+    public init(checking json: JSONValue) throws {
+        let answer = RouterAnswer(json: json)
+        guard answer.errors.isEmpty else { throw RouterError.rejected(httpStatus: 200, reasons: answer.errors) }
+        self = answer
+    }
+
     /// The answer an HTTP status and body stand for, or the error (03 › Answers). Errors can come with HTTP 200 too.
     static func checking(httpStatus: Int, data: Data) throws -> RouterAnswer {
         let json = try? JSONValue(data: data)

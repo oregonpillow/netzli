@@ -12,11 +12,12 @@ The same value gets the same stand-in everywhere, so the answers still fit toget
 
 1. Secrets, as hide_secrets finds them: "<hidden>".
 2. Names of devices and networks: the values of HostName, FriendlyName, UserFriendlyName, DeviceName, SSID and Alias,
-   and of Name in a device (an object with a MAC address in Key, PhysAddress or MACAddress) or in a device's list of
-   names (an object with Source). They become "Network 1" (SSIDs) or "Device 1". Serial numbers (SerialNumber) become
-   "SN0000000001". In DynDNS hosts (objects with service and hostname), the host name becomes "host1.example.net" and
-   the user name "user1". Names of 4 characters or more are replaced inside other text too, except in values of
-   DeviceType, Type, Source, Tags and DiscoverySource. Names that are MAC or IP addresses are left to rules 3, 5 and 6.
+   and of Name in a device (an object with a MAC address in Key, PhysAddress or MACAddress) and in a device's list of
+   names (objects with Source inside a device). They become "Network 1" (SSIDs) or "Device 1". Serial numbers
+   (SerialNumber) become "SN0000000001". In DynDNS hosts (objects with service and hostname), the host name becomes "host1.example.net" and the user name
+   "user1". Names of 2 characters or more are replaced inside other text too, as whole words (not next to a letter or
+   digit), except in values of DeviceType, Type, Source, Tags and DiscoverySource. Names that are MAC or IP addresses
+   are left to rules 3, 5 and 6.
 3. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
    00:00:00:00:00:00 or FF:FF:FF:FF:FF:FF. Once found, a MAC address is also replaced where it's written without
    separators or inside a longer string, e.g. a DHCP client ID "01:3c:22:fb:11:22:33".
@@ -106,7 +107,7 @@ class Anonymizer:
     def __init__(self) -> None:
         self.names: dict[str, str] = {}
         self.name_counts: dict[str, int] = {}
-        self.names_in_text: list[tuple[str, str]] = []
+        self.names_in_text: re.Pattern | None = None
         self.macs: dict[str, int] = {}  # upper case, with colons
         self.emails: dict[str, str] = {}
         self.ipv4: dict[str, str] = {}
@@ -117,18 +118,19 @@ class Anonymizer:
     def anonymize(self, values: list) -> list:
         """Anonymize recorded values together: names and MAC addresses found in one are replaced in all."""
         for value in values:
-            self._collect(value)
-        # Longest first, so "Anna's iPhone 2" is replaced before "Anna's iPhone".
-        found = [(name, stand_in) for name, stand_in in self.names.items() if len(name) >= 4]
-        self.names_in_text = sorted(found, key=lambda item: (-len(item[0]), item[0]))
+            self._collect(value, in_device=False)
+        # Whole words, longest first, so "Anna's iPhone 2" is replaced before "Anna's iPhone".
+        words = sorted((name for name in self.names if len(name) >= 2), key=lambda name: (-len(name), name))
+        if words:
+            self.names_in_text = re.compile(r"(?<![0-9A-Za-z])(?:" + "|".join(map(re.escape, words)) + r")(?![0-9A-Za-z])")
         return [self._transform(hide_secrets(value), None) for value in values]
 
     # Collecting names and MAC addresses
 
-    def _collect(self, value: object) -> None:
+    def _collect(self, value: object, in_device: bool) -> None:
         if isinstance(value, dict):
             is_device = any(isinstance(value.get(key), str) and is_mac(value[key]) for key in MAC_KEYS)
-            is_name_entry = "Source" in value
+            has_name = is_device or (in_device and "Source" in value)
             is_dyndns_host = "service" in value and "hostname" in value
             for key in sorted(value):
                 self._collect_macs(key)
@@ -138,12 +140,12 @@ class Anonymizer:
                         self._name(child, "SN")
                     elif is_dyndns_host and key in ("hostname", "username"):
                         self._name(child, "host" if key == "hostname" else "user")
-                    elif key in NAME_KEYS or (key == "Name" and (is_device or is_name_entry)):
+                    elif key in NAME_KEYS or (key == "Name" and has_name):
                         self._name(child, "Network" if key == "SSID" else "Device")
-                self._collect(child)
+                self._collect(child, in_device or is_device)
         elif isinstance(value, list):
             for element in value:
-                self._collect(element)
+                self._collect(element, in_device)
         elif isinstance(value, str):
             self._collect_macs(value)
 
@@ -182,8 +184,8 @@ class Anonymizer:
         if key not in KEEP_TEXT_KEYS:
             if string in self.names:
                 return self.names[string]
-            for name, stand_in in self.names_in_text:
-                result = result.replace(name, stand_in)
+            if self.names_in_text is not None:
+                result = self.names_in_text.sub(lambda match: self.names[match.group(0)], result)
         result = MAC.sub(lambda match: self._mac(match.group(0)), result)
         result = self._replace_known_macs(result)
         result = EMAIL.sub(lambda match: self._email(match.group(0)), result)

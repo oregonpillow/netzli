@@ -13,6 +13,8 @@ let usage = """
           otherwise text, e.g. --arg port=3 --arg flag='eth && lan'. --record saves the router's answers as a fixture
           file (07 › P0.5), with personal data replaced. --without-password sends the function's requests without
           logging in. Functions that change something also need --allow-writes; agents never use it.
+      ibox-probe capabilities [--host HOST]
+          What the router can do, as the app probes it after login (02 › Capabilities).
       ibox-probe functions
           The functions it can call.
       ibox-probe discover [--interface NAME]
@@ -196,6 +198,23 @@ func call(_ arguments: CommandLineArguments) async throws {
     if let failure { throw failure }
 }
 
+// MARK: - capabilities
+
+func capabilities(_ arguments: CommandLineArguments) async throws {
+    let http = try connection(arguments, password: try password())
+    do {
+        let found = try await Capabilities.probe(InternetBox(connection: http))
+        await http.logout()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        print(String(decoding: try encoder.encode(found), as: UTF8.self))
+    } catch {
+        await http.logout()
+        throw error
+    }
+}
+
 // MARK: - functions
 
 func functions() {
@@ -303,6 +322,7 @@ do {
     switch arguments.command {
     case "info": try await info(arguments)
     case "call": try await call(arguments)
+    case "capabilities": try await capabilities(arguments)
     case "functions": functions()
     case "discover": await discover(arguments)
     case "sessions": try await sessions(arguments)
