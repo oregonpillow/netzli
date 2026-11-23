@@ -19,7 +19,7 @@ public struct CertificateDetails: Sendable, Hashable, Codable {
     public var host: String
     /// The certificate's name, e.g. "internetbox.swisscom.ch".
     public var subject: String?
-    /// The name of the certificate that signed it, e.g. "SwissSign RSA TLS DV ICA 2022 - 1".
+    /// The name of the certificate that signed it, e.g. "SwissSign RSA TLS OV ICA 2022 - 1".
     public var issuer: String?
     /// What the system said, e.g. that the certificate has expired.
     public var reason: String

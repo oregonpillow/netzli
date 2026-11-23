@@ -327,6 +327,7 @@ do {
     case "discover": await discover(arguments)
     case "sessions": try await sessions(arguments)
     case "wrong-password": try await wrongPassword(arguments)
+    case "help": print(usage)
     default:
         print(usage)
         if arguments.command != nil, !arguments.flags.contains("--help") { exit(2) }

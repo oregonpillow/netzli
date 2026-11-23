@@ -10,7 +10,8 @@ import Foundation
 /// - At most 3 requests at a time; event polls (`longPoll`) don't count.
 /// - Checks the certificate (`TrustEvaluator`).
 public actor HTTPRouterConnection: RouterConnection {
-    /// The application name in the login. Not "webui", so logging in and out doesn't touch a browser's session.
+    /// The application name in the login and logout: not pyinternetbox's "webui", as the app names itself, like in a
+    /// restart's reason. The router treats it the same (03 › Login).
     public static let defaultApplicationName = "netzli"
     /// At most this many requests at a time (event polls aside): the router's processor is small.
     public static let maxRequests = 3

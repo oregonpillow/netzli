@@ -4,8 +4,9 @@ import InternetBoxKit
 /// A simulated Internet Box for demo mode, previews and UI tests (02 › Demo).
 ///
 /// First version (07 › P0.12): it answers the reads recorded in its fixture file with the recorded answer to the same
-/// call (path, and body by JSON equality). Anything else, and every change, is `notAvailable` for now. It keeps every
-/// request, and tells reads from changes, so tests can check that something only reads (07 › P1.11).
+/// call (path, body by JSON equality, and with or without the session: `Fixture.entry(for:)`). Anything else, and
+/// every change, is `notAvailable` for now. It keeps every request, and tells reads from changes, so tests can check
+/// that something only reads (07 › P1.11).
 public actor DemoRouter: RouterConnection {
     public let fixture: Fixture
     /// Every request, in order.
