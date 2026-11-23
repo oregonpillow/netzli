@@ -6,28 +6,35 @@ import Foundation
 ///
 /// 1. Secrets, as `Secrets.hide` finds them: "<hidden>".
 /// 2. Names of devices and networks: the values of `HostName`, `FriendlyName`, `UserFriendlyName`, `DeviceName`,
-///    `SSID` and `Alias`, and of `Name` in a device (an object with a MAC address in `Key`, `PhysAddress` or
-///    `MACAddress`) and in a device's list of names (objects with `Source` inside a device). They become "Network 1"
-///    (SSIDs) or "Device 1". Serial
-///    numbers (`SerialNumber`) become "SN0000000001". In DynDNS hosts (objects with `service` and `hostname`), the
-///    host name becomes "host1.example.net" and the user name "user1". Names of 2 characters or more are replaced
-///    inside other text too, as whole words (not next to a letter or digit), except in values of `DeviceType`,
-///    `Type`, `Source`, `Tags` and `DiscoverySource`. Names that are MAC or IP addresses are left to rules 3, 5 and 6.
-/// 3. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
+///    `DiscoveredDeviceName`, `SSID` and `Alias`; of `Name` in a device (an object with a MAC address or a UUID in
+///    `Key`, `PhysAddress` or `MACAddress`) and in a device's lists of names and mDNS services (objects with `Source`
+///    or `ServiceName` inside a device); and the instance and host names in mDNS names, wherever they are ("Anna's
+///    iPhone" in "Anna's iPhone._companion-link._tcp.local.", "Annas-iPhone" in "Annas-iPhone.local."). They become
+///    "Network 1" (SSIDs) or "Device 1". Serial numbers (`SerialNumber`) become "SN0000000001". In DynDNS hosts
+///    (objects with `service` and `hostname`), the host name becomes "host1.example.net" and the user name "user1".
+///    Names of 2 characters or more are replaced inside other text too, as whole words (not next to a letter or
+///    digit), also where characters other than letters and digits are written as "_", as in mDNS record IDs
+///    ("PTR-Anna_s_iPhone__companion-link__tcp_local_" becomes "PTR-Device_1__companion-link__tcp_local_"), except in
+///    values of `DeviceType`, `Type`, `Source`, `Tags` and `DiscoverySource`. Names that are MAC or IP addresses are
+///    left to rules 4, 6 and 7.
+/// 3. UUIDs, in values and keys: "00000000-0000-0000-0000-000000000001". Not the nil UUID.
+/// 4. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
 ///    00:00:00:00:00:00 or FF:FF:FF:FF:FF:FF. Once found, a MAC address is also replaced where it's written without
 ///    separators or inside a longer string, e.g. a DHCP client ID "01:3c:22:fb:11:22:33".
-/// 4. Email addresses: "user1@example.com".
-/// 5. Public IPv4 addresses: "203.0.113.1". Private (RFC 1918), shared (100.64.0.0/10), loopback, link-local,
+/// 5. Email addresses: "user1@example.com".
+/// 6. Public IPv4 addresses: "203.0.113.1". Private (RFC 1918), shared (100.64.0.0/10), loopback, link-local,
 ///    multicast and reserved addresses stay: they're the same in many homes and don't identify one. Values of keys
 ///    ending in `Version` aren't addresses, even when they look like one ("1.2.3.4").
-/// 6. IPv6 addresses: global ones "2001:db8::1", unique local ones "fd00::1", link-local ones "fe80::1". They're
+/// 7. IPv6 addresses: global ones "2001:db8::1", unique local ones "fd00::1", link-local ones "fe80::1". They're
 ///    replaced whole: the last half of an address is often made from the device's MAC address.
-/// 7. Public keys (keys ending in `PublicKey`): 32 bytes of the stand-in's number, in base64.
+/// 8. Public keys (keys ending in `PublicKey`): 32 bytes of the stand-in's number, in base64.
 ///
 /// Stand-ins are numbered in the order the values first appear, reading objects by their sorted keys, so they're
 /// numbered the same way in Swift and Python.
 public struct Anonymizer: Sendable {
-    static let nameKeys: Set<String> = ["HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "SSID", "Alias"]
+    static let nameKeys: Set<String> = [
+        "HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "DiscoveredDeviceName", "SSID", "Alias",
+    ]
     static let macKeys = ["Key", "PhysAddress", "MACAddress"]
     static let keepTextKeys: Set<String> = ["DeviceType", "Type", "Source", "Tags", "DiscoverySource"]
 
@@ -35,12 +42,15 @@ public struct Anonymizer: Sendable {
     private var nameCounts: [String: Int] = [:]
     /// The names as whole words, longest first, so "Anna's iPhone 2" is replaced before "Anna's iPhone".
     private var namesInText: NSRegularExpression?
+    /// The names written with "_" for each character other than a letter or digit, and the names.
+    private var underscoredNames: [String: String] = [:]
     /// Upper-case MAC addresses with colons, and their numbers.
     private var macs: [String: Int] = [:]
     private var emails: [String: String] = [:]
     private var ipv4: [String: String] = [:]
     private var ipv6: [String: String] = [:]
     private var ipv6Counts: [String: Int] = [:]
+    private var uuids: [String: String] = [:]
     private var publicKeys: [String: String] = [:]
 
     public init() {}
@@ -54,10 +64,31 @@ public struct Anonymizer: Sendable {
                 return a.count != b.count ? a.count > b.count : a.lexicographicallyPrecedes(b)
             }
         if !words.isEmpty {
-            let alternatives = words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+            let alternatives = words.map(Self.namePattern).joined(separator: "|")
             namesInText = try? NSRegularExpression(pattern: "(?<![0-9A-Za-z])(?:\(alternatives))(?![0-9A-Za-z])")
         }
+        for word in words where underscoredNames[Self.underscored(word)] == nil {
+            underscoredNames[Self.underscored(word)] = word
+        }
         return values.map { transform(Secrets.hide($0), key: nil) }
+    }
+
+    static func isLetterOrDigit(_ scalar: Unicode.Scalar) -> Bool {
+        ("0"..."9").contains(scalar) || ("A"..."Z").contains(scalar) || ("a"..."z").contains(scalar)
+    }
+
+    /// Text with each character other than a letter or digit written as "_".
+    static func underscored(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map { isLetterOrDigit($0) ? $0 : "_" }))
+    }
+
+    /// A name, with each character other than a letter or digit also matching "_".
+    static func namePattern(_ name: String) -> String {
+        name.unicodeScalars.map { scalar in
+            let escaped = NSRegularExpression.escapedPattern(for: String(scalar))
+            return isLetterOrDigit(scalar) ? escaped : "(?:\(escaped)|_)"
+        }
+        .joined()
     }
 
     /// Keys in the order of their Unicode scalars, as Python's `sorted` orders them.
@@ -70,8 +101,11 @@ public struct Anonymizer: Sendable {
     private mutating func collect(_ value: JSONValue, inDevice: Bool) {
         switch value {
         case .object(let object):
-            let isDevice = Self.macKeys.contains { object[$0]?.stringValue.map(Self.isMAC) ?? false }
-            let hasName = isDevice || (inDevice && object["Source"] != nil)
+            let isDevice = Self.macKeys.contains { key in
+                guard let text = object[key]?.stringValue else { return false }
+                return Self.isMAC(text) || !Self.matches(of: Self.uuidPattern, in: text).isEmpty
+            }
+            let hasName = isDevice || (inDevice && (object["Source"] != nil || object["ServiceName"] != nil))
             let isDynDNSHost = object["service"] != nil && object["hostname"] != nil
             for key in Self.sortedKeys(object) {
                 collectMACs(in: key)
@@ -91,9 +125,28 @@ public struct Anonymizer: Sendable {
             for element in array { collect(element, inDevice: inDevice) }
         case .string(let string):
             collectMACs(in: string)
+            if let instance = Self.wholeMatch(of: Self.mdnsInstancePattern, in: string)
+                ?? Self.wholeMatch(of: Self.mdnsHostPattern, in: string)
+            {
+                name(instance, kind: "Device")
+            }
         default:
             break
         }
+    }
+
+    /// Whole values: "Anna's iPhone._companion-link._tcp.local." and "Annas-iPhone.local.", as mDNS records have
+    /// them.
+    static let mdnsInstancePattern = try! NSRegularExpression(
+        pattern: "^([^._][^.]*)\\._[A-Za-z0-9-]+\\._(?:tcp|udp)\\.local\\.? *\\z")
+    static let mdnsHostPattern = try! NSRegularExpression(pattern: "^([A-Za-z0-9][A-Za-z0-9_-]*)\\.local\\.? *\\z")
+
+    /// The first group of a pattern that matches the whole text.
+    static func wholeMatch(of pattern: NSRegularExpression, in text: String) -> String? {
+        guard let match = pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+            let range = Range(match.range(at: 1), in: text)
+        else { return nil }
+        return String(text[range])
     }
 
     private mutating func name(_ text: String, kind: String) {
@@ -147,10 +200,17 @@ public struct Anonymizer: Sendable {
         if !(key.map(Self.keepTextKeys.contains) ?? false) {
             if let standIn = names[string] { return standIn }
             if let namesInText {
-                let names = names
-                result = replace(namesInText, in: result) { _, match in names[match] ?? match }
+                let (names, underscoredNames) = (names, underscoredNames)
+                result = replace(namesInText, in: result) { _, match in
+                    if let standIn = names[match] { return standIn }
+                    guard let name = underscoredNames[Self.underscored(match)], let standIn = names[name] else {
+                        return match
+                    }
+                    return Self.underscored(standIn)
+                }
             }
         }
+        result = replace(Self.uuidPattern, in: result) { this, match in this.uuid(match) }
         result = replace(Self.macPattern, in: result) { this, match in this.mac(match) }
         result = replaceKnownMACs(in: result)
         result = replace(Self.emailPattern, in: result) { this, match in this.email(match) }
@@ -181,6 +241,19 @@ public struct Anonymizer: Sendable {
             last = range.upperBound
         }
         return result + string[last...]
+    }
+
+    // MARK: - UUIDs
+
+    static let uuidPattern = try! NSRegularExpression(
+        pattern: "(?<![0-9A-Fa-f-])[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}(?![0-9A-Fa-f-])")
+
+    private mutating func uuid(_ match: String) -> String {
+        guard match.contains(where: { $0 != "0" && $0 != "-" }) else { return match }
+        if let known = uuids[match.lowercased()] { return known }
+        let standIn = "00000000-0000-0000-0000-" + String(format: "%012d", uuids.count + 1)
+        uuids[match.lowercased()] = standIn
+        return standIn
     }
 
     // MARK: - MAC addresses

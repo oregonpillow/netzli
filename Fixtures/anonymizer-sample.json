@@ -167,6 +167,96 @@
     "Key": "3C:22:FB:11:22:33",
     "Name": "TV"
    }
+  },
+  {
+   "status": [
+    {
+     "DiscoveredDeviceName": "Living-Room-Bridge-X12AB3",
+     "DiscoverySource": "import",
+     "Key": "AC:BC:32:00:00:07",
+     "Name": "Living Room",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Living Room",
+       "Source": "default",
+       "Suffix": ""
+      }
+     ],
+     "UniqueID": "urn:uuid:4f9c2a7e-1b3d-4c5e-9f00-0a1b2c3d4e5f",
+     "mDNSRecord": [
+      {
+       "Entry": "_hap._tcp.local.",
+       "Id": "PTR-_hap__tcp_local_",
+       "Type": "PTR",
+       "Value": "Bridge X12AB3._hap._tcp.local. "
+      },
+      {
+       "Entry": "Bridge X12AB3._hap._tcp.local.",
+       "Id": "SRV-Bridge_X12AB3__hap__tcp_local_",
+       "Type": "SRV",
+       "Value": "LR-X12AB3.local. "
+      },
+      {
+       "Entry": "Bridge X12AB3._hap._tcp.local.",
+       "Id": "TXT-Bridge_X12AB3__hap__tcp_local_-id",
+       "Type": "TXT",
+       "Value": "id=1A:2B:3C:4D:5E:6F"
+      },
+      {
+       "Entry": "_workstation._tcp.local.",
+       "Id": "PTR-_workstation__tcp_local_",
+       "Type": "PTR",
+       "Value": "kitchen-pi [b8:27:eb:00:00:02]._workstation._tcp.local. "
+      },
+      {
+       "Entry": "kitchen-pi [b8:27:eb:00:00:02]._workstation._tcp.local.",
+       "Id": "SRV-kitchen-pi_[b8:27:eb:00:00:02]__workstation__tcp_local_",
+       "Type": "SRV",
+       "Value": "kitchen-pi.local. "
+      }
+     ],
+     "mDNSService": [
+      {
+       "Domain": "local",
+       "Id": "_hap__tcp",
+       "Name": "Bridge X12AB3",
+       "Port": "8080",
+       "ServiceName": "_hap._tcp",
+       "Text": "id=1A:2B:3C:4D:5E:6F md=Bridge"
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "upnpDev",
+     "Key": "uuid:5f0e8d9c-2b1a-4d3c-8e7f-6a5b4c3d2e1f",
+     "Name": "Anna's TV",
+     "Names": [
+      {
+       "Id": "upnpfriendlyname",
+       "Name": "Anna's TV",
+       "Source": "upnpfriendlyname",
+       "Suffix": ""
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "voice_handsets",
+     "Key": "Account1",
+     "Name": "Account1",
+     "Names": [
+      {
+       "Name": "Account1",
+       "Source": "default"
+      }
+     ]
+    },
+    {
+     "Nil": "00000000-0000-0000-0000-000000000000",
+     "NotUUID": "4f9c2a7e-1b3d-4c5e-9f00-0a1b2c3d4e5f0",
+     "Upper": "4F9C2A7E-1B3D-4C5E-9F00-0A1B2C3D4E5F"
+    }
+   ]
   }
  ],
  "output": [
@@ -228,25 +318,25 @@
      ],
      "RxBytes": 123456789,
      "Tags": "lan edev mac physical iPhone",
-     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Device 3 OS X) from Device 2",
+     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Device 4 OS X) from Device 2",
      "mDNSService": [
       {
-       "Name": "020000000002@Device 1",
+       "Name": "Device 3",
        "ServiceName": "_airplay._tcp"
       }
      ]
     },
     {
      "DeviceType": "Computer",
-     "HostName": "Device 3",
+     "HostName": "Device 4",
      "IPAddress": "192.168.1.24",
      "Key": "02:00:00:00:00:03",
-     "Name": "Device 4",
+     "Name": "Device 5",
      "UniqueLocalAddress": "fd00::1"
     },
     {
-     "Alias": "Device 5",
-     "Description": "Device 5 on Anna's network",
+     "Alias": "Device 6",
+     "Description": "Device 6 on Anna's network",
      "HostName": "192.168.1.30",
      "IPAddress": "192.168.1.30",
      "Key": "02:00:00:00:00:04",
@@ -283,7 +373,7 @@
      "PublicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
     },
     "WireGuard.Server.1.Client.1.": {
-     "Alias": "Device 6",
+     "Alias": "Device 7",
      "AllowedIPs": "10.8.0.2/32, fd00::2/128",
      "Endpoint": "[2001:db8::2]:51820",
      "PresharedKey": "",
@@ -332,10 +422,100 @@
   },
   {
    "status": {
-    "Info": "Device 7 in the kitchen, not TVs or a TV2",
+    "Info": "Device 8 in the kitchen, not TVs or a TV2",
     "Key": "02:00:00:00:00:02",
-    "Name": "Device 7"
+    "Name": "Device 8"
    }
+  },
+  {
+   "status": [
+    {
+     "DiscoveredDeviceName": "Device 9",
+     "DiscoverySource": "import",
+     "Key": "02:00:00:00:00:07",
+     "Name": "Device 10",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Device 10",
+       "Source": "default",
+       "Suffix": ""
+      }
+     ],
+     "UniqueID": "urn:uuid:00000000-0000-0000-0000-000000000001",
+     "mDNSRecord": [
+      {
+       "Entry": "_hap._tcp.local.",
+       "Id": "PTR-_hap__tcp_local_",
+       "Type": "PTR",
+       "Value": "Device 11._hap._tcp.local. "
+      },
+      {
+       "Entry": "Device 11._hap._tcp.local.",
+       "Id": "SRV-Device_11__hap__tcp_local_",
+       "Type": "SRV",
+       "Value": "Device 12.local. "
+      },
+      {
+       "Entry": "Device 11._hap._tcp.local.",
+       "Id": "TXT-Device_11__hap__tcp_local_-id",
+       "Type": "TXT",
+       "Value": "id=02:00:00:00:00:08"
+      },
+      {
+       "Entry": "_workstation._tcp.local.",
+       "Id": "PTR-_workstation__tcp_local_",
+       "Type": "PTR",
+       "Value": "Device 13._workstation._tcp.local. "
+      },
+      {
+       "Entry": "Device 13._workstation._tcp.local.",
+       "Id": "SRV-Device_13__workstation__tcp_local_",
+       "Type": "SRV",
+       "Value": "Device 14.local. "
+      }
+     ],
+     "mDNSService": [
+      {
+       "Domain": "local",
+       "Id": "_hap__tcp",
+       "Name": "Device 11",
+       "Port": "8080",
+       "ServiceName": "_hap._tcp",
+       "Text": "id=02:00:00:00:00:08 md=Bridge"
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "upnpDev",
+     "Key": "uuid:00000000-0000-0000-0000-000000000002",
+     "Name": "Device 15",
+     "Names": [
+      {
+       "Id": "upnpfriendlyname",
+       "Name": "Device 15",
+       "Source": "upnpfriendlyname",
+       "Suffix": ""
+      }
+     ]
+    },
+    {
+     "DiscoverySource": "voice_handsets",
+     "Key": "Account1",
+     "Name": "Account1",
+     "Names": [
+      {
+       "Name": "Account1",
+       "Source": "default"
+      }
+     ]
+    },
+    {
+     "Nil": "00000000-0000-0000-0000-000000000000",
+     "NotUUID": "4f9c2a7e-1b3d-4c5e-9f00-0a1b2c3d4e5f0",
+     "Upper": "00000000-0000-0000-0000-000000000001"
+    }
+   ]
   }
  ]
 }

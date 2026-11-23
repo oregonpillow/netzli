@@ -11,23 +11,28 @@ changed (--write-sample):
 The same value gets the same stand-in everywhere, so the answers still fit together:
 
 1. Secrets, as hide_secrets finds them: "<hidden>".
-2. Names of devices and networks: the values of HostName, FriendlyName, UserFriendlyName, DeviceName, SSID and Alias,
-   and of Name in a device (an object with a MAC address in Key, PhysAddress or MACAddress) and in a device's list of
-   names (objects with Source inside a device). They become "Network 1" (SSIDs) or "Device 1". Serial numbers
-   (SerialNumber) become "SN0000000001". In DynDNS hosts (objects with service and hostname), the host name becomes "host1.example.net" and the user name
-   "user1". Names of 2 characters or more are replaced inside other text too, as whole words (not next to a letter or
-   digit), except in values of DeviceType, Type, Source, Tags and DiscoverySource. Names that are MAC or IP addresses
-   are left to rules 3, 5 and 6.
-3. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
+2. Names of devices and networks: the values of HostName, FriendlyName, UserFriendlyName, DeviceName,
+   DiscoveredDeviceName, SSID and Alias; of Name in a device (an object with a MAC address or a UUID in Key,
+   PhysAddress or MACAddress) and in a device's lists of names and mDNS services (objects with Source or ServiceName
+   inside a device); and the instance and host names in mDNS names, wherever they are ("Anna's iPhone" in
+   "Anna's iPhone._companion-link._tcp.local.", "Annas-iPhone" in "Annas-iPhone.local."). They become "Network 1"
+   (SSIDs) or "Device 1". Serial numbers (SerialNumber) become "SN0000000001". In DynDNS hosts (objects with service
+   and hostname), the host name becomes "host1.example.net" and the user name "user1". Names of 2 characters or more
+   are replaced inside other text too, as whole words (not next to a letter or digit), also where characters other
+   than letters and digits are written as "_", as in mDNS record IDs ("PTR-Anna_s_iPhone__companion-link__tcp_local_"
+   becomes "PTR-Device_1__companion-link__tcp_local_"), except in values of DeviceType, Type, Source, Tags and
+   DiscoverySource. Names that are MAC or IP addresses are left to rules 4, 6 and 7.
+3. UUIDs, in values and keys: "00000000-0000-0000-0000-000000000001". Not the nil UUID.
+4. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
    00:00:00:00:00:00 or FF:FF:FF:FF:FF:FF. Once found, a MAC address is also replaced where it's written without
    separators or inside a longer string, e.g. a DHCP client ID "01:3c:22:fb:11:22:33".
-4. Email addresses: "user1@example.com".
-5. Public IPv4 addresses: "203.0.113.1". Private (RFC 1918), shared (100.64.0.0/10), loopback, link-local, multicast
+5. Email addresses: "user1@example.com".
+6. Public IPv4 addresses: "203.0.113.1". Private (RFC 1918), shared (100.64.0.0/10), loopback, link-local, multicast
    and reserved addresses stay: they're the same in many homes and don't identify one. Values of keys ending in Version
    aren't addresses, even when they look like one ("1.2.3.4").
-6. IPv6 addresses: global ones "2001:db8::1", unique local ones "fd00::1", link-local ones "fe80::1". They're replaced
+7. IPv6 addresses: global ones "2001:db8::1", unique local ones "fd00::1", link-local ones "fe80::1". They're replaced
    whole: the last half of an address is often made from the device's MAC address.
-7. Public keys (keys ending in PublicKey): 32 bytes of the stand-in's number, in base64.
+8. Public keys (keys ending in PublicKey): 32 bytes of the stand-in's number, in base64.
 
 Stand-ins are numbered in the order the values first appear, reading objects by their sorted keys, so they're
 numbered the same way in Swift and Python.
@@ -47,7 +52,7 @@ from internetbox_client.utils.helpers import HIDDEN, hide_secrets
 
 SAMPLE = Path(__file__).resolve().parent.parent / "Fixtures/anonymizer-sample.json"
 
-NAME_KEYS = {"HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "SSID", "Alias"}
+NAME_KEYS = {"HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "DiscoveredDeviceName", "SSID", "Alias"}
 MAC_KEYS = ["Key", "PhysAddress", "MACAddress"]
 KEEP_TEXT_KEYS = {"DeviceType", "Type", "Source", "Tags", "DiscoverySource"}
 
@@ -57,6 +62,10 @@ MAC = re.compile(
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 IPV4 = re.compile(r"(?<![0-9A-Za-z.])[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9A-Za-z])(?!\.[0-9])")
 IPV6 = re.compile(r"(?<![0-9A-Za-z:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![0-9A-Za-z:.])")
+UUID = re.compile(r"(?<![0-9A-Fa-f-])[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}(?![0-9A-Fa-f-])")
+# Whole values: "Anna's iPhone._companion-link._tcp.local." and "Annas-iPhone.local.", as mDNS records have them.
+MDNS_INSTANCE = re.compile(r"([^._][^.]*)\._[A-Za-z0-9-]+\._(?:tcp|udp)\.local\.? *")
+MDNS_HOST = re.compile(r"([A-Za-z0-9][A-Za-z0-9_-]*)\.local\.? *")
 OCTET = re.compile(r"0|[1-9][0-9]{0,2}")
 
 
@@ -103,16 +112,28 @@ def is_address(text: str) -> bool:
     return is_mac(text) or is_public_ipv4(text) is not None or parse_ipv6(text) is not None
 
 
+def underscored(text: str) -> str:
+    """Text with each character other than a letter or digit written as "_"."""
+    return re.sub(r"[^0-9A-Za-z]", "_", text)
+
+
+def name_pattern(name: str) -> str:
+    """A name, with each character other than a letter or digit also matching "_"."""
+    return "".join(re.escape(c) if re.fullmatch(r"[0-9A-Za-z]", c) else f"(?:{re.escape(c)}|_)" for c in name)
+
+
 class Anonymizer:
     def __init__(self) -> None:
         self.names: dict[str, str] = {}
         self.name_counts: dict[str, int] = {}
         self.names_in_text: re.Pattern | None = None
+        self.underscored_names: dict[str, str] = {}
         self.macs: dict[str, int] = {}  # upper case, with colons
         self.emails: dict[str, str] = {}
         self.ipv4: dict[str, str] = {}
         self.ipv6: dict[str, str] = {}
         self.ipv6_counts: dict[str, int] = {}
+        self.uuids: dict[str, str] = {}
         self.public_keys: dict[str, str] = {}
 
     def anonymize(self, values: list) -> list:
@@ -122,15 +143,17 @@ class Anonymizer:
         # Whole words, longest first, so "Anna's iPhone 2" is replaced before "Anna's iPhone".
         words = sorted((name for name in self.names if len(name) >= 2), key=lambda name: (-len(name), name))
         if words:
-            self.names_in_text = re.compile(r"(?<![0-9A-Za-z])(?:" + "|".join(map(re.escape, words)) + r")(?![0-9A-Za-z])")
+            self.names_in_text = re.compile(r"(?<![0-9A-Za-z])(?:" + "|".join(map(name_pattern, words)) + r")(?![0-9A-Za-z])")
+        for word in words:
+            self.underscored_names.setdefault(underscored(word), word)
         return [self._transform(hide_secrets(value), None) for value in values]
 
     # Collecting names and MAC addresses
 
     def _collect(self, value: object, in_device: bool) -> None:
         if isinstance(value, dict):
-            is_device = any(isinstance(value.get(key), str) and is_mac(value[key]) for key in MAC_KEYS)
-            has_name = is_device or (in_device and "Source" in value)
+            is_device = any(isinstance(value.get(key), str) and (is_mac(value[key]) or UUID.search(value[key])) for key in MAC_KEYS)
+            has_name = is_device or (in_device and ("Source" in value or "ServiceName" in value))
             is_dyndns_host = "service" in value and "hostname" in value
             for key in sorted(value):
                 self._collect_macs(key)
@@ -148,6 +171,8 @@ class Anonymizer:
                 self._collect(element, in_device)
         elif isinstance(value, str):
             self._collect_macs(value)
+            if match := MDNS_INSTANCE.fullmatch(value) or MDNS_HOST.fullmatch(value):
+                self._name(match.group(1), "Device")
 
     def _name(self, text: str, kind: str) -> None:
         if text in self.names or HIDDEN in text or is_address(text):
@@ -185,13 +210,27 @@ class Anonymizer:
             if string in self.names:
                 return self.names[string]
             if self.names_in_text is not None:
-                result = self.names_in_text.sub(lambda match: self.names[match.group(0)], result)
+                result = self.names_in_text.sub(lambda match: self._name_stand_in(match.group(0)), result)
+        result = UUID.sub(lambda match: self._uuid(match.group(0)), result)
         result = MAC.sub(lambda match: self._mac(match.group(0)), result)
         result = self._replace_known_macs(result)
         result = EMAIL.sub(lambda match: self._email(match.group(0)), result)
         if not (key or "").endswith("Version"):
             result = IPV4.sub(lambda match: self._ipv4(match.group(0)), result)
         return IPV6.sub(lambda match: self._ipv6(match.group(0)), result)
+
+    def _name_stand_in(self, match: str) -> str:
+        if match in self.names:
+            return self.names[match]
+        name = self.underscored_names.get(underscored(match))
+        return underscored(self.names[name]) if name is not None else match
+
+    # UUIDs
+
+    def _uuid(self, match: str) -> str:
+        if not match.strip("0-"):
+            return match
+        return self.uuids.setdefault(match.lower(), f"00000000-0000-0000-0000-{len(self.uuids) + 1:012d}")
 
     # MAC addresses
 
