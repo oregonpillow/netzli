@@ -70,11 +70,11 @@ struct FixtureTests {
             entries: [
                 Fixture.Entry(
                     function: "devices.get", arguments: [:],
-                    call: RouterRequest.call(call).json(includingAuth: false),
+                    call: RouterRequest.call(call).json(includingAuth: true),
                     answer: ["status": ["Key": "3C:22:FB:11:22:33", "Name": "Anna's iPhone"]]),
                 Fixture.Entry(
                     function: "sysbus.net_dev_stats", arguments: ["interface": "eth4"],
-                    call: RouterRequest.call(.sysbus("NeMo/Intf/eth4:getNetDevStats")).json(includingAuth: false),
+                    call: RouterRequest.call(.sysbus("NeMo/Intf/eth4:getNetDevStats")).json(includingAuth: true),
                     answer: nil,
                     error: Fixture.Failure(
                         httpStatus: 404,
@@ -99,6 +99,16 @@ struct FixtureTests {
         #expect(fixture.entry(for: same)?.function == "devices.get")
         #expect(fixture.entry(for: .ws("Devices.Device.3C:22:FB:11:22:33", "get", ["count": 3, "flags": ""])) == nil)
         #expect(fixture.entry(for: .sysbus("NeMo/Intf/eth4:getNetDevStats"))?.answer == nil)
+    }
+
+    @Test("A call finds the answer recorded the same way, with the session or without it, or else the other one")
+    func lookupBySession() throws {
+        var fixture = Self.fixture
+        #expect(fixture.entry(for: Self.call.withoutLogin())?.function == "devices.get")
+        let call = RouterRequest.call(Self.call.withoutLogin()).json(includingAuth: true)
+        fixture.entries.append(Fixture.Entry(function: "without", arguments: [:], call: call, answer: ["status": [:]]))
+        #expect(fixture.entry(for: Self.call)?.function == "devices.get")
+        #expect(fixture.entry(for: Self.call.withoutLogin())?.function == "without")
     }
 
     @Test("A recorded refusal is the same error again")
@@ -129,7 +139,10 @@ struct FixtureTests {
             from: await recording.entries, function: "devices.info", arguments: [:])
         try #require(entries.count == 2)
         #expect(entries[0].answer == ["status": ["Uptime": 10]])
-        #expect(entries[0].call == ["verb": "POST", "path": "/sysbus/DeviceInfo:get", "body": ["parameters": [:]]])
+        #expect(
+            entries[0].call == [
+                "verb": "POST", "path": "/sysbus/DeviceInfo:get", "body": ["parameters": [:]], "auth": false,
+            ])
         #expect(entries[1].answer == nil)
         #expect(entries[1].error?.httpStatus == 404)
     }
@@ -144,5 +157,22 @@ struct FixtureTests {
         let found = fixture.entry(
             for: .ws("Devices.Device.02:00:00:00:00:01", "get", ["flags": "", "count": 2]))
         #expect(found != nil)
+    }
+
+    @Test("Anonymizing leaves the function's name and the source alone: they're ours")
+    func functionNames() throws {
+        let fixture = Fixture(
+            model: "IB4-00", firmware: "15.21.36", date: "2026-11-23",
+            entries: [
+                Fixture.Entry(
+                    function: "nmc.status", arguments: [:],
+                    call: RouterRequest.call(.sysbus("NMC:get")).json(includingAuth: true),
+                    answer: ["status": ["Key": "3C:22:FB:11:22:33", "Name": "nmc"]], source: "hand-written")
+            ]
+        ).anonymized()
+        let entry = try #require(fixture.entries.first)
+        #expect(entry.function == "nmc.status")
+        #expect(entry.source == "hand-written")
+        #expect(entry.answer?["status"]?["Name"] == "Device 1")
     }
 }

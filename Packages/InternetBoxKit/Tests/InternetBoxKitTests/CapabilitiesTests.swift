@@ -14,17 +14,17 @@ struct DemoRouterTests {
             entries: [
                 Fixture.Entry(
                     function: "nmc.wan_status", arguments: [:],
-                    call: RouterRequest.call(wanStatus).json(includingAuth: false),
+                    call: RouterRequest.call(wanStatus).json(includingAuth: true),
                     answer: ["status": true, "data": ["LinkType": "gpon"]]),
                 Fixture.Entry(
                     function: "sysbus.net_dev_stats", arguments: ["interface": "eth9"],
-                    call: RouterRequest.call(.sysbus("NeMo/Intf/eth9:getNetDevStats")).json(includingAuth: false),
+                    call: RouterRequest.call(.sysbus("NeMo/Intf/eth9:getNetDevStats")).json(includingAuth: true),
                     answer: nil,
                     error: Fixture.Failure(httpStatus: 404, reasons: [RouterReason(description: "Not found")]),
                     source: "hand-written"),
                 Fixture.Entry(
                     function: "wifi.ssid", arguments: [:],
-                    call: RouterRequest.call(.sysbus("SSW/DataElements/Network/SSID:get")).json(includingAuth: false),
+                    call: RouterRequest.call(.sysbus("SSW/DataElements/Network/SSID:get")).json(includingAuth: true),
                     answer: ["status": .null, "errors": [["error": 13, "description": "Permission denied"]]]),
             ])
     }

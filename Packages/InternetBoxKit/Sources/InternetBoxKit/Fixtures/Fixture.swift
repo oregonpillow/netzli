@@ -6,19 +6,20 @@ import Foundation
 /// ```json
 /// {"model": "IB4-00", "firmware": "15.21.36", "date": "2026-11-23", "entries": [
 ///   {"function": "nmc.status", "arguments": {},
-///    "call": {"verb": "POST", "path": "/sysbus/NMC:get", "body": {"parameters": {}}},
+///    "call": {"verb": "POST", "path": "/sysbus/NMC:get", "body": {"parameters": {}}, "auth": false},
 ///    "answer": {"status": {...}}}
 /// ]}
 /// ```
 ///
-/// When the router refused, `answer` is null and `error` has the HTTP status and the reasons it gave. Entries written
-/// by hand, in the shape of recorded ones, have `"source": "hand-written"`.
+/// `auth` is whether the call was sent with the session: the router can answer the same call with less without it,
+/// e.g. `nmc.wan_status` without its details. When the router refused, `answer` is null and `error` has the HTTP status
+/// and the reasons it gave. Entries written by hand, in the shape of recorded ones, have `"source": "hand-written"`.
 public struct Fixture: Sendable, Hashable {
     public struct Entry: Sendable, Hashable {
         /// e.g. "wifi.station_stats".
         public var function: String
         public var arguments: [String: JSONValue]
-        /// `{"verb", "path", "body"}`, as in golden-requests.json.
+        /// `{"verb", "path", "body", "auth"}`, as in golden-requests.json.
         public var call: JSONValue
         /// The router's whole answer, or nil when it refused.
         public var answer: JSONValue?
@@ -140,10 +141,12 @@ public struct Fixture: Sendable, Hashable {
         ]
     }
 
-    /// The entry recorded for a call: the same path, and a JSON-equal body.
+    /// The entry recorded for a call: the same path and a JSON-equal body, sent the same way, with the session or
+    /// without it, if there's one: without it, the router can answer with less.
     public func entry(for call: RouterCall) -> Entry? {
-        let request = RouterRequest.call(call).json(includingAuth: false)
-        return entries.first { $0.call["path"] == request["path"] && $0.call["body"] == request["body"] }
+        let request = RouterRequest.call(call).json(includingAuth: true)
+        let same = entries.filter { $0.call["path"] == request["path"] && $0.call["body"] == request["body"] }
+        return same.first { $0.call["auth"] == request["auth"] } ?? same.first
     }
 
     /// Recorded requests as fixture entries, with personal data replaced (`Anonymizer`). Calls only: file transfers
@@ -153,7 +156,7 @@ public struct Fixture: Sendable, Hashable {
     ) -> [Entry] {
         recorded.compactMap { entry in
             guard case .call(let call) = entry.request else { return nil }
-            let request = RouterRequest.call(call).json(includingAuth: false)
+            let request = RouterRequest.call(call).json(includingAuth: true)
             switch entry.outcome {
             case .answer(let json):
                 return Entry(function: function, arguments: arguments, call: request, answer: json)
@@ -166,12 +169,24 @@ public struct Fixture: Sendable, Hashable {
         }
     }
 
-    /// The fixture with personal data replaced in every entry, consistently (`Anonymizer`).
+    /// The fixture with personal data replaced in every entry, consistently (`Anonymizer`). Not in the function's name
+    /// or the source: they're ours, not the router's.
     public func anonymized() -> Fixture {
         var anonymizer = Anonymizer()
-        let replaced = anonymizer.anonymize(entries.map(\.json))
+        let replaced = anonymizer.anonymize(
+            entries.map { entry in
+                var object = entry.json.objectValue ?? [:]
+                object["function"] = nil
+                object["source"] = nil
+                return .object(object)
+            })
         var copy = self
-        copy.entries = replaced.compactMap { try? Entry(json: $0) }
+        copy.entries = zip(entries, replaced).compactMap { entry, json in
+            var object = json.objectValue ?? [:]
+            object["function"] = .string(entry.function)
+            if let source = entry.source { object["source"] = .string(source) }
+            return try? Entry(json: .object(object))
+        }
         return copy
     }
 }
