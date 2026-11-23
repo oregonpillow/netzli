@@ -136,7 +136,7 @@ struct HTTPRouterConnectionTests {
         let connection = await router.connection(password: nil)
         let answer = try await connection.loginAnswer(password: "wrong")
         #expect(answer.status == 401)
-        #expect(try JSONValue(data: answer.body)["errors"]?[0]?["description"] == "Permission denied")
+        #expect(try JSONValue(data: answer.body) == ["status": 1, "data": [:]])
         #expect(await router.log == ["createContext"])
         #expect(await !connection.isLoggedIn)
     }

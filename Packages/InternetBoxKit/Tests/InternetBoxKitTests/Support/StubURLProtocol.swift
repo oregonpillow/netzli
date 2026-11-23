@@ -221,7 +221,8 @@ actor FakeRouter {
             await beforeLogin()
             guard authorization == "X-Sah-Login", request.json?["parameters"]?["password"]?.stringValue == Self.password
             else {
-                return .reason(401, code: 13, "Permission denied", info: "")
+                // The Internet Box 4's answer to a wrong password, without a cookie (08 › H2).
+                return .json(["status": 1, "data": [:]], status: 401)
             }
             logins += 1
             let context = "context-\(logins)"
