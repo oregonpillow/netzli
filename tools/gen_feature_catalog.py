@@ -1,4 +1,5 @@
-"""Generate docs/05-feature-catalog.md, the list of pyinternetbox's functions and where the app uses them.
+"""Generate docs/05-feature-catalog.md, the list of pyinternetbox's functions and where the app uses them, and the
+app's FunctionCatalog.swift, the same list for the code.
 
 It reads every public method of pyinternetbox's resource groups: its signature, its @write or @disruptive label,
 @secret_result, auth_required=False, the endpoints named in its source, and its question in utils/confirmations.py.
@@ -10,7 +11,8 @@ Run it in pyinternetbox's environment, with a pyinternetbox checkout next to thi
     cd ../pyinternetbox
     uv run python ../netzli/tools/gen_feature_catalog.py ../netzli/docs/05-feature-catalog.md
 
---json PATH also writes the raw method list, e.g. for checking a change.
+It also writes Packages/InternetBoxKit/Sources/InternetBoxKit/Generated/FunctionCatalog.swift (--swift PATH to write it
+elsewhere). --json PATH also writes the raw method list, e.g. for checking a change.
 """
 
 from __future__ import annotations
@@ -32,6 +34,8 @@ from internetbox_client.utils.labels import action, has_secret_result
 
 E, A, I, L = "Everyday", "Advanced", "Internal", "Left out"  # noqa: E741
 TIERS = (E, A, I, L)
+
+SWIFT_CATALOG = Path(__file__).resolve().parent.parent / "Packages/InternetBoxKit/Sources/InternetBoxKit/Generated/FunctionCatalog.swift"
 
 # Where each function goes in the app. "group.method": (tier, screen, note). Tiers: see "Columns" in the output.
 # Screens are named as in docs/01-product-spec.md; "—" means none of its own. Left-out functions have no screen or note.
@@ -398,6 +402,7 @@ def introspect() -> list[dict]:
                     "method": name,
                     "file": module.__name__.replace(".", "/") + ".py",
                     "sig": str(signature),
+                    "params": [_parameter(parameter) for parameter in signature.parameters.values()],
                     "action": action(function),
                     "secret": has_secret_result(function),
                     "auth": "auth_required=False" not in source,
@@ -407,6 +412,21 @@ def introspect() -> list[dict]:
                 }
             )
     return methods
+
+
+def _parameter(parameter: inspect.Parameter) -> dict:
+    """A parameter's name, its type as Python writes it, and its default if it has one."""
+    annotation = parameter.annotation
+    if annotation is inspect.Parameter.empty:
+        text = ""
+    elif isinstance(annotation, str):
+        text = annotation
+    else:
+        text = inspect.formatannotation(annotation)
+    result = {"name": parameter.name, "type": text}
+    if parameter.default is not inspect.Parameter.empty:
+        result["default"] = parameter.default
+    return result
 
 
 def key(method: dict) -> str:
@@ -439,8 +459,47 @@ def check(methods: list[dict]) -> None:
     reads = {k for k, o in by_name.items() if o["action"] == "read" and MAP[k][0] != L}
     if bad := sorted({name for text in READ_BACK.values() for name in _FUNCTION.findall(text)} - reads):
         problems.append(f"READ_BACK names functions that aren't reads in the app: {bad}")
+    for (group, method), (_, ask) in QUESTIONS.items():
+        if MAP[f"{group}.{method}"][0] != L and (problem := _check_condition(by_name[f"{group}.{method}"], ask)):
+            problems.append(problem)
     if problems:
         sys.exit("\n".join(problems))
+
+
+# How FunctionCatalog.swift says when to ask: as data where it's simple, as a named rule written by hand otherwise.
+ASK_WHEN = {
+    "always": ".always",
+    "turning off": '.whenArgument("enable", is: false)',
+    "turning on": '.whenArgument("enable", is: true)',
+    "on, with off periods": ".rule(.onWithOffPeriods)",
+}
+
+
+def _condition(group: str, method: str) -> str:
+    return CONDITIONS.get((group, method), "always")
+
+
+def _check_condition(method: dict, ask) -> str | None:
+    """Check that the condition's text says what pyinternetbox's question checks, by asking it with sample arguments."""
+    name = key(method)
+    condition = _condition(method["group"], method["method"])
+    if condition not in ASK_WHEN:
+        return f"{name}: no Swift form for the condition {condition!r}: add it to ASK_WHEN and CatalogFunction.swift"
+    base = {p["name"]: p.get("default") for p in method["params"]}
+    cases = {
+        "always": [({}, True)],
+        "turning off": [({"enable": False}, True), ({"enable": True}, False)],
+        "turning on": [({"enable": True}, True), ({"enable": False}, False)],
+        "on, with off periods": [
+            ({"enable": True, "off_periods": [{"begin": 0, "end": 3600}]}, True),
+            ({"enable": True, "off_periods": []}, False),
+            ({"enable": False, "off_periods": [{"begin": 0, "end": 3600}]}, False),
+        ],
+    }[condition]
+    for arguments, expected in cases:
+        if bool(ask({**base, **arguments})) != expected:
+            return f"{name}: the condition {condition!r} doesn't match utils/confirmations.py for {arguments}"
+    return None
 
 
 def revision() -> str:
@@ -543,25 +602,93 @@ def render(methods: list[dict], source: str) -> str:
         "",
         "This file comes from [`tools/gen_feature_catalog.py`](../tools/gen_feature_catalog.py). The script reads pyinternetbox's methods (signatures, `@write` and `@disruptive` labels, `@secret_result`, `auth_required=False`, endpoints, questions) and joins them with its hand-written map of tiers, screens and notes, the app's wording of some questions, and what to read back after each change. When pyinternetbox gains a method, the script stops with \"missing from MAP\" until the method is in the map, in a tier or as left out, so new functions can't be missed. A function in the app that changes something must say what to read back.",
         "",
-        "To move a function to another tier or screen, or into the app, change the map and run the script again; how to run it is at the top of the script. Task P0.4 in [07-roadmap.md](07-roadmap.md) makes it write the app's `FunctionCatalog.swift` from the same data (02 › *The API groups*), and task P0.3's golden requests cover the same functions.",
+        "To move a function to another tier or screen, or into the app, change the map and run the script again; how to run it is at the top of the script. It writes the app's `FunctionCatalog.swift` from the same data (02 › *The API groups*), and the golden requests of [`tools/export_golden_requests.py`](../tools/export_golden_requests.py) cover the same functions.",
         "",
     ]
+    return "\n".join(lines)
+
+
+_SWIFT_TIERS = {E: ".everyday", A: ".advanced", I: ".internal"}
+
+
+def _swift_string(text: str) -> str:
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return f'"{escaped}"'
+
+
+def _swift_json(value: object) -> str:
+    if value is None:
+        return ".null"
+    if isinstance(value, bool):
+        return f".bool({'true' if value else 'false'})"
+    if isinstance(value, int):
+        return f".int({value})"
+    if isinstance(value, float):
+        return f".double({value!r})"
+    if isinstance(value, str):
+        return f".string({_swift_string(value)})"
+    sys.exit(f"No Swift form for the default value {value!r}")
+
+
+def render_swift(methods: list[dict], source: str) -> str:
+    """FunctionCatalog.swift: the functions in the app, with what the app needs to know about each (02, P0.4)."""
+    lines = [
+        f"// Generated by tools/gen_feature_catalog.py from pyinternetbox ({source.replace('`', '')}). Don't edit it by",
+        "// hand: change the script's map and run it again (docs/05-feature-catalog.md, Keeping this up to date).",
+        "// swift-format-ignore-file",
+        "",
+        "extension FunctionCatalog {",
+        "    public static let functions: [CatalogFunction] = [",
+    ]
+    for o in methods:
+        tier, screen, _ = MAP[key(o)]
+        if tier == L:
+            continue
+        group, method = o["group"], o["method"]
+        parameters = ", ".join(
+            f".init({_swift_string(p['name'])}, {_swift_string(p['type'])}"
+            + (f", default: {_swift_json(p['default'])})" if "default" in p else ")")
+            for p in o["params"]
+        )
+        fields = [
+            f"name: {_swift_string(key(o))}",
+            f"parameters: [{parameters}]",
+            f"action: .{o['action']}",
+            f"secretResult: {'true' if o['secret'] else 'false'}",
+            f"requiresPassword: {'true' if o['auth'] else 'false'}",
+            f"tier: {_SWIFT_TIERS[tier]}",
+            f"screen: {_swift_string(screen)}",
+        ]
+        if (entry := QUESTIONS.get((group, method))) is not None:
+            fields.append(f"question: {_swift_string(APP_QUESTIONS.get((group, method), entry[0]))}")
+            fields.append(f"askWhen: {ASK_WHEN[_condition(group, method)]}")
+        if (back := READ_BACK.get(key(o))) is not None:
+            named = ", ".join(_swift_string(name) for name in dict.fromkeys(_FUNCTION.findall(back)))
+            fields.append(f"readBack: .init({_swift_string(back)}, functions: [{named}])")
+        lines.append("        CatalogFunction(")
+        lines += [f"            {field}," for field in fields[:-1]]
+        lines += [f"            {fields[-1]}", "        ),"]
+    lines += ["    ]", "}", ""]
     return "\n".join(lines)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     parser.add_argument("output", type=Path, help="the Markdown file to write: docs/05-feature-catalog.md")
+    parser.add_argument("--swift", type=Path, default=SWIFT_CATALOG, help="the Swift file to write (default: %(default)s)")
     parser.add_argument("--json", type=Path, help="also write the raw method list to this file")
     args = parser.parse_args()
 
     methods = introspect()
     check(methods)
-    args.output.write_text(render(methods, revision()))
+    source = revision()
+    args.output.write_text(render(methods, source))
+    args.swift.parent.mkdir(parents=True, exist_ok=True)
+    args.swift.write_text(render_swift(methods, source))
     if args.json:
         args.json.write_text(json.dumps(methods, indent=1) + "\n")
     tiers = Counter(MAP[key(o)][0] for o in methods)
-    print(f"{len(methods)} functions: " + ", ".join(f"{tiers[t]} {t}" for t in TIERS) + f". Written to {args.output}")
+    print(f"{len(methods)} functions: " + ", ".join(f"{tiers[t]} {t}" for t in TIERS) + f". Written to {args.output} and {args.swift}")
 
 
 if __name__ == "__main__":
