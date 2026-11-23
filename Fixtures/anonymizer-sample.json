@@ -60,6 +60,29 @@
      "RxBytes": 123456789,
      "Tags": "lan edev mac physical iPhone",
      "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) from Anna's iPhone",
+     "UserAgents": [
+      {
+       "Id": "1",
+       "LastSeen": "2026-10-01T08:00:00Z",
+       "Source": "captiveportal",
+       "Type": "HTTP",
+       "UserAgent": "Podcasts/1.2.3 CFNetwork/1000 Darwin/25.0.0"
+      },
+      {
+       "Id": "2",
+       "LastSeen": "2026-10-01T09:30:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)"
+      },
+      {
+       "Id": "3",
+       "LastSeen": "2026-10-02T07:00:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Podcasts/1.2.3 CFNetwork/1000 Darwin/25.0.0"
+      }
+     ],
      "mDNSService": [
       {
        "Name": "3c22fb112233@Annas-iPhone",
@@ -97,6 +120,12 @@
     },
     "wl0": {
      "BSSID": "a4-ce-da-00-12-31",
+     "IEEE80211r": {
+      "Enabled": true,
+      "MobilityDomain": 4660,
+      "NASIdentifier": "A1B2C3D4E5F60718",
+      "R0KHKey": "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+     },
      "KeyPassPhrase": "correct horse battery staple",
      "SSID": "Müller WLAN"
     },
@@ -110,6 +139,7 @@
   {
    "status": {
     "WireGuard.Server.1.": {
+     "Alias": "default",
      "ListenPort": 51820,
      "PublicKey": "c2VydmVyLXB1YmxpYy1rZXktaW52ZW50ZWQtZm9yLXRlc3Q="
     },
@@ -117,7 +147,7 @@
      "Alias": "Anna laptop",
      "AllowedIPs": "10.8.0.2/32, fd00:8::2/128",
      "Endpoint": "[2a02:1210:1234:5600::1]:51820",
-     "PresharedKey": "",
+     "PreSharedKey": "",
      "PrivateKey": "aW52ZW50ZWQtcHJpdmF0ZS1rZXktZm9yLXRlc3RzMDE=",
      "PublicKey": "q2Jm1J3S7G0yQ0hAc3RhbmQtaW4ta2V5LWZvci10ZXN0cz0="
     }
@@ -174,12 +204,25 @@
      "DiscoveredDeviceName": "Living-Room-Bridge-X12AB3",
      "DiscoverySource": "import",
      "Key": "AC:BC:32:00:00:07",
+     "ModelName": "Bridge",
      "Name": "Living Room",
      "Names": [
       {
        "Id": "default",
-       "Name": "Living Room",
+       "Name": "Device",
        "Source": "default",
+       "Suffix": "7"
+      },
+      {
+       "Id": "dil",
+       "Name": "Bridge",
+       "Source": "dil",
+       "Suffix": ""
+      },
+      {
+       "Id": "webui",
+       "Name": "Living Room",
+       "Source": "webui",
        "Suffix": ""
       }
      ],
@@ -228,6 +271,19 @@
      ]
     },
     {
+     "DiscoverySource": "dhcp",
+     "Key": "AC:BC:32:00:00:08",
+     "Name": "Device-8",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Device",
+       "Source": "default",
+       "Suffix": "8"
+      }
+     ]
+    },
+    {
      "DiscoverySource": "upnpDev",
      "Key": "uuid:5f0e8d9c-2b1a-4d3c-8e7f-6a5b4c3d2e1f",
      "Name": "Anna's TV",
@@ -239,6 +295,18 @@
        "Suffix": ""
       }
      ]
+    },
+    {
+     "DiscoverySource": "selflan",
+     "Key": "lan",
+     "Name": "lan",
+     "Names": [
+      {
+       "Name": "lan",
+       "Source": "default"
+      }
+     ],
+     "PhysAddress": "A4:CE:DA:00:12:33"
     },
     {
      "DiscoverySource": "voice_handsets",
@@ -318,7 +386,30 @@
      ],
      "RxBytes": 123456789,
      "Tags": "lan edev mac physical iPhone",
-     "UserAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Device 4 OS X) from Device 2",
+     "UserAgent": "Agent 1",
+     "UserAgents": [
+      {
+       "Id": "1",
+       "LastSeen": "2026-10-01T08:00:00Z",
+       "Source": "captiveportal",
+       "Type": "HTTP",
+       "UserAgent": "Agent 2"
+      },
+      {
+       "Id": "2",
+       "LastSeen": "2026-10-01T09:30:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Agent 3"
+      },
+      {
+       "Id": "3",
+       "LastSeen": "2026-10-02T07:00:00Z",
+       "Source": "http",
+       "Type": "HTTP",
+       "UserAgent": "Agent 2"
+      }
+     ],
      "mDNSService": [
       {
        "Name": "Device 3",
@@ -356,6 +447,12 @@
     },
     "wl0": {
      "BSSID": "02-00-00-00-00-05",
+     "IEEE80211r": {
+      "Enabled": true,
+      "MobilityDomain": 4660,
+      "NASIdentifier": "0000000000000001",
+      "R0KHKey": "<hidden>"
+     },
      "KeyPassPhrase": "<hidden>",
      "SSID": "Network 2"
     },
@@ -369,6 +466,7 @@
   {
    "status": {
     "WireGuard.Server.1.": {
+     "Alias": "default",
      "ListenPort": 51820,
      "PublicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
     },
@@ -376,7 +474,7 @@
      "Alias": "Device 7",
      "AllowedIPs": "10.8.0.2/32, fd00::2/128",
      "Endpoint": "[2001:db8::2]:51820",
-     "PresharedKey": "",
+     "PreSharedKey": "",
      "PrivateKey": "<hidden>",
      "PublicKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
     }
@@ -433,12 +531,25 @@
      "DiscoveredDeviceName": "Device 9",
      "DiscoverySource": "import",
      "Key": "02:00:00:00:00:07",
+     "ModelName": "Bridge",
      "Name": "Device 10",
      "Names": [
       {
        "Id": "default",
-       "Name": "Device 10",
+       "Name": "Device",
        "Source": "default",
+       "Suffix": "7"
+      },
+      {
+       "Id": "dil",
+       "Name": "Bridge",
+       "Source": "dil",
+       "Suffix": ""
+      },
+      {
+       "Id": "webui",
+       "Name": "Device 10",
+       "Source": "webui",
        "Suffix": ""
       }
      ],
@@ -487,6 +598,19 @@
      ]
     },
     {
+     "DiscoverySource": "dhcp",
+     "Key": "02:00:00:00:00:0A",
+     "Name": "Device-8",
+     "Names": [
+      {
+       "Id": "default",
+       "Name": "Device",
+       "Source": "default",
+       "Suffix": "8"
+      }
+     ]
+    },
+    {
      "DiscoverySource": "upnpDev",
      "Key": "uuid:00000000-0000-0000-0000-000000000002",
      "Name": "Device 15",
@@ -498,6 +622,18 @@
        "Suffix": ""
       }
      ]
+    },
+    {
+     "DiscoverySource": "selflan",
+     "Key": "lan",
+     "Name": "lan",
+     "Names": [
+      {
+       "Name": "lan",
+       "Source": "default"
+      }
+     ],
+     "PhysAddress": "02:00:00:00:00:0B"
     },
     {
      "DiscoverySource": "voice_handsets",

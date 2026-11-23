@@ -6,17 +6,22 @@ import Foundation
 ///
 /// 1. Secrets, as `Secrets.hide` finds them: "<hidden>".
 /// 2. Names of devices and networks: the values of `HostName`, `FriendlyName`, `UserFriendlyName`, `DeviceName`,
-///    `DiscoveredDeviceName`, `SSID` and `Alias`; of `Name` in a device (an object with a MAC address or a UUID in
-///    `Key`, `PhysAddress` or `MACAddress`) and in a device's lists of names and mDNS services (objects with `Source`
-///    or `ServiceName` inside a device); and the instance and host names in mDNS names, wherever they are ("Anna's
-///    iPhone" in "Anna's iPhone._companion-link._tcp.local.", "Annas-iPhone" in "Annas-iPhone.local."). They become
-///    "Network 1" (SSIDs) or "Device 1". Serial numbers (`SerialNumber`) become "SN0000000001". In DynDNS hosts
-///    (objects with `service` and `hostname`), the host name becomes "host1.example.net" and the user name "user1".
-///    Names of 2 characters or more are replaced inside other text too, as whole words (not next to a letter or
-///    digit), also where characters other than letters and digits are written as "_", as in mDNS record IDs
-///    ("PTR-Anna_s_iPhone__companion-link__tcp_local_" becomes "PTR-Device_1__companion-link__tcp_local_"), except in
-///    values of `DeviceType`, `Type`, `Source`, `Tags` and `DiscoverySource`. Names that are MAC or IP addresses are
-///    left to rules 4, 6 and 7.
+///    `DiscoveredDeviceName` and `SSID`; of `Name` and `Alias` in a device (an object whose `Key` is a MAC address or
+///    holds a UUID, unlike the router's own interfaces, such as `{"Key": "lan"}`); of `Name` in a device's lists of
+///    names and mDNS services (objects with `Source` or `ServiceName` inside a device); of `Alias` in a VPN client (an
+///    object with a `PreSharedKey`); and the instance and host names in mDNS names, wherever they are ("Anna's iPhone"
+///    in "Anna's iPhone._companion-link._tcp.local.", "Annas-iPhone" in "Annas-iPhone.local."). They become
+///    "Network 1" (SSIDs) or "Device 1". The router's own names stay, since requests use them: those of its
+///    interfaces, such as "lan", "guest" or a server's "default", and the names it gives devices itself, from its
+///    defaults and its list of models: those in a device's `Names` with `Source` "default" or "dil", such as "Device"
+///    (as in "Devices.Device.HGW"), also with the number the router adds to tell devices apart ("Device-11"). Serial
+///    numbers (`SerialNumber`) become "SN0000000001", and the identifiers of Wi-Fi access points, which they send over
+///    the air (`NASIdentifier`), "0000000000000001". In DynDNS hosts (objects with `service` and `hostname`), the
+///    host name becomes "host1.example.net" and the user name "user1". Names of 2 characters or more are replaced
+///    inside other text too, as whole words (not next to a letter or digit), also where characters other than
+///    letters and digits are written as "_", as in mDNS record IDs ("PTR-Anna_s_iPhone__companion-link__tcp_local_"
+///    becomes "PTR-Device_1__companion-link__tcp_local_"), except in values of `DeviceType`, `Type`, `Source`,
+///    `Tags` and `DiscoverySource`. Names that are MAC or IP addresses are left to rules 4, 6 and 7.
 /// 3. UUIDs, in values and keys: "00000000-0000-0000-0000-000000000001". Not the nil UUID.
 /// 4. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
 ///    00:00:00:00:00:00 or FF:FF:FF:FF:FF:FF. Once found, a MAC address is also replaced where it's written without
@@ -28,15 +33,17 @@ import Foundation
 /// 7. IPv6 addresses: global ones "2001:db8::1", unique local ones "fd00::1", link-local ones "fe80::1". They're
 ///    replaced whole: the last half of an address is often made from the device's MAC address.
 /// 8. Public keys (keys ending in `PublicKey`): 32 bytes of the stand-in's number, in base64.
+/// 9. User agents (values of `UserAgent`), which tell what apps a household uses: "Agent 1".
 ///
 /// Stand-ins are numbered in the order the values first appear, reading objects by their sorted keys, so they're
 /// numbered the same way in Swift and Python.
 public struct Anonymizer: Sendable {
     static let nameKeys: Set<String> = [
-        "HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "DiscoveredDeviceName", "SSID", "Alias",
+        "HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "DiscoveredDeviceName", "SSID",
     ]
-    static let macKeys = ["Key", "PhysAddress", "MACAddress"]
     static let keepTextKeys: Set<String> = ["DeviceType", "Type", "Source", "Tags", "DiscoverySource"]
+    /// Where the router's own names for a device come from: its defaults and its list of models.
+    static let routerSources: Set<String> = ["default", "dil"]
 
     private var names: [String: String] = [:]
     private var nameCounts: [String: Int] = [:]
@@ -52,6 +59,7 @@ public struct Anonymizer: Sendable {
     private var ipv6Counts: [String: Int] = [:]
     private var uuids: [String: String] = [:]
     private var publicKeys: [String: String] = [:]
+    private var userAgents: [String: String] = [:]
 
     public init() {}
 
@@ -101,11 +109,12 @@ public struct Anonymizer: Sendable {
     private mutating func collect(_ value: JSONValue, inDevice: Bool) {
         switch value {
         case .object(let object):
-            let isDevice = Self.macKeys.contains { key in
-                guard let text = object[key]?.stringValue else { return false }
-                return Self.isMAC(text) || !Self.matches(of: Self.uuidPattern, in: text).isEmpty
-            }
-            let hasName = isDevice || (inDevice && (object["Source"] != nil || object["ServiceName"] != nil))
+            let isDevice = Self.isDevice(object)
+            let own = isDevice ? Self.routerNames(object) : []
+            let hasName =
+                isDevice
+                || (inDevice && (object["Source"] != nil || object["ServiceName"] != nil) && !Self.isFromRouter(object))
+            let hasAlias = isDevice || object.keys.contains { $0.lowercased() == "presharedkey" }
             let isDynDNSHost = object["service"] != nil && object["hostname"] != nil
             for key in Self.sortedKeys(object) {
                 collectMACs(in: key)
@@ -113,9 +122,13 @@ public struct Anonymizer: Sendable {
                 if let text = child.stringValue, !text.isEmpty {
                     if key == "SerialNumber" {
                         name(text, kind: "SN")
+                    } else if key == "NASIdentifier" {
+                        name(text, kind: "NAS")
                     } else if isDynDNSHost && (key == "hostname" || key == "username") {
                         name(text, kind: key == "hostname" ? "host" : "user")
-                    } else if Self.nameKeys.contains(key) || (key == "Name" && hasName) {
+                    } else if Self.nameKeys.contains(key)
+                        || (!own.contains(text) && ((key == "Name" && hasName) || (key == "Alias" && hasAlias)))
+                    {
                         name(text, kind: key == "SSID" ? "Network" : "Device")
                     }
                 }
@@ -133,6 +146,35 @@ public struct Anonymizer: Sendable {
         default:
             break
         }
+    }
+
+    /// An object whose `Key` is a MAC address or holds a UUID, as devices on the network have.
+    static func isDevice(_ object: [String: JSONValue]) -> Bool {
+        guard let key = object["Key"]?.stringValue else { return false }
+        return isMAC(key) || !matches(of: uuidPattern, in: key).isEmpty
+    }
+
+    /// Whether an entry in a device's `Names` is one the router gives it itself, e.g.
+    /// `{"Name": "Device", "Source": "default"}`.
+    static func isFromRouter(_ object: [String: JSONValue]) -> Bool {
+        guard let source = object["Source"]?.stringValue else { return false }
+        return routerSources.contains(source)
+    }
+
+    /// The names the router gives a device itself, also with the number it adds to tell devices apart: "Device",
+    /// "Device-11".
+    static func routerNames(_ device: [String: JSONValue]) -> Set<String> {
+        var names: Set<String> = []
+        for entry in device["Names"]?.arrayValue ?? [] {
+            guard let object = entry.objectValue, isFromRouter(object), let name = object["Name"]?.stringValue else {
+                continue
+            }
+            names.insert(name)
+            if let suffix = object["Suffix"]?.stringValue, !suffix.isEmpty {
+                names.insert("\(name)-\(suffix)")
+            }
+        }
+        return names
     }
 
     /// Whole values: "Anna's iPhone._companion-link._tcp.local." and "Annas-iPhone.local.", as mDNS records have
@@ -156,6 +198,7 @@ public struct Anonymizer: Sendable {
         names[text] =
             switch kind {
             case "SN": "SN" + String(format: "%010d", count)
+            case "NAS": String(format: "%016X", count)
             case "host": "host\(count).example.net"
             case "user": "user\(count)"
             default: "\(kind) \(count)"
@@ -188,6 +231,9 @@ public struct Anonymizer: Sendable {
         case .string(let string):
             if let key, key.lowercased().hasSuffix("publickey"), !string.isEmpty, string != Secrets.hidden {
                 return .string(publicKey(string))
+            }
+            if key == "UserAgent", !string.isEmpty {
+                return .string(userAgent(string))
             }
             return .string(text(string, key: key))
         default:
@@ -390,6 +436,15 @@ public struct Anonymizer: Sendable {
         let number = publicKeys.count + 1
         let standIn = Data(repeating: UInt8(number % 256), count: 32).base64EncodedString()
         publicKeys[key] = standIn
+        return standIn
+    }
+
+    // MARK: - User agents
+
+    private mutating func userAgent(_ agent: String) -> String {
+        if let known = userAgents[agent] { return known }
+        let standIn = "Agent \(userAgents.count + 1)"
+        userAgents[agent] = standIn
         return standIn
     }
 }

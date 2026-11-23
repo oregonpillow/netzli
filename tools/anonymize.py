@@ -12,16 +12,22 @@ The same value gets the same stand-in everywhere, so the answers still fit toget
 
 1. Secrets, as hide_secrets finds them: "<hidden>".
 2. Names of devices and networks: the values of HostName, FriendlyName, UserFriendlyName, DeviceName,
-   DiscoveredDeviceName, SSID and Alias; of Name in a device (an object with a MAC address or a UUID in Key,
-   PhysAddress or MACAddress) and in a device's lists of names and mDNS services (objects with Source or ServiceName
-   inside a device); and the instance and host names in mDNS names, wherever they are ("Anna's iPhone" in
+   DiscoveredDeviceName and SSID; of Name and Alias in a device (an object whose Key is a MAC address or holds a UUID,
+   unlike the router's own interfaces, such as {"Key": "lan"}); of Name in a device's lists of names and mDNS services
+   (objects with Source or ServiceName inside a device); of Alias in a VPN client (an object with a PreSharedKey);
+   and the instance and host names in mDNS names, wherever they are ("Anna's iPhone" in
    "Anna's iPhone._companion-link._tcp.local.", "Annas-iPhone" in "Annas-iPhone.local."). They become "Network 1"
-   (SSIDs) or "Device 1". Serial numbers (SerialNumber) become "SN0000000001". In DynDNS hosts (objects with service
-   and hostname), the host name becomes "host1.example.net" and the user name "user1". Names of 2 characters or more
-   are replaced inside other text too, as whole words (not next to a letter or digit), also where characters other
-   than letters and digits are written as "_", as in mDNS record IDs ("PTR-Anna_s_iPhone__companion-link__tcp_local_"
-   becomes "PTR-Device_1__companion-link__tcp_local_"), except in values of DeviceType, Type, Source, Tags and
-   DiscoverySource. Names that are MAC or IP addresses are left to rules 4, 6 and 7.
+   (SSIDs) or "Device 1". The router's own names stay, since requests use them: those of its interfaces, such as
+   "lan", "guest" or a server's "default", and the names it gives devices itself, from its defaults and its list of
+   models: those in a device's Names with Source "default" or "dil", such as "Device" (as in "Devices.Device.HGW"),
+   also with the number the router adds to tell devices apart ("Device-11"). Serial numbers (SerialNumber) become
+   "SN0000000001", and the identifiers of Wi-Fi access points, which they send over the air (NASIdentifier),
+   "0000000000000001". In DynDNS hosts (objects with service and hostname), the host name becomes "host1.example.net"
+   and the user name "user1". Names of 2 characters or more are replaced inside other text too, as whole words (not
+   next to a letter or digit), also where characters other than letters and digits are written as "_", as in mDNS
+   record IDs ("PTR-Anna_s_iPhone__companion-link__tcp_local_" becomes "PTR-Device_1__companion-link__tcp_local_"),
+   except in values of DeviceType, Type, Source, Tags and DiscoverySource. Names that are MAC or IP addresses are
+   left to rules 4, 6 and 7.
 3. UUIDs, in values and keys: "00000000-0000-0000-0000-000000000001". Not the nil UUID.
 4. MAC addresses, in values and keys: "02:00:00:00:00:01", in the original's case and separator. Not
    00:00:00:00:00:00 or FF:FF:FF:FF:FF:FF. Once found, a MAC address is also replaced where it's written without
@@ -33,6 +39,7 @@ The same value gets the same stand-in everywhere, so the answers still fit toget
 7. IPv6 addresses: global ones "2001:db8::1", unique local ones "fd00::1", link-local ones "fe80::1". They're replaced
    whole: the last half of an address is often made from the device's MAC address.
 8. Public keys (keys ending in PublicKey): 32 bytes of the stand-in's number, in base64.
+9. User agents (values of UserAgent), which tell what apps a household uses: "Agent 1".
 
 Stand-ins are numbered in the order the values first appear, reading objects by their sorted keys, so they're
 numbered the same way in Swift and Python.
@@ -52,9 +59,10 @@ from internetbox_client.utils.helpers import HIDDEN, hide_secrets
 
 SAMPLE = Path(__file__).resolve().parent.parent / "Fixtures/anonymizer-sample.json"
 
-NAME_KEYS = {"HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "DiscoveredDeviceName", "SSID", "Alias"}
-MAC_KEYS = ["Key", "PhysAddress", "MACAddress"]
+NAME_KEYS = {"HostName", "FriendlyName", "UserFriendlyName", "DeviceName", "DiscoveredDeviceName", "SSID"}
 KEEP_TEXT_KEYS = {"DeviceType", "Type", "Source", "Tags", "DiscoverySource"}
+# Where the router's own names for a device come from: its defaults and its list of models.
+ROUTER_SOURCES = {"default", "dil"}
 
 MAC = re.compile(
     r"(?<![0-9A-Fa-f])(?<![0-9A-Fa-f][:-])[0-9A-Fa-f]{2}([:-])[0-9A-Fa-f]{2}(?:\1[0-9A-Fa-f]{2}){4}(?![0-9A-Fa-f])(?![:-][0-9A-Fa-f])"
@@ -112,6 +120,34 @@ def is_address(text: str) -> bool:
     return is_mac(text) or is_public_ipv4(text) is not None or parse_ipv6(text) is not None
 
 
+def is_device(value: dict) -> bool:
+    """An object whose Key is a MAC address or holds a UUID, as devices on the network have."""
+    key = value.get("Key")
+    return isinstance(key, str) and (is_mac(key) or UUID.search(key) is not None)
+
+
+def is_from_router(value: dict) -> bool:
+    """Whether an entry in a device's Names is one the router gives it itself, e.g. {"Name": "Device", "Source": "default"}."""
+    source = value.get("Source")
+    return isinstance(source, str) and source in ROUTER_SOURCES
+
+
+def router_names(device: dict) -> set[str]:
+    """The names the router gives a device itself, also with the number it adds to tell devices apart: "Device",
+    "Device-11"."""
+    names = set()
+    for entry in device.get("Names") or []:
+        if isinstance(entry, dict) and is_from_router(entry) and isinstance(entry.get("Name"), str):
+            names.add(entry["Name"])
+            if isinstance(entry.get("Suffix"), str) and entry["Suffix"]:
+                names.add(f"{entry['Name']}-{entry['Suffix']}")
+    return names
+
+
+def is_vpn_client(value: dict) -> bool:
+    return any(key.lower() == "presharedkey" for key in value)
+
+
 def underscored(text: str) -> str:
     """Text with each character other than a letter or digit written as "_"."""
     return re.sub(r"[^0-9A-Za-z]", "_", text)
@@ -135,6 +171,7 @@ class Anonymizer:
         self.ipv6_counts: dict[str, int] = {}
         self.uuids: dict[str, str] = {}
         self.public_keys: dict[str, str] = {}
+        self.user_agents: dict[str, str] = {}
 
     def anonymize(self, values: list) -> list:
         """Anonymize recorded values together: names and MAC addresses found in one are replaced in all."""
@@ -152,8 +189,10 @@ class Anonymizer:
 
     def _collect(self, value: object, in_device: bool) -> None:
         if isinstance(value, dict):
-            is_device = any(isinstance(value.get(key), str) and (is_mac(value[key]) or UUID.search(value[key])) for key in MAC_KEYS)
-            has_name = is_device or (in_device and ("Source" in value or "ServiceName" in value))
+            device = is_device(value)
+            own = router_names(value) if device else set()
+            has_name = device or (in_device and ("Source" in value or "ServiceName" in value) and not is_from_router(value))
+            has_alias = device or is_vpn_client(value)
             is_dyndns_host = "service" in value and "hostname" in value
             for key in sorted(value):
                 self._collect_macs(key)
@@ -161,11 +200,13 @@ class Anonymizer:
                 if isinstance(child, str) and child:
                     if key == "SerialNumber":
                         self._name(child, "SN")
+                    elif key == "NASIdentifier":
+                        self._name(child, "NAS")
                     elif is_dyndns_host and key in ("hostname", "username"):
                         self._name(child, "host" if key == "hostname" else "user")
-                    elif key in NAME_KEYS or (key == "Name" and has_name):
+                    elif key in NAME_KEYS or (child not in own and ((key == "Name" and has_name) or (key == "Alias" and has_alias))):
                         self._name(child, "Network" if key == "SSID" else "Device")
-                self._collect(child, in_device or is_device)
+                self._collect(child, in_device or device)
         elif isinstance(value, list):
             for element in value:
                 self._collect(element, in_device)
@@ -179,7 +220,7 @@ class Anonymizer:
             return
         count = self.name_counts.get(kind, 0) + 1
         self.name_counts[kind] = count
-        stand_ins = {"SN": f"SN{count:010d}", "host": f"host{count}.example.net", "user": f"user{count}"}
+        stand_ins = {"SN": f"SN{count:010d}", "NAS": f"{count:016X}", "host": f"host{count}.example.net", "user": f"user{count}"}
         self.names[text] = stand_ins.get(kind, f"{kind} {count}")
 
     def _collect_macs(self, string: str) -> None:
@@ -201,6 +242,8 @@ class Anonymizer:
         if isinstance(value, str):
             if key is not None and key.lower().endswith("publickey") and value and value != HIDDEN:
                 return self._public_key(value)
+            if key == "UserAgent" and value:
+                return self.user_agents.setdefault(value, f"Agent {len(self.user_agents) + 1}")
             return self._text(value, key)
         return value
 

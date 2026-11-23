@@ -52,15 +52,17 @@ from anonymize import (
     IPV6,
     KEEP_TEXT_KEYS,
     MAC,
-    MAC_KEYS,
     MDNS_HOST,
     MDNS_INSTANCE,
     UUID,
     Anonymizer,
     is_address,
+    is_from_router,
     is_public_ipv4,
+    is_vpn_client,
     name_pattern,
     parse_ipv6,
+    router_names,
 )
 from internetbox_client.client import InternetBoxClient
 from internetbox_client.utils.helpers import HIDDEN, _is_secret
@@ -110,7 +112,7 @@ class Recorder:
         self.calls: list[tuple[dict, object, dict | None]] = []
 
     def post(self, endpoint: str, data: dict | None = None, auth_required: bool = True) -> str:
-        call = {"verb": "POST", "path": endpoint, "body": json.loads(json.dumps(data))}
+        call = {"verb": "POST", "path": endpoint, "body": json.loads(json.dumps(data)), "auth": auth_required}
         try:
             text = self.session.post(endpoint, data, auth_required)
         except requests.HTTPError as error:
@@ -166,7 +168,8 @@ class Capture:
             print(f"{function}({arguments}): {type(error).__name__}: {error}")
             result = None
         for call, answer, error in self.recorder.calls[start:]:
-            key = (call["path"], json.dumps(call["body"], sort_keys=True))
+            # Sent without the session, a call can get a shorter answer (nmc.wan_status): it's another call.
+            key = (call["path"], json.dumps(call["body"], sort_keys=True), call["auth"])
             if key in self.seen:
                 continue
             self.seen.add(key)
@@ -321,7 +324,7 @@ def hand_written(entries: list[dict]) -> list[dict]:
         result.append(entry)
         made.append((mac, changes))
     for index, entry in enumerate(result):
-        if entry["function"] != "scheduler.complete_schedules" or entry["arguments"].get("schedule_type") != "ToD":
+        if not made or entry["function"] != "scheduler.complete_schedules" or entry["arguments"].get("schedule_type") != "ToD":
             continue
         listed = (entry["answer"] or {}).get("data", {}).get("scheduleInfo")
         item = next((item for item in listed or [] if isinstance(item, dict) and item.get("ID") == template_mac), None)
@@ -337,11 +340,13 @@ def hand_written(entries: list[dict]) -> list[dict]:
 
 # ── Checking for personal data ─────────────────────────────────────────
 
-# Values of these keys are names wherever they are. Name is one in devices, as the anonymizer has them.
-NAME_KEYS = {"Alias", "DeviceName", "DiscoveredDeviceName", "FriendlyName", "HostName", "Location", "Owner", "SSID", "UserFriendlyName"}
+# Values of these keys are names wherever they are. Name and Alias are names in devices, as the anonymizer has them
+# (Alias in VPN clients too), except the names the router gives devices itself.
+NAME_KEYS = {"DeviceName", "DiscoveredDeviceName", "FriendlyName", "HostName", "Location", "Owner", "SSID", "UserFriendlyName"}
 # Text that may hold a name: what's left of it is listed for the review.
-REVIEW_KEYS = {"Comment", "Description", "Label", "Location", "Name", "Note", "Owner", "Title"}
-ID_KEY = re.compile(r"(?i).*(serial|uniqueid|duid|clientid|provisioning|loid|ponid|registration).*")
+REVIEW_KEYS = {"Alias", "Comment", "Description", "Label", "Location", "Name", "Note", "Owner", "Title"}
+DEVICE_KEYS = ("Key", "PhysAddress", "MACAddress")
+ID_KEY = re.compile(r"(?i).*(serial|uniqueid|duid|clientid|provisioning|loid|ponid|registration|nasidentifier).*")
 STAND_IN = re.compile(r"(Device|Network) [0-9]+|SN[0-9]{10}|host[0-9]+\.example\.net|user[0-9]+")
 
 
@@ -353,7 +358,8 @@ def public_text() -> str:
 
 
 def is_device(value: dict) -> bool:
-    return any(isinstance(value.get(key), str) and (MAC.fullmatch(value[key]) or UUID.search(value[key])) for key in MAC_KEYS)
+    """Wider than the anonymizer's devices: also objects with a MAC address in PhysAddress or MACAddress."""
+    return any(isinstance(value.get(key), str) and (MAC.fullmatch(value[key]) or UUID.search(value[key])) for key in DEVICE_KEYS)
 
 
 def personal(values: list[object]) -> dict[str, set[str]]:
@@ -386,12 +392,16 @@ def personal(values: list[object]) -> dict[str, set[str]]:
     def walk(value: object, key: str | None, in_device: bool) -> None:
         if isinstance(value, dict):
             device = is_device(value)
-            named = device or (in_device and ("Source" in value or "ServiceName" in value))
+            own = router_names(value) if device else set()
+            named = device or (in_device and ("Source" in value or "ServiceName" in value) and not is_from_router(value))
+            aliased = device or is_vpn_client(value)
             for child_key, child in value.items():
                 text(child_key, None)
                 if _is_secret(child_key, child) and isinstance(child, str) and len(child) >= 4 and child != HIDDEN:
                     found["secret"].add(child)
-                if child_key in NAME_KEYS or (child_key == "Name" and named):
+                if isinstance(child, str) and (
+                    child_key in NAME_KEYS or (child not in own and ((child_key == "Name" and named) or (child_key == "Alias" and aliased)))
+                ):
                     name(child, value)
                 walk(child, child_key, in_device or device)
         elif isinstance(value, list):
@@ -476,52 +486,66 @@ def leaks(output: list[dict], found: dict[str, set[str]]) -> list[str]:
 
 def for_review(output: list[dict]) -> dict[str, str]:
     """Text left in the output that may hold a name, with where it first is: names of things that aren't devices,
-    descriptions. It's not in pyinternetbox or the docs, and it isn't an identifier such as "ETH0" or "Account1": the
-    Key of its device, or the key it's under."""
+    descriptions. It's not in pyinternetbox or the docs, it isn't a name the router gives a device itself, such as
+    "Device-11", and it isn't an identifier such as "ETH0" or "Account1": the Key of its device, or the key it's under."""
     known = public_text()
     left: dict[str, str] = {}
 
-    def walk(value: object, path: str, parent_key: str | None, device_key: object) -> None:
+    def walk(value: object, path: str, parent_key: str | None, device_key: object, own: set[str]) -> None:
         if isinstance(value, dict):
             if "Function" in value:
                 return  # what a device can do, e.g. "setName"
             device_key = value.get("Key", device_key)
+            own = router_names(value) if "Names" in value else own
             for key, child in value.items():
                 if (
                     key in REVIEW_KEYS
                     and isinstance(child, str)
                     and len(child) >= 3
                     and child not in (device_key, parent_key)
+                    and child not in own
                     and not STAND_IN.fullmatch(child)
                     and not is_address(child)
                     and child != HIDDEN
                     and not re.search(r"(?<![0-9A-Za-z])" + re.escape(child) + r"(?![0-9A-Za-z])", known)
                 ):
                     left.setdefault(child, f"{path}/{key}")
-                walk(child, f"{path}/{key}", key, device_key)
+                walk(child, f"{path}/{key}", key, device_key, own)
         elif isinstance(value, list):
             for index, child in enumerate(value):
-                walk(child, f"{path}[{index}]", parent_key, device_key)
+                walk(child, f"{path}[{index}]", parent_key, device_key, own)
 
     for entry in output:
-        walk(entry["answer"], entry["function"], None, None)
+        walk(entry["answer"], entry["function"], None, None, set())
     return left
 
 
 # ── Main ───────────────────────────────────────────────────────────────
 
 
-def anonymized(entries: list[dict]) -> tuple[list[dict], list[str]]:
-    """The entries with personal data replaced, and the calls the anonymizer changed beyond their MAC addresses."""
-    anonymizer = Anonymizer()
-    output = anonymizer.anonymize(entries)
-    changed = []
-    for entry, result in zip(entries, output, strict=True):
-        path = entry["call"]["path"]
-        macs_only = anonymizer._replace_known_macs(MAC.sub(lambda match: anonymizer._mac(match.group(0)), path))
-        if result["call"]["path"] != macs_only:
-            changed.append(f"{entry['function']}: {result['call']['path']}")
-    return output, changed
+def anonymized(entries: list[dict]) -> list[dict]:
+    """The entries with personal data replaced, all together. Not in the function's name: it's ours."""
+    output = Anonymizer().anonymize([{key: value for key, value in entry.items() if key != "function"} for entry in entries])
+    return [{"function": entry["function"], **result} for entry, result in zip(entries, output, strict=True)]
+
+
+def call_shape(entry: dict) -> str:
+    """An entry's call with its arguments' values, MAC addresses and UUIDs taken out."""
+    text = json.dumps(entry["call"], sort_keys=True)
+    values = {str(value) for value in entry["arguments"].values() if isinstance(value, str) and value}
+    for value in sorted(values | {value.upper() for value in values}, key=len, reverse=True):
+        text = text.replace(json.dumps(value)[1:-1], "<argument>")
+    return UUID.sub("<uuid>", MAC.sub("<mac>", text))
+
+
+def changed_calls(entries: list[dict], output: list[dict]) -> list[str]:
+    """Calls the anonymizer changed other than where they hold an argument, a MAC address or a UUID. DemoRouter
+    wouldn't find their answers, since the app sends the router's own names, e.g. "lan" in NeMo/Intf/lan:getMIBs."""
+    return [
+        f"{entry['function']}: {json.dumps(result['call'])[:200]}"
+        for entry, result in zip(entries, output, strict=True)
+        if call_shape(entry) != call_shape(result)
+    ]
 
 
 def main() -> int:
@@ -543,7 +567,8 @@ def main() -> int:
 
     model, firmware = info.get("ModelName") or "unknown", info.get("SoftwareVersion") or ""
     found = personal([entry["answer"] for entry in capture.entries] + [entry["call"] for entry in capture.entries])
-    output, changed = anonymized(capture.entries)
+    output = anonymized(capture.entries)
+    changed = changed_calls(capture.entries, output)
     output = hand_written(output)
     document = {"model": model, "firmware": firmware, "date": datetime.date.today().isoformat(), "entries": output}
     text = json.dumps(document, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
@@ -551,18 +576,16 @@ def main() -> int:
     functions = Counter(entry["function"] for entry in output)
     print(f"{len(output)} entries for {len(functions)} functions from {model} ({firmware}).")
     print("Personal values found and replaced: " + ", ".join(f"{len(values)} {kind}" for kind, values in found.items()))
-    for line in changed:
-        print(f"The anonymizer changed a call: {line}")
     review = for_review(output)
     if review:
         print("\nLeft as they are; check they aren't personal:")
         for value, path in sorted(review.items(), key=lambda item: item[1]):
             print(f"  {value!r} at {path}")
-    problems = leaks(output, found)
+    problems = leaks(output, found) + [f"The anonymizer changed a call: {line}" for line in changed]
     if problems:
         draft = ROOT / f"{model}.local.json"
         draft.write_text(text)
-        print("\n".join(["", "Personal data is left in the output:", *problems, "", f"Written to {draft} only."]))
+        print("\n".join(["", "Personal data is left in the output, or calls were changed:", *problems, "", f"Written to {draft} only."]))
         return 1
     path = args.output or FIXTURES / f"{model}.json"
     path.write_text(text)
