@@ -14,5 +14,15 @@ extension InternetBox {
                 .sysbus("NeMo/Intf/data:getMIBs", ["mibs": "", "flag": .string(flag), "traverse": "all"]).withoutLogin()
             )
         }
+
+        /// The cumulative traffic counters of an interface: bytes, packets and errors, since the router started.
+        ///
+        /// - Parameter interface: the interface's name: "veip0" is the fibre line (all internet traffic), "bridge"
+        ///   the home network's bridge.
+        ///
+        /// (sysbus.py: net_dev_stats)
+        public func netDevStats(interface: String = "veip0") async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NeMo/Intf/\(interface):getNetDevStats"))
+        }
     }
 }

@@ -95,6 +95,9 @@ public enum FunctionRegistry {
                 flag: arguments.optionalString("flag") ?? InternetBox.Sysbus.internetInterfaces
             ).json
         },
+        "sysbus.net_dev_stats": { box, arguments in
+            try await box.sysbus.netDevStats(interface: arguments.optionalString("interface") ?? "veip0").json
+        },
         // wifi
         "wifi.ssid": { box, _ in try await box.wifi.ssid().json },
         "wifi.status": { box, _ in try await box.wifi.status().json },

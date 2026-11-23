@@ -109,7 +109,7 @@ struct GoldenRequestTests {
         "scheduler.remove_wifi_schedule", "scheduler.set_device_schedule", "scheduler.set_wifi_schedule",
         "scheduler.wifi_schedule",
         "speedtest.start", "speedtest.status",
-        "sysbus.net_dev_stats", "sysbus.time", "sysbus.veip",
+        "sysbus.time", "sysbus.veip",
         "temperature.sensor",
         "wifi.activation_timer", "wifi.guest", "wifi.radio", "wifi.scan", "wifi.search_channel", "wifi.set_channel",
         "wifi.set_enabled", "wifi.set_guest_enabled", "wifi.set_guest_network", "wifi.set_network",

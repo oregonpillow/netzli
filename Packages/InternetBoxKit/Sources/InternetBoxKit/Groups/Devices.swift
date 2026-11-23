@@ -8,8 +8,11 @@ extension InternetBox {
         /// Device information such as model name, serial number, firmware version and uptime. Works without the
         /// password. (devices.py: info)
         public func info() async throws -> RouterAnswer {
-            try await connection.call(.sysbus("DeviceInfo:get").withoutLogin())
+            try await connection.call(Self.infoCall)
         }
+
+        /// `info()`'s call, also discovery's check (02 › Discovery).
+        static let infoCall = RouterCall.sysbus("DeviceInfo:get").withoutLogin()
 
         /// Detailed information about the devices: user agents, DNS records, network interfaces, hardware
         /// identifiers, bandwidth usage and more. 130 KB for 25 devices: use a filtering expression.

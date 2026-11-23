@@ -11,7 +11,9 @@ let package = Package(
         .executable(name: "ibox-probe", targets: ["ibox-probe"]),
     ],
     targets: [
-        .target(name: "InternetBoxKit"),
+        .target(name: "InternetBoxKit", dependencies: ["CResolv"]),
+        // The system's resolver library (libresolv), for the DNS servers the phone uses (02 › Discovery).
+        .systemLibrary(name: "CResolv", path: "Sources/CResolv"),
         .target(name: "LiveMetrics", dependencies: ["InternetBoxKit"]),
         .target(
             name: "DemoRouter",
