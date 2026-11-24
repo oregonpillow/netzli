@@ -63,6 +63,67 @@ struct HTTPRouterConnectionTests {
         #expect(await routerError { try await connection.call(Self.wanStatus) }?.kind == "wrongPassword")
         #expect(await router.log == ["createContext"])
         #expect(await !connection.isLoggedIn)
+
+        #expect(await routerError { try await connection.call(Self.wanStatus) }?.kind == "wrongPassword")
+        #expect(await router.log == ["createContext"], "a refused password isn't sent again")
+    }
+
+    @Test(
+        "Logins blocked after too many wrong passwords: the wait from the first error, whatever the HTTP status",
+        arguments: [401, 200, 403, 429, 500])
+    func loginBlocked(status: Int) async throws {
+        let router = FakeRouter()
+        await router.blockLogins(seconds: 15, status: status)
+        let connection = await router.connection()
+        guard case .loginBlocked(let seconds) = await routerError({ try await connection.call(Self.wanStatus) }) else {
+            Issue.record("Not loginBlocked")
+            return
+        }
+        #expect(seconds == 15)
+        #expect(await !connection.isLoggedIn)
+
+        // No login before the wait is over.
+        guard case .loginBlocked(let left) = await routerError({ try await connection.call(Self.wanStatus) }) else {
+            Issue.record("Not loginBlocked while blocked")
+            return
+        }
+        #expect((14...15).contains(left))
+        #expect(await router.log == ["createContext"])
+    }
+
+    @Test("After the block, the same password logs in")
+    func afterTheBlock() async throws {
+        let router = FakeRouter()
+        await router.blockLogins(seconds: 0)
+        let connection = await router.connection()
+        #expect(await routerError { try await connection.call(Self.wanStatus) }?.kind == "loginBlocked")
+        await router.blockLogins(seconds: nil)
+        _ = try await connection.call(Self.wanStatus)
+        #expect(await connection.isLoggedIn)
+        #expect(await router.log == ["createContext", "createContext", "/sysbus/NMC:getWANStatus"])
+    }
+
+    @Test("The wait as the router writes it: a number or text, never below 0")
+    func waitTimes() throws {
+        func blocked(_ body: JSONValue, status: Int = 401) -> Int? {
+            let response = HTTPURLResponse(
+                url: URL(string: "https://router.test/ws")!, statusCode: status, httpVersion: nil, headerFields: [:])!
+            do {
+                _ = try HTTPRouterConnection.session(fromLogin: response, data: body.jsonData())
+            } catch RouterError.loginBlocked(let seconds) {
+                return seconds
+            } catch {}
+            return nil
+        }
+        #expect(blocked(["status": 1, "errors": [["waittime": 15]]]) == 15)
+        #expect(blocked(["status": 1, "errors": [["waittime": "30"]]]) == 30)
+        #expect(blocked(["status": 1, "errors": [["waittime": -3]]]) == 0)
+        #expect(blocked(["status": 1, "errors": [["waittime": .null]]]) == 0, "the web interface checks the key only")
+        #expect(blocked(["status": 1, "data": [:]]) == nil, "a wrong password (08 › H2)")
+        #expect(blocked(["status": 1, "errors": [["description": "Denied"]]]) == nil, "an error without a wait")
+        #expect(
+            blocked(["status": 1, "errors": [["description": "Denied"], ["waittime": 15]]]) == nil,
+            "only the first error counts")
     }
 
     @Test("A login without the cookie fails: the router would answer with less data (02 › Session)")

@@ -7,6 +7,8 @@ import Foundation
 ///   answers with less data instead of refusing.
 /// - After HTTP 401, logs the refused session out, logs in again and resends once, unless another request already
 ///   did. A second 401 is `notPermitted`: some functions refuse every session.
+/// - Sends a refused password only once, and no login while the router blocks them after too many wrong passwords
+///   (03 › Login): 5 wrong passwords in a row block logins for 15 s.
 /// - At most 3 requests at a time; event polls (`longPoll`) don't count.
 /// - Checks the certificate (`TrustEvaluator`).
 public actor HTTPRouterConnection: RouterConnection {
@@ -35,6 +37,10 @@ public actor HTTPRouterConnection: RouterConnection {
 
     private var session: Session?
     private var loginTask: Task<Session, any Error>?
+    /// The router refused the password: it isn't sent again, as wrong passwords in a row block logins.
+    private var passwordRefused = false
+    /// Until when the router blocks logins (`loginBlocked`): none is tried before then.
+    private var loginsBlockedUntil: ContinuousClock.Instant?
     private var running = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
@@ -175,11 +181,24 @@ public actor HTTPRouterConnection: RouterConnection {
     }
 
     private func login() async throws -> Session {
-        guard let password else { throw RouterError.wrongPassword }
+        guard let password, !passwordRefused else { throw RouterError.wrongPassword }
+        if let until = loginsBlockedUntil {
+            let left = ContinuousClock.now.duration(to: until)
+            guard left <= .zero else { throw RouterError.loginBlocked(seconds: Int(left.seconds.rounded(.up))) }
+            loginsBlockedUntil = nil
+        }
         let (data, response) = try await send(loginRequest(password: password), limited: false)
-        let session = try Self.session(fromLogin: response, data: data)
-        groups = (try? RouterAnswer(data: data))?.data?["groups"]?.stringValue
-        return session
+        do {
+            let session = try Self.session(fromLogin: response, data: data)
+            groups = (try? RouterAnswer(data: data))?.data?["groups"]?.stringValue
+            return session
+        } catch RouterError.wrongPassword {
+            passwordRefused = true
+            throw RouterError.wrongPassword
+        } catch RouterError.loginBlocked(let seconds) {
+            loginsBlockedUntil = .now + .seconds(seconds)
+            throw RouterError.loginBlocked(seconds: seconds)
+        }
     }
 
     private func loginRequest(password: String) throws -> URLRequest {
@@ -204,11 +223,17 @@ public actor HTTPRouterConnection: RouterConnection {
     }
 
     /// The session from a login's answer: `data.contextID` and the `…/sessid` cookie (03 › Login).
+    ///
+    /// A refused login whose first error has `waittime` is blocked for that many seconds, whatever the HTTP status:
+    /// the web interface reads it so (`processLogin`). One without errors is a wrong password.
     static func session(fromLogin response: HTTPURLResponse, data: Data) throws -> Session {
         let answer = try? RouterAnswer(data: data)
         let status = response.statusCode
         guard (200..<300).contains(status), let contextID = answer?.data?["contextID"]?.stringValue, !contextID.isEmpty
         else {
+            if let wait = answer?.json["errors"]?[0]?["waittime"] {
+                throw RouterError.loginBlocked(seconds: max(0, Int(clamping: wait.intValue ?? 0)))
+            }
             switch status {
             case 404: throw RouterError.notAvailable("The router has no login here (HTTP 404).")
             case 500...: throw RouterError.rejected(httpStatus: status, reasons: answer?.errors ?? [])

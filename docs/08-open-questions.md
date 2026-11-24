@@ -108,6 +108,7 @@ Small decisions made along the way, so they're not made twice. Big ones go into 
 | 2026-11-23 | How does `DemoRouter` tell reads from changes? | By the method (`get…`, `_get…`, `list…`, and a list checked against every golden case); downloads read, uploads change. Until P3.6 it answers recorded reads only; anything else is `notAvailable`. | 02 › *Demo* |
 | 2026-11-23 | Which CI runner? | GitHub's macOS runner with Xcode 27.2 (`runs-on: xcode-27`, then `xcode-select`), an iPhone 17 simulator with iOS 27.2, warnings as errors. The generated-files check runs on Linux, which costs less. | 02 › *CI* |
 | 2026-11-24 | How does the app tell logins blocked after too many wrong passwords (H2) from a wrong password? | Like the web interface: a refused login whose first error has `waittime` is blocked for that many seconds, whatever the HTTP status (`RouterError.loginBlocked(seconds:)`); one without `errors` is a wrong password. A block never marks the profile "password needed". Built with the password check, in P1.2. | 01, 02, 03, 06, 07 |
+| 2026-11-24 | How careful is the connection with logins? | It sends a refused password only once: after `wrongPassword` it throws that again without asking the router, so retries, refreshes and Shortcuts can't use up the 5 tries. A new password takes a new connection. After `loginBlocked` it sends no login until the wait is over, and throws `loginBlocked` with the seconds left. | 02 › *Session* |
 
 ## Ideas for later
 

@@ -10,6 +10,7 @@ extension RouterError {
         case .unreachable: "unreachable"
         case .certificate: "certificate"
         case .wrongPassword: "wrongPassword"
+        case .loginBlocked: "loginBlocked"
         case .notPermitted: "notPermitted"
         case .notAvailable: "notAvailable"
         case .rejected: "rejected"
