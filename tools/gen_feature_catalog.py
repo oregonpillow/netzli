@@ -77,7 +77,7 @@ MAP = {
     "nmc.bdd": (L, "—", ""),
     "nmc.delete_static_route": (L, "—", ""),
     "nmc.ip_conflicts": (E, "Home (alerts)", "No password needed. Show as an alert when not empty."),
-    "nmc.lan_ip": (E, "Network", "The router's address and the DHCP range. Read only: changing them is left out on purpose."),
+    "nmc.lan_ip": (E, "Network", "The router's address and the DHCP range. Read only: changing them is left out on purpose. Also read after login, for the router's home address (02 › *Discovery*)."),
     "nmc.network_config": (L, "—", ""),
     "nmc.orientation": (L, "—", ""),
     "nmc.phonebook_backup": (L, "—", ""),
@@ -114,7 +114,11 @@ MAP = {
     "dns.user": (A, "Network > DNS", ""),
     "dns.user_ipv6": (A, "Network > DNS", ""),
     # wifi
-    "wifi.activation_timer": (E, "Wi-Fi > Guest", 'Time left before the guest Wi-Fi turns off: "Turns off in 3 h".'),
+    "wifi.activation_timer": (
+        E,
+        "Wi-Fi > Guest",
+        'How long the guest Wi-Fi stays on once it\'s on: "Turns off after 3 h". The hours it was set to, not the time left.',
+    ),
     "wifi.guest": (E, "Wi-Fi > Guest", ""),
     "wifi.guest_mibs": (L, "—", ""),
     "wifi.latest_power": (L, "—", ""),

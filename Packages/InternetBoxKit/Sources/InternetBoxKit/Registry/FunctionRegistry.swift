@@ -78,17 +78,50 @@ public enum FunctionRegistry {
             ).json
         },
         "devices.info": { box, _ in try await box.devices.info().json },
+        "devices.memory_status": { box, _ in try await box.devices.memoryStatus().json },
         "devices.network_xt": { box, _ in try await box.devices.networkXT().json },
         "devices.summary": { box, _ in try JSONValue(encoding: await box.devices.summary()) },
+        // dhcp
+        "dhcp.static_leases": { box, arguments in
+            let pool = try InternetBox.DHCP.Pool(checking: arguments.optionalString("pool") ?? "default")
+            return try await box.dhcp.staticLeases(pool: pool).json
+        },
+        // dyndns
+        "dyndns.hosts": { box, _ in try await box.dyndns.hosts().json },
+        // http_service
+        "http_service.current_user": { box, _ in try await box.httpService.currentUser().json },
         // lan
         "lan.ethernet_port": { box, arguments in
             try await box.lan.ethernetPort(arguments.int("port", default: 4)).json
         },
+        // led
+        "led.status": { box, arguments in
+            try await box.led.status(InternetBox.LED.Light(checking: arguments.string("type"))).json
+        },
+        // mitigation
+        "mitigation.status": { box, _ in try await box.mitigation.status().json },
+        // mst
+        "mst.config": { box, arguments in try await box.mst.config(id: arguments.string("id")).json },
+        "mst.get": { box, _ in try await box.mst.get().json },
+        "mst.stats": { box, arguments in try await box.mst.stats(id: arguments.string("id")).json },
+        "mst.status": { box, _ in try await box.mst.status().json },
         // nmc
+        "nmc.ip_conflicts": { box, _ in try await box.nmc.ipConflicts().json },
+        "nmc.lan_ip": { box, _ in try await box.nmc.lanIP().json },
+        "nmc.reboot_history": { box, _ in try await box.nmc.rebootHistory().json },
+        "nmc.reboot_info": { box, _ in try await box.nmc.rebootInfo().json },
         "nmc.status": { box, _ in try await box.nmc.status().json },
         "nmc.wan_status": { box, arguments in
             try await box.nmc.wanStatus(details: arguments.bool("details", default: false)).json
         },
+        // scheduler
+        "scheduler.complete_schedules": { box, arguments in
+            try await box.scheduler.completeSchedules(type: arguments.optionalString("schedule_type") ?? "WLAN").json
+        },
+        "scheduler.device_schedule": { box, arguments in
+            try await box.scheduler.deviceSchedule(mac: arguments.string("mac")).json
+        },
+        "scheduler.wifi_schedule": { box, _ in try await box.scheduler.wifiSchedule().json },
         // sysbus
         "sysbus.mibs": { box, arguments in
             try await box.sysbus.mibs(
@@ -98,12 +131,22 @@ public enum FunctionRegistry {
         "sysbus.net_dev_stats": { box, arguments in
             try await box.sysbus.netDevStats(interface: arguments.optionalString("interface") ?? "veip0").json
         },
+        "sysbus.veip": { box, _ in try await box.sysbus.veip().json },
+        // temperature
+        "temperature.sensor": { box, _ in try await box.temperature.sensor().json },
         // wifi
+        "wifi.activation_timer": { box, _ in try await box.wifi.activationTimer().json },
+        "wifi.guest": { box, _ in try await box.wifi.guest().json },
         "wifi.ssid": { box, _ in try await box.wifi.ssid().json },
         "wifi.status": { box, _ in try await box.wifi.status().json },
         "wifi.summary": { box, _ in try JSONValue(encoding: await box.wifi.summary()) },
         // wireguard
         "wireguard.app_status": { box, _ in try await box.wireguard.appStatus().json },
+        "wireguard.client_status": { box, arguments in
+            try await box.wireguard.clientStatus(alias: arguments.string("alias")).json
+        },
+        "wireguard.clients": { box, _ in try await box.wireguard.clients().json },
+        "wireguard.server_status": { box, _ in try await box.wireguard.serverStatus().json },
     ]
 
     public static var names: Set<String> { Set(functions.keys) }

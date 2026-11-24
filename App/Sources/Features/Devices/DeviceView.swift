@@ -1,0 +1,283 @@
+import InternetBoxKit
+import SwiftUI
+
+/// A device's screen (01 › Devices, *Device*), reading: how it's connected, its internet access and its addresses.
+/// Live speeds and usage come with P2, the switches and actions with P3.
+struct DeviceView: View {
+    let mac: String
+    @Environment(RouterStore.self) private var router
+    @Environment(DevicesStore.self) private var devices
+    @Environment(\.isOffline) private var isOffline
+
+    var body: some View {
+        Group {
+            if let device = devices.device(mac) {
+                List {
+                    Group {
+                        Header(device: device, isThisDevice: devices.thisDevice == mac)
+                        if device.isConnected {
+                            ConnectionSection(device: device)
+                        }
+                    }
+                    .loadState(devices.list)
+                    AccessSection(mac: mac)
+                    NetworkSection(device: device)
+                        .loadState(devices.list)
+                }
+            } else if devices.list.didFail, devices.list.value == nil, !isOffline {
+                ContentUnavailableView {
+                    Label("Couldn't load this.", systemImage: "exclamationmark.triangle")
+                } actions: {
+                    Button("Try again") { Task { await devices.refresh() } }
+                }
+            } else if devices.list.value == nil {
+                // Its shape until the list arrives (01 › *When something's missing*).
+                List {
+                    Section {
+                        Text(verbatim: "Device name")
+                        Text(verbatim: "Connected via Wi-Fi 5 GHz for 2 hours")
+                    }
+                    Section {
+                        LabeledContent("IP address", value: "192.168.1.10")
+                        LabeledContent("MAC address", value: "00:00:00:00:00:00")
+                    }
+                }
+                .redacted(reason: .placeholder)
+            } else {
+                ContentUnavailableView(
+                    "This device isn't there", systemImage: "questionmark.circle",
+                    description: Text("The router doesn't list it any more."))
+            }
+        }
+        .navigationTitle(devices.device(mac).map(DeviceRow.name) ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable {
+            await devices.refresh()
+            await load()
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        async let limit: Void = devices.loadTimeLimit(for: mac)
+        async let addresses: Void = devices.loadFixedAddresses()
+        _ = await (limit, addresses)
+    }
+}
+
+/// Icon, name, type, and "Connected via Wi-Fi 5 GHz for 8 h" or "Offline since Tue 14:02".
+private struct Header: View {
+    var device: DeviceSummary
+    var isThisDevice: Bool
+
+    var body: some View {
+        Section {
+            HStack(spacing: 16) {
+                Image(systemName: DeviceIcons.symbol(for: device.type))
+                    .font(.largeTitle)
+                    .foregroundStyle(device.isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .frame(width: 56)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(DeviceRow.name(device))
+                        .font(.title3.weight(.semibold))
+                    Text(DeviceIcons.entry(for: device.type).name)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    if isThisDevice {
+                        Badge("This iPhone")
+                    }
+                }
+            }
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                Text(Self.state(of: device, now: context.date))
+                    .accessibilityIdentifier("deviceState")
+            }
+        }
+    }
+
+    static func state(of device: DeviceSummary, now: Date) -> String {
+        let link = Words.link(of: device)
+        let since = device.lastConnectionDate
+        if device.isConnected {
+            switch (link, since) {
+            case (let link?, let since?):
+                return String(localized: "Connected via \(link) for \(Words.duration(now.timeIntervalSince(since)))")
+            case (let link?, nil): return String(localized: "Connected via \(link)")
+            case (nil, _): return String(localized: "Connected")
+            }
+        }
+        guard let since else { return String(localized: "Offline") }
+        return String(localized: "Offline since \(Words.dayAndTime(since, now: now))")
+    }
+}
+
+/// How a connected device is connected: Wi-Fi's signal, standard and channel width, or the Ethernet port.
+private struct ConnectionSection: View {
+    var device: DeviceSummary
+
+    var body: some View {
+        Section("Connection") {
+            switch device.connection {
+            case .wifi:
+                if let quality = device.signalQuality, let dBm = device.signalDBm {
+                    LabeledContent("Signal", value: "\(Words.signal(quality)) · \(Words.dBm(dBm))")
+                }
+                if let standard = Words.wifiStandard(device) {
+                    LabeledContent("Wi-Fi standard", value: standard)
+                }
+                if let width = device.channelWidth {
+                    LabeledContent("Channel width", value: width.replacingOccurrences(of: "MHz", with: " MHz"))
+                }
+                if let ratio = device.signalNoiseRatio {
+                    LabeledContent("Signal-to-noise ratio", value: "\(ratio) dB")
+                }
+            case .ethernet(let port):
+                LabeledContent("Port", value: port)
+            case .other(let interface):
+                LabeledContent("Interface", value: interface)
+            case nil:
+                EmptyView()
+            }
+        }
+    }
+}
+
+/// Internet access (01 › Devices): *Block internet* for a device without a schedule of its own, *Parental controls*
+/// with one; and the daily time limit.
+private struct AccessSection: View {
+    let mac: String
+    @Environment(DevicesStore.self) private var devices
+
+    var body: some View {
+        if !devices.schedules.isHidden || devices.timeLimits[mac]?.isHidden == false {
+            let schedule = devices.schedule(for: mac)
+            Section {
+                LoadedRows(devices.schedules, retry: { await devices.refresh() }) {
+                    ScheduleRows(schedule: schedule)
+                }
+                TimeLimitRows(mac: mac)
+            } header: {
+                Text("Internet access")
+            } footer: {
+                if !devices.schedules.isHidden, schedule == nil || schedule?.blocksAllWeek == true {
+                    Text("Block internet blocks this device's internet until you turn it off.")
+                }
+            }
+        }
+    }
+}
+
+private struct ScheduleRows: View {
+    var schedule: Schedule?
+
+    var body: some View {
+        if let schedule, !schedule.blocksAllWeek {
+            LabeledContent {
+                Text(Words.onOff(schedule.isEnabled))
+            } label: {
+                Text("Parental controls")
+                Text("Blocked \(Words.schedule(schedule.summary))")
+            }
+            if schedule.isEnabled {
+                ScheduleNow(schedule: schedule)
+            }
+        } else {
+            LabeledContent("Block internet", value: Words.onOff(schedule?.isEnabled ?? false))
+                .accessibilityIdentifier("blockInternet")
+            if let schedule, schedule.isEnabled, schedule.override != .none {
+                ScheduleNow(schedule: schedule)
+            }
+        }
+    }
+}
+
+/// "Blocked now, until 07:00", kept current.
+private struct ScheduleNow: View {
+    var schedule: Schedule
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            Text(Words.scheduleNow(schedule, now: context.date))
+                .foregroundStyle(schedule.isBlockingNow ? Color.orange : Color.secondary)
+                .accessibilityIdentifier("scheduleNow")
+        }
+    }
+}
+
+/// The daily time limit and today's use (`mst.config`, `mst.stats`).
+private struct TimeLimitRows: View {
+    let mac: String
+    @Environment(DevicesStore.self) private var devices
+
+    var body: some View {
+        if let loaded = devices.timeLimits[mac] {
+            LoadedRows(loaded, retry: reload) {
+                let limit = loaded.value?.limit
+                LabeledContent("Daily time limit") {
+                    Text(
+                        limit.map { $0.isEnabled ? Words.timeLimit($0.summary) : Words.onOff(false) }
+                            ?? Words.timeLimit(.noLimit)
+                    )
+                    .multilineTextAlignment(.trailing)
+                }
+                if let limit, limit.isEnabled, limit.hasLimit, let use = loaded.value?.use,
+                    let words = Words.timeUse(use)
+                {
+                    Text(words)
+                        .foregroundStyle(use.isUsedUp ? Color.orange : Color.secondary)
+                }
+            }
+        }
+    }
+
+    private func reload() async {
+        await devices.loadTimeLimit(for: mac)
+    }
+}
+
+/// IPv4 and IPv6 addresses, MAC address, manufacturer, and the fixed IP address.
+private struct NetworkSection: View {
+    var device: DeviceSummary
+    @Environment(DevicesStore.self) private var devices
+
+    var body: some View {
+        Section("Network") {
+            if let ip = device.ip {
+                CopyableRow(title: device.isConnected ? "IP address" : "Last IP address", value: ip)
+            }
+            ForEach(device.ipv6Addresses ?? [], id: \.self) { address in
+                CopyableRow(title: "IPv6 address", value: address)
+            }
+            if let mac = device.mac {
+                CopyableRow(title: "MAC address", value: mac)
+            }
+            if let manufacturer = device.manufacturer {
+                LabeledContent("Manufacturer", value: manufacturer)
+            }
+            if let mac = device.mac, !devices.homeLeases.isHidden,
+                devices.homeLeases.value != nil || devices.homeLeases.isPlaceholder
+            {
+                Group {
+                    if let fixed = devices.fixedAddress(of: mac)?.ipAddress {
+                        CopyableRow(title: "Fixed IP address", value: fixed)
+                    } else {
+                        LabeledContent("Fixed IP address", value: String(localized: "None"))
+                    }
+                }
+                .loadState(devices.homeLeases)
+            }
+            if let first = device.firstSeenDate {
+                LabeledContent("First seen", value: first.formatted(date: .abbreviated, time: .shortened))
+            }
+        }
+    }
+}
+
+#Preview {
+    DemoPreview {
+        NavigationStack {
+            DeviceView(mac: "02:00:00:00:00:06")
+        }
+    }
+}

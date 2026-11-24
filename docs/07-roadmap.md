@@ -82,27 +82,27 @@ The groundwork: project, CI, the router client's core, and the tools that keep i
 
 A useful app that changes nothing on the router.
 
-- [ ] **P1.1 Storage**: router profiles, the Keychain, the snapshot cache, Advanced mode and demo flags, behind one `Storage` type (02 › *The app*, *Security and privacy*).
-- [ ] **P1.2 Onboarding** (01 › *Onboarding*): welcome, the Local Network permission, discovery, password check, naming, and the certificate pin question when the check fails. The password check tells a wrong password from logins blocked after too many (03 › *Login*): `HTTPRouterConnection` throws `loginBlocked(seconds:)` when a refused login's first error has `waittime`, whatever the HTTP status, with a test.
-- [ ] **P1.3 App shell**: the five tabs, the connection banner and its states (01 › *Connection states*), refresh on foreground and logout in the background, the `.advanced()` modifier, Settings (Routers, Advanced mode, App lock, Demo mode, About). *Live updates* comes in P2.
-- [ ] **P1.4 This iPhone** (02 › *This iPhone*).
-- [ ] **P1.5 Home** (01 › *Home*): status line, devices with "new since you last looked", Wi-Fi (reading), router health from `temperature.sensor`, `mitigation.status` and `devices.memory_status`, alerts, *Share Wi-Fi*. *Internet now* and the CPU come in P2.
-- [ ] **P1.6 Devices**: the list with search, filters, sorting, "New" badges and "blocked" (01 › *Devices*); the device screen's reading parts: connection, addresses, internet access (which switch, its state, the schedule and time limit summaries). Usage (S13) comes in P2.
-- [ ] **P1.7 Wi-Fi** (reading): the network cards, passwords behind Face ID, *Share Wi-Fi* with the QR code, the Wi-Fi schedule summary.
-- [ ] **P1.8 More** (reading): Internet with the fibre signal, Family, Remote access, Network, Router.
-- [ ] **P1.9 Demo household** (01 › *Demo mode*), built on the fixtures. Its traffic simulation can wait for P2.
-- [ ] **P1.10 Port** the read functions of these screens (05).
-- [ ] **P1.11 Tests**:
+- [x] **P1.1 Storage**: router profiles, the Keychain, the snapshot cache, Advanced mode and demo flags, behind one `Storage` type (02 › *The app*, *Security and privacy*).
+- [x] **P1.2 Onboarding** (01 › *Onboarding*): welcome, the Local Network permission, discovery, password check, naming, and the certificate pin question when the check fails. The password check tells a wrong password from logins blocked after too many (03 › *Login*): `HTTPRouterConnection` throws `loginBlocked(seconds:)` when a refused login's first error has `waittime`, whatever the HTTP status, with a test.
+- [x] **P1.3 App shell**: the five tabs, the connection banner and its states (01 › *Connection states*), refresh on foreground and logout in the background, the `.advanced()` modifier, Settings (Routers, Advanced mode, App lock, Demo mode, About). *Live updates* comes in P2, and until then the Live tab is a placeholder.
+- [x] **P1.4 This iPhone** (02 › *This iPhone*).
+- [x] **P1.5 Home** (01 › *Home*): status line, devices with "new since you last looked", Wi-Fi (reading), router health from `temperature.sensor`, `mitigation.status` and `devices.memory_status`, alerts, *Share Wi-Fi*. *Internet now* and the CPU come in P2.
+- [x] **P1.6 Devices**: the list with search, filters, sorting, "New" badges and "blocked" (01 › *Devices*); the device screen's reading parts: connection, addresses, internet access (which switch, its state, the schedule and time limit summaries). Usage (S13) and the *Activity* sort, which needs live speeds, come in P2.
+- [x] **P1.7 Wi-Fi** (reading): the network cards, passwords behind Face ID, *Share Wi-Fi* with the QR code, the Wi-Fi schedule summary.
+- [x] **P1.8 More** (reading): Internet with the fibre signal, Family, Remote access, Network, Router.
+- [x] **P1.9 Demo household** (01 › *Demo mode*), built on the fixtures. Its traffic simulation can wait for P2.
+- [x] **P1.10 Port** the read functions of these screens (05).
+- [x] **P1.11 Tests**:
   - UI tests in demo mode: onboarding to Home; each tab; the error and empty states of 01 › *When something's missing*.
   - Read only: each store's refresh, run against `DemoRouter`, makes only calls that `DemoRouter` counts as reads.
   - `.advanced()` hides its content while Advanced mode is off (a unit test with a sample view: nothing Advanced exists before P2 and P4).
-- [ ] **P1.12 iPhone checks**: H16 to H18 in 08. H16 works in the simulator; **[owner]** H17 and H18 need an iPhone.
+- [x] **P1.12 iPhone checks**: H16 to H18 in 08. H16 works in the simulator; **[owner]** H17 and H18 need an iPhone. *H16 answered on 2026-11-24, H17 on the owner's iPhone the same day; the owner dropped H18 as not needed.*
 
 **Done when**
 
-- 01 › *Onboarding*'s acceptance holds on the Internet Box 4 in the simulator, with the router's DNS. **[owner]** On an iPhone, also with a DNS server that doesn't answer `internetbox.swisscom.ch`, e.g. a Pi-hole that blocks the name: discovery finds the router by guessing its address. Public DNS servers such as 1.1.1.1 do answer it, with Swisscom's public address, where the router answers too, after a slower start (02 › *Discovery*): with the Wi-Fi's DNS set to 1.1.1.1 by hand, check that the router is still found.
-- Every tab shows real data from the Internet Box 4, and from the demo. For the router, a UI test goes through onboarding and opens every tab; it's skipped unless the password reaches it (`TEST_RUNNER_IB_PASSWORD`, and optionally `TEST_RUNNER_IB_HOSTNAME`, which Xcode passes to UI tests without the prefix). **[owner]** Looks at each tab on an iPhone too.
-- Not at home: with a saved address that doesn't answer (a test), and **[owner]** on an iPhone on mobile data, the app shows the banner and the cached data, and no error alerts.
+- 01 › *Onboarding*'s acceptance holds on the Internet Box 4 in the simulator, with the router's DNS. **[owner]** On an iPhone, also with a DNS server that doesn't answer `internetbox.swisscom.ch`, e.g. a Pi-hole that blocks the name: discovery finds the router by guessing its address. Public DNS servers such as 1.1.1.1 do answer it, with Swisscom's public address, where the router answers too, after a slower start (02 › *Discovery*): with the Wi-Fi's DNS set to 1.1.1.1 by hand, check that the router is still found, and that coming back to the app doesn't show "Can't reach your router". *Simulator, 2026-11-24: onboarding found the router by itself, and Home showed its data about 20 s after launch. The Mac's DNS servers are Pi-holes that ask public ones, so it found the router by name at Swisscom's public address, as with 1.1.1.1; the router's DNS gives its own address, which answered in 0.5 s (08 › H16). iPhone, 2026-11-24: the owner's onboarding worked with all three: the router's DNS, a Pi-hole that blocks the name, and 1.1.1.1.* *Later that day, at home with the Wi-Fi's DNS set to a Pi-hole that asks public servers, or to 1.1.1.1, the app found the router and took the password, then showed *Router busy*: its bigger reads stalled at Swisscom's public IPv6 address (03 › *Base*). Through the VPN it had worked, over IPv4. Fixed by talking to the router at its home address (02 › *Discovery*).* **[owner]** At home, with the Wi-Fi's DNS set to the Pi-hole and then to 1.1.1.1: after a refresh, Home, Devices and Wi-Fi show the router's data within seconds.
+- Every tab shows real data from the Internet Box 4, and from the demo. For the router, a UI test goes through onboarding and opens every tab (`RouterTests`). It's skipped unless `tools/router-ui-test.sh` runs it, which hands the password to the app through a named pipe: Xcode keeps the environment of the test and the app in its results and in the simulator's log (08). **[owner]** Looks at each tab on an iPhone too. *Passed on 2026-11-24, on iOS 26.2, for the agent and the owner; the owner tried the app on an iPhone the same day.*
+- Not at home: with a saved address that doesn't answer (a test), and **[owner]** on an iPhone on mobile data, the app shows the banner and the cached data, and no error alerts. *iPhone on mobile data, 2026-11-24: as expected.*
 - The tests of P1.11 pass.
 
 ## P2 · Live
@@ -114,7 +114,7 @@ Live traffic and health, as in 04.
 - [ ] **P2.3 Event channel**: open, long polling with its own timeout outside the limit of 3 (02 › *Session*), a new channel after a new login, `sysinfo` and `cpu` events.
 - [ ] **P2.4 Live › Now**: Internet, Breakdown with its filters, Top devices, Router health, (A) Wi-Fi radios.
 - [ ] **P2.5 Live › Usage** (S13), and *Usage* on the device screen.
-- [ ] **P2.6 Device › Now** (Wi-Fi: S6, then S7; guest Wi-Fi: S6 only, 04 › *Guest Wi-Fi*; wired: its port) and the **Port** screen.
+- [ ] **P2.6 Device › Now** (Wi-Fi: S6, then S7; guest Wi-Fi: S6 only, 04 › *Guest Wi-Fi*; wired: its port) and the **Port** screen. The device list's *Activity* sort and its download speeds (01 › *Devices*).
 - [ ] **P2.7 Home**: *Internet now* (S1 every 30 s) and the live router health with the CPU (S8).
 - [ ] **P2.8 `ibox-probe live`** (02 › *Testing*).
 - [ ] **P2.9 Demo**: one simulation behind all sources, so that the figures add up across Live's sections (02 › *Demo*).
@@ -166,7 +166,7 @@ The handful of Advanced settings (D3), behind Advanced mode. Nothing that 05 lea
 From a working app to the App Store.
 
 - [ ] **P5.1 Name and identifiers** (08 › Q1, Q2) **[owner]**: *Netzli* is held in App Store Connect, the bundle ID is chosen, and the agent replaces the placeholders.
-- [ ] **P5.2 Accessibility** (01 › *Accessibility and languages*): VoiceOver on every screen, the largest Dynamic Type sizes, chart summaries, Reduce Motion.
+- [ ] **P5.2 Accessibility** (01 › *Accessibility and languages*): VoiceOver on every screen, the largest Dynamic Type sizes, chart summaries, Reduce Motion. While a section loads, its placeholder's sample values, e.g. the public IP address "203.0.113.1" on Home, reach VoiceOver: `.redacted` hides them only from the eye (seen in P1's UI tests).
 - [ ] **P5.3 Speed**: from a cold start to Home with cached data in under 1 second on a recent iPhone **[owner]**; memory stays flat with Live open for 30 minutes.
 - [ ] **P5.4 Privacy** (02 › *Security and privacy*): the privacy manifest, the Info.plist texts, "Data Not Collected", a privacy policy page and a support link.
 - [ ] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved.

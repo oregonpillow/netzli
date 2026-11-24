@@ -2,7 +2,7 @@
 
 Netzli, Swiss German for "little network", is an iPhone app to look after a Swisscom Internet Box: see what's on the network and what the internet is doing right now, and change the router's settings. It's built on what [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) learned about the router, rewritten in Swift.
 
-> **Status: P0, the foundations, is done**: the router client, its tools and CI, tested against an Internet Box 4. The app shows a placeholder screen; the real screens come with P1 ([docs/07-roadmap.md](docs/07-roadmap.md)).
+> **Status: P1, the read-only app, is built**: it finds an Internet Box 4, logs in, and shows what's on the network, the Wi-Fi, the internet connection and the router, without changing anything. A demo household works without a router. Live comes with P2, and changing settings with P3 ([docs/07-roadmap.md](docs/07-roadmap.md)).
 
 ## What it will do
 
@@ -52,7 +52,7 @@ xcodegen generate
 open Netzli.xcodeproj
 ```
 
-Run the *Netzli* scheme on a simulator. Without a router, start it in demo mode: the UI tests pass `-demo`.
+Run the *Netzli* scheme on a simulator. Without a router, tap *Try the demo*, or pass `-demo`, as the UI tests do.
 
 To run it on an iPhone, put your signing team in `App/Config/Local.xcconfig` (not committed), then run `xcodegen generate` again. If Xcode can't register the placeholder bundle ID, choose one of your own there too:
 
@@ -71,6 +71,8 @@ find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.
 
 `xcrun swift-format format --in-place` formats a file; leave `Generated/FunctionCatalog.swift` alone, as its generator writes it.
 
+**Text.** The app's text is in `App/Resources/Localizable.xcstrings`. Xcode adds new strings to it when it builds; `xcodebuild` doesn't, so after a build on the command line run `tools/sync-strings.sh` (it builds the app first) or `tools/sync-strings.sh <DerivedData folder>`. CI fails if the catalog is out of date.
+
 **The router.** With the router's password in `IB_PASSWORD` (and `IB_HOSTNAME` if it isn't `https://internetbox.swisscom.ch`), on the home network:
 
 ```sh
@@ -82,6 +84,12 @@ swift test --filter E2ETests                    # tests that read from the route
 ```
 
 They only read. Functions that change something need `--allow-writes`.
+
+The app with the router: `tools/router-ui-test.sh` runs the UI test that goes through onboarding in the simulator and opens every tab. It only reads, and logs in once. It hands the password to the app through a named pipe, as Xcode keeps the environment in its test results and logs, and it runs the test in a simulator of its own, which it deletes afterwards with the router's data:
+
+```sh
+tools/router-ui-test.sh                         # or tools/router-ui-test.sh 'iPhone 16'
+```
 
 **Fixtures.** Demo mode and the decoder tests use the router's real answers, with personal data replaced: `Packages/InternetBoxKit/Sources/DemoRouter/Resources/Fixtures/IB4-00.json`. To record them again, on the home network with `IB_PASSWORD` set (it only reads), then check the file before committing it, as it goes into a public repository:
 

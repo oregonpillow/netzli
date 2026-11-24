@@ -11,6 +11,18 @@ extension InternetBox {
             try await connection.call(.sysbus("NMC/Wifi:get").withoutLogin())
         }
 
+        /// The guest Wi-Fi: on or off (`Enable`), its addresses (10.128.0.1 and its DHCP range) and the hours after
+        /// which it turns off (`ActivationTimeout`, 0 if it stays on): `GuestNetwork`. (wifi.py: guest)
+        public func guest() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NMC/Guest:get"))
+        }
+
+        /// The guest Wi-Fi's timer: the hours after which it turns off once it's on, or 0 if it stays on. It's the
+        /// length the timer was set to, not the time left. (wifi.py: activation_timer)
+        public func activationTimer() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": "guest"]))
+        }
+
         /// The Wi-Fi networks of the router and its WLAN-Boxes, with each one's band, e.g. a 6 GHz entry.
         /// (wifi.py: ssid)
         public func ssid() async throws -> RouterAnswer {

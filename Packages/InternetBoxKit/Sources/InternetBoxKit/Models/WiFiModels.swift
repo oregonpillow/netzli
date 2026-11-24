@@ -64,3 +64,29 @@ public struct WiFiNetwork: Sendable, Hashable, Codable {
         connectedDevices = settings["ActiveAssociatedDeviceNumberOfEntries"]?.intValue
     }
 }
+
+/// The text of a QR code that joins a Wi-Fi network (01 › Wi-Fi, *Share Wi-Fi*): `WIFI:T:WPA;S:<name>;P:<password>;;`,
+/// which phone cameras recognise. In the name and password, `\`, `;`, `,`, `:` and `"` are escaped with a backslash.
+public enum WiFiQRCode {
+    /// - Parameters:
+    ///   - encryption: the network's `encryption`, e.g. "WPA2-WPA3-Personal"; "None" or no password is an open
+    ///     network.
+    ///   - hidden: whether the network hides its name: phones then look for it by name.
+    public static func text(ssid: String, password: String?, encryption: String?, hidden: Bool = false) -> String {
+        let mode = encryption?.uppercased() ?? "WPA"
+        let open = mode == "NONE" || (password ?? "").isEmpty
+        var text = "WIFI:T:\(open ? "nopass" : mode.hasPrefix("WEP") ? "WEP" : "WPA");S:\(escaped(ssid));"
+        if !open, let password { text += "P:\(escaped(password));" }
+        if hidden { text += "H:true;" }
+        return text + ";"
+    }
+
+    static func escaped(_ text: String) -> String {
+        var result = ""
+        for character in text {
+            if "\\;,:\"".contains(character) { result.append("\\") }
+            result.append(character)
+        }
+        return result
+    }
+}

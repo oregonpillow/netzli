@@ -1,0 +1,123 @@
+import Foundation
+import InternetBoxKit
+
+/// The screens in More (01 › More): read when they open, except the VPN, which the snapshot keeps.
+@MainActor
+@Observable
+final class MoreStore {
+    @ObservationIgnored weak var router: RouterStore?
+
+    /// The internet interface's counters since the router started.
+    var traffic = Loaded<NetDevStats>()
+    var lan = Loaded<LANAddress>()
+    var rebootInfo = Loaded<RebootInfo>()
+    var statusLight = Loaded<LightStatus>()
+    var wifiLight = Loaded<LightStatus>()
+    var vpnServer: Loaded<WireGuardServer>
+    var vpnClients: Loaded<[WireGuardClient]>
+    /// Each VPN device's connection, by its name.
+    var vpnStatus: [String: WireGuardClientStatus] = [:]
+    var dynDNS = Loaded<[DynDNSHost]>()
+
+    init(snapshot: Snapshot?) {
+        vpnServer = Loaded(snapshot?.vpnServer)
+        vpnClients = Loaded(snapshot?.vpnClients)
+    }
+
+    /// More › Internet: the connection, the fibre line and the traffic since the router started.
+    func loadInternet() async {
+        guard let router else { return }
+        traffic.start()
+        let interface = router.capabilities?.line.interface ?? "veip0"
+        async let traffic = router.read("sysbus.net_dev_stats") {
+            NetDevStats(json: try await $0.sysbus.netDevStats(interface: interface).body)
+        }
+        async let wan = router.read("nmc.wan_status") {
+            WANStatus(json: try await $0.nmc.wanStatus(details: true).body)
+        }
+        async let status = router.read("nmc.status") { NMCStatus(json: try await $0.nmc.status().body) }
+        async let fibre = router.read("sysbus.veip") { FibreLine(json: try await $0.sysbus.veip().body) }
+        let results = await (traffic, wan, status, fibre)
+        self.traffic.apply(results.0)
+        router.wan.apply(results.1)
+        router.nmcStatus.apply(results.2)
+        if router.capabilities?.line.kind ?? .fibre == .fibre { router.fibre.apply(results.3) }
+    }
+
+    /// More › Remote access: the VPN server, its devices and their connections, and the DynDNS names.
+    func loadRemoteAccess() async {
+        guard let router else { return }
+        vpnServer.start()
+        vpnClients.start()
+        async let server = router.read("wireguard.server_status") {
+            guard let server = WireGuardServer.first(in: try await $0.wireguard.serverStatus().body) else {
+                throw RouterError.notAvailable("No VPN server.")
+            }
+            return server
+        }
+        async let clients = router.read("wireguard.clients") {
+            WireGuardClient.list(in: try await $0.wireguard.clients().body)
+        }
+        async let hosts = router.read("dyndns.hosts") { DynDNSHost.list(in: try await $0.dyndns.hosts().body) }
+        let results = await (server, clients, hosts)
+        vpnServer.apply(results.0)
+        vpnClients.apply(results.1)
+        dynDNS.apply(results.2)
+        let names = (results.1.value ?? []).map(\.alias)
+        var status: [String: WireGuardClientStatus] = [:]
+        await withTaskGroup(of: (String, WireGuardClientStatus?).self) { group in
+            for name in names {
+                group.addTask {
+                    let outcome = await router.read("wireguard.client_status") {
+                        WireGuardClientStatus.first(in: try await $0.wireguard.clientStatus(alias: name).body)
+                    }
+                    return (name, outcome.value ?? nil)
+                }
+            }
+            for await (name, found) in group { status[name] = found }
+        }
+        vpnStatus = status
+    }
+
+    /// More › Network: the router's address, the range it gives out, and the fixed addresses.
+    func loadNetwork() async {
+        guard let router else { return }
+        lan.start()
+        async let lan = router.read("nmc.lan_ip") { LANAddress(json: try await $0.nmc.lanIP().body) }
+        async let leases: Void = router.devices.loadFixedAddresses()
+        let (found, _) = await (lan, leases)
+        self.lan.apply(found)
+    }
+
+    /// More › Router: model, firmware, starts, lights and temperatures.
+    func loadRouter() async {
+        guard let router else { return }
+        rebootInfo.start()
+        async let info = router.read("devices.info") { DeviceInfo(json: try await $0.devices.info().body) }
+        async let reboot = router.read("nmc.reboot_info") { RebootInfo(json: try await $0.nmc.rebootInfo().body) }
+        async let history = router.read("nmc.reboot_history") {
+            BootRecord.history(in: try await $0.nmc.rebootHistory().body)
+        }
+        async let status = router.read("led.status") { LightStatus(json: try await $0.led.status(.status).body) }
+        async let wireless = router.read("led.status") { LightStatus(json: try await $0.led.status(.wireless).body) }
+        async let sensors = router.read("temperature.sensor") {
+            TemperatureSensor.list(in: try await $0.temperature.sensor().body)
+        }
+        async let memory = router.read("devices.memory_status") {
+            MemoryStatus(json: try await $0.devices.memoryStatus().body)
+        }
+        let results = await (info, reboot, history, status, wireless, sensors, memory)
+        router.info.apply(results.0)
+        rebootInfo.apply(results.1)
+        router.bootHistory.apply(results.2)
+        statusLight.apply(results.3)
+        wifiLight.apply(results.4)
+        router.sensors.apply(results.5)
+        router.memory.apply(results.6)
+    }
+
+    func addToSnapshot(_ snapshot: inout Snapshot) {
+        snapshot.vpnServer = vpnServer.cached
+        snapshot.vpnClients = vpnClients.cached
+    }
+}

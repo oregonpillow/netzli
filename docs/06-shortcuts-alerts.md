@@ -105,7 +105,7 @@ Phase P6. Each action has a `parameterSummary` that reads as a sentence in Short
 | **Allow internet** | device | — Turns the schedule and the time limit off, and keeps them. | `devices.unblock` |
 | **Change schedule for now** | device, choice (`ScheduleChoice`) | — Fails with "\<name\> has no schedule." when it has none, and, for *Allow* and *Block*, "\<name\>'s schedule is off." when it's off. | `scheduler.override_device_schedule` |
 | **Turn guest Wi-Fi on or off** | on, for how long (`GuestDuration`, 4 hours by default), ask first | — "The guest Wi-Fi is on. It turns off at 22:15." | `wifi.set_guest_enabled` |
-| **Get guest Wi-Fi** | router | on, time left, name, devices on it | `wifi.guest`, `wifi.activation_timer`, `devices.summary` |
+| **Get guest Wi-Fi** | router | on, how long it stays on, name, devices on it | `wifi.guest`, `wifi.activation_timer`, `devices.summary` |
 | **Share Wi-Fi** | network: *Home* or *Guest*; by default the guest network when it's on, otherwise home | shows the QR code, the name and the password; returns the QR code as an image | `wifi.summary` |
 | **Get Wi-Fi password** | network | the password, as text | `wifi.summary` |
 | **Wake device** | device | — | `devices.wake_on_lan` |

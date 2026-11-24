@@ -19,13 +19,18 @@ struct RecordedAnswerTests {
         let router = DemoRouter(fixture: fixture)
         let box = InternetBox(connection: router)
         let reads = FunctionRegistry.names.filter { FunctionCatalog.function(named: $0)?.action == .read }
-        var calls: [(function: String, arguments: [String: JSONValue])] = reads.sorted().map { ($0, [:]) }
+        // With the defaults, if every parameter has one, and with each recorded set of arguments.
+        let withDefaults = reads.filter { function in
+            FunctionCatalog.function(named: function)?.parameters.allSatisfy { $0.defaultValue != nil } ?? true
+        }
+        var calls: [(function: String, arguments: [String: JSONValue])] = withDefaults.sorted().map { ($0, [:]) }
         for entry in fixture.entries where reads.contains(entry.function) && !entry.arguments.isEmpty {
             if !calls.contains(where: { $0.function == entry.function && $0.arguments == entry.arguments }) {
                 calls.append((entry.function, entry.arguments))
             }
         }
-        #expect(calls.count > reads.count, "some reads are recorded with arguments")
+        #expect(calls.count > withDefaults.count, "some reads are recorded with arguments")
+        #expect(Set(calls.map(\.function)) == reads, "every read is called")
         for (function, arguments) in calls {
             let recorded = fixture.entries.filter { $0.function == function && $0.arguments == arguments }
             do {
@@ -133,5 +138,176 @@ struct RecordedAnswerTests {
 
         let limits = fixture.entries.filter { $0.function == "mst.config" }.compactMap { $0.answer?["data"] }
         #expect(limits.contains { $0["enable"] == true && $0["allowedTime"]?["Mon"] == 15 })
+    }
+
+    @Test("The devices' Wi-Fi details and addresses")
+    func deviceDetails() async throws {
+        let devices = try await Self.box().devices.summary()
+        let phone = try #require(devices.first { $0.ip == "192.168.0.12" })
+        #expect(phone.type == "iPhone")
+        #expect(phone.connection == .wifi(band: .fiveGHz, guest: false))
+        #expect(phone.signalDBm == -60)
+        #expect(phone.signalQuality == .good)
+        #expect(phone.wifiStandard == "ax")
+        #expect(phone.wifiGeneration == 6)
+        #expect(phone.channelWidth == "80MHz")
+        #expect(phone.signalNoiseRatio == 27)
+        #expect(phone.ipv6Addresses == ["2001:db8::1", "fe80::2"], "global addresses first")
+        #expect(phone.firstSeenDate != nil)
+        #expect(phone.lastConnectionDate != nil)
+        let wired = try #require(devices.first { $0.connection == .ethernet(port: "ETH3") })
+        #expect(wired.wifiStandard == nil)
+        #expect(wired.signalQuality == nil)
+        #expect(devices.allSatisfy { $0.wifiStandard == nil || $0.isConnected })
+    }
+
+    @Test("Router health: memory, temperatures, thermal mitigation, starts")
+    func health() async throws {
+        let box = try Self.box()
+        let memory = MemoryStatus(json: try await box.devices.memoryStatus().body)
+        #expect(memory.totalKB == 1_001_700)
+        let used = try #require(memory.usedFraction)
+        #expect(abs(used - 350_484.0 / 1_001_700.0) < 0.0001)
+
+        let sensors = TemperatureSensor.list(in: try await box.temperature.sensor().body)
+        #expect(sensors.map(\.name) == ["cpu", "eth10g", "orientationSensor", "wl0", "wl1"])
+        #expect(sensors.hottest?.name == "eth10g")
+        #expect(sensors.hottest?.celsius == 58)
+        #expect(sensors.allSatisfy { $0.isEnabled && $0.lastUpdate != nil })
+        let mitigation = ThermalMitigation(json: try await box.mitigation.status().body)
+        #expect(!mitigation.isOn)
+        #expect(TemperatureLevel(sensors: sensors, mitigation: mitigation) == .normal)
+
+        let info = RebootInfo(json: try await box.nmc.rebootInfo().body)
+        #expect(info.bootCounter == 33)
+        let history = BootRecord.history(in: try await box.nmc.rebootHistory().body)
+        #expect(history.map(\.number) == Array(24...33))
+        let current = try #require(history.last)
+        #expect(current.cause(in: history) == .watchdog)
+        #expect(current.shutdownDate == nil, "still running")
+        #expect(history[8].cause(in: history) == .restart(by: "pyinternetbox"))
+        #expect(history[7].cause(in: history) == .firmwareUpdate)
+        #expect(history[1].cause(in: history) == .powerCut)
+    }
+
+    @Test("The internet line, the home network and conflicts")
+    func network() async throws {
+        let box = try Self.box()
+        let fibre = FibreLine(json: try await box.sysbus.veip().body)
+        #expect(fibre.ponMode == "XGS-PON")
+        #expect(fibre.receivedPowerDBm == -17.471)
+        #expect(fibre.transmittedPowerDBm == 6.835)
+        #expect(fibre.signal == .good)
+        #expect(fibre.downstreamMaxKbps == 9_953_280)
+
+        let internet = NetDevStats(json: try await box.sysbus.netDevStats().body)
+        #expect(internet.rxBytes == 458_435_616_244)
+        #expect(internet.txBytes == 510_054_424_889)
+        #expect(internet.rxDropped == 2)
+        let bridge = NetDevStats(json: try await box.sysbus.netDevStats(interface: "bridge").body)
+        #expect(bridge.txBytes == 415_472_602_261)
+
+        let wan = WANStatus(json: try await box.nmc.wanStatus(details: true).body)
+        #expect(wan.isConnected)
+
+        let lan = LANAddress(json: try await box.nmc.lanIP().body)
+        #expect(lan.address == "192.168.0.254")
+        #expect(lan.dhcpMinAddress == "192.168.0.10")
+        #expect(lan.dhcpMaxAddress == "192.168.0.200")
+        #expect(lan.dhcpEnabled == true)
+        let home = try #require(lan.network)
+        #expect(home.contains(IPv4Address("192.168.0.12")!))
+        #expect(!home.contains(IPv4Address("10.128.0.12")!))
+
+        #expect(IPConflict.list(in: try await box.nmc.ipConflicts().body).isEmpty)
+        #expect(NMCStatus(json: try await box.nmc.status().body).ipv4ConflictDetection == false)
+
+        let leases = StaticLease.list(in: try await box.dhcp.staticLeases().body)
+        #expect(!leases.isEmpty)
+        #expect(leases.allSatisfy { $0.mac == $0.mac.uppercased() && home.contains(IPv4Address($0.ipAddress)!) })
+        #expect(StaticLease.list(in: try await box.dhcp.staticLeases(pool: .guest).body).isEmpty)
+    }
+
+    @Test("The guest Wi-Fi, its timer and the Wi-Fi schedule")
+    func guest() async throws {
+        let box = try Self.box()
+        let guest = GuestNetwork(json: try await box.wifi.guest().body)
+        #expect(guest.isEnabled)
+        #expect(guest.activationTimeoutHours == 0)
+        #expect(guest.network.contains(IPv4Address("10.128.0.12")!))
+        #expect(!guest.network.contains(IPv4Address("192.168.0.12")!))
+        #expect(GuestNetwork.timerHours(in: try await box.wifi.activationTimer().body) == 0)
+        #expect(Schedule.single(in: try await box.scheduler.wifiSchedule().body) == nil, "no Wi-Fi schedule")
+    }
+
+    @Test("Remote access: the VPN and DynDNS, without their secrets")
+    func remoteAccess() async throws {
+        let box = try Self.box()
+        let server = try #require(WireGuardServer.first(in: try await box.wireguard.serverStatus().body))
+        #expect(!server.isEnabled)
+        #expect(server.listenPort == 51820)
+        #expect(server.subnet == "10.0.1.0/24")
+        let clients = WireGuardClient.list(in: try await box.wireguard.clients().body)
+        #expect(clients.map(\.alias) == ["Device 43", "Device 44"])
+        #expect(clients.allSatisfy { $0.isEnabled && $0.intranetAccess })
+        #expect(clients.map(\.privateIPAddress) == ["10.0.1.2", "10.0.1.3"])
+        let status = try #require(
+            WireGuardClientStatus.first(in: try await box.wireguard.clientStatus(alias: "Device 43").body))
+        #expect(!status.isConnected)
+        #expect(status.lastConnected == nil)
+
+        let hosts = DynDNSHost.list(in: try await box.dyndns.hosts().body)
+        #expect(hosts.map(\.hostname) == ["host1.example.net"])
+        #expect(hosts.first?.service == "Swisscom")
+        #expect(hosts.first?.isEnabled == true)
+        let encoded = String(decoding: try JSONEncoder().encode(hosts), as: UTF8.self)
+        #expect(!encoded.contains("password"), "the model doesn't keep the password")
+    }
+
+    @Test("Schedules and time limits, typed")
+    func typedSchedules() async throws {
+        let box = try Self.box()
+        let schedules = Schedule.list(in: try await box.scheduler.completeSchedules(type: "ToD").body)
+        let byID = Dictionary(
+            uniqueKeysWithValues: schedules.compactMap { schedule in schedule.id.map { ($0, schedule) } })
+        #expect(byID.count == 4)
+        #expect(byID["02:00:00:00:00:06"]?.isEnabled == false)
+        #expect(byID["02:00:00:00:00:06"]?.blocksAllWeek == true)
+        #expect(byID["02:00:00:00:00:0C"]?.isBlockingNow == false)
+        #expect(byID["02:00:00:00:00:0C"]?.spans.count == 7)
+        #expect(byID["02:00:00:00:00:02"]?.isBlockingNow == true)
+        #expect(byID["02:00:00:00:00:04"]?.override == .allow)
+        #expect(Schedule.list(in: try await box.scheduler.completeSchedules().body).isEmpty, "no Wi-Fi schedules")
+
+        let device = try #require(
+            Schedule.single(in: try await box.scheduler.deviceSchedule(mac: "02:00:00:00:00:0C").body))
+        #expect(device == byID["02:00:00:00:00:0C"])
+        #expect(Schedule.single(in: try await box.scheduler.deviceSchedule(mac: "02:00:00:00:00:14").body) == nil)
+
+        let ids = TimeLimit.ids(in: try await box.mst.get().body)
+        #expect(ids.count == 25)
+        #expect(ids.contains(try InternetBox.MST.id(mac: "02:00:00:00:00:0C")))
+        let limit = TimeLimit(json: try await box.mst.config(id: "02000000000c").body)
+        #expect(limit.isEnabled)
+        #expect(limit.summary == .everyDay(minutes: 15))
+        #expect(limit.mac == "02:00:00:00:00:0C")
+        #expect(TimeLimit(json: try await box.mst.config(id: "020000000002").body).summary == .noLimit)
+        let use = TimeLimitUse(json: try await box.mst.stats(id: "02000000000c").body)
+        #expect(use.leftMinutes == 15)
+        #expect(use.consumedMinutes == 0)
+        #expect(!use.isUsedUp)
+    }
+
+    @Test("The session's user and the lights")
+    func userAndLights() async throws {
+        let box = try Self.box()
+        let user = CurrentUser(json: try await box.httpService.currentUser().body)
+        #expect(user.user == "admin")
+        #expect(user.groups == ["http", "admin"])
+        for light in InternetBox.LED.Light.allCases {
+            let status = LightStatus(json: try await box.led.status(light).body)
+            #expect(status.brightness == 100)
+            #expect(status.color == "PlainWhite")
+        }
     }
 }

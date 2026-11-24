@@ -163,6 +163,8 @@ actor FakeRouter {
     private var logins = 0
 
     var sendsCookie = true
+    /// The answer to every login while logins are blocked after too many wrong passwords (03 › Login).
+    var blockedLogin: StubResponse?
     /// Runs before a login is answered.
     var beforeLogin: @Sendable () async -> Void = {}
     /// The answer to a request other than a login or logout. `session` is its open session, if it has one.
@@ -192,6 +194,17 @@ actor FakeRouter {
         self.beforeLogin = beforeLogin
     }
 
+    /// Answers logins like a router that blocks them for `seconds`, with `status`, or lets them through again (nil).
+    func blockLogins(seconds: JSONValue?, status: Int = 401) {
+        blockedLogin = seconds.map { wait in
+            .json(
+                [
+                    "status": 1, "data": [:],
+                    "errors": [["error": 1, "description": "Too many login attempts", "waittime": wait]],
+                ], status: status)
+        }
+    }
+
     /// Ends every session, like a restart or 10 minutes without requests.
     func endSessions() {
         sessions = []
@@ -219,6 +232,7 @@ actor FakeRouter {
         switch request.path == "/ws" ? request.json?["method"]?.stringValue : nil {
         case "createContext":
             await beforeLogin()
+            if let blockedLogin { return blockedLogin }
             guard authorization == "X-Sah-Login", request.json?["parameters"]?["password"]?.stringValue == Self.password
             else {
                 // The Internet Box 4's answer to a wrong password, without a cookie (08 › H2).

@@ -240,7 +240,7 @@ extension Capabilities {
                 return marksMissing(function) ? .missing(function) : .refused
             case .rejected, .unexpectedAnswer, .invalidInput:
                 return .refused
-            case .unreachable, .certificate, .wrongPassword:
+            case .unreachable, .certificate, .wrongPassword, .loginBlocked:
                 throw error
             }
         }

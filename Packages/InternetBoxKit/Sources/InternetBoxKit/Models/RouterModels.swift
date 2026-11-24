@@ -78,9 +78,13 @@ public struct NMCStatus: Sendable, Hashable, Codable {
     /// The interface ("veip0") comes from `sysbus.mibs` and `devices.network_xt` (`InternetLine.interface`).
     public var activeWANInterface: String?
     public var wanMode: String?
+    /// Whether the router looks for devices that use the same IP address. The web interface shows `nmc.ipConflicts()`
+    /// only while it's on, and takes a missing value as on.
+    public var ipv4ConflictDetection: Bool?
 
     public init(json: JSONValue) {
         activeWANInterface = json["ActiveWANInterface"]?.stringValue
         wanMode = json["WanMode"]?.stringValue
+        ipv4ConflictDetection = json["IPv4AddressConflictDetection"]?.boolValue
     }
 }

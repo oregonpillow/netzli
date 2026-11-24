@@ -41,9 +41,10 @@ Screens marked **(A)** below, or sections and actions inside screens marked so, 
 The answer to "is everything OK?" in one screen.
 
 - **Status line**, colour plus words:
-  - "Internet is working": `nmc.wan_status` has `LinkState` `up` and `ConnectionState` `Bound` (seen on fibre; DSL may differ: 08 › H12).
+  - "Internet is working": `nmc.wan_status` has `LinkState` `up` and `ConnectionState` `Bound` (seen on fibre; DSL may differ: 08 › H12). The app uses the web interface's rule, which also accepts `Connected` (PPP) and `Renewing` (DHCP), unless the IPv4 address is 0.0.0.0 (`WANStatus.isConnected`).
   - "No internet connection": the router answers, but not with that.
   - "Can't reach your router": the router doesn't answer (*Connection states*).
+  - "Can't tell whether the internet works": the router answers, but its internet status couldn't be read.
 
   Underneath: the connection type ("Fibre" for `LinkType` `gpon`, "DSL" for a DSL line; other values as the router names them), the public IPv4 address (tap to copy) and the router's uptime ("Running for 3 days"). No speed: the line's rate isn't the subscription's, and the speed test is one tap away.
 - **Internet now**: ↓ download and ↑ upload, in Mbit/s, with the last 15 minutes as a small chart. Tap: Live.
@@ -119,7 +120,7 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 - **Wi-Fi switch**: on or off for all networks. Turning it off asks first (*Safety*).
 - **Home network** card: the name; the password, hidden until Face ID or the passcode reveals it, with *Copy*; the bands and their channels; how many devices are connected. Buttons: *Share*, *Edit*.
   - When the bands have separate settings, a card for each band.
-- **Guest network** card: a switch; when on, "Turns off in 3 h" or "Stays on"; name, password, devices. *Share*, *Edit*. Turning it on asks how long: *1 hour*, *4 hours*, *1 day*, *Until I turn it off*.
+- **Guest network** card: a switch; when on, "Turns off after 3 h" or "Stays on" (the router gives the timer's length, not the time left: 03 › *Quirks to keep*); name, password, devices. *Share*, *Edit*. Turning it on asks how long: *1 hour*, *4 hours*, *1 day*, *Until I turn it off*.
 - **Share Wi-Fi**: a full-screen QR code (`WIFI:T:WPA;S:<name>;P:<password>;;`, escaped) that phone cameras recognise, with the name and password in large type underneath, and *Share* (image) and *Print*. Opening it needs Face ID or the passcode, as it shows the password.
 - **Edit network**: name and password, and for the home network *Hidden network* (the guest network can't be hidden: `wifi.set_guest_network` has no such setting). The password rules show as a live checklist: 12–63 characters, lower-case, upper-case, a digit, a symbol. Save asks first. Afterwards, offer *Share new Wi-Fi* so devices can join again quickly.
 - **Wi-Fi schedule**: when Wi-Fi is off, e.g. at night. A summary when there is one ("Off every night, 00:00–06:00"); edit it with the week editor (*Schedule editor*), turn it on or off, delete it. Turning it on asks first.
@@ -132,7 +133,7 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 
 ### Internet
 
-Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6 (copy), gateway and the provider's DNS servers, and traffic since the router started (GB). Fibre: received and sent optical power in dBm with a word, the line's maximum rates, the PON mode.
+Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6, gateway and the provider's DNS servers (each copies, *Look*), and traffic since the router started (GB). Fibre: received and sent optical power in dBm with a word, the line's maximum rates, the PON mode.
 
 ### Speed test
 
@@ -140,7 +141,7 @@ Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6
 
 ### Family
 
-Every device that has a schedule with blocked periods, or a daily time limit below 24 hours on some day (1440 minutes every day is no limit): whether it's blocked now, until when, and today's use. *Add a device* opens a device picker, then the schedule editor. Tapping a device opens its *Internet access* section.
+Every device that has a schedule with blocked periods, or a daily time limit below 24 hours on some day (1440 minutes every day is no limit): whether it's blocked now, until when, and today's use. A schedule that's off counts too ("Parental controls off"), except the all-week one of *Block internet*: the router keeps it, turned off, after *Block internet* is turned off (03 › *Quirks to keep*), so every device that was ever blocked would stay in the list. *Add a device* opens a device picker, then the schedule editor. Tapping a device opens its *Internet access* section.
 
 ### Security (A)
 
@@ -158,7 +159,7 @@ All of it needs Advanced mode.
 
 ### Network
 
-The router's address and the range of addresses it gives out (read only: changing them is left out on purpose). Fixed IP addresses, on the home network and on the guest network: listed by device, and deleted here. They're added on a device's screen (*Always use the same IP address*).
+The router's address, the network and the range of addresses it gives out (each copies, *Look*; read only: changing them is left out on purpose). Fixed IP addresses, on the home network and on the guest network: listed by device, and deleted here. They're added on a device's screen (*Always use the same IP address*).
 
 **(A) DNS servers for devices**: the DNS servers the router gives devices, for IPv4 and IPv6, e.g. a Pi-hole. Up to two addresses each, or *The router* (the default). Say under it: "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect."
 
@@ -201,7 +202,7 @@ Model, firmware, uptime, number of starts and why it last started ("after a powe
 
 ## Connection states
 
-One banner at the top of every screen, with cached data dimmed under it:
+One banner at the top of every screen, under its navigation bar, with cached data dimmed below:
 
 | State | Banner | Action |
 | --- | --- | --- |
@@ -212,6 +213,7 @@ One banner at the top of every screen, with cached data dimmed under it:
 | Router busy | "The router isn't answering. Trying again…" | backs off by itself |
 | Restarting | "Your router is restarting. This takes a few minutes." | progress |
 | A different router | "This isn't Home, it's another Internet-Box." | *Add it* |
+| Certificate | "This router's certificate can't be checked." | *Details*: the certificate, and "Trust this router?" (02 › *TLS*) |
 | Demo | "Demo: these aren't real devices." | *Leave demo* |
 
 A function the router doesn't have (HTTP 404, or a missing capability) isn't an error: its feature is hidden (02 › *Capabilities*). Which state applies is decided as in 02 › *Discovery* (*Not at home, or busy?*).
@@ -232,6 +234,7 @@ Stock iOS, so it feels at home and stays easy to build:
 
 - System lists and grouped forms; on Home, simple cards (rounded, grouped background). SF Symbols, Swift Charts with their standard styles, the system font, system colours, the system blue as accent. Light and dark mode.
 - Status in colour **and** words or a symbol: green when fine, orange when something needs a look, red when it isn't working.
+- Addresses copy: tapping a row with an IP address, a network or a MAC address copies it, and "Copied" shows for a moment. A list, e.g. the DNS servers, copies whole, one address per line. Where tapping a row opens a screen, e.g. a fixed IP address in *Network*, its menu (touch and hold) has *Copy IP address*.
 - No custom fonts, illustrations or animations beyond the system's.
 - App icon: a simple placeholder until the owner provides one (07 › P5.5).
 

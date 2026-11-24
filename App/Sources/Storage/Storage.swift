@@ -1,0 +1,159 @@
+import Foundation
+import InternetBoxKit
+import os
+
+/// Everything the app keeps (02 › The app): the router profiles and a snapshot for each router as JSON files in
+/// Application Support, the passwords in the Keychain, and the settings in UserDefaults. One type, so moving the data,
+/// e.g. into an App Group, is one change.
+@MainActor
+final class Storage {
+    private static let logger = Logger(subsystem: "netzli", category: "storage")
+
+    let directory: URL
+    let defaults: UserDefaults
+    let keychain: Keychain
+
+    init(
+        directory: URL = Storage.defaultDirectory, defaults: UserDefaults = .standard, keychain: Keychain = Keychain()
+    ) {
+        self.directory = directory
+        self.defaults = defaults
+        self.keychain = keychain
+    }
+
+    nonisolated static var defaultDirectory: URL {
+        URL.applicationSupportDirectory.appending(path: "Netzli", directoryHint: .isDirectory)
+    }
+
+    /// Deletes everything: profiles, snapshots, passwords and settings. For UI tests that start afresh (`-reset`).
+    func reset() {
+        try? FileManager.default.removeItem(at: directory)
+        keychain.deleteAll()
+        for key in Key.allCases { defaults.removeObject(forKey: key.rawValue) }
+    }
+
+    // MARK: - Router profiles
+
+    private var profilesURL: URL { directory.appending(path: "routers.json") }
+
+    func loadProfiles() -> ProfilesFile {
+        guard let file: ProfilesFile = read(profilesURL), file.version == ProfilesFile.currentVersion else {
+            return ProfilesFile()
+        }
+        return file
+    }
+
+    func saveProfiles(_ file: ProfilesFile) {
+        write(file, to: profilesURL)
+    }
+
+    // MARK: - Snapshots
+
+    private func snapshotURL(_ serialNumber: String) -> URL {
+        directory.appending(path: "snapshot-\(Self.fileName(serialNumber)).json")
+    }
+
+    /// The router's snapshot, or nil if there's none or it has another version.
+    func loadSnapshot(serialNumber: String) -> Snapshot? {
+        guard let snapshot: Snapshot = read(snapshotURL(serialNumber)), snapshot.version == Snapshot.currentVersion,
+            snapshot.serialNumber == serialNumber
+        else { return nil }
+        return snapshot
+    }
+
+    /// Writes the snapshot, without secrets.
+    func saveSnapshot(_ snapshot: Snapshot) {
+        write(snapshot.withoutSecrets, to: snapshotURL(snapshot.serialNumber))
+    }
+
+    func deleteSnapshot(serialNumber: String) {
+        try? FileManager.default.removeItem(at: snapshotURL(serialNumber))
+    }
+
+    // MARK: - Passwords
+
+    func password(serialNumber: String) -> String? {
+        keychain.password(for: serialNumber)
+    }
+
+    func setPassword(_ password: String, serialNumber: String) throws {
+        try keychain.setPassword(password, for: serialNumber)
+    }
+
+    func deletePassword(serialNumber: String) {
+        keychain.deletePassword(for: serialNumber)
+    }
+
+    // MARK: - Settings
+
+    enum Key: String, CaseIterable {
+        case advancedMode = "advancedMode"
+        case appLock = "appLock"
+        case demo = "demo"
+        case vpnTipShown = "vpnTipShown"
+    }
+
+    /// Advanced mode (01 › Settings): off by default.
+    var advancedMode: Bool {
+        get { defaults.bool(forKey: Key.advancedMode.rawValue) }
+        set { defaults.set(newValue, forKey: Key.advancedMode.rawValue) }
+    }
+
+    /// App lock: Face ID or the passcode when the app opens. Off by default.
+    var appLock: Bool {
+        get { defaults.bool(forKey: Key.appLock.rawValue) }
+        set { defaults.set(newValue, forKey: Key.appLock.rawValue) }
+    }
+
+    /// Whether the app is in demo mode: it stays there until the user leaves it.
+    var demo: Bool {
+        get { defaults.bool(forKey: Key.demo.rawValue) }
+        set { defaults.set(newValue, forKey: Key.demo.rawValue) }
+    }
+
+    /// Whether Home showed its one-time tip about the VPN (01 › Onboarding).
+    var vpnTipShown: Bool {
+        get { defaults.bool(forKey: Key.vpnTipShown.rawValue) }
+        set { defaults.set(newValue, forKey: Key.vpnTipShown.rawValue) }
+    }
+
+    // MARK: - Files
+
+    /// A serial number as part of a file name: letters, digits, "-" and "_" only.
+    nonisolated static func fileName(_ serialNumber: String) -> String {
+        String(serialNumber.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "_" })
+    }
+
+    private func read<Value: Decodable>(_ url: URL) -> Value? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        do {
+            return try JSONDecoder.storage.decode(Value.self, from: data)
+        } catch {
+            Self.logger.notice("Ignoring \(url.lastPathComponent, privacy: .public): \(error, privacy: .public)")
+            return nil
+        }
+    }
+
+    private func write(_ value: some Encodable, to url: URL) {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let data = try JSONEncoder.storage.encode(value)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            Self.logger.error("Couldn't write \(url.lastPathComponent, privacy: .public): \(error, privacy: .public)")
+        }
+    }
+}
+
+extension JSONEncoder {
+    /// Dates keep their full precision: "New" badges compare them.
+    static var storage: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }
+}
+
+extension JSONDecoder {
+    static var storage: JSONDecoder { JSONDecoder() }
+}

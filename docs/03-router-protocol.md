@@ -5,6 +5,11 @@ How to talk to an Internet Box. The examples come from an Internet Box 4 (IB4-00
 ## Base
 
 - `https://<host>`, where the host is `internetbox.swisscom.ch` or the router's IP address. HTTPS only: the router doesn't serve the API over HTTP. The certificate: 02 › *TLS*.
+- **The name** `internetbox.swisscom.ch`: the router's DNS answers it with the router's own addresses on the home network, for IPv4 and IPv6. Public DNS servers answer with Swisscom's public addresses, 138.188.117.153 and `2a02:a90:400e::1`. From the home network, the router answers at those too, but:
+  - at 138.188.117.153, only requests with `Host: internetbox.swisscom.ch`: with the IP address as `Host`, it drops the connection;
+  - at `2a02:a90:400e::1`, from a cable not at all, and over Wi-Fi only the first 12 KB or so of an answer: a 140 KB device list (`Devices:get`) never came, while the router's own addresses and 138.188.117.153 gave it in about 1 s.
+
+  So the app talks to the router at its address on the home network once it knows it (02 › *Discovery*, *Home address*). Checked on 2026-11-24 from a Mac on the router's Wi-Fi and on a cable.
 - Every call is a `POST` with a JSON body and `Content-Type: application/x-sah-ws-4-call+json`, except file transfers.
 
 ## Requests
@@ -173,9 +178,13 @@ pyinternetbox's methods already handle these; when porting, keep them. Each one 
 
 - **MAC addresses**: devices are keyed by the upper-case, colon-separated MAC (`normalize_mac`). Daily time limits (MST) are keyed by the lower-case MAC without separators (`_mst_id`), with `"subject": "MAC:<MAC>"`.
 - **Schedules**: times are seconds since Monday 00:00 (one week = 604 800). **The router silently drops a period that runs past Sunday midnight** (begin > end): split it in two, then sort and merge (`scheduler._blocked_periods`). Blocked periods have `"state": "Disable"`. `"value": "Disable"` in an answer means blocked right now.
-- **Blocking a device** (`devices.block`) turns its parental controls on: a schedule that blocks all week if it has none, the existing schedule otherwise, so a device with a schedule is only blocked when the schedule says so. An override that allows access is ended first, and its daily time limit turned on. Unblocking turns both off but keeps them. How the app shows this: 01 › *Devices* (*Internet access*).
+- **Blocking a device** (`devices.block`) turns its parental controls on: a schedule that blocks all week if it has none, the existing schedule otherwise, so a device with a schedule is only blocked when the schedule says so. An override that allows access is ended first, and its daily time limit turned on. Unblocking turns both off but keeps them, so every device that was ever blocked without a schedule of its own keeps an all-week schedule that's off (the tested box had two). Family leaves those out (01 › *Family*). How the app shows this: 01 › *Devices* (*Internet access*).
 - **Overrides** (`scheduler.override_device_schedule`): `until_next_change` sends `Scheduler:overrideState` (until the schedule next switches the other way); otherwise `Scheduler:overrideSchedule`, which lasts until set back to `schedule`. A schedule's `scheduleInfo` shows them: `override` for a lasting one, `temporaryOverride` for the other. `value` is `Unsynchronized` while the schedule is off.
 - **Restarts** (`nmc.reboot`): the app sends the reason `"Netzli"` (the web UI sends `"WebUI"`, pyinternetbox `"pyinternetbox"`). The boot history shows it as `ShutdownReason`.
+- **The boot history** (`nmc.reboot_history`) is keyed by each start's number, the same count as `nmc.reboot_info`'s `BootCounter` (the tested box kept the last 10). Each start has its `BootDate` and `BootReason`, and the `ShutdownDate` and `ShutdownReason` of the shutdown that ended it. So why a start happened is in two places: its own `BootReason` (`POR` when switched on, also after a power cut; `NMC` after a restart that was asked for; `Watchdog` when the router restarted itself) and the start before it, whose `ShutdownReason` is the reason given to `NMC:reboot`, or `Upgrade` for a firmware update, which the tested box followed with a `Watchdog` start. A start without a recorded shutdown has the date `0001-01-01T00:00:00Z`: the power went off, or it's the current start.
+- **WireGuard's answers** are keyed by the router's object paths, with an empty entry for the list itself: `{"WireGuard.Server.1.Client.": {}, "WireGuard.Server.1.Client.1.": {"Alias": "…", …}}`. Clients are addressed by their alias in paths (`…/Client/<alias>/InfoStats:_get`).
+- **The guest Wi-Fi's timer** (`NMC/WlanTimer:getActivationTimer`, and `ActivationTimeout` in `NMC/Guest:get`) is the number of hours it was set to, 0 when it stays on. It's not the time left.
+- **IP address conflicts** (`NMC:getIPConflicts`): `{}` without conflicts. The web interface reads the answer's values as lists of device keys (MAC addresses) and marks those devices (`setConflicts` in its code), so the answer is probably `{"<address>": ["<MAC>", …]}`; no conflict has been seen yet. It checks only while `NMC:get` has `IPv4AddressConflictDetection` on, which the tested box had off.
 - **Removing a schedule** that was turned on with `enableSchedule` is ignored until it's turned off: turn it off first (`remove_device_schedule`).
 - **Forgetting a device** (`devices.remove`): only offline devices (a connected one reappears straight away). Delete its fixed IP first (deleting it after the device brings the device back), then its schedule and time limit, then the device.
 - **Wi-Fi settings** (`wifi.set_network`, `set_guest_network`): send the access point's whole `SSID` and `Security` (`KeyPassPhrase`, `WEPKey`, `ModeEnabled`) through `setWLANConfig`, keeping what doesn't change. `set_network` also sends `SSIDAdvertisementEnabled` (whether the network is visible); `set_guest_network` doesn't, so the guest network can't be hidden. The router answers `{"status": null}` when it accepts. Bands with the same name need the same password. The 5 GHz settings are copied to the 6 GHz entry for WLAN-Boxes (`_copy_to_6ghz`), ignoring errors like the web UI. The main and guest names and passwords must differ.
@@ -190,7 +199,7 @@ pyinternetbox's methods already handle these; when porting, keep them. Each one 
   - fibre line rates in kbit/s
   - Wi-Fi link rates (`LastDataDownlinkRate`) in kbit/s
   - load averages multiplied by 65 536
-  - memory in bytes (`mem_unit: 1`)
+  - memory in bytes in the sysinfo event (`mem_unit: 1`), in kB in `DeviceInfo/MemoryStatus:get` (`devices.memory_status`)
   - uptime in seconds
   - times as ISO 8601 UTC (`2026-11-22T16:56:09Z`). `0001-01-01T00:00:00Z` means "never".
 - **Speed test**: the service is `com.vestiacom.speedtest/com/vestiacom/speedtest.com.vestiacom.speedtest`, with the methods `TestStart` (`{"origin": "webui", "waitforlanresult": "false"}`) and `TestStatus`. While a test runs, `event` names the phase: ping, download, upload, then `*_DONE` with `average`, and in between `current_value`. Results disappear when the test ends, so poll every second and keep them (see `run_speed_test` in pyinternetbox's MCP server).

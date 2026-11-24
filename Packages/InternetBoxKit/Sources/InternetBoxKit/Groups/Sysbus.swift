@@ -24,5 +24,11 @@ extension InternetBox {
         public func netDevStats(interface: String = "veip0") async throws -> RouterAnswer {
             try await connection.call(.sysbus("NeMo/Intf/\(interface):getNetDevStats"))
         }
+
+        /// The fibre line (`veip0`): its optical power (`SignalRxPower` and `SignalTxPower`, in thousandths of a
+        /// dBm), its rates in kbit/s and its PON mode (`FibreLine`). Works without the password. (sysbus.py: veip)
+        public func veip() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NeMo/Intf/veip0:get").withoutLogin())
+        }
     }
 }

@@ -54,6 +54,7 @@ The sources count from different sides. **The device's event log (S6) and the Wi
 | S6 Wi-Fi device log | `RxBytes` | `TxBytes` | **the device** ✅ |
 | S7 station stats | `TxBytes` | `RxBytes` | the router's access point ✅ |
 | S13 usage totals | ? | ? | check (08 › H8) |
+| WireGuard clients (`wireguard.client_status`, More › *Remote access*) | `SentBytes` | `ReceivedBytes` | the router's VPN server, sending to the device ✅ (an iPhone through the VPN: ↓ grew during a download, ↑ during an upload, 08 › H17) |
 
 Put this table in code as one mapping, with a test for each row.
 

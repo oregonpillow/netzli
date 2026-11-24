@@ -1,8 +1,73 @@
+import Foundation
+
 /// How the app was started. UI tests and screenshots start it in demo mode, with `-demo` (02 › Demo).
+///
+/// - `-demo`: the demo, whatever was saved.
+/// - `-reset`: start afresh, without saved routers, passwords or settings.
+/// - `-advanced`: Advanced mode on.
+/// - `-tab <home|live|devices|wifi|more>`, `-open <screen>`: a tab, or a screen of More (`Route`'s names, e.g.
+///   `internet`, `family`, `remoteAccess`, `network`, `router`, `settings`) or a device (`device:<MAC>`).
+/// - `-demoFail <call>`, `-demoMissing <call>`, `-demoEmpty <call>`: the demo's calls whose path contains `<call>`
+///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
+/// - `-uiTesting`: started by a UI test. In debug builds, onboarding then fills in the router's password from the
+///   named pipe at the environment's `NETZLI_TEST_PASSWORD_PIPE`, for the UI test with a real router
+///   (`tools/router-ui-test.sh`). A typed password could lose a character, and the router counts every wrong one
+///   (08 › H2). Xcode keeps the environment in the test results and the simulator's log: only the pipe's path goes
+///   there.
 struct LaunchOptions: Equatable, Sendable {
     var isDemo: Bool
+    var reset: Bool
+    var advanced: Bool
+    var tab: String?
+    var screen: String?
+    var faults: DemoFaults
+    /// Unit tests run inside the app, which then starts nothing of its own.
+    var isUnitTesting: Bool
+    var testPasswordPipe: String?
 
-    init(arguments: [String]) {
-        isDemo = arguments.dropFirst().contains("-demo")
+    init(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
+        let arguments = Array(arguments.dropFirst())
+        isDemo = arguments.contains("-demo")
+        reset = arguments.contains("-reset")
+        advanced = arguments.contains("-advanced")
+        func values(_ flag: String) -> [String] {
+            arguments.indices.filter { arguments[$0] == flag && $0 + 1 < arguments.count }.map { arguments[$0 + 1] }
+        }
+        tab = values("-tab").last
+        screen = values("-open").last
+        faults = DemoFaults(failing: values("-demoFail"), missing: values("-demoMissing"), empty: values("-demoEmpty"))
+        isUnitTesting = environment["XCTestConfigurationFilePath"] != nil && !arguments.contains("-uiTesting")
+        #if DEBUG
+            if arguments.contains("-uiTesting") { testPasswordPipe = environment["NETZLI_TEST_PASSWORD_PIPE"] }
+        #endif
+    }
+}
+
+extension Navigator {
+    /// Opens what the launch options ask for, e.g. `-tab devices` or `-open device:02:00:00:00:00:06`.
+    func open(launch: LaunchOptions) {
+        if let tab = launch.tab {
+            switch tab {
+            case "live": self.tab = .live
+            case "devices": self.tab = .devices
+            case "wifi": self.tab = .wifi
+            case "more": self.tab = .more
+            default: self.tab = .home
+            }
+        }
+        guard let screen = launch.screen else { return }
+        let route: Route? =
+            switch screen {
+            case "internet": .internet
+            case "family": .family
+            case "remoteAccess": .remoteAccess
+            case "network": .network
+            case "router": .router
+            case "settings": .settings
+            case "routers": .routers
+            case "about": .about
+            default: screen.hasPrefix("device:") ? .device(String(screen.dropFirst("device:".count))) : nil
+            }
+        if let route { open(route) }
     }
 }
