@@ -70,13 +70,17 @@ final class RouterTests: XCTestCase {
         let speed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label BEGINSWITH 'Download'"), object: internet)
         wait(for: [speed], timeout: 5)
-        expect("Top devices", in: app, scrolling: true)
-        expect("Memory", in: app, scrolling: true)
         expectNoProblems(in: app)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wired,'")).firstMatch.tap()
+        // The breakdown's row, before scrolling on: "Wired" is a filter too, and the row has its speed after a comma.
+        let wired = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wired,'")).firstMatch
+        XCTAssertTrue(wired.waitForExistence(timeout: 10))
+        wired.tap()
         expect("ETH4", in: app)
         expectNoProblems(in: app)
         app.goBack()
+        expect("Top devices", in: app, scrolling: true)
+        expect("Memory", in: app, scrolling: true)
+        expectNoProblems(in: app)
 
         app.showTab("Devices")
         expect("Connected", in: app, timeout: 30)
