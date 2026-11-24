@@ -95,6 +95,8 @@ final class RouterStore {
                 state = .wrongPassword
                 return
             }
+            await learnHomeAddress()
+            guard state.allowsReads, presenceTask == nil else { return }
         } else {
             let found = await read("devices.info") { DeviceInfo(json: try await $0.devices.info().body) }
             info.apply(found)
@@ -117,15 +119,27 @@ final class RouterStore {
         saveSnapshot()
     }
 
-    /// Asks the router's address who's there before logging in (02 › Discovery). False when it isn't this router: the
-    /// state says what answered.
+    /// Asks who's there before logging in (02 › Discovery): at the router's home address, if it's known, and at its
+    /// saved address, both at once. The home address wins when the router answers there. False when it isn't this
+    /// router: the state says what answered at the saved address.
     private func checkPresence() async -> Bool {
-        switch await link.probe() {
+        let link = link
+        let address = profile.address
+        let home = profile.homeAddress.flatMap { $0 == address ? nil : $0 }
+        async let atHome = Self.probe(link, at: home)
+        async let atAddress = link.probe(address)
+        if let home, case .internetBox(let found) = await atHome, found.serialNumber == profile.serialNumber {
+            move(to: home)
+            info.apply(.value(found))
+            return true
+        }
+        switch await atAddress {
         case .internetBox(let found):
             guard found.serialNumber == profile.serialNumber else {
                 await foundOtherRouter(found)
                 return false
             }
+            move(to: address)
             info.apply(.value(found))
             return true
         case .untrustedCertificate(let details):
@@ -135,6 +149,42 @@ final class RouterStore {
             state = .notAtHome
             return false
         }
+    }
+
+    private nonisolated static func probe(
+        _ link: RouterLink, at address: RouterAddress?
+    ) async -> Discovery.ProbeResult {
+        guard let address else { return .nothing }
+        return await link.probe(address)
+    }
+
+    /// Learns the router's home address (`nmc.lan_ip`) while it's reached elsewhere, and moves there when the router
+    /// answers. By its name, a Pi-hole or a public DNS server sends the app to Swisscom's public address, where the
+    /// router's bigger answers stall over IPv6 (02 › Discovery). Skipped when the saved address is already on a private
+    /// network; a home address it already knows isn't asked again.
+    private func learnHomeAddress() async {
+        guard link.address == profile.address, !(IPv4Address(profile.address.host)?.isPrivate ?? false) else { return }
+        let lan = await read("nmc.lan_ip") { LANAddress(json: try await $0.nmc.lanIP().body) }
+        guard case .value(let found) = lan, let ip = found.address.flatMap(IPv4Address.init), ip.isPrivate,
+            let home = try? RouterAddress(ip.description), home != profile.homeAddress
+        else { return }
+        profile.homeAddress = home
+        saveProfile()
+        guard case .internetBox(let there) = await link.probe(home), there.serialNumber == profile.serialNumber else {
+            return
+        }
+        move(to: home)
+    }
+
+    /// Talks to the router at `address` from now on. The old connection logs out in the background, as its address
+    /// may no longer answer.
+    private func move(to address: RouterAddress) {
+        guard link.address != address else { return }
+        let old = link
+        link = link.moved(address)
+        Task { await old.logout() }
+        let which = address == profile.homeAddress ? "home" : "saved"
+        Self.logger.notice("Talking to the router at its \(which, privacy: .public) address")
     }
 
     private func foundOtherRouter(_ found: DeviceInfo) async {
@@ -245,19 +295,21 @@ final class RouterStore {
                 let details = await link.certificateFailure()
                 if case .certificateFailed = state { state = .certificateFailed(details) }
             }
-        case .unreachable:
+        case .unreachable(let underlying):
+            let code = (underlying as NSError).code
+            Self.logger.notice("\(error.description, privacy: .public) (\(code, privacy: .public))")
             checkWhyUnreachable()
         case .notPermitted, .notAvailable, .rejected, .invalidInput, .unexpectedAnswer:
             break
         }
     }
 
-    /// Not at home, or busy? (02 › Discovery): ask who answers at the router's address.
+    /// Not at home, or busy? (02 › Discovery): ask who answers at the address the connection uses.
     private func checkWhyUnreachable() {
         guard presenceTask == nil else { return }
         presenceTask = Task {
             defer { presenceTask = nil }
-            switch await link.probe() {
+            switch await link.probe(link.address) {
             case .internetBox(let found) where found.serialNumber == profile.serialNumber:
                 busyTries += 1
                 let wait = min(Self.longestBackoff, 5 * pow(2, Double(busyTries - 1)))
@@ -288,7 +340,7 @@ final class RouterStore {
     func passwordChanged(_ password: String) async {
         profile.passwordNeeded = false
         saveProfile()
-        await replaceLink(.http(profile, password: password))
+        await replaceLink(.http(profile, at: link.address, password: password))
     }
 
     /// After "Trust this router?": accept only this certificate's key from now on (02 › TLS).
@@ -296,7 +348,8 @@ final class RouterStore {
         guard let pin = details.pin else { return }
         profile.pin = pin
         saveProfile()
-        await replaceLink(.http(profile, password: app?.storage.password(serialNumber: profile.serialNumber)))
+        await replaceLink(
+            .http(profile, at: link.address, password: app?.storage.password(serialNumber: profile.serialNumber)))
     }
 
     private func replaceLink(_ new: RouterLink) async {

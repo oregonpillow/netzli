@@ -156,7 +156,7 @@ struct PasswordSheet: View {
         defer { checking = false }
         let profile = router.profile
         let outcome = await PasswordCheck.check(
-            address: profile.address, username: profile.username, password: password, pin: profile.pin)
+            address: router.link.address, username: profile.username, password: password, pin: profile.pin)
         switch outcome {
         case .accepted:
             do {

@@ -77,7 +77,7 @@ MAP = {
     "nmc.bdd": (L, "—", ""),
     "nmc.delete_static_route": (L, "—", ""),
     "nmc.ip_conflicts": (E, "Home (alerts)", "No password needed. Show as an alert when not empty."),
-    "nmc.lan_ip": (E, "Network", "The router's address and the DHCP range. Read only: changing them is left out on purpose."),
+    "nmc.lan_ip": (E, "Network", "The router's address and the DHCP range. Read only: changing them is left out on purpose. Also read after login, for the router's home address (02 › *Discovery*)."),
     "nmc.network_config": (L, "—", ""),
     "nmc.orientation": (L, "—", ""),
     "nmc.phonebook_backup": (L, "—", ""),

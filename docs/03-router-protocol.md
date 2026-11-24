@@ -5,6 +5,11 @@ How to talk to an Internet Box. The examples come from an Internet Box 4 (IB4-00
 ## Base
 
 - `https://<host>`, where the host is `internetbox.swisscom.ch` or the router's IP address. HTTPS only: the router doesn't serve the API over HTTP. The certificate: 02 › *TLS*.
+- **The name** `internetbox.swisscom.ch`: the router's DNS answers it with the router's own addresses on the home network, for IPv4 and IPv6. Public DNS servers answer with Swisscom's public addresses, 138.188.117.153 and `2a02:a90:400e::1`. From the home network, the router answers at those too, but:
+  - at 138.188.117.153, only requests with `Host: internetbox.swisscom.ch`: with the IP address as `Host`, it drops the connection;
+  - at `2a02:a90:400e::1`, from a cable not at all, and over Wi-Fi only the first 12 KB or so of an answer: a 140 KB device list (`Devices:get`) never came, while the router's own addresses and 138.188.117.153 gave it in about 1 s.
+
+  So the app talks to the router at its address on the home network once it knows it (02 › *Discovery*, *Home address*). Checked on 2026-11-24 from a Mac on the router's Wi-Fi and on a cable.
 - Every call is a `POST` with a JSON body and `Content-Type: application/x-sah-ws-4-call+json`, except file transfers.
 
 ## Requests

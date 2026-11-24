@@ -116,6 +116,54 @@ struct StoreTests {
         #expect(router.state == .certificateFailed(details))
     }
 
+    @Test("Found by its name, the router's home address is learned, and the app moves there (02 › Discovery)")
+    func learnsHomeAddress() async throws {
+        let info = Self.info
+        let router = RouterStore(
+            profile: Self.profile, link: .fake(connection: try DemoRouter.household()) { _ in .internetBox(info) })
+        defer { router.stop() }
+        await router.refresh()
+        #expect(router.profile.homeAddress == Self.home, "the demo's nmc.lan_ip")
+        #expect(router.link.address == Self.home)
+        #expect(router.state == .connected)
+    }
+
+    @Test("The home address when the router answers there, otherwise the saved address")
+    func homeAddressFirst() async throws {
+        let (home, info) = (Self.home, Self.info)
+        var profile = Self.profile
+        profile.homeAddress = home
+        let other = DeviceInfo(json: ["SerialNumber": "SN0000000002", "ModelName": "IB4-00"])
+        for (atHome, expected) in [
+            (Discovery.ProbeResult.internetBox(info), home), (.nothing, RouterAddress.standard),
+            (.internetBox(other), .standard),
+        ] {
+            let router = RouterStore(
+                profile: profile,
+                link: .fake(connection: try DemoRouter.household()) { $0 == home ? atHome : .internetBox(info) })
+            defer { router.stop() }
+            await router.refresh()
+            #expect(router.link.address == expected, "\(atHome)")
+            #expect(router.state == .connected, "\(atHome)")
+        }
+    }
+
+    @Test("Back at the saved address when the home address stops answering")
+    func leavesHomeAddress() async throws {
+        let (home, info) = (Self.home, Self.info)
+        var profile = Self.profile
+        profile.homeAddress = home
+        let router = RouterStore(
+            profile: profile,
+            link: .fake(at: home, connection: try DemoRouter.household()) {
+                $0 == home ? .nothing : .internetBox(info)
+            })
+        defer { router.stop() }
+        await router.refresh()
+        #expect(router.link.address == .standard)
+        #expect(router.state == .connected)
+    }
+
     @Test("The router answers who it is, but not the app's calls: busy, trying again")
     func busy() async throws {
         let info = DeviceInfo(json: ["SerialNumber": .string(Self.profile.serialNumber), "ModelName": "IB4-00"])
@@ -146,6 +194,9 @@ struct StoreTests {
     }
 
     static let profile = RouterProfile(serialNumber: "SN0000000001", name: "Home", address: .standard)
+    static let info = DeviceInfo(json: ["SerialNumber": .string(profile.serialNumber), "ModelName": "IB4-00"])
+    /// The demo's address on its home network.
+    static let home = try! RouterAddress("192.168.0.254")
     static let unreachable = RouterError.unreachable(underlying: URLError(.cannotConnectToHost))
 }
 
@@ -185,8 +236,18 @@ private actor FailingConnection: RouterConnection {
 extension RouterLink {
     /// A router that answers who it is with `probe`, and fails every call with `error`.
     fileprivate static func fake(probe: Discovery.ProbeResult, error: RouterError) -> RouterLink {
+        fake(connection: FailingConnection(error)) { _ in probe }
+    }
+
+    /// A router at `address` that answers who it is at each address with `answers`, and takes calls through
+    /// `connection` wherever it moves.
+    fileprivate static func fake(
+        at address: RouterAddress = .standard, connection: any RouterConnection,
+        answers: @escaping @Sendable (RouterAddress) -> Discovery.ProbeResult
+    ) -> RouterLink {
         RouterLink(
-            connection: FailingConnection(error), isDemo: false, probe: { probe }, logout: {},
+            connection: connection, isDemo: false, address: address, probe: { answers($0) },
+            moved: { fake(at: $0, connection: connection, answers: answers) }, logout: {},
             certificateFailure: { nil })
     }
 }

@@ -197,16 +197,18 @@ Info.plist needs no `NSAppTransportSecurity` key: HTTPS to the router's IP addre
 
 ### Discovery
 
-1. Try `https://internetbox.swisscom.ch` with `POST /sysbus/DeviceInfo:get`, which works without a password (03). The router's DNS answers this name with the router's address. Public DNS servers, and a Pi-hole that asks them, answer with Swisscom's public address, 138.188.117.153, and the router answers there too, over IPv4. Swisscom's public IPv6 address for the name, `2a02:a90:400e::1`, doesn't answer, so the system's first try over IPv6 costs time: finding the router by name took about 2.5 s, close to the limit of 3 s, against 0.5 s by IP address (checked on 2026-11-23 from a Mac whose DNS servers were Pi-holes).
+1. Try `https://internetbox.swisscom.ch` with `POST /sysbus/DeviceInfo:get`, which works without a password (03). The router's DNS answers this name with the router's own addresses. Public DNS servers, and a Pi-hole that asks them, answer with Swisscom's public addresses, where the router answers too, but not well (03 › *Base*): over IPv4 it's fine, over IPv6 it isn't. From a cable, IPv6 doesn't connect, so the system's first try costs about 2 s: finding the router by name took about 2.5 s, close to the limit of 3 s, against 0.5 s by IP address (checked on 2026-11-23 from a Mac whose DNS servers were Pi-holes). Over Wi-Fi, IPv6 connects, but answers stop after about 12 KB. An iPhone prefers IPv6, so it finds the router and logs in, and then its bigger reads, e.g. the device list, wait until they time out: *Router busy* (the owner's iPhone at home on 2026-11-24; the cause checked from a Mac on the same Wi-Fi). Hence the *home address* below.
 2. If that fails (e.g. the phone's DNS doesn't answer the name): take the phone's Wi-Fi IPv4 address and netmask (`getifaddrs`, `en0`) and try the first and last addresses of that network (`.1` and `.254` on a /24: 192.168.1.1 is Swisscom's default; the tested box is at 192.168.0.254), the same in the phone's /24 when the network is larger, and the DNS servers the phone uses, if their address is private. The DNS servers come from the system's resolver (`res_9_getservers` in libresolv, through the `CResolv` module map). Try them in parallel, 3 s each; if several are Internet Boxes, the first in this order wins.
 3. A host is an Internet Box when `DeviceInfo:get` answers with its fields (`Manufacturer`, `ModelName`, `SerialNumber`, `SoftwareVersion`).
 4. Otherwise: *Enter address*.
 
 The **serial number** (`DeviceInfo:get`, no password needed) identifies a router: it keys the profile, the Keychain entry and the cache, and shows when the phone is on another saved router, or an unknown one.
 
+**Home address.** Once logged in at an address that isn't on a private network, e.g. the name, the app reads the router's IPv4 address on the home network (`nmc.lan_ip`, e.g. 192.168.1.1) and keeps it with the profile. A refresh then asks the home address and the saved address who's there at the same time, and talks to the router at its home address whenever it answers there with its serial number: at home, whatever the phone's DNS servers, and through a VPN that reaches the home network. Otherwise it uses the saved address, as before, e.g. through a VPN without access to the home network. While the router doesn't answer at its home address, a refresh reads the address again, in case it changed, and asks there only if it did.
+
 `NWPathMonitor` starts a new check whenever the network changes, e.g. Wi-Fi to mobile data or the VPN connecting.
 
-**Not at home, or busy?** `unreachable` covers both. When a call fails with it, ask `DeviceInfo:get` (no password, 3 s). If it answers with this router's serial number, the router is busy: 01's *Router busy*, trying again after 5, 10, 20 and 40 s, then every minute. If another serial number answers, it's *A different router*, unless it's another saved router: then the app switches to that one. If nothing answers, it's *Not at home*. A refresh asks the same before it logs in, so the banner is right before any call fails. Over the router's name and public DNS servers, that question takes about 2.5 s of its 3 (step 1), so a slow Wi-Fi could make it say *Not at home* (07 › P1, *Done when*).
+**Not at home, or busy?** `unreachable` covers both. When a call fails with it, ask `DeviceInfo:get` (no password, 3 s). If it answers with this router's serial number, the router is busy: 01's *Router busy*, trying again after 5, 10, 20 and 40 s, then every minute. If another serial number answers, it's *A different router*, unless it's another saved router: then the app switches to that one. If nothing answers, it's *Not at home*. A refresh asks the same before it logs in, at the home address and the saved address (*Home address*), so the banner is right before any call fails. By the router's name over public DNS servers from a cable, that question takes about 2.5 s of its 3 (step 1), so a slow network could make it say *Not at home* there; at the home address it takes about 0.5 s (07 › P1, *Done when*).
 
 ### This iPhone
 
@@ -250,7 +252,7 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
 
   The file has a `version` number. A cache with another version is thrown away, not migrated: it's only a cache.
 - **Router profiles**: as JSON next to the cache, also with a `version` number. Each holds:
-  - the serial number, name, address, user name, model and firmware, certificate pin (if any), and when last seen;
+  - the serial number, name, address, home address (*Discovery*), user name, model and firmware, certificate pin (if any), and when last seen;
   - "password needed", set after a refused login (06 › *RouterAccess*);
   - this iPhone's MAC address on that router (*This iPhone*);
   - the MAC addresses already seen, each with when first seen, and when the device list was last shown: for the "New" badges, "2 new since you last looked", and the new-device alert (06);

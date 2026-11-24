@@ -7,6 +7,9 @@ struct RouterProfile: Codable, Hashable, Identifiable, Sendable {
     /// The user's name for it, e.g. "Home".
     var name: String
     var address: RouterAddress
+    /// Its IPv4 address on the home network, from `nmc.lan_ip`: the app talks to it there when it answers (02 ›
+    /// Discovery, *Home address*).
+    var homeAddress: RouterAddress?
     var username: String
     /// e.g. "IB4-00".
     var model: String?

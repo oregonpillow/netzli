@@ -74,7 +74,7 @@ Python: `internetbox_client/resources/nmc.py`
 | --- | --- | --- | --- | --- | --- | --- |
 | `backup()` | read | Advanced | Router > Backups | yes | see source | **Secret result.** Secret: the file holds passwords. Behind Face ID. Save it through the share sheet or Files. |
 | `ip_conflicts()` | read | Everyday | Home (alerts) | no | `/sysbus/NMC:getIPConflicts` | No password needed. Show as an alert when not empty. |
-| `lan_ip()` | read | Everyday | Network | yes | `/sysbus/NMC:getLANIP` | The router's address and the DHCP range. Read only: changing them is left out on purpose. |
+| `lan_ip()` | read | Everyday | Network | yes | `/sysbus/NMC:getLANIP` | The router's address and the DHCP range. Read only: changing them is left out on purpose. Also read after login, for the router's home address (02 › *Discovery*). |
 | `reboot(reason: str = pyinternetbox)` | **disruptive** | Everyday | Router | yes | `/sysbus/NMC:reboot` | Send the reason "Netzli" (the web UI sends "WebUI"). Afterwards, show a "Restarting…" screen that checks DeviceInfo:get until the router answers again. **Ask first** (see below). Read back: the "Restarting…" screen waits until `devices.info` answers again, then everything is read again. |
 | `reboot_history()` | read | Internal | Home (alerts), Router | yes | `/sysbus/NMC/Reboot/Reboot:get` | Why the router last started, e.g. after a power cut: for Home's alert, the Router screen and the restart alert (06). |
 | `reboot_info()` | read | Everyday | Router | yes | `/sysbus/NMC/Reboot:get` | Boot counter. |
