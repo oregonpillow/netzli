@@ -277,11 +277,20 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
 - Its starting state is built from the fixture file in its resources (`Resources/Fixtures/IB4-00.json`: real answers, personal data replaced, 07 › P0.5), then made into the Müllers' household (01 › *Demo mode*). Answers have the router's real shape, so the decoders and screens see what they'd get from a router.
 - **Counters move**: traffic counters grow by simulated activity (a TV streaming 15 Mbit/s, a laptop downloading in bursts, phones idle with small spikes), and the event logs and `getStationStats` are generated from the same simulation, so every chart moves believably.
 - **Changes** update the state in memory, so read-back works. The demo starts fresh each time.
-- Event channels answer like the router: sysinfo every 5 s, CPU now and then.
+- Event channels answer like the router: sysinfo every 5 s, CPU every 126 s.
 
 SwiftUI previews use `DemoRouter` (`DemoPreview`, `AppModel.preview()`). UI tests launch with `-demo`, and with these arguments as needed: `-reset` (forget everything first), `-advanced`, `-tab <home|live|devices|wifi|more>`, `-open <screen>` (`internet`, `family`, `remoteAccess`, `network`, `router`, `settings`, `routers`, `about`, or `device:<MAC>`), and `-demoFail`, `-demoMissing` or `-demoEmpty <call>`, which make the demo's answers to a call (part of a sysbus path, or `Service:method`) fail, a 404, or empty: for 01 › *When something's missing*. In the demo, this iPhone is the device `02:00:00:00:00:07`, and two devices are new.
 
 Its first version (07 › P0.12) only replays the fixture: a read gets the answer recorded for the same call (path, body by JSON equality, and sent with the session or without it, like the request, when both were recorded); anything else is `notAvailable`. It keeps every request and tells reads from changes by the method (`get…`, `_get…`, `list…`, and a list of other reading methods checked against every golden case; downloads read, uploads change), so tests can check that something only reads.
+
+Since P2.9 the household's router (`DemoRouter.household(now:)`) answers Live's reads from one simulation, `DemoTraffic`, and the fixture answers the rest:
+
+- **Devices**: each online device has a place (an access point or a port, as in the device list) and a download and an upload speed made of simple patterns: steady, a wave, or bursts. Their totals have a closed form, so the counters are exact at any moment, also in the router's histories, and never go down.
+- **Everything is a sum of devices**: the internet's counters (S1, S2) and the bridge's (S4) are all devices together, an access point's (S3) and a port's (S5) are the devices on it. A Wi-Fi device's history (S6) counts from its side since the router started, the access point's list (S7) from the access point's side since it connected. So the 5 GHz network's speed is its devices' speeds together, and wired + Wi-Fi + guest is the internet.
+- **The Müllers' traffic**: the TV streams about 15 Mbit/s, Anna's MacBook Air downloads 180 Mbit/s for 25 s every 4 minutes, the NAS uploads a backup at 35 Mbit/s for 90 s every 10 minutes, phones and iPads are mostly idle with spikes, and the blocked devices are nearly silent.
+- **The router's clock** (`Time:getTime`) is the demo's: it starts at `now` and runs. The histories have the router's shape: 100 samples every 10 s for the internet, 72 every 15 s for a port, 100 every 15 s for a Wi-Fi device, and none for wired devices.
+- **Event channels** answer like the router (08 › H6, H7): `sysinfo` every 5 s, `cpu` every 126 s, a poll waits for the next event or 10 s, and an unknown channel is HTTP 500 196639.
+- A Wi-Fi device's data used (S13, `Bandwidth`) is fixed, in the household.
 
 ## Testing
 
