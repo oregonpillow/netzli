@@ -41,10 +41,42 @@ struct LoadStateModifier: ViewModifier {
     @Environment(\.isOffline) private var isOffline
 
     func body(content: Content) -> some View {
+        let look = SectionLook(hasValue: hasValue, isPlaceholder: isPlaceholder, didFail: didFail, isOffline: isOffline)
         content
-            // Away from home with nothing kept, the shape stays until the router answers.
-            .redacted(reason: isPlaceholder || (isOffline && !hasValue) ? .placeholder : [])
-            .opacity(hasValue && (isOffline || didFail) ? 0.5 : 1)
+            .redacted(reason: look.isRedacted ? .placeholder : [])
+            .opacity(look.isDimmed ? 0.5 : 1)
+    }
+}
+
+/// How a section shows its data (01 › *When something's missing*), and whether the connection as a whole is down.
+struct SectionLook: Equatable {
+    enum Note: Equatable {
+        /// Under what's kept: "Couldn't update", with *Try again*.
+        case couldntUpdate
+        /// Instead of the rows: "Couldn't load this.", with *Try again*.
+        case couldntLoad
+    }
+
+    /// The rows show, unless the section is hidden or its read failed with nothing to show.
+    var showsRows: Bool
+    /// The rows' shape as a placeholder: nothing to show yet, or away from home with nothing kept.
+    var isRedacted: Bool
+    /// What's shown is old: the router can't be reached, or the last read failed.
+    var isDimmed: Bool
+    /// A line under the rows. None while the connection as a whole is down: the banner says so.
+    var note: Note?
+
+    init(hasValue: Bool, isPlaceholder: Bool, didFail: Bool, isHidden: Bool = false, isOffline: Bool) {
+        showsRows = !isHidden && !(didFail && !hasValue && !isOffline)
+        isRedacted = !isHidden && (isPlaceholder || (isOffline && !hasValue))
+        isDimmed = hasValue && (isOffline || didFail)
+        note = didFail && !isOffline ? (hasValue ? .couldntUpdate : .couldntLoad) : nil
+    }
+
+    init<Value>(_ loaded: Loaded<Value>, isOffline: Bool) {
+        self.init(
+            hasValue: loaded.value != nil, isPlaceholder: loaded.isPlaceholder, didFail: loaded.didFail,
+            isHidden: loaded.isHidden, isOffline: isOffline)
     }
 }
 
@@ -64,14 +96,12 @@ struct LoadedRows<Value, Content: View>: View {
     }
 
     var body: some View {
-        // Not available or not permitted: hidden (01 › *When something's missing*).
-        if !loaded.isHidden {
-            if !(loaded.didFail && loaded.value == nil && !isOffline) {
-                content
-                    .loadState(loaded)
-            }
-            CouldntUpdate(loaded: loaded, retry: retry)
+        // Not available or not permitted: hidden.
+        if SectionLook(loaded, isOffline: isOffline).showsRows {
+            content
+                .loadState(loaded)
         }
+        CouldntUpdate(loaded: loaded, retry: retry)
     }
 }
 
@@ -83,10 +113,10 @@ struct CouldntUpdate<Value>: View {
     @Environment(\.isOffline) private var isOffline
 
     var body: some View {
-        if loaded.didFail, !isOffline {
+        if let note = SectionLook(loaded, isOffline: isOffline).note {
             HStack {
                 Label(
-                    loaded.value == nil ? "Couldn't load this." : "Couldn't update",
+                    note == .couldntLoad ? "Couldn't load this." : "Couldn't update",
                     systemImage: "exclamationmark.triangle"
                 )
                 .foregroundStyle(.secondary)

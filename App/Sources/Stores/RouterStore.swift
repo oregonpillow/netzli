@@ -100,12 +100,13 @@ final class RouterStore {
             info.apply(found)
         }
         await probeCapabilitiesIfNeeded()
-        guard state.allowsReads else { return }
+        guard state.allowsReads, presenceTask == nil else { return }
         async let home: Void = refreshHome()
         async let devices: Void = devices.refresh()
         async let wifi: Void = wifi.refresh()
         _ = await (home, devices, wifi)
-        guard state.allowsReads else { return }
+        // A read that lost the connection starts a presence check, which sets the state when it's done.
+        guard state.allowsReads, presenceTask == nil else { return }
         if !isDemo { state = .connected }
         busyTries = 0
         lastRefresh = .now
@@ -239,9 +240,10 @@ final class RouterStore {
             state = .loginBlocked(until: until)
             retry(after: TimeInterval(seconds) + 1)
         case .certificate:
+            state = .certificateFailed(nil)
             Task {
                 let details = await link.certificateFailure()
-                state = .certificateFailed(details)
+                if case .certificateFailed = state { state = .certificateFailed(details) }
             }
         case .unreachable:
             checkWhyUnreachable()
