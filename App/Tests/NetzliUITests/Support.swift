@@ -1,0 +1,94 @@
+import XCTest
+
+extension XCUIApplication {
+    /// The app, started with `arguments` (`LaunchOptions`), e.g. `-demo`.
+    static func netzli(_ arguments: String...) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"] + arguments
+        return app
+    }
+
+    /// The first element of any kind whose label contains `text`.
+    func element(containing text: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// The first button whose label contains `text`, e.g. "Show password" in "Password, Show password".
+    func button(containing text: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).element(boundBy: 0)
+    }
+
+    /// The first element of any kind with this identifier.
+    func element(_ identifier: String) -> XCUIElement {
+        descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    func showTab(_ name: String) {
+        tabBars.buttons[name].tap()
+    }
+
+    /// Opens a row that pushes a screen, e.g. "Internet" in More, or "Routers" with its value.
+    func open(_ row: String) {
+        let button = buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", row, "\(row),"))
+            .firstMatch
+        scroll(to: button)
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "no row “\(row)”")
+        button.tap()
+    }
+
+    /// Scrolls the list down until `element` is there: lists make their rows as they show.
+    func scroll(to element: XCUIElement, swipes: Int = 6) {
+        guard !element.waitForExistence(timeout: 3) else { return }
+        var left = swipes
+        while !element.exists, left > 0 {
+            collectionViews.firstMatch.swipeUp()
+            left -= 1
+        }
+    }
+
+    /// Scrolls to the end of the list, e.g. before checking that a row isn't there.
+    func scrollToEnd(swipes: Int = 4) {
+        for _ in 0..<swipes {
+            collectionViews.firstMatch.swipeUp()
+        }
+    }
+
+    func goBack() {
+        navigationBars.buttons.element(boundBy: 0).tap()
+    }
+}
+
+extension XCTestCase {
+    /// Waits for an element with `text` in its label, and fails if it doesn't show.
+    @MainActor
+    func expect(
+        _ text: String, in app: XCUIApplication, timeout: TimeInterval = 10, scrolling: Bool = false,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        if scrolling { app.scroll(to: app.element(containing: text)) }
+        XCTAssertTrue(
+            app.element(containing: text).waitForExistence(timeout: timeout), "“\(text)” isn't shown", file: file,
+            line: line)
+    }
+
+    /// Answers the system's question for Face ID or the passcode (01 › Secrets) if it comes. The simulator asks for
+    /// its passcode, and takes any.
+    @MainActor
+    func enterPasscodeIfAsked(timeout: TimeInterval = 5) {
+        let field = XCUIApplication(bundleIdentifier: "com.apple.springboard").secureTextFields["Passcode field"]
+        if field.waitForExistence(timeout: timeout) {
+            field.typeText("1234\n")
+        }
+    }
+
+    /// A screenshot in the results, for a look at the screens: only with `TEST_RUNNER_NETZLI_SCREENSHOTS=1`, and
+    /// only in demo mode.
+    @MainActor
+    func screenshot(_ name: String, of app: XCUIApplication) {
+        guard ProcessInfo.processInfo.environment["NETZLI_SCREENSHOTS"] == "1" else { return }
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

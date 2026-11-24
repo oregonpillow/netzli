@@ -96,6 +96,17 @@ final class OnboardingModel {
     init(start: Start) {
         self.start = start
         if case .password(let router) = start { found = router }
+        #if DEBUG
+            if let pipe = LaunchOptions(arguments: ProcessInfo.processInfo.arguments).testPasswordPipe {
+                Task { [weak self] in
+                    // Opening a pipe waits for its writer, so it's read away from the main actor.
+                    let read = Task.detached { try? FileHandle(forReadingFrom: URL(filePath: pipe)).readToEnd() }
+                    if let data = await read.value, let password = String(data: data, encoding: .utf8) {
+                        self?.password = password
+                    }
+                }
+            }
+        #endif
     }
 
     // MARK: - Local network

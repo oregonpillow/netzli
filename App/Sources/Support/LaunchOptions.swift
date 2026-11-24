@@ -9,6 +9,11 @@ import Foundation
 ///   `internet`, `family`, `remoteAccess`, `network`, `router`, `settings`) or a device (`device:<MAC>`).
 /// - `-demoFail <call>`, `-demoMissing <call>`, `-demoEmpty <call>`: the demo's calls whose path contains `<call>`
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
+/// - `-uiTesting`: started by a UI test. In debug builds, onboarding then fills in the router's password from the
+///   named pipe at the environment's `NETZLI_TEST_PASSWORD_PIPE`, for the UI test with a real router
+///   (`tools/router-ui-test.sh`). A typed password could lose a character, and the router counts every wrong one
+///   (08 › H2). Xcode keeps the environment in the test results and the simulator's log: only the pipe's path goes
+///   there.
 struct LaunchOptions: Equatable, Sendable {
     var isDemo: Bool
     var reset: Bool
@@ -18,6 +23,7 @@ struct LaunchOptions: Equatable, Sendable {
     var faults: DemoFaults
     /// Unit tests run inside the app, which then starts nothing of its own.
     var isUnitTesting: Bool
+    var testPasswordPipe: String?
 
     init(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
         let arguments = Array(arguments.dropFirst())
@@ -31,6 +37,9 @@ struct LaunchOptions: Equatable, Sendable {
         screen = values("-open").last
         faults = DemoFaults(failing: values("-demoFail"), missing: values("-demoMissing"), empty: values("-demoEmpty"))
         isUnitTesting = environment["XCTestConfigurationFilePath"] != nil && !arguments.contains("-uiTesting")
+        #if DEBUG
+            if arguments.contains("-uiTesting") { testPasswordPipe = environment["NETZLI_TEST_PASSWORD_PIPE"] }
+        #endif
     }
 }
 

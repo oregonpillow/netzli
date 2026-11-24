@@ -292,6 +292,7 @@ private struct PasswordStep: View {
                     }
                 }
                 .disabled(model.password.isEmpty || model.blockedUntil != nil || model.isCheckingPassword)
+                .accessibilityIdentifier("logIn")
             }
         }
         .navigationTitle("Password")
@@ -335,6 +336,7 @@ private struct NameStep: View {
             Section {
                 Button("Done", action: finish)
                     .disabled(model.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityIdentifier("finishOnboarding")
             }
         }
         .navigationTitle("Name your router")

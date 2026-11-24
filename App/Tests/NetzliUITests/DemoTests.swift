@@ -1,0 +1,118 @@
+import XCTest
+
+/// The app in demo mode, without a router (02 › Demo, 07 › P1.11).
+final class DemoTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testOnboardingToHome() {
+        let app = XCUIApplication.netzli("-reset")
+        app.launch()
+        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 10))
+        expect("Netzli isn't from Swisscom.", in: app)
+        screenshot("Welcome", of: app)
+        app.buttons["Try the demo"].tap()
+
+        expect("Demo: these aren't real devices.", in: app)
+        expect("Internet is working", in: app)
+        expect("15 connected · 6 on Wi-Fi, 9 wired", in: app)
+        expect("2 new since you last looked", in: app)
+        expect("Wi-Fi on · Guest on", in: app)
+        expect("Internet-Box 4", in: app)
+        screenshot("Home", of: app)
+
+        // Without a saved router, leaving the demo goes back to Welcome.
+        app.buttons["Leave demo"].tap()
+        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testEveryTab() {
+        let app = XCUIApplication.netzli("-reset", "-demo")
+        app.launch()
+        expect("Internet is working", in: app)
+
+        app.showTab("Live")
+        expect("Coming in a later version.", in: app)
+
+        app.showTab("Devices")
+        expect("Lena's iPad", in: app)
+        expect("Anna's iPhone", in: app)
+        expect("3 offline devices", in: app, scrolling: true)
+        screenshot("Devices", of: app)
+
+        app.showTab("Wi-Fi")
+        expect("Müller", in: app)
+        expect("Müller Gäste", in: app)
+        expect("After 4 hours", in: app)
+        screenshot("Wi-Fi", of: app)
+
+        app.showTab("More")
+        let screens: [(row: String, shows: String)] = [
+            ("Internet", "203.0.113.1"), ("Family", "Noah's iPad"), ("Remote access", "Thomas-Laptop"),
+            ("Network", "192.168.0.254"), ("Router", "15.21.36"), ("Settings", "Advanced mode"),
+        ]
+        for screen in screens {
+            app.open(screen.row)
+            expect(screen.shows, in: app)
+            screenshot(screen.row, of: app)
+            app.goBack()
+        }
+        app.open("Router")
+        expect("Status light", in: app, scrolling: true)
+    }
+
+    @MainActor
+    func testDeviceScreen() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "device:02:00:00:00:00:06")
+        app.launch()
+        expect("Lena's iPad", in: app)
+        expect("Parental controls", in: app)
+        expect("Daily time limit", in: app)
+        expect("Used up today", in: app)
+        expect("02:00:00:00:00:06", in: app, scrolling: true)
+        screenshot("Device", of: app)
+    }
+
+    @MainActor
+    func testWiFiPasswordAndShareWiFi() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
+        app.launch()
+        expect("Müller", in: app)
+        XCTAssertFalse(app.element(containing: "Sonnenblume-42").exists, "the password is hidden")
+
+        app.button(containing: "Show password").tap()
+        enterPasscodeIfAsked()
+        expect("Sonnenblume-42", in: app)
+        app.button(containing: "Hide password").tap()
+        XCTAssertTrue(app.button(containing: "Show password").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.element(containing: "Sonnenblume-42").exists)
+
+        app.buttons["Share"].firstMatch.tap()
+        enterPasscodeIfAsked(timeout: 2)
+        XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
+        expect("QR code to join Müller", in: app)
+        expect("Sonnenblume-42", in: app)
+        screenshot("Share Wi-Fi", of: app)
+        app.buttons["Done"].tap()
+        XCTAssertFalse(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testSettings() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "settings")
+        app.launch()
+        let advanced = app.switches["advancedMode"]
+        XCTAssertTrue(advanced.waitForExistence(timeout: 10))
+        XCTAssertEqual(advanced.value as? String, "0", "Advanced mode is off at first")
+
+        app.open("Routers")
+        expect("A made-up household", in: app)
+        XCTAssertTrue(app.buttons["Add a router"].exists)
+        app.goBack()
+        app.open("About Netzli")
+        expect("Not affiliated with or endorsed by Swisscom.", in: app)
+    }
+}
