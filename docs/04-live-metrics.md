@@ -39,6 +39,8 @@ Not possible: the traffic of each wired device when several share a port; traffi
 
 The Ethernet ports have **no live counters** for the admin account: `NeMo/Intf/eth<n>:getNetDevStats` answers 401 "Permission denied". Their history (S5) is the only source, so wired speeds update every 15 s.
 
+Now and then a sample of S1 has an empty entry for the interface (`"veip0": {}`, 1 of 100 in the recorded history): skip it, so its neighbours make a pair 20 s apart.
+
 Access points, radios and ports differ between models: take their names from the capabilities (02), never from this table.
 
 ## Directions
@@ -56,7 +58,7 @@ The sources count from different sides. **The device's event log (S6) and the Wi
 | S13 usage totals | ? | ? | check (08 › H8) |
 | WireGuard clients (`wireguard.client_status`, More › *Remote access*) | `SentBytes` | `ReceivedBytes` | the router's VPN server, sending to the device ✅ (an iPhone through the VPN: ↓ grew during a download, ↑ during an upload, 08 › H17) |
 
-Put this table in code as one mapping, with a test for each row.
+Put this table in code as one mapping (`CounterSource` in `LiveMetrics`), with a test for each row.
 
 ## Examples
 
@@ -117,10 +119,12 @@ speed (bit/s) = (bytes₂ − bytes₁) × 8 / (t₂ − t₁)
 - **Counter resets**: a smaller value than before means the router restarted, or the device reconnected (S7's counters start again when a device reconnects; S6's don't: 08 › H10). Drop that pair; the next pair is fine again.
 - **Gaps**: a pair more than 3 intervals apart (a missed poll, the app paused) gives no speed: draw a gap.
 - **The first sample** of a series gives no speed yet.
-- **The figure shown**: the average of the last 3 speeds (WAN: 6 s at 2 s), so it doesn't jump around. Charts show every point.
+- **The figure shown**: the average of the last 3 speeds (WAN: 6 s at 2 s), so it doesn't jump around. Charts show every point. Until the live samples give a speed, it's the history's. It's gone when its newest speed is older than 3 intervals, so a figure never stays up after polling stopped.
 - **Units**: below 1 Mbit/s in kbit/s, from 1 000 Mbit/s in Gbit/s; three significant digits. Totals in MB or GB (D12).
 
 **History and live on one chart.** The router's history (S1) has router times, live samples (S2) phone times. Measure the offset once per session: `sysbus.time()` (the router's clock) against the phone's clock. Then draw the router's samples at router time + offset. Keep the live samples after the last history sample, and don't compute a speed across the join: S1 and S2 read the same `veip0` counters, but at different moments.
+
+In code (`Series` in `LiveMetrics`), a series is made of **runs**: the router's history, or the phone's samples since polling last started. Speeds are worked out within a run only. History read again fills only what the series doesn't cover yet: a log read again (S5, S6 on guest Wi-Fi, Home's S1) continues its run, and coming back to the app, the history adds what happened while it was away, after the samples it had.
 
 ## The engine
 

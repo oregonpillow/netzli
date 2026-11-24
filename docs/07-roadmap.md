@@ -109,7 +109,7 @@ A useful app that changes nothing on the router.
 
 Live traffic and health, as in 04.
 
-- [ ] **P2.1 Speed calculation** in `LiveMetrics`: samples, speeds, the directions table (04 › *Directions*: one test per row), counter resets, gaps, the first sample, averaging, and history and live samples joined with the clock offset.
+- [x] **P2.1 Speed calculation** in `LiveMetrics`: samples, speeds, the directions table (04 › *Directions*: one test per row), counter resets, gaps, the first sample, averaging, and history and live samples joined with the clock offset.
 - [ ] **P2.2 `LiveEngine`** (04 › *The engine*): topics and subscriptions, paces, shared requests, backoff, dropping a source after a 404 or a "Permission denied". Settings › *Live updates* sets the pace (01 › *Settings*).
 - [ ] **P2.3 Event channel**: open, long polling with its own timeout outside the limit of 3 (02 › *Session*), a new channel after a new login, `sysinfo` and `cpu` events.
 - [ ] **P2.4 Live › Now**: Internet, Breakdown with its filters, Top devices, Router health, (A) Wi-Fi radios.
