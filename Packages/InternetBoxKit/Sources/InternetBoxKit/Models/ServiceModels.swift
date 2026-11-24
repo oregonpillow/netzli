@@ -1,0 +1,234 @@
+import Foundation
+
+/// The guest Wi-Fi, from `wifi.guest()`.
+public struct GuestNetwork: Sendable, Hashable, Codable {
+    public var isEnabled: Bool
+    /// e.g. "Enabled".
+    public var status: String?
+    /// The router's address on the guest network, e.g. "10.128.0.1".
+    public var address: String?
+    public var netmask: String?
+    public var dhcpMinAddress: String?
+    public var dhcpMaxAddress: String?
+    /// The hours after which it turns off once it's on, or 0 if it stays on.
+    public var activationTimeoutHours: Int
+
+    public init(json: JSONValue) {
+        isEnabled = json["Enable"]?.boolValue ?? false
+        status = json["Status"]?.stringValue
+        address = json["Address"]?.stringValue
+        netmask = json["Netmask"]?.stringValue
+        dhcpMinAddress = json["DHCPMinAddress"]?.stringValue
+        dhcpMaxAddress = json["DHCPMaxAddress"]?.stringValue
+        activationTimeoutHours = json["ActivationTimeout"]?.intValue.map { Int(clamping: $0) } ?? 0
+    }
+
+    /// The guest network, 10.128.0.0/16 by default, to check fixed addresses against (01 › Devices).
+    public var network: LocalNetwork {
+        if let address = address.flatMap(IPv4Address.init), let netmask = netmask.flatMap(IPv4Address.init) {
+            return LocalNetwork(address: address, netmask: netmask)
+        }
+        return LocalNetwork(address: IPv4Address(0x0A80_0001), netmask: IPv4Address(0xFFFF_0000))
+    }
+
+    /// The timer of `wifi.activationTimer()`'s answer: the hours it was set to, 0 if the guest Wi-Fi stays on. It's
+    /// the length the timer was set to, not the time left.
+    public static func timerHours(in body: JSONValue) -> Int {
+        body.intValue.map { Int(clamping: $0) } ?? 0
+    }
+}
+
+/// The VPN server, from `wireguard.serverStatus()`.
+public struct WireGuardServer: Sendable, Hashable, Codable {
+    /// The router's name for it, "default".
+    public var alias: String?
+    public var isEnabled: Bool
+    /// e.g. "Enabled" or "Disabled".
+    public var status: String?
+    public var listenPort: Int?
+    /// The VPN's addresses, e.g. "10.0.1.0/24".
+    public var subnet: String?
+
+    public init(json: JSONValue) {
+        alias = json["Alias"]?.stringValue
+        isEnabled = json["Enable"]?.boolValue ?? false
+        status = json["Status"]?.stringValue
+        listenPort = json["ListenPort"]?.intValue.map { Int(clamping: $0) }
+        subnet = json["SubnetIPv4"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// The server in the answer's body, which is keyed by the router's paths, e.g. "WireGuard.Server.1.": the first
+    /// entry with an alias.
+    public static func first(in body: JSONValue) -> WireGuardServer? {
+        WireGuardEntries.objects(in: body).first.map(WireGuardServer.init(json:))
+    }
+}
+
+/// A VPN client, from `wireguard.clients()`. Its keys aren't kept: only its name and state.
+public struct WireGuardClient: Sendable, Hashable, Codable, Identifiable {
+    /// Its name, 3–16 letters, digits, - or _: also its ID in the router's calls.
+    public var alias: String
+    public var isEnabled: Bool
+    /// Whether it may reach devices at home, not only the internet.
+    public var intranetAccess: Bool
+    /// Its address in the VPN, e.g. "10.0.1.2".
+    public var privateIPAddress: String?
+    /// e.g. "Enabled" or "Disabled".
+    public var status: String?
+
+    public var id: String { alias }
+
+    public init(alias: String, json: JSONValue) {
+        self.alias = alias
+        isEnabled = json["Enable"]?.boolValue ?? false
+        intranetAccess = json["IntranetAccess"]?.boolValue ?? false
+        privateIPAddress = json["PrivateIPAddress"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+        status = json["Status"]?.stringValue
+    }
+
+    /// The clients in the answer's body, which is keyed by the router's paths, e.g. "WireGuard.Server.1.Client.1.",
+    /// in the router's order.
+    public static func list(in body: JSONValue) -> [WireGuardClient] {
+        WireGuardEntries.objects(in: body).compactMap { json in
+            guard let alias = json["Alias"]?.stringValue, !alias.isEmpty else { return nil }
+            return WireGuardClient(alias: alias, json: json)
+        }
+    }
+}
+
+/// A VPN client's connection, from `wireguard.clientStatus(alias:)`.
+public struct WireGuardClientStatus: Sendable, Hashable, Codable {
+    public var isConnected: Bool
+    /// Seconds since it connected, while it's connected.
+    public var connectionDuration: Int64?
+    public var lastConnected: Date?
+    public var receivedBytes: Int64?
+    public var sentBytes: Int64?
+
+    public init(json: JSONValue) {
+        isConnected = json["Connected"]?.boolValue ?? false
+        connectionDuration = json["ConnectionDuration"]?.intValue
+        lastConnected = RouterDate.parse(json["LastConnectTimestamp"]?.stringValue)
+        receivedBytes = json["ReceivedBytes"]?.intValue
+        sentBytes = json["SentBytes"]?.intValue
+    }
+
+    /// The status in the answer's body, keyed by the router's path, e.g. "WireGuard.Server.1.Client.1.InfoStats.".
+    public static func first(in body: JSONValue) -> WireGuardClientStatus? {
+        guard let object = body.objectValue else { return nil }
+        let entry = object.keys.sorted().compactMap { object[$0] }.first { $0["Connected"] != nil }
+        return entry.map(WireGuardClientStatus.init(json:)) ?? (body["Connected"] != nil ? .init(json: body) : nil)
+    }
+}
+
+/// WireGuard's answers are keyed by the router's paths, with an empty entry for the list itself:
+/// `{"WireGuard.Server.1.Client.": {}, "WireGuard.Server.1.Client.1.": {"Alias": …}}`.
+enum WireGuardEntries {
+    /// The entries with an alias, by their number in the path.
+    static func objects(in body: JSONValue) -> [JSONValue] {
+        guard let object = body.objectValue else { return [] }
+        return object.keys.sorted { number(in: $0) < number(in: $1) }.compactMap { key in
+            guard let entry = object[key], entry["Alias"] != nil else { return nil }
+            return entry
+        }
+    }
+
+    /// The last number in a path such as "WireGuard.Server.1.Client.12.": 12.
+    static func number(in path: String) -> Int {
+        path.split(separator: ".").last.flatMap { Int($0) } ?? 0
+    }
+}
+
+/// A DynDNS host name, from `dyndns.hosts()`. Its password isn't kept.
+public struct DynDNSHost: Sendable, Hashable, Codable {
+    /// e.g. "myhome.ddns.net".
+    public var hostname: String
+    /// e.g. "Swisscom" or "dyndns".
+    public var service: String?
+    public var isEnabled: Bool
+    /// e.g. "UPDATED".
+    public var status: String?
+    public var lastUpdate: Date?
+
+    public init?(json: JSONValue) {
+        guard let hostname = json["hostname"]?.stringValue, !hostname.isEmpty else { return nil }
+        self.hostname = hostname
+        service = json["service"]?.stringValue
+        isEnabled = json["enable"]?.boolValue ?? false
+        status = json["status"]?.stringValue
+        lastUpdate = RouterDate.parse(json["last_update"]?.stringValue)
+    }
+
+    public static func list(in body: JSONValue) -> [DynDNSHost] {
+        (body.arrayValue ?? []).compactMap(DynDNSHost.init(json:))
+    }
+}
+
+/// A fixed IP address reserved for a device, from `dhcp.staticLeases(pool:)`.
+public struct StaticLease: Sendable, Hashable, Codable {
+    /// Upper case with colons, like the devices' keys.
+    public var mac: String
+    public var ipAddress: String
+
+    public init?(json: JSONValue) {
+        guard let mac = json["MACAddress"]?.stringValue, let ip = json["IPAddress"]?.stringValue,
+            let normalized = try? MACAddress.normalized(mac)
+        else { return nil }
+        self.mac = normalized
+        ipAddress = ip
+    }
+
+    public init(mac: String, ipAddress: String) {
+        self.mac = mac
+        self.ipAddress = ipAddress
+    }
+
+    public static func list(in body: JSONValue) -> [StaticLease] {
+        (body.arrayValue ?? []).compactMap(StaticLease.init(json:))
+    }
+}
+
+/// The session's user, from `httpService.currentUser()`.
+public struct CurrentUser: Sendable, Hashable, Codable {
+    /// e.g. "admin".
+    public var user: String?
+    /// e.g. ["http", "admin"].
+    public var groups: [String]
+
+    public init(json: JSONValue) {
+        user = json["user"]?.stringValue
+        groups = json["groups"]?.arrayValue?.compactMap(\.stringValue) ?? []
+    }
+}
+
+/// One of the router's lights, from `led.status(_:)`.
+public struct LightStatus: Sendable, Hashable, Codable {
+    /// 0 (off) to 100.
+    public var brightness: Int?
+    /// e.g. "PlainWhite".
+    public var color: String?
+
+    public init(json: JSONValue) {
+        brightness = json["Brightness"]?.intValue.map { Int(clamping: $0) }
+        color = json["CurrentColor"]?.stringValue
+    }
+}
+
+/// The router's model in the app's words (01 › Names and icons): "Internet-Box 4" for "IB4-…", and so on.
+public enum RouterModelName {
+    /// "Internet-Box 4" for "IB4-00"; anything else as the router names it; nil for no model.
+    public static func display(_ modelName: String?) -> String? {
+        guard let modelName, !modelName.isEmpty else { return nil }
+        guard let generation = generation(of: modelName) else { return modelName }
+        return "Internet-Box \(generation)"
+    }
+
+    /// The number in "IB<n>-…", e.g. 4 for "IB4-00".
+    public static func generation(of modelName: String) -> Int? {
+        let upper = modelName.uppercased()
+        guard upper.hasPrefix("IB"), let dash = upper.firstIndex(of: "-") else { return nil }
+        let digits = upper[upper.index(upper.startIndex, offsetBy: 2)..<dash]
+        guard !digits.isEmpty, digits.allSatisfy(\.isNumber) else { return nil }
+        return Int(digits)
+    }
+}

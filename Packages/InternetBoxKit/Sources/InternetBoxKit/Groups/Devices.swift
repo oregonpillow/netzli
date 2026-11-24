@@ -5,6 +5,20 @@ extension InternetBox {
     public struct Devices: Sendable {
         let connection: any RouterConnection
 
+        /// The types the web UI offers, which pick a device's icon (devices.py: DEVICE_TYPES). The router also sends
+        /// types of its own, e.g. "iPhone", "Computer" or "Android Phone".
+        public static let deviceTypes: [String] = [
+            "generic", "computer", "laptop", "tv", "storage", "dect", "smartphone", "tablette", "ipad", "gameconsole",
+            "printer", "avplayer", "chromecast", "wlan box", "starwifi5", "starwifi5pro", "imaging", "liveradio",
+            "speaker", "sonos-speaker", "generic-speaker", "wireless repeater", "miscellaneous", "tv box",
+            "tv box ip1800", "tv box ip2000", "tv box ip2300", "apple-tv", "dect repeater", "ethernet switch",
+            "circle-camera", "camera", "video-camera", "homeplug", "swisscom smart switch", "ha-switch", "bulb",
+            "lamp-1", "lamp-2", "lamp-3", "lamp-4", "lamp-5", "led-strip", "xmas-tree", "ule", "small-button",
+            "netatmo-outdoor", "netatmo-additional", "netatmo-indoor", "coffee-maker", "fan", "gigaset",
+            "motion-sensor", "heating", "smart-watch", "remote-control", "white-goods", "irobot", "square", "circle",
+            "triangle",
+        ]
+
         /// Device information such as model name, serial number, firmware version and uptime. Works without the
         /// password. (devices.py: info)
         public func info() async throws -> RouterAnswer {
@@ -46,6 +60,12 @@ extension InternetBox {
         /// e.g. `veip0`. (devices.py: network_xt)
         public func networkXT() async throws -> RouterAnswer {
             try await connection.call(.ws("Devices.Device.HGW", "getEventLog", ["type": "network_xt"]))
+        }
+
+        /// The router's memory: `Total`, `Free`, `Cached` and `Buffered`, in kB (`MemoryStatus`).
+        /// (devices.py: memory_status)
+        public func memoryStatus() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("DeviceInfo/MemoryStatus:get"))
         }
     }
 }

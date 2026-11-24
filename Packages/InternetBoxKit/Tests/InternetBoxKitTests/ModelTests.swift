@@ -1,0 +1,284 @@
+import Foundation
+import Testing
+
+@testable import InternetBoxKit
+
+/// The logic the screens use: signal and health words, schedules, time limits, model names, why the router started.
+@Suite("Models")
+struct ModelTests {
+    /// Monday 2026-11-23 00:00 in UTC.
+    static let monday = Date(timeIntervalSince1970: 1_795_392_000)
+    static let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    static func at(_ day: Weekday, _ hour: Int, _ minute: Int = 0) -> Int {
+        day.rawValue * WeekTime.day + hour * 3600 + minute * 60
+    }
+
+    /// Blocked periods in the router's format: those past Sunday midnight split, sorted (scheduler.py:
+    /// _blocked_periods).
+    static func schedule(_ periods: [(Int, Int)], enabled: Bool = true, value: String = "Enable") -> Schedule {
+        var split: [Schedule.Period] = []
+        for (begin, end) in periods {
+            if begin > end {
+                split += [Schedule.Period(begin: begin, end: WeekTime.week), Schedule.Period(begin: 0, end: end)]
+            } else {
+                split.append(Schedule.Period(begin: begin, end: end))
+            }
+        }
+        return Schedule(id: "AA:BB:CC:DD:EE:FF", isEnabled: enabled, periods: split.sorted { $0.begin < $1.begin })
+    }
+
+    static let schoolNights = schedule(
+        [Weekday.sunday, .monday, .tuesday, .wednesday, .thursday].map { day in
+            (at(day, 21), at(day.next, 7) % WeekTime.week)
+        })
+
+    @Test("Wi-Fi signal words (08 › Q5)")
+    func signalWords() {
+        let words = [-40, -55, -56, -67, -68, -75, -76, -90].map { SignalQuality(dBm: Int64($0)) }
+        #expect(words == [.excellent, .excellent, .good, .good, .fair, .fair, .weak, .weak])
+        #expect(SignalQuality.weak < .excellent)
+    }
+
+    @Test("Fibre signal words (08 › Q4)")
+    func fibreWords() {
+        let words = [-5.0, -7.9, -8, -17.471, -24, -24.1, -27, -27.1, -30].map(FibreSignal.init(receivedPowerDBm:))
+        #expect(words == [.tooStrong, .tooStrong, .good, .good, .good, .fair, .fair, .weak, .weak])
+    }
+
+    @Test("Hot when thermal mitigation is on or a sensor is above 85 °C (08 › Q7)")
+    func temperatureWords() {
+        func sensor(_ celsius: Double, enabled: Bool = true) -> TemperatureSensor {
+            TemperatureSensor(name: "cpu", json: ["Value": .double(celsius), "Enable": .bool(enabled)])
+        }
+        let off = ThermalMitigation(json: ["Status": "Disabled"])
+        #expect(TemperatureLevel(sensors: [sensor(54), sensor(85)], mitigation: off) == .normal)
+        #expect(TemperatureLevel(sensors: [sensor(54), sensor(85.5)], mitigation: off) == .hot)
+        #expect(TemperatureLevel(sensors: [sensor(90, enabled: false)], mitigation: off) == .normal)
+        #expect(
+            TemperatureLevel(sensors: [sensor(40)], mitigation: ThermalMitigation(json: ["Status": "Level1"])) == .hot)
+        #expect(TemperatureLevel(sensors: [], mitigation: nil) == .normal)
+        #expect([sensor(40), sensor(58), sensor(90, enabled: false)].hottest?.celsius == 58)
+    }
+
+    @Test("Whether the internet works: the web interface's rule")
+    func internetWorks() {
+        func wan(_ link: String, _ state: String, _ proto: String = "dhcp", ip: String? = nil) -> WANStatus {
+            var json: [String: JSONValue] = ["LinkState": .string(link), "ConnectionState": .string(state)]
+            json["Protocol"] = .string(proto)
+            if let ip { json["IPAddress"] = .string(ip) }
+            return WANStatus(json: .object(json))
+        }
+        #expect(wan("up", "Bound").isConnected)
+        #expect(wan("up", "Connected", "ppp").isConnected)
+        #expect(wan("up", "Renewing").isConnected)
+        #expect(!wan("up", "Renewing", "ppp").isConnected)
+        #expect(!wan("down", "Bound").isConnected)
+        #expect(!wan("up", "Idle").isConnected)
+        #expect(!wan("up", "Bound", ip: "0.0.0.0").isConnected)
+    }
+
+    @Test("Days of the week, Monday first")
+    func weekdays() {
+        #expect(Weekday(of: Self.monday, calendar: Self.utc) == .monday)
+        #expect(Weekday(of: Self.monday.addingTimeInterval(6 * 86_400 + 3600), calendar: Self.utc) == .sunday)
+        #expect(Weekday.monday.calendarWeekday == 2)
+        #expect(Weekday.sunday.calendarWeekday == 1)
+        #expect(Weekday.sunday.next == .monday)
+        #expect(Weekday.monday.previous == .sunday)
+        let runs = Weekday.runs(of: [.sunday, .monday, .tuesday, .wednesday, .thursday])
+        #expect(runs == [Weekday.ClosedRun(first: .sunday, last: .thursday)])
+        #expect(runs[0].count == 5)
+        #expect(
+            Weekday.runs(of: [.monday, .wednesday, .thursday, .saturday]) == [
+                Weekday.ClosedRun(first: .monday, last: .monday),
+                Weekday.ClosedRun(first: .wednesday, last: .thursday),
+                Weekday.ClosedRun(first: .saturday, last: .saturday),
+            ])
+        #expect(Weekday.runs(of: Set(Weekday.allCases)) == [Weekday.ClosedRun(first: .monday, last: .sunday)])
+        #expect(Weekday.runs(of: []).isEmpty)
+    }
+
+    @Test("Times in schedules: seconds since Monday 00:00")
+    func weekTime() throws {
+        let wednesdayNoon = Self.monday.addingTimeInterval(2 * 86_400 + 12 * 3600)
+        #expect(WeekTime.seconds(of: wednesdayNoon, calendar: Self.utc) == Self.at(.wednesday, 12))
+        let next = try #require(WeekTime.date(at: Self.at(.wednesday, 21), after: wednesdayNoon, calendar: Self.utc))
+        #expect(next == Self.monday.addingTimeInterval(2 * 86_400 + 21 * 3600))
+        let nextWeek = try #require(WeekTime.date(at: Self.at(.monday, 7), after: wednesdayNoon, calendar: Self.utc))
+        #expect(nextWeek == Self.monday.addingTimeInterval(7 * 86_400 + 7 * 3600))
+        let earlierToday = try #require(
+            WeekTime.date(at: Self.at(.wednesday, 7), after: wednesdayNoon, calendar: Self.utc))
+        #expect(earlierToday == Self.monday.addingTimeInterval(9 * 86_400 + 7 * 3600))
+        #expect(
+            WeekTime.date(at: WeekTime.week, after: wednesdayNoon, calendar: Self.utc)
+                == nextWeek.addingTimeInterval(-7 * 3600))
+    }
+
+    @Test("School nights: across midnight, and across the week's end")
+    func schoolNights() throws {
+        let schedule = Self.schoolNights
+        #expect(schedule.periods.first == Schedule.Period(begin: 0, end: Self.at(.monday, 7)))
+        #expect(schedule.periods.last == Schedule.Period(begin: Self.at(.sunday, 21), end: WeekTime.week))
+        #expect(schedule.spans.count == 5, "the periods at the week's end are joined")
+        #expect(!schedule.blocksAllWeek)
+        #expect(schedule.span(containing: Self.at(.sunday, 23)) == schedule.span(containing: Self.at(.monday, 1)))
+        #expect(schedule.span(containing: Self.at(.monday, 12)) == nil)
+
+        guard case .parts(let parts) = schedule.summary else {
+            Issue.record("Expected parts, got \(schedule.summary)")
+            return
+        }
+        #expect(parts.count == 1)
+        let part = try #require(parts.first)
+        #expect(part.days == [.monday, .tuesday, .wednesday, .thursday, .sunday])
+        #expect(Weekday.runs(of: Set(part.days)) == [Weekday.ClosedRun(first: .sunday, last: .thursday)])
+        #expect(part.start == 21 * 60)
+        #expect(part.end == 7 * 60)
+        #expect(part.endsNextDay)
+        #expect(part.endDay == nil)
+
+        #expect(schedule.nextChange(after: Self.at(.wednesday, 12)) == Self.at(.wednesday, 21))
+        #expect(schedule.nextChange(after: Self.at(.wednesday, 22)) == Self.at(.thursday, 7))
+        #expect(schedule.nextChange(after: Self.at(.sunday, 23)) == Self.at(.monday, 7))
+        #expect(schedule.nextChange(after: Self.at(.friday, 12)) == Self.at(.sunday, 21))
+    }
+
+    @Test("All week, every day, a weekend, nothing")
+    func otherSchedules() throws {
+        let allWeek = Self.schedule([(0, WeekTime.week)])
+        #expect(allWeek.blocksAllWeek)
+        #expect(allWeek.summary == .allWeek)
+        #expect(allWeek.nextChange(after: 0) == nil)
+
+        let everyNight = Self.schedule(Weekday.allCases.map { (Self.at($0, 22), Self.at($0, 24)) })
+        guard case .parts(let parts) = everyNight.summary else {
+            Issue.record("Expected parts")
+            return
+        }
+        #expect(parts.map(\.days) == [Weekday.allCases])
+        #expect(parts.first?.start == 22 * 60)
+        #expect(parts.first?.end == 24 * 60)
+        #expect(parts.first?.endsNextDay == false)
+
+        let weekend = Self.schedule([(Self.at(.friday, 18), Self.at(.monday, 7))])
+        guard case .parts(let weekendParts) = weekend.summary else {
+            Issue.record("Expected parts")
+            return
+        }
+        let part = try #require(weekendParts.first)
+        #expect(weekendParts.count == 1)
+        #expect(part.days == [.friday])
+        #expect(part.start == 18 * 60)
+        #expect(part.end == 7 * 60)
+        #expect(part.endDay == .monday)
+
+        #expect(Self.schedule([]).summary == .nothing)
+        #expect(Schedule.single(in: false) == nil, "a device without a schedule")
+    }
+
+    @Test("Blocked now, and overrides (03 › Quirks to keep)")
+    func overrides() {
+        func schedule(_ json: [String: JSONValue]) -> Schedule {
+            var info: [String: JSONValue] = [
+                "ID": "AA:BB:CC:DD:EE:FF", "enable": true, "schedule": [], "value": "Enable",
+            ]
+            info.merge(json) { $1 }
+            return Schedule(json: .object(info))
+        }
+        #expect(schedule(["value": "Disable"]).isBlockingNow)
+        #expect(!schedule(["value": "Disable", "enable": false]).isBlockingNow)
+        #expect(schedule(["override": ""]).override == .none)
+        #expect(schedule(["override": "Enable"]).override == .allow)
+        #expect(schedule(["override": "Disable", "value": "Disable"]).override == .block)
+        #expect(schedule(["temporaryOverride": true]).override == .allowUntilNextChange)
+        #expect(schedule(["temporaryOverride": true, "value": "Disable"]).override == .blockUntilNextChange)
+        let periods = schedule([
+            "schedule": [["begin": 0, "end": 3600, "state": "Disable"], ["begin": 7200, "end": 3600]]
+        ])
+        #expect(periods.periods == [Schedule.Period(begin: 0, end: 3600)], "only blocked periods that make sense")
+    }
+
+    @Test("Daily time limits: 1440 minutes on every day is no limit (01 › Devices)")
+    func timeLimits() {
+        func limit(_ minutes: [Int], enabled: Bool = true) -> TimeLimit {
+            let days = Dictionary(
+                uniqueKeysWithValues: zip(Weekday.allCases, minutes).map { ($0.routerKey, JSONValue.int(Int64($1))) })
+            return TimeLimit(
+                json: ["allowedTime": .object(days), "enable": .bool(enabled), "subject": "MAC:aa:bb:cc:dd:ee:ff"])
+        }
+        #expect(limit(Array(repeating: 1440, count: 7)).summary == .noLimit)
+        #expect(!limit(Array(repeating: 1440, count: 7)).hasLimit)
+        #expect(limit(Array(repeating: 120, count: 7)).summary == .everyDay(minutes: 120))
+        #expect(
+            limit([120, 120, 120, 120, 120, 240, 240]).summary == .weekdaysAndWeekend(weekdays: 120, weekend: 240))
+        #expect(
+            limit([1440, 1440, 1440, 1440, 1440, 240, 240]).summary == .weekdaysAndWeekend(weekdays: 1440, weekend: 240)
+        )
+        #expect(limit([60, 120, 60, 120, 60, 240, 240]).summary == .perDay([60, 120, 60, 120, 60, 240, 240]))
+        #expect(limit(Array(repeating: 120, count: 7)).mac == "AA:BB:CC:DD:EE:FF")
+        #expect(TimeLimit(json: [:]).summary == .noLimit, "days without a limit have the whole day")
+        #expect(TimeLimit.ids(in: ["ids": ["aabbccddeeff"]]) == ["aabbccddeeff"])
+        #expect(TimeLimitUse(json: ["consumed": 15, "left": 0, "enable": true]).isUsedUp)
+        #expect(!TimeLimitUse(json: ["consumed": 15, "left": 0, "enable": false]).isUsedUp)
+    }
+
+    @Test("Router models in the app's words (01 › Names and icons)")
+    func modelNames() {
+        #expect(RouterModelName.display("IB4-00") == "Internet-Box 4")
+        #expect(RouterModelName.display("ib3-12") == "Internet-Box 3")
+        #expect(RouterModelName.display("IB10-01") == "Internet-Box 10")
+        #expect(RouterModelName.display("IBX-00") == "IBX-00")
+        #expect(RouterModelName.display("Wingo Box") == "Wingo Box")
+        #expect(RouterModelName.display("") == nil)
+        #expect(RouterModelName.display(nil) == nil)
+    }
+
+    @Test("Why the router started, from the boot history")
+    func bootCauses() {
+        func record(_ number: Int, _ reason: String, shutdown: String = "") -> BootRecord {
+            BootRecord(
+                number: number,
+                json: [
+                    "BootDate": "2026-11-19T17:25:08Z", "BootReason": .string(reason),
+                    "ShutdownDate": shutdown.isEmpty ? "0001-01-01T00:00:00Z" : "2026-11-19T17:24:33Z",
+                    "ShutdownReason": .string(shutdown),
+                ])
+        }
+        let history = [
+            record(1, "POR", shutdown: "Upgrade"), record(2, "Watchdog", shutdown: "Netzli"), record(3, "NMC"),
+            record(4, "POR"), record(5, "Watchdog"), record(6, "Something"),
+        ]
+        #expect(history[0].cause(in: history) == .powerCut)
+        #expect(history[1].cause(in: history) == .firmwareUpdate)
+        #expect(history[2].cause(in: history) == .restart(by: "Netzli"))
+        #expect(history[3].cause(in: history) == .powerCut)
+        #expect(history[4].cause(in: history) == .watchdog)
+        #expect(history[5].cause(in: history) == .unknown)
+        #expect(history[3].shutdownDate == nil, "0001-01-01 means none")
+        #expect(history[2].bootDate != nil)
+    }
+
+    @Test("IP address conflicts, as the web interface reads them")
+    func ipConflicts() {
+        #expect(IPConflict.list(in: [:]).isEmpty)
+        let conflicts = IPConflict.list(in: ["192.168.1.20": ["AA:BB:CC:DD:EE:01", "AA:BB:CC:DD:EE:02"], "x": "AA:BB"])
+        #expect(conflicts.map(\.address) == ["192.168.1.20", "x"])
+        #expect(conflicts.map(\.devices) == [["AA:BB:CC:DD:EE:01", "AA:BB:CC:DD:EE:02"], ["AA:BB"]])
+    }
+
+    @Test("Input checks: time limit IDs, DHCP pools, lights")
+    func inputChecks() throws {
+        #expect(try InternetBox.MST.id(mac: "AA-BB-CC-DD-EE-FF") == "aabbccddeeff")
+        #expect(throws: RouterError.self) { try InternetBox.MST.id(mac: "not a MAC") }
+        #expect(try InternetBox.DHCP.Pool(checking: "guest") == .guest)
+        #expect(throws: RouterError.self) { try InternetBox.DHCP.Pool(checking: "office") }
+        #expect(try InternetBox.LED.Light(checking: "status") == .status)
+        #expect(try InternetBox.LED.Light(checking: "WIRELESS") == .wireless)
+        #expect(throws: RouterError.self) { try InternetBox.LED.Light(checking: "power") }
+    }
+}

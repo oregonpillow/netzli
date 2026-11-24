@@ -11,12 +11,28 @@ public struct InternetBox: Sendable {
 
     /// devices.py
     public var devices: Devices { Devices(connection: connection) }
+    /// dhcp.py
+    public var dhcp: DHCP { DHCP(connection: connection) }
+    /// dyndns.py
+    public var dyndns: DynDNS { DynDNS(connection: connection) }
+    /// http_service.py
+    public var httpService: HTTPService { HTTPService(connection: connection) }
     /// lan.py
     public var lan: LAN { LAN(connection: connection) }
+    /// led.py
+    public var led: LED { LED(connection: connection) }
+    /// mitigation.py
+    public var mitigation: Mitigation { Mitigation(connection: connection) }
+    /// mst.py
+    public var mst: MST { MST(connection: connection) }
     /// nmc.py
     public var nmc: NMC { NMC(connection: connection) }
+    /// scheduler.py
+    public var scheduler: Scheduler { Scheduler(connection: connection) }
     /// sysbus.py
     public var sysbus: Sysbus { Sysbus(connection: connection) }
+    /// temperature.py
+    public var temperature: Temperature { Temperature(connection: connection) }
     /// wifi.py
     public var wifi: WiFi { WiFi(connection: connection) }
     /// wireguard.py
