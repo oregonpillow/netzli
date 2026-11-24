@@ -44,6 +44,7 @@ The answer to "is everything OK?" in one screen.
   - "Internet is working": `nmc.wan_status` has `LinkState` `up` and `ConnectionState` `Bound` (seen on fibre; DSL may differ: 08 › H12). The app uses the web interface's rule, which also accepts `Connected` (PPP) and `Renewing` (DHCP), unless the IPv4 address is 0.0.0.0 (`WANStatus.isConnected`).
   - "No internet connection": the router answers, but not with that.
   - "Can't reach your router": the router doesn't answer (*Connection states*).
+  - "Can't tell whether the internet works": the router answers, but its internet status couldn't be read.
 
   Underneath: the connection type ("Fibre" for `LinkType` `gpon`, "DSL" for a DSL line; other values as the router names them), the public IPv4 address (tap to copy) and the router's uptime ("Running for 3 days"). No speed: the line's rate isn't the subscription's, and the speed test is one tap away.
 - **Internet now**: ↓ download and ↑ upload, in Mbit/s, with the last 15 minutes as a small chart. Tap: Live.
@@ -201,7 +202,7 @@ Model, firmware, uptime, number of starts and why it last started ("after a powe
 
 ## Connection states
 
-One banner at the top of every screen, with cached data dimmed under it:
+One banner at the top of every screen, under its navigation bar, with cached data dimmed below:
 
 | State | Banner | Action |
 | --- | --- | --- |
@@ -212,6 +213,7 @@ One banner at the top of every screen, with cached data dimmed under it:
 | Router busy | "The router isn't answering. Trying again…" | backs off by itself |
 | Restarting | "Your router is restarting. This takes a few minutes." | progress |
 | A different router | "This isn't Home, it's another Internet-Box." | *Add it* |
+| Certificate | "This router's certificate can't be checked." | *Details*: the certificate, and "Trust this router?" (02 › *TLS*) |
 | Demo | "Demo: these aren't real devices." | *Leave demo* |
 
 A function the router doesn't have (HTTP 404, or a missing capability) isn't an error: its feature is hidden (02 › *Capabilities*). Which state applies is decided as in 02 › *Discovery* (*Not at home, or busy?*).

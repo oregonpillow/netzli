@@ -38,7 +38,7 @@ netzli/
 │   │   └── Support/                    # Face ID, lookup tables (device icons, model names)
 │   ├── Resources/                      # Assets, Localizable.xcstrings, PrivacyInfo.xcprivacy, Info.plist
 │   ├── Config/                         # Netzli.xcconfig; Local.xcconfig, not committed: signing team, bundle ID
-│   └── Tests/                          # app unit tests; UITests run in demo mode
+│   └── Tests/                          # unit tests; UI tests in demo mode, and one with the real router (Testing)
 ├── Packages/InternetBoxKit/
 │   ├── Package.swift
 │   ├── Sources/
@@ -56,7 +56,8 @@ netzli/
 ├── Fixtures/
 │   ├── golden-requests.json            # exported from pyinternetbox (Testing); tests read it by path
 │   └── anonymizer-sample.json          # keeps anonymize.py and Swift's Anonymizer in step (Tools and pyinternetbox)
-├── tools/                              # Python, run in pyinternetbox's environment (Tools and pyinternetbox)
+├── tools/                              # Python, run in pyinternetbox's environment (Tools and pyinternetbox);
+│                                       # and sync-strings.sh (CI), router-ui-test.sh (Testing)
 ├── .github/workflows/ci.yml            # CI
 └── docs/
 ```
@@ -192,7 +193,7 @@ In `urlSession(_:didReceive:completionHandler:)`, for server trust:
 2. Any other host, e.g. `192.168.1.1`: check the same certificate chain, but for the name `internetbox.swisscom.ch`: `SecTrustSetPolicies(trust, SecPolicyCreateSSL(true, "internetbox.swisscom.ch" as CFString))`, then `SecTrustEvaluateWithError`.
 3. If that fails, e.g. a Wingo box with another certificate, or an expired one on a box that hasn't been updated: **pin it**. Show the certificate's details once, with "This router's certificate can't be checked. Trust this router?" If the user agrees, store the SHA-256 of its public key with the router's profile, and from then on accept only that key from that router.
 
-Info.plist: `NSAppTransportSecurity › NSAllowsLocalNetworking = YES` (check whether it's needed: 08 › H16).
+Info.plist needs no `NSAppTransportSecurity` key: HTTPS to the router's IP address works without `NSAllowsLocalNetworking`, with the certificate checked as above (08 › H16).
 
 ### Discovery
 
@@ -205,7 +206,7 @@ The **serial number** (`DeviceInfo:get`, no password needed) identifies a router
 
 `NWPathMonitor` starts a new check whenever the network changes, e.g. Wi-Fi to mobile data or the VPN connecting.
 
-**Not at home, or busy?** `unreachable` covers both. When a call fails with it, ask `DeviceInfo:get` (no password, 3 s). If it answers with this router's serial number, the router is busy: 01's *Router busy*, with backoff. If another serial number answers, it's *A different router*. If nothing answers, it's *Not at home*.
+**Not at home, or busy?** `unreachable` covers both. When a call fails with it, ask `DeviceInfo:get` (no password, 3 s). If it answers with this router's serial number, the router is busy: 01's *Router busy*, trying again after 5, 10, 20 and 40 s, then every minute. If another serial number answers, it's *A different router*, unless it's another saved router: then the app switches to that one. If nothing answers, it's *Not at home*. A refresh asks the same before it logs in, so the banner is right before any call fails. Over the router's name and public DNS servers, that question takes about 2.5 s of its 3 (step 1), so a slow Wi-Fi could make it say *Not at home* (07 › P1, *Done when*).
 
 ### This iPhone
 
@@ -230,8 +231,8 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
 
 ## The app
 
-- **Stores**: `@Observable` classes, one per area, created for the active router and passed down with `.environment`. They hold what the screens show and call `InternetBoxKit`; logic worth testing goes into the package.
-- **RouterStore**: connection state, the profile, capabilities, and the overview for Home. `refresh()` on appear, on pull-to-refresh and when the app comes back to the foreground.
+- **Stores**: `@MainActor @Observable` classes, created for the active router and passed down with `.environment`. They hold what the screens show and call `InternetBoxKit`; logic worth testing goes into the package. `AppModel` holds what isn't one router's: storage, the profiles, the demo, settings, navigation and the lock on secrets.
+- **RouterStore**: connection state, the profile, capabilities, and the overview for Home; it owns `DevicesStore`, `WiFiStore` and `MoreStore`. `refresh()` on appear, on pull-to-refresh and when the app comes back to the foreground; More's screens read when they open. Every read goes through `RouterStore.read`, which sorts out what a failure means: the banner for the connection, a hidden section for a missing function, "Couldn't update" for anything else (01 › *When something's missing*).
 - **ChangeCoordinator** runs every change (01 › *Safety*):
   1. Ask, if the function's question applies (from `FunctionCatalog`), with the *This iPhone* warning when it applies.
   2. Queue it: one change at a time.
@@ -262,10 +263,10 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
 ## Security and privacy
 
 - **Keychain**: one generic password for each router (service `netzli.router`, account = serial number), `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, so actions and background refresh can log in while the iPhone is locked (06).
-- **Secrets on screen**: Face ID or the passcode (`LAContext`, `.deviceOwnerAuthentication`) unlocks them for 1 minute. The pasteboard gets them for this device only, for 2 minutes (`UIPasteboard.setItems(_:options:)` with `.localOnly` and `.expirationDate`).
+- **Secrets on screen**: Face ID or the passcode (`LAContext`, `.deviceOwnerAuthentication`) unlocks them for 1 minute. On an iPhone without a passcode there's nothing to check with, so they show without asking. The pasteboard gets them for this device only, for 2 minutes (`UIPasteboard.setItems(_:options:)` with `.localOnly` and `.expirationDate`). While they're unlocked, or *Share Wi-Fi* is open, a cover hides the app in the app switcher.
 - **Logging**: `os.Logger`, with values `.private` by default. JSON that's logged goes through `hideSecrets(_:)`, a port of pyinternetbox's `hide_secrets`, with its key pattern `\w*(password|passphrase|secret|presharedkey|psk|privatekey|wepkey|r0khkey|pin|puk|token)`, plus results labelled as secret. Full request logs only in debug builds.
 - **Privacy**: no tracking, no data collected (App Store: "Data Not Collected"). `PrivacyInfo.xcprivacy` declares the required-reason APIs used, e.g. `UserDefaults`. Info.plist: `NSLocalNetworkUsageDescription`, `NSFaceIDUsageDescription`, `ITSAppUsesNonExemptEncryption = NO` (HTTPS through Apple's APIs only).
-- **App lock** (optional, 01): Face ID or the passcode on launch and when coming back after 1 minute.
+- **App lock** (optional, 01): Face ID or the passcode on launch and when coming back after 1 minute. It needs a passcode on the iPhone. The lock and the app switcher's cover are in a window of their own, above the app's sheets and alerts.
 
 ## Demo
 
@@ -276,7 +277,7 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
 - **Changes** update the state in memory, so read-back works. The demo starts fresh each time.
 - Event channels answer like the router: sysinfo every 5 s, CPU now and then.
 
-SwiftUI previews use `DemoRouter`; UI tests launch with `-demo`.
+SwiftUI previews use `DemoRouter` (`DemoPreview`, `AppModel.preview()`). UI tests launch with `-demo`, and with these arguments as needed: `-reset` (forget everything first), `-advanced`, `-tab <home|live|devices|wifi|more>`, `-open <screen>` (`internet`, `family`, `remoteAccess`, `network`, `router`, `settings`, `routers`, `about`, or `device:<MAC>`), and `-demoFail`, `-demoMissing` or `-demoEmpty <call>`, which make the demo's answers to a call (part of a sysbus path, or `Service:method`) fail, a 404, or empty: for 01 › *When something's missing*. In the demo, this iPhone is the device `02:00:00:00:00:07`, and two devices are new.
 
 Its first version (07 › P0.12) only replays the fixture: a read gets the answer recorded for the same call (path, body by JSON equality, and sent with the session or without it, like the request, when both were recorded); anything else is `notAvailable`. It keeps every request and tells reads from changes by the method (`get…`, `_get…`, `list…`, and a list of other reading methods checked against every golden case; downloads read, uploads change), so tests can check that something only reads.
 
@@ -311,7 +312,9 @@ Its first version (07 › P0.12) only replays the fixture: a read gets the answe
 2. **Decoders**: every typed model decodes the recorded fixtures of each model of router there are fixtures for.
 3. **Live metrics**: speed calculation, counter resets, history and live samples joined, directions (04), clock offset. Pure functions, many edge cases.
 4. **Input checks**: port pyinternetbox's unit tests for its checks (`tests/test_resources.py`): the same good and bad inputs.
-5. **UI tests** in demo mode: onboarding to Home, each tab, a change with its confirmation, Advanced mode showing and hiding things, secrets needing authentication (simulated).
+5. **UI tests** in demo mode: onboarding to Home, each tab, a change with its confirmation, Advanced mode showing and hiding things, secrets needing authentication (the simulator asks for its passcode, and takes any). Screenshots are attached only with `TEST_RUNNER_NETZLI_SCREENSHOTS=1`.
+
+   With the real router, one test (`RouterTests`) goes through onboarding and opens every tab. `tools/router-ui-test.sh` runs it on a Mac at home, with `IB_PASSWORD` set; without the script it's skipped. The password reaches the app through a named pipe, and only the pipe's path is in the environment: Xcode keeps the environment of the test and the app in the test results and the simulator's log. The app reads the pipe only in debug builds started by UI tests (`-uiTesting`). The test runs in a simulator of its own, which the script deletes afterwards, with the password the app saved and the router's data in its storage and log (XCTest logs what the test looks at); it deletes the test results too.
 6. **Against a real router** (`Tests/E2ETests`, run on a Mac on the home network): skipped unless `IB_PASSWORD` is set. `IB_HOSTNAME` defaults to `https://internetbox.swisscom.ch`, as in pyinternetbox (its `docs/reference/environment-variables.md`). Reads always. Changes need `IB_E2E_WRITES=1`, and each test restores what it changed, as pyinternetbox's E2E tests do. Disruptive ones need `IB_E2E_DISRUPTIVE=1` too, as in pyinternetbox. (pyinternetbox has no `IB_E2E_WRITES`: its tests that change settings are marked `destructive` and run unless excluded. This app is stricter, because agents run its tests.) Only the owner sets these two (07).
 7. **`ibox-probe`** (macOS): `swift run ibox-probe call wifi.station_stats --arg id=0` prints the answer, with secrets hidden; `ibox-probe live --seconds 60` (P2.8) prints the speeds of 04 every 2 s; `--record FILE` saves the answers in the fixture format (07 › P0.5), with personal data replaced. For checking things on a router quickly, and for the open questions in 08. Its other commands: `info` (model, firmware, serial number and certificate, without the password), `capabilities` (as the app probes them), `functions`, `discover` (as the app looks for the router), `sessions` (08 › H1) and `wrong-password` (08 › H2: one login with a wrong password). `call --without-password` sends the calls without a session (08 › H3). `call` refuses functions that change something unless given `--allow-writes`, which agents never use, and functions whose result is a secret (`nmc.backup`); it exits with 1 when the router refuses.
 
@@ -319,7 +322,7 @@ Its first version (07 › P0.12) only replays the fixture: a read gets the answe
 
 GitHub Actions (`.github/workflows/ci.yml`), on pull requests and on `main`:
 
-- **Build and test**, on GitHub's macOS runner with Xcode 27.2 (`runs-on: xcode-27`, then `xcode-select`): `swift-format lint --strict`, `swift test` in the package, XcodeGen and `xcodegen generate`, and `xcodebuild test` for the app on an iPhone 17 simulator with iOS 27.2 (unit and demo UI tests). Warnings are errors (`-warnings-as-errors`, `SWIFT_TREAT_WARNINGS_AS_ERRORS`). If it fails, the test results are kept for 7 days.
+- **Build and test**, on GitHub's macOS runner with Xcode 27.2 (`runs-on: xcode-27`, then `xcode-select`): `swift-format lint --strict`, `swift test` in the package, XcodeGen and `xcodegen generate`, and `xcodebuild test` for the app on an iPhone 17 simulator with iOS 27.2 (unit and demo UI tests; the one with the real router skips itself). Warnings are errors (`-warnings-as-errors`, `SWIFT_TREAT_WARNINGS_AS_ERRORS`). Then `tools/sync-strings.sh` adds the build's new strings to `Localizable.xcstrings`, which `xcodebuild` doesn't do, and the check fails if that changed the catalog. If it fails, the test results are kept for 7 days.
 - **Generated files**, on Linux: checks out pyinternetbox at the commit in `golden-requests.json`, sets it up with `uv sync --locked`, checks `tools/` with ruff (lines of 140), runs the scripts that write 05, `FunctionCatalog.swift`, `golden-requests.json` and the anonymizer sample's output, and fails if anything differs from what's committed (07 › P0.2).
 
 No router and no secrets in CI. macOS minutes cost more than Linux ones (10 times, for a private repository), so push in batches.
