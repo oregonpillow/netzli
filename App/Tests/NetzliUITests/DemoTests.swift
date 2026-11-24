@@ -17,11 +17,16 @@ final class DemoTests: XCTestCase {
 
         expect("Demo: these aren't real devices.", in: app)
         expect("Internet is working", in: app)
-        expect("15 connected · 6 on Wi-Fi, 9 wired", in: app)
-        expect("2 new since you last looked", in: app)
-        expect("Wi-Fi on · Guest on", in: app)
-        expect("Internet-Box 4", in: app)
+        let internet = app.element("internetNow")
+        XCTAssertTrue(internet.waitForExistence(timeout: 10))
+        let speed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value BEGINSWITH 'Download'"), object: internet)
+        wait(for: [speed], timeout: 10)
         screenshot("Home", of: app)
+        expect("15 connected · 6 on Wi-Fi, 9 wired", in: app, scrolling: true)
+        expect("2 new since you last looked", in: app)
+        expect("Wi-Fi on · Guest on", in: app, scrolling: true)
+        expect("Internet-Box 4", in: app, scrolling: true)
 
         // Without a saved router, leaving the demo goes back to Welcome.
         app.buttons["Leave demo"].tap()
@@ -69,11 +74,17 @@ final class DemoTests: XCTestCase {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "device:02:00:00:00:00:06")
         app.launch()
         expect("Lena's iPad", in: app)
-        expect("Parental controls", in: app)
-        expect("Daily time limit", in: app)
-        expect("Used up today", in: app)
-        expect("02:00:00:00:00:06", in: app, scrolling: true)
+        let speed = app.element("deviceSpeed")
+        XCTAssertTrue(speed.waitForExistence(timeout: 10))
+        XCTAssertTrue(speed.label.hasPrefix("Download"), speed.label)
+        expect("Excellent", in: app)
         screenshot("Device", of: app)
+        expect("Link rate", in: app, scrolling: true)
+        expect("Last week", in: app, scrolling: true)
+        expect("Parental controls", in: app, scrolling: true)
+        expect("Daily time limit", in: app, scrolling: true)
+        expect("Used up today", in: app, scrolling: true)
+        expect("02:00:00:00:00:06", in: app, scrolling: true)
     }
 
     /// Live (07 › P2): the internet's speed, the breakdown with its band and port screens, top devices, router health,
@@ -131,11 +142,11 @@ final class DemoTests: XCTestCase {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "internet")
         app.launch()
         app.button(containing: "203.0.113.3").tap()
-        expect("Copied", in: app)
+        expectNow("Copied", in: app)
         app.goBack()
         app.open("Network")
         app.button(containing: "192.168.0.0/24").tap()
-        expect("Copied", in: app)
+        expectNow("Copied", in: app)
     }
 
     @MainActor

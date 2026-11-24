@@ -80,6 +80,13 @@ extension XCTestCase {
             line: line)
     }
 
+    /// Fails unless an element with `text` in its label is there now: for what shows only briefly, e.g. "Copied" for
+    /// 1.5 s. A wait looks the first time after about a second, which can be too late.
+    @MainActor
+    func expectNow(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.element(containing: text).exists, "“\(text)” isn't shown", file: file, line: line)
+    }
+
     /// Answers the system's question for Face ID or the passcode (01 › Secrets) if it comes. The simulator asks for
     /// its passcode, and takes any.
     @MainActor
