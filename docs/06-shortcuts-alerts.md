@@ -53,7 +53,7 @@ public enum RouterAccess {
 
 1. **Find the router.** The one asked for; otherwise the active profile; otherwise every saved profile at once. A router answers when `DeviceInfo:get` (no password needed) returns within 3 seconds with the profile's serial number. If none does: `unreachable`.
 2. **Log in** with the password from the Keychain, **run the job**, and **log out**, also when the job fails (02 › *Session*). A job has its own session, separate from the one the app's screens use, even when the app is open; the Internet Box 4 allowed 50 sessions at once (08 › H1).
-3. **A refused password isn't tried again** in the background. After one refused login, the profile is marked "password needed", and only the app's password screen clears that, when the user enters the password. Retrying in a loop could lock the account (08 › H2).
+3. **A refused password isn't tried again** in the background. After one refused login, the profile is marked "password needed", and only the app's password screen clears that, when the user enters the password. Retrying in a loop would block logins: 5 wrong passwords in a row block them for 15 s (08 › H2). A blocked login (`loginBlocked`: someone tried too many wrong passwords) isn't a wrong password: the job fails with the router's wait (*Errors*), and the profile isn't marked.
 4. **Update the snapshot cache** with what the job read or changed, e.g. the guest Wi-Fi is now on, so the app and the device pickers show it.
 5. **Demo mode**: while the app is in demo mode, `RouterAccess` uses the app's `DemoRouter`, so App Review can try every action. When iOS starts the app just for an action, the demo starts fresh. That's fine.
 
@@ -68,6 +68,7 @@ Actions say the same things as the app, in the words of 01 › *Connection state
 | No router set up | "Set up your router in the app first." |
 | `unreachable` | "Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN." |
 | `wrongPassword`, or the profile needs a password | "The router didn't accept the password. Open the app to enter it again." |
+| `loginBlocked` | "Too many wrong passwords. Try again in \<seconds\> seconds." |
 | Timeout, router busy | "The router isn't answering. Try again in a moment." |
 | `notAvailable` | "Your router doesn't have this." |
 | `rejected` | "The router didn't accept this: \<its reason\>." |
@@ -197,7 +198,7 @@ No Live Activity of the app's own: it would need a widget extension. On iOS 27, 
 
 ## Testing
 
-- **Actions**: `perform()` of each action against a `DemoRouter` and a `ScriptedConnection`, including the errors of *Errors*: unreachable, wrong password, not available, a device that's gone.
+- **Actions**: `perform()` of each action against a `DemoRouter` and a `ScriptedConnection`, including the errors of *Errors*: unreachable, wrong password, a blocked login, not available, a device that's gone.
 - **Entity queries**: from a cache fixture, with renamed and forgotten devices, and two routers.
 - **Background refresh**: the comparison (new devices, a new boot counter) from cache fixtures. On a device, start the task from the debugger with `BGTaskScheduler`'s `_simulateLaunchForTaskWithIdentifier:`.
 - **On a device**, before each release with P6 or P7 work (07): an automation at home and one away from home; a shortcut on the Action button; the actions in Shortcuts from a TestFlight build; the alerts after a day of normal use.

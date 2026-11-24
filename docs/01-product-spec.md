@@ -30,7 +30,7 @@ Screens marked **(A)** below, or sections and actions inside screens marked so, 
 1. **Welcome**: what the app does, in two lines, and that it isn't from Swisscom. Two buttons: *Get started* and *Try the demo*.
 2. **Local network**: explain why the app needs to reach devices on the home network, then trigger iOS's *Local Network* permission prompt (the first request to the router does it). If it's denied, explain how to allow it in Settings.
 3. **Find the router**: automatic (02 › *Discovery*). Show what was found, e.g. "Internet-Box 4 found at 192.168.1.1", with the model from the router. If nothing is found: "Connect to your home Wi-Fi", *Try again*, and *Enter address* (a host name or IP address).
-4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password."
+4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password." After 5 wrong passwords in a row the router refuses logins for a moment (03 › *Login*): "Too many wrong passwords. Try again in 15 seconds.", with the router's wait counting down, and the button turned off until then.
 5. **Name it**: suggest "Home", editable. The router is remembered by its serial number.
 6. **Done**: Home tab. A one-time tip: "Away from home? Set up a VPN in More › Remote access."
 
@@ -208,6 +208,7 @@ One banner at the top of every screen, with cached data dimmed under it:
 | Connecting | "Connecting to Home…" | — |
 | Not at home | "Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN." | *Try again* |
 | Wrong password | "The router didn't accept the password." | *Enter password* |
+| Logins blocked | "Too many wrong passwords. Trying again in 15 seconds…", with the router's wait | tries again by itself |
 | Router busy | "The router isn't answering. Trying again…" | backs off by itself |
 | Restarting | "Your router is restarting. This takes a few minutes." | progress |
 | A different router | "This isn't Home, it's another Internet-Box." | *Add it* |

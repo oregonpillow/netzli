@@ -50,7 +50,8 @@ Set-Cookie: 6d7167c4/sessid=…; path=/; SameSite=Strict; HttpOnly
 - Success is `data.contextID` plus the cookie. (`status` is `0` here, unlike other answers.)
 - The cookie's name is 8 hex digits, a slash and `sessid`; the digits differ between routers. Keep the whole name.
 - `applicationName`: pyinternetbox sends `"webui"`, like the web interface. The app sends `"netzli"`, as it names itself in a restart's reason (*Quirks to keep*); the router treats it the same (08 › H1).
-- A wrong password gives HTTP 401, no cookie, and `{"status": 1, "data": {}}`. Whether several in a row lock the account is still to check (08 › H2).
+- A wrong password gives HTTP 401, no cookie, and `{"status": 1, "data": {}}`.
+- **After 5 wrong passwords in a row, logins are blocked for 15 s** (08 › H2). The web interface's code tells a block from a wrong password by the answer's body, whatever the HTTP status: when it has `errors` and the first one has `waittime`, logins are blocked for that many seconds; a wrong password's answer has no `errors`. The app does the same. A block isn't a wrong password: say how long to wait, don't log in again before then, and don't ask for the password again.
 - One user can have many sessions at once: the Internet Box 4 kept 50 valid, and logging out of one left the others (08 › H1).
 
 Then send with **every** request:
