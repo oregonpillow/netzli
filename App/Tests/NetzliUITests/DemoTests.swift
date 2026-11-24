@@ -134,6 +134,7 @@ final class DemoTests: XCTestCase {
         usage.tap()
         expect("Lena's iPad", in: app)
         expect("The router doesn't count data for wired devices.", in: app, scrolling: true)
+        expect("The router updates these totals every 10 minutes.", in: app)
         screenshot("Usage", of: app)
     }
 

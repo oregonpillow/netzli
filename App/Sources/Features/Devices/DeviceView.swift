@@ -253,15 +253,20 @@ private struct LinkRows: View {
     }
 }
 
-/// Data used over the last day, week and month (S13): the router counts Wi-Fi devices only.
+/// Data used over the last day, week and month (S13): the router counts Wi-Fi devices only, and adds to the totals
+/// every 10 minutes (08 › H8).
 private struct UsageSection: View {
     var usage: UsageTotals
 
     var body: some View {
-        Section("Data used") {
+        Section {
             row("Last day", usage.day)
             row("Last week", usage.week)
             row("Last month", usage.month)
+        } header: {
+            Text("Data used")
+        } footer: {
+            Text("The router updates these totals every 10 minutes.")
         }
     }
 

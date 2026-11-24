@@ -32,6 +32,7 @@ struct UsageSections: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
+                Text("The router updates these totals every 10 minutes.")
                 Text("The router doesn't count data for wired devices.")
                 UpdatedLabel(date: devices.list.updated)
             }

@@ -1277,6 +1277,9 @@
     "The router slows itself down to cool off." : {
 
     },
+    "The router updates these totals every 10 minutes." : {
+
+    },
     "The router's API isn't public: Netzli uses it the way the router's web interface does, as pyinternetbox does. Use at your own risk." : {
 
     },
