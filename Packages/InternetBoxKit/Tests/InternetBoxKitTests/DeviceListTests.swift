@@ -59,12 +59,15 @@ struct DeviceListTests {
         #expect(names("nothing like it").isEmpty)
     }
 
-    @Test("Sorting: connected devices by name or last seen, offline ones by last seen")
+    @Test("Sorting: connected devices by name, activity or last seen, offline ones by last seen")
     func sorting() {
         let byName = DeviceList.sorted(Self.devices, by: .name).compactMap(\.name)
         #expect(byName == ["apple TV", "Guest phone", "Zoë's iPhone", "Printer", "Old laptop"])
         let bySeen = DeviceList.sorted(Self.devices, by: .lastSeen).compactMap(\.name)
         #expect(bySeen.suffix(2) == ["Printer", "Old laptop"])
+        let speeds = ["AA:BB:CC:00:00:01": 2_000.0, "AA:BB:CC:00:00:02": 15_000_000, "AA:BB:CC:00:00:05": 9e9]
+        let byActivity = DeviceList.sorted(Self.devices, by: .activity, activity: speeds).compactMap(\.name)
+        #expect(byActivity == ["apple TV", "Zoë's iPhone", "Guest phone", "Printer", "Old laptop"])
     }
 
     @Test("This iPhone: by its address, otherwise the remembered device")

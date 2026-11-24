@@ -42,6 +42,27 @@ public enum LivePace: String, Sendable, Hashable, Codable, CaseIterable {
     case gentle
     case normal
     case fast
+
+    /// How often the internet's counters are read (S2), in seconds.
+    public var internetInterval: Double {
+        switch self {
+        case .gentle: 5
+        case .normal: 2
+        case .fast: 1
+        }
+    }
+
+    /// How often the access points' counters are read (S3, S4), in seconds.
+    public var networksInterval: Double { self == .gentle ? 10 : 5 }
+
+    /// How often the devices on the main Wi-Fi networks are read (S7), in seconds.
+    public var stationsInterval: Double {
+        switch self {
+        case .gentle: 10
+        case .normal: 5
+        case .fast: 2
+        }
+    }
 }
 
 /// A source the engine reads (04 › Sources), for marking it unavailable: after "not found" (404) or "Permission

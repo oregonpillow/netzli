@@ -198,6 +198,108 @@ extension LiveSnapshot {
         }
     }
 
+    /// The devices behind a port (S14), by MAC address: of those in `connected`, if it's given. A port with one is
+    /// named after it (04 › Wired devices).
+    public func devices(behind port: String, connected: Set<String>?) -> [String] {
+        let macs = ports[port.uppercased()]?.status?.macs ?? []
+        guard let connected else { return macs }
+        return macs.filter { connected.contains($0) }
+    }
+
+    /// The speeds now of the devices the router measures one by one (01 › Devices, 04 › What each view uses): those on
+    /// the main Wi-Fi networks (S7), and wired devices alone on their port (S5). By MAC address, in upper case.
+    public func speeds(of devices: [DeviceSummary], now: Date) -> [String: Speed] {
+        let connected = Set(devices.filter(\.isConnected).compactMap { $0.mac?.uppercased() })
+        var speeds: [String: Speed] = [:]
+        for device in devices where device.isConnected {
+            guard let mac = device.mac?.uppercased() else { continue }
+            switch device.connection {
+            case .wifi(_, guest: false):
+                speeds[mac] = station(mac)?.traffic.currentSpeed(now: now)
+            case .ethernet(let port):
+                guard self.devices(behind: port, connected: connected) == [mac] else { continue }
+                speeds[mac] = ports[port.uppercased()]?.traffic.currentSpeed(now: now)
+            case .wifi(_, guest: true), .other, nil:
+                continue
+            }
+        }
+        return speeds
+    }
+
+    /// The series a part adds up: the ports' with a link (S5), or the access points' on a band or of the guest
+    /// network (S3), empty until they're read.
+    func series(of part: Part) -> [Series<Counters>] {
+        switch part {
+        case .wired:
+            return ports.keys.sorted().compactMap { ports[$0] }
+                .filter { $0.status?.isUp == true || !$0.traffic.isEmpty }.map(\.traffic)
+        case .wifi(let band):
+            return accessPoints.filter { !$0.isGuest && $0.band == band }.map { interfaces[$0.name] ?? Series() }
+        case .guest:
+            return accessPoints.filter(\.isGuest).map { interfaces[$0.name] ?? Series() }
+        }
+    }
+
+    /// A part's speed at a moment of the breakdown's chart.
+    public struct PartPoint: Sendable, Hashable {
+        public var date: Date
+        public var part: Part
+        public var speed: Speed
+        /// The chart joins points only within a segment: a moment where a part has no speed ends one.
+        public var segment: Int
+    }
+
+    /// The breakdown over time, for a stacked chart (01 › Live, *Breakdown*): each part's speed every `step` seconds,
+    /// at whole multiples of it, over the 30 minutes before `now`. A part's speed at a moment is that of the pair of
+    /// samples around it, added up over its ports or access points. A moment where one of the parts has no speed,
+    /// e.g. before the access points' counters were first read, or across a gap, has no points: the router doesn't
+    /// say. The access points' counters have no history, so the chart starts when Live started reading them. Parts
+    /// with nothing to read, e.g. wired without a port with a link, are left out.
+    public func breakdownChart(_ parts: [Part], now: Date, step: TimeInterval) -> [PartPoint] {
+        let parts = parts.filter { !series(of: $0).isEmpty }
+        guard step > 0, !parts.isEmpty else { return [] }
+        let spans = parts.map { part in series(of: part).map { $0.spans() } }
+        var cursors = spans.map { [Int](repeating: 0, count: $0.count) }
+        let end = (now.timeIntervalSinceReferenceDate / step).rounded(.down) * step
+        var time = end - (Series<Counters>.window / step).rounded(.down) * step
+        var points: [PartPoint] = []
+        var segment = 0
+        var drawing = false
+        while time <= end {
+            let date = Date(timeIntervalSinceReferenceDate: time)
+            var speeds: [Speed] = []
+            for index in parts.indices {
+                var total = Speed(down: 0, up: 0)
+                var known = true
+                for item in spans[index].indices {
+                    let itemSpans = spans[index][item]
+                    var cursor = cursors[index][item]
+                    while cursor < itemSpans.count, itemSpans[cursor].to < date { cursor += 1 }
+                    cursors[index][item] = cursor
+                    guard cursor < itemSpans.count, itemSpans[cursor].from < date else {
+                        known = false
+                        continue
+                    }
+                    total.down += itemSpans[cursor].speed.down
+                    total.up += itemSpans[cursor].speed.up
+                }
+                guard known else { break }
+                speeds.append(total)
+            }
+            if speeds.count == parts.count {
+                for (part, speed) in zip(parts, speeds) {
+                    points.append(PartPoint(date: date, part: part, speed: speed, segment: segment))
+                }
+                drawing = true
+            } else if drawing {
+                segment += 1
+                drawing = false
+            }
+            time += step
+        }
+        return points
+    }
+
     /// The sum of the current speeds of some series; nil if none has one.
     static func sum(_ series: [Series<Counters>], now: Date) -> Speed? {
         let speeds = series.compactMap { $0.currentSpeed(now: now) }

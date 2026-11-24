@@ -15,6 +15,8 @@ public enum DeviceList {
     /// How the connected devices are sorted. Offline devices are always sorted by when they were last seen.
     public enum Sort: String, Sendable, Hashable, CaseIterable {
         case name
+        /// The busiest first: by their speed now, download and upload together.
+        case activity
         case lastSeen
     }
 
@@ -37,9 +39,20 @@ public enum DeviceList {
     }
 
     /// Connected devices by `sort`, offline ones by when they were last seen, the most recent first.
-    public static func sorted(_ devices: [DeviceSummary], by sort: Sort) -> [DeviceSummary] {
+    ///
+    /// - Parameter activity: for `.activity`, the devices' speeds now in bit/s, by MAC address in upper case. Devices
+    ///   without one come after those with one, by name.
+    public static func sorted(
+        _ devices: [DeviceSummary], by sort: Sort, activity: [String: Double] = [:]
+    ) -> [DeviceSummary] {
         devices.sorted { a, b in
             if a.isConnected != b.isConnected { return a.isConnected }
+            if sort == .activity && a.isConnected {
+                let first = a.mac.flatMap { activity[$0.uppercased()] }
+                let second = b.mac.flatMap { activity[$0.uppercased()] }
+                if first != second { return (first ?? -1) > (second ?? -1) }
+                return byName(a, b)
+            }
             if sort == .name && a.isConnected {
                 return byName(a, b)
             }

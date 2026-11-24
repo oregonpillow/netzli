@@ -22,20 +22,27 @@ public enum Speeds {
     static func speeds(of run: Series<Counters>.Run, segment: inout Int) -> [SpeedPoint] {
         var speeds: [SpeedPoint] = []
         for (first, second) in zip(run.points, run.points.dropFirst()) {
-            var seconds = second.time - first.time
-            guard seconds > 0, !isGap(from: first, to: second), second.value.down >= first.value.down,
-                second.value.up >= first.value.up
-            else {
+            guard let speed = speed(from: first, to: second, isHistory: run.isHistory) else {
                 segment += 1
                 continue
             }
-            if run.isHistory, abs(seconds - second.interval) <= historyTolerance { seconds = second.interval }
-            let speed = Speed(
-                down: Double(second.value.down - first.value.down) * 8 / seconds,
-                up: Double(second.value.up - first.value.up) * 8 / seconds)
             speeds.append(SpeedPoint(date: second.date, value: speed, segment: segment))
         }
         return speeds
+    }
+
+    /// The speed between two samples of a run: none across a gap, or where a counter went down.
+    static func speed(
+        from first: Series<Counters>.Point, to second: Series<Counters>.Point, isHistory: Bool
+    ) -> Speed? {
+        var seconds = second.time - first.time
+        guard seconds > 0, !isGap(from: first, to: second), second.value.down >= first.value.down,
+            second.value.up >= first.value.up
+        else { return nil }
+        if isHistory, abs(seconds - second.interval) <= historyTolerance { seconds = second.interval }
+        return Speed(
+            down: Double(second.value.down - first.value.down) * 8 / seconds,
+            up: Double(second.value.up - first.value.up) * 8 / seconds)
     }
 
     /// The average of speeds.
@@ -54,6 +61,15 @@ extension Series where Value == Counters {
         return runs.flatMap { run in
             segment += 1
             return Speeds.speeds(of: run, segment: &segment)
+        }
+    }
+
+    /// Each pair's speed with the time it covers, from its first sample to its second, oldest first.
+    func spans() -> [(from: Date, to: Date, speed: Speed)] {
+        runs.flatMap { run in
+            zip(run.points, run.points.dropFirst()).compactMap { first, second in
+                Speeds.speed(from: first, to: second, isHistory: run.isHistory).map { (first.date, second.date, $0) }
+            }
         }
     }
 

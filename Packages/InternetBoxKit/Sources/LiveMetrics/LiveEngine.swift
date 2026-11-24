@@ -320,19 +320,9 @@ public actor LiveEngine {
         switch job {
         case .deviceHistory, .events: return nil
         case .internetHistory: return 30
-        case .internet:
-            switch pace {
-            case .gentle: return 5
-            case .normal: return 2
-            case .fast: return 1
-            }
-        case .networks: return pace == .gentle ? 10 : 5
-        case .stations:
-            switch pace {
-            case .gentle: return 10
-            case .normal: return 5
-            case .fast: return 2
-            }
+        case .internet: return pace.internetInterval
+        case .networks: return pace.networksInterval
+        case .stations: return pace.stationsInterval
         case .guestDeviceHistory, .portHistory: return 15
         case .portLinks: return 60
         case .temperatures, .fibre: return pace == .gentle ? 60 : 30
