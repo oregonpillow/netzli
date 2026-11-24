@@ -119,6 +119,12 @@ final class DemoTests: XCTestCase {
         let advanced = app.switches["advancedMode"]
         XCTAssertTrue(advanced.waitForExistence(timeout: 10))
         XCTAssertEqual(advanced.value as? String, "0", "Advanced mode is off at first")
+        let pace = app.buttons["livePace"]
+        XCTAssertTrue(pace.waitForExistence(timeout: 5))
+        XCTAssertTrue(pace.label.contains("Normal"), pace.label)
+        pace.tap()
+        app.buttons["Fast"].tap()
+        XCTAssertTrue(pace.label.contains("Fast"), pace.label)
 
         app.open("Routers")
         expect("A made-up household", in: app)
