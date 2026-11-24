@@ -52,8 +52,15 @@ final class DevicesStore {
     var all: [DeviceSummary] { list.value ?? [] }
     var connected: [DeviceSummary] { all.filter(\.isConnected) }
 
+    /// The connected devices' MAC addresses, in upper case like the router's other lists; nil before the list loads.
+    var connectedMACs: Set<String>? {
+        list.value.map { Set($0.filter(\.isConnected).compactMap { $0.mac?.uppercased() }) }
+    }
+
+    /// The device with this MAC address, in any case: the router's lists don't all write them alike.
     func device(_ mac: String) -> DeviceSummary? {
-        all.first { $0.mac == mac }
+        let mac = mac.uppercased()
+        return all.first { $0.mac?.uppercased() == mac }
     }
 
     func schedule(for mac: String) -> Schedule? {

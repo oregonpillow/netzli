@@ -35,7 +35,7 @@ final class DemoTests: XCTestCase {
         expect("Internet is working", in: app)
 
         app.showTab("Live")
-        expect("Coming in a later version.", in: app)
+        expect("Live · every 2 s", in: app)
 
         app.showTab("Devices")
         expect("Lena's iPad", in: app)
@@ -74,6 +74,56 @@ final class DemoTests: XCTestCase {
         expect("Used up today", in: app)
         expect("02:00:00:00:00:06", in: app, scrolling: true)
         screenshot("Device", of: app)
+    }
+
+    /// Live (07 › P2): the internet's speed, the breakdown with its band and port screens, top devices, router health,
+    /// and usage.
+    @MainActor
+    func testLive() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "live")
+        app.launch()
+        let internet = app.element("internetNow")
+        XCTAssertTrue(internet.waitForExistence(timeout: 10))
+        let speed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH 'Download'"), object: internet)
+        wait(for: [speed], timeout: 10)
+        screenshot("Live", of: app)
+
+        app.open("Wi-Fi 5 GHz")
+        XCTAssertTrue(app.navigationBars["Wi-Fi 5 GHz"].waitForExistence(timeout: 10))
+        expect("Anna's iPhone", in: app)
+        expect("Noah's iPad", in: app)
+        screenshot("Band", of: app)
+        app.goBack()
+
+        // "Wired" is a filter too: the row has its speed after a comma.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wired,'")).firstMatch.tap()
+        expect("ETH3", in: app)
+        app.open("ETH4")
+        expect("Kids' TV", in: app)
+        expect("The router measures traffic per port, not per wired device.", in: app, scrolling: true)
+        screenshot("Port", of: app)
+        app.goBack()
+        app.goBack()
+
+        expect("Top devices", in: app, scrolling: true)
+        screenshot("Live, breakdown", of: app)
+        expect("Sonos Arc", in: app, scrolling: true)
+        let health = app.element("routerHealth")
+        app.scroll(to: health)
+        screenshot("Live, top devices", of: app)
+        health.tap()
+        XCTAssertTrue(app.navigationBars["Router health"].waitForExistence(timeout: 10))
+        expect("Memory", in: app)
+        screenshot("Router health", of: app)
+        app.goBack()
+
+        let usage = app.buttons["Usage"]
+        app.scrollUp(to: usage)
+        usage.tap()
+        expect("Lena's iPad", in: app)
+        expect("The router doesn't count data for wired devices.", in: app, scrolling: true)
+        screenshot("Usage", of: app)
     }
 
     @MainActor

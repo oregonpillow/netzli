@@ -33,7 +33,7 @@ struct LaunchOptionsTests {
     }
 
     @MainActor
-    @Test("-tab and -open open a tab, a screen of More or a device")
+    @Test("-tab and -open open a tab, a screen of More or Live, or a device")
     func navigation() {
         let navigator = Navigator()
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-tab", "wifi"]))
@@ -44,6 +44,11 @@ struct LaunchOptionsTests {
 
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "device:02:00:00:00:00:06"]))
         #expect(navigator.tab == .devices && navigator.devicesPath == [.device("02:00:00:00:00:06")])
+
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "routerHealth"]))
+        #expect(navigator.tab == .live && navigator.livePath == [.routerHealth])
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "port:ETH4"]))
+        #expect(navigator.tab == .live && navigator.livePath == [.port("ETH4")])
 
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-tab", "nonsense"]))
         #expect(navigator.tab == .home)

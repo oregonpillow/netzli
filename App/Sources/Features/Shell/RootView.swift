@@ -67,9 +67,9 @@ struct MainView: View {
                 }
             }
             Tab("Live", systemImage: "waveform.path.ecg", value: Navigator.Tab.live) {
-                NavigationStack {
+                NavigationStack(path: $navigator.livePath) {
                     LiveView()
-                        .withBanner()
+                        .withRoutes()
                 }
             }
             Tab("Devices", systemImage: "laptopcomputer.and.iphone", value: Navigator.Tab.devices) {
@@ -95,6 +95,7 @@ struct MainView: View {
         .environment(router.devices)
         .environment(router.wifi)
         .environment(router.more)
+        .environment(router.live)
         .environment(\.isOffline, router.state.isOffline)
         .task { await router.refresh() }
     }
@@ -108,6 +109,10 @@ extension View {
                 Group {
                     switch route {
                     case .device(let mac): DeviceView(mac: mac)
+                    case .band(let band): BandView(band: band)
+                    case .ports: PortsView()
+                    case .port(let name): PortView(name: name)
+                    case .routerHealth: RouterHealthView()
                     case .internet: InternetView()
                     case .family: FamilyView()
                     case .remoteAccess: RemoteAccessView()

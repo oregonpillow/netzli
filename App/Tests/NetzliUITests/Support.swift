@@ -46,6 +46,15 @@ extension XCUIApplication {
         }
     }
 
+    /// Scrolls the list back up until `element` can be tapped, e.g. a control at the top.
+    func scrollUp(to element: XCUIElement, swipes: Int = 8) {
+        var left = swipes
+        while !(element.exists && element.isHittable), left > 0 {
+            collectionViews.firstMatch.swipeDown()
+            left -= 1
+        }
+    }
+
     /// Scrolls to the end of the list, e.g. before checking that a row isn't there.
     func scrollToEnd(swipes: Int = 4) {
         for _ in 0..<swipes {
