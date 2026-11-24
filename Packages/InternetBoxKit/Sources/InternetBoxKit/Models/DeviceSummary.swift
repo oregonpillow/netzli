@@ -27,6 +27,9 @@ public struct DeviceSummary: Sendable, Hashable, Codable {
     public var channelWidth: String?
     /// The signal-to-noise ratio in dB (`SignalNoiseRatio`), for connected Wi-Fi devices.
     public var signalNoiseRatio: Int64?
+    /// Data it used over the last day, week and month (`Bandwidth`, 04 › Sources, S13). The router counts Wi-Fi
+    /// devices only, so nil for wired ones.
+    public var usage: UsageTotals?
 
     public init(json device: JSONValue) {
         name = device["Name"]?.stringValue
@@ -44,6 +47,7 @@ public struct DeviceSummary: Sendable, Hashable, Codable {
             return (address, entry["Scope"]?.stringValue == "link" || address.lowercased().hasPrefix("fe80:"))
         }
         ipv6Addresses = addresses.filter { !$0.1 }.map(\.0) + addresses.filter(\.1).map(\.0)
+        usage = UsageTotals(device: device)
         if isConnected, case .wifi = connection {
             if let signal = device["SignalStrength"], signal.isTruthy { signalDBm = signal.intValue }
             wifiStandard = device["OperatingStandard"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }

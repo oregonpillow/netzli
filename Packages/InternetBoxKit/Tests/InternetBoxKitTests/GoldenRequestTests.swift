@@ -92,8 +92,6 @@ struct GoldenRequestTests {
         "devices.wake_on_lan",
         "dhcp.add_static_lease", "dhcp.delete_static_lease",
         "dns.set_device_servers", "dns.set_device_servers_ipv6", "dns.user", "dns.user_ipv6",
-        "events.device_network", "events.ethernet_ports", "events.log", "events.open_channel", "events.poll",
-        "events.subscribe", "events.unsubscribe",
         "firewall.delete_dmz", "firewall.delete_port_forwarding", "firewall.dmz", "firewall.ipv6_level",
         "firewall.level", "firewall.port_forwarding", "firewall.set_dmz", "firewall.set_ipv6_level",
         "firewall.set_level", "firewall.set_port_forwarding", "firewall.set_upnp_enabled", "firewall.status",
@@ -104,10 +102,9 @@ struct GoldenRequestTests {
         "scheduler.remove_device_schedule", "scheduler.remove_wifi_schedule", "scheduler.set_device_schedule",
         "scheduler.set_wifi_schedule",
         "speedtest.start", "speedtest.status",
-        "sysbus.time",
-        "wifi.radio", "wifi.scan", "wifi.search_channel", "wifi.set_channel", "wifi.set_enabled",
+        "wifi.scan", "wifi.search_channel", "wifi.set_channel", "wifi.set_enabled",
         "wifi.set_guest_enabled", "wifi.set_guest_network", "wifi.set_network", "wifi.set_steering_enabled",
-        "wifi.station_stats", "wifi.steering",
+        "wifi.steering",
         "wireguard.add_client", "wireguard.delete_client", "wireguard.set_client", "wireguard.set_server_enabled",
     ]
 

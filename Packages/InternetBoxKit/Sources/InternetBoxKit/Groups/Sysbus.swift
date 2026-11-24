@@ -25,6 +25,13 @@ extension InternetBox {
             try await connection.call(.sysbus("NeMo/Intf/\(interface):getNetDevStats"))
         }
 
+        /// The router's clock, to the second, with its time zone (`data.time`, e.g. "Mon, 23 Nov 2026 21:32:20
+        /// GMT+0100"): `RouterClock`. Live charts use it to draw the router's history at the phone's time (04).
+        /// (sysbus.py: time)
+        public func time() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Time:getTime"))
+        }
+
         /// The fibre line (`veip0`): its optical power (`SignalRxPower` and `SignalTxPower`, in thousandths of a
         /// dBm), its rates in kbit/s and its PON mode (`FibreLine`). Works without the password. (sysbus.py: veip)
         public func veip() async throws -> RouterAnswer {

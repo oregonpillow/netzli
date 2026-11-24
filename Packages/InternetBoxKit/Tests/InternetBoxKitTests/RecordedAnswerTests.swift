@@ -13,12 +13,19 @@ struct RecordedAnswerTests {
         InternetBox(connection: DemoRouter(fixture: try DemoRouter.bundledFixture()))
     }
 
+    /// Reads the capture doesn't record: the event channel's (07 › P0.5).
+    static let notRecorded: Set<String> = [
+        "events.device_network", "events.ethernet_ports", "events.open_channel", "events.poll", "events.subscribe",
+        "events.unsubscribe",
+    ]
+
     @Test("Every registered read finds the answers recorded for its calls, with each recorded argument")
     func registeredReads() async throws {
         let fixture = try DemoRouter.bundledFixture()
         let router = DemoRouter(fixture: fixture)
         let box = InternetBox(connection: router)
         let reads = FunctionRegistry.names.filter { FunctionCatalog.function(named: $0)?.action == .read }
+            .subtracting(Self.notRecorded)
         // With the defaults, if every parameter has one, and with each recorded set of arguments.
         let withDefaults = reads.filter { function in
             FunctionCatalog.function(named: function)?.parameters.allSatisfy { $0.defaultValue != nil } ?? true

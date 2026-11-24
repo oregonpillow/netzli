@@ -25,6 +25,12 @@ let usage = """
           Then logs out of the last one only, checks the others, and logs out of all of them (08 › H1).
       ibox-probe wrong-password [--host HOST]
           Logs in once with a wrong password and prints the router's answer (08 › H2). Run it once only.
+      ibox-probe events [--host HOST] [--seconds N] [--subscribe JSON]... [--idle SECONDS] [--raw]
+          Opens an event channel and prints its events as they come, for N seconds (default 60), with how long each
+          poll waited (03 › Event channels, 08 › H6 and H7). By default it subscribes to the router's health, sysinfo
+          and cpu; --subscribe replaces them, e.g. '{"service": "Devices.Device", "event": "wifi_device_updated"}'.
+          --idle stops polling for that long after the first answer, to see whether the channel stays open. --raw
+          prints each event's JSON, with secrets hidden.
 
     Environment: IB_PASSWORD; IB_HOSTNAME (default https://internetbox.swisscom.ch); IB_USERNAME (default admin).
     """
@@ -41,7 +47,7 @@ struct CommandLineArguments {
     var options: [String: [String]] = [:]
     var flags: Set<String> = []
 
-    static let flagNames: Set<String> = ["--allow-writes", "--without-password", "--help"]
+    static let flagNames: Set<String> = ["--allow-writes", "--without-password", "--help", "--raw"]
 
     init(_ arguments: [String]) throws {
         var rest = arguments[...]
@@ -315,6 +321,72 @@ func wrongPassword(_ arguments: CommandLineArguments) async throws {
     }
 }
 
+// MARK: - events (08 › H6, H7)
+
+func events(_ arguments: CommandLineArguments) async throws {
+    let seconds = Double(arguments.option("--seconds") ?? "60") ?? 60
+    let idle = arguments.option("--idle").flatMap(Double.init)
+    let raw = arguments.flags.contains("--raw")
+    var subscriptions: [JSONValue] = try (arguments.options["--subscribe"] ?? []).map { text in
+        guard let json = try? JSONValue(json: text), json.objectValue != nil else {
+            throw Failure("--subscribe takes a JSON object: \(text)")
+        }
+        return json
+    }
+    if subscriptions.isEmpty {
+        subscriptions = [
+            ["service": "Devices.Device.HGW", "event": "sysinfo", "data": ["types": "sysinfo"]],
+            ["service": "Devices.Device.HGW", "event": "cpu"],
+        ]
+    }
+    let http = try connection(arguments, password: try password())
+    let events = InternetBox(connection: http).events
+    let start = ContinuousClock.now
+    func elapsed() -> String { (ContinuousClock.now - start).formatted(.units(fractionalPart: .show(length: 1))) }
+
+    do {
+        let opened = try await events.openChannel(events: subscriptions)
+        guard let id = opened.status?["channelid"]?.intValue.flatMap({ Int(exactly: $0) }) else {
+            throw Failure("No channel ID in the answer: \(opened.json.jsonString())")
+        }
+        print("\(elapsed()): channel \(id) open, \(opened.status?["events"]?.arrayValue?.count ?? 0) events waiting")
+        var polls = 0
+        while ContinuousClock.now - start < .seconds(seconds) {
+            if polls == 1, let idle {
+                print("\(elapsed()): not polling for \(idle) s")
+                try await Task.sleep(for: .seconds(idle))
+            }
+            let sent = ContinuousClock.now
+            let answer: RouterAnswer
+            do {
+                answer = try await events.poll(id: id)
+            } catch {
+                print("\(elapsed()): the poll failed after \(ContinuousClock.now - sent): \(explain(error))")
+                break
+            }
+            polls += 1
+            let found = answer.status?["events"]?.arrayValue ?? []
+            let waited = (ContinuousClock.now - sent).formatted(.units(fractionalPart: .show(length: 1)))
+            print("\(elapsed()): poll \(polls) answered after \(waited) with \(found.count) events")
+            if answer.status?["channelid"] == nil || !answer.errors.isEmpty {
+                print("    \(answer.json.jsonString())")
+            }
+            for event in found {
+                let data = event["data"]
+                let handler = data?["handler"]?.stringValue ?? "?"
+                let reason = data?["object"]?["reason"]?.stringValue ?? "?"
+                let attributes = data?["object"]?["attributes"]?.objectValue ?? [:]
+                print("    \(handler) \(reason): \(attributes.keys.sorted().joined(separator: ", "))")
+                if raw { print(Secrets.hide(event).jsonString()) }
+            }
+        }
+    } catch {
+        await http.logout()
+        throw error
+    }
+    await http.logout()
+}
+
 // MARK: - Main
 
 do {
@@ -327,6 +399,7 @@ do {
     case "discover": await discover(arguments)
     case "sessions": try await sessions(arguments)
     case "wrong-password": try await wrongPassword(arguments)
+    case "events": try await events(arguments)
     case "help": print(usage)
     default:
         print(usage)
