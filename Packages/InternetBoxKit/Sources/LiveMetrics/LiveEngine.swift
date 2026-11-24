@@ -149,6 +149,17 @@ public actor LiveEngine {
         update { $0.pace = pace }
     }
 
+    /// Ends every subscription and returns once nothing is read any more: before logging out, or when the app talks
+    /// to another router.
+    public func stop() async {
+        let ending = subscribers.values.map(\.continuation)
+        subscribers = [:]
+        reconcile()
+        for continuation in ending { continuation.finish() }
+        await stopped()
+        _ = await offset?.value
+    }
+
     private func unsubscribe(_ id: UUID) {
         guard subscribers.removeValue(forKey: id) != nil else { return }
         reconcile()

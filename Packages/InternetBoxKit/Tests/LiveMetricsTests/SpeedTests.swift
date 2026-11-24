@@ -30,6 +30,17 @@ struct SpeedTests {
         return series
     }
 
+    @Test(
+        "Speeds show in kbit/s below 1 Mbit/s and in Gbit/s from 1 000 Mbit/s, with three significant digits",
+        arguments: [
+            (0.0, "0 kbit/s"), (400, "0 kbit/s"), (12_345, "12.3 kbit/s"), (999_400, "999 kbit/s"),
+            (999_600, "1 Mbit/s"), (85_234_000, "85.2 Mbit/s"), (100_000_000, "100 Mbit/s"),
+            (999_700_000, "1 Gbit/s"), (2_468_000_000, "2.47 Gbit/s"), (-5, "0 kbit/s"), (.nan, "0 kbit/s"),
+        ])
+    func units(bitsPerSecond: Double, text: String) {
+        #expect(BitRate(bitsPerSecond: bitsPerSecond).formatted(locale: Locale(identifier: "en_US")) == text)
+    }
+
     @Test("A speed is the difference between two samples, in bits per second")
     func speed() {
         let series = Self.liveSeries([Self.live(0, 1_000, 100), Self.live(2, 1_001_000, 2_100)])

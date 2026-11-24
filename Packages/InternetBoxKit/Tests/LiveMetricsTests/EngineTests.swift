@@ -119,6 +119,28 @@ struct EngineTests {
         #expect(await setup.router.calls.count == calls)
     }
 
+    @Test("Stopping ends every subscription, and returns once nothing is read")
+    func stopAll() async throws {
+        let setup = await Setup()
+        let stream = await setup.engine.subscribe([.internet, .networks, .health])
+        let listener = Task {
+            var count = 0
+            for await _ in stream { count += 1 }
+            return count
+        }
+        await setup.settle(sleeping: 3)
+        #expect(await eventually { await setup.router.isPolling })
+
+        await setup.engine.stop()
+        #expect(await listener.value > 1)
+        #expect(await setup.engine.runningJobs.isEmpty)
+        #expect(setup.clock.sleeping == 0)
+        let requests = await setup.recording.entries.count
+        for _ in 0..<12 { setup.clock.advance(by: .seconds(10)) }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await setup.recording.entries.count == requests)
+    }
+
     @Test("One read of the devices on each access point serves every screen")
     func sharedStations() async throws {
         let setup = await Setup()

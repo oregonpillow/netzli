@@ -20,7 +20,7 @@ let package = Package(
             dependencies: ["InternetBoxKit"],
             resources: [.copy("Resources/Fixtures")]
         ),
-        .executableTarget(name: "ibox-probe", dependencies: ["InternetBoxKit"]),
+        .executableTarget(name: "ibox-probe", dependencies: ["InternetBoxKit", "LiveMetrics"]),
         .testTarget(name: "InternetBoxKitTests", dependencies: ["InternetBoxKit", "DemoRouter"]),
         .testTarget(name: "LiveMetricsTests", dependencies: ["LiveMetrics", "InternetBoxKit", "DemoRouter"]),
         .testTarget(name: "E2ETests", dependencies: ["InternetBoxKit"]),

@@ -116,7 +116,7 @@ Live traffic and health, as in 04.
 - [ ] **P2.5 Live › Usage** (S13), and *Usage* on the device screen.
 - [ ] **P2.6 Device › Now** (Wi-Fi: S6, then S7; guest Wi-Fi: S6 only, 04 › *Guest Wi-Fi*; wired: its port) and the **Port** screen. The device list's *Activity* sort and its download speeds (01 › *Devices*).
 - [ ] **P2.7 Home**: *Internet now* (S1 every 30 s) and the live router health with the CPU (S8).
-- [ ] **P2.8 `ibox-probe live`** (02 › *Testing*).
+- [x] **P2.8 `ibox-probe live`** (02 › *Testing*).
 - [ ] **P2.9 Demo**: one simulation behind all sources, so that the figures add up across Live's sections (02 › *Demo*).
 - [ ] **P2.10 Router checks**: H5 to H11 in 08. Update 04 with what you find. **[owner]** H10 needs a device to reconnect and change bands; the agent says when.
 

@@ -120,7 +120,7 @@ speed (bit/s) = (bytes₂ − bytes₁) × 8 / (t₂ − t₁)
 - **Gaps**: a pair more than 3 intervals apart (a missed poll, the app paused) gives no speed: draw a gap.
 - **The first sample** of a series gives no speed yet.
 - **The figure shown**: the average of the last 3 speeds (WAN: 6 s at 2 s), so it doesn't jump around. Charts show every point. Until the live samples give a speed, it's the history's. It's gone when its newest speed is older than 3 intervals, so a figure never stays up after polling stopped.
-- **Units**: below 1 Mbit/s in kbit/s, from 1 000 Mbit/s in Gbit/s; three significant digits. Totals in MB or GB (D12).
+- **Units**: below 1 Mbit/s in kbit/s, from 1 000 Mbit/s in Gbit/s; three significant digits, rounded before choosing the unit (999.6 kbit/s is 1 Mbit/s), and whole numbers below 1 kbit/s, so an idle device shows 0 kbit/s (`BitRate` in `LiveMetrics`). Totals in MB or GB (D12).
 
 **History and live on one chart.** The router's history (S1) has router times, live samples (S2) phone times. Measure the offset once per session: `sysbus.time()` (the router's clock) against the phone's clock. Then draw the router's samples at router time + offset. Keep the live samples after the last history sample, and don't compute a speed across the join: S1 and S2 read the same `veip0` counters, but at different moments.
 
