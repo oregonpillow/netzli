@@ -52,7 +52,7 @@ struct RootView: View {
     }
 }
 
-/// The five tabs (01 › *Navigation*), with the connection banner above them.
+/// The five tabs (01 › *Navigation*), with the connection banner at the top of every screen.
 struct MainView: View {
     @Environment(AppModel.self) private var app
     let router: RouterStore
@@ -69,6 +69,7 @@ struct MainView: View {
             Tab("Live", systemImage: "waveform.path.ecg", value: Navigator.Tab.live) {
                 NavigationStack {
                     LiveView()
+                        .withBanner()
                 }
             }
             Tab("Devices", systemImage: "laptopcomputer.and.iphone", value: Navigator.Tab.devices) {
@@ -90,9 +91,6 @@ struct MainView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            ConnectionBanner()
-        }
         .environment(router)
         .environment(router.devices)
         .environment(router.wifi)
@@ -103,20 +101,33 @@ struct MainView: View {
 }
 
 extension View {
-    /// The screens a tab can push (`Route`).
+    /// The screens a tab can push (`Route`). They and the tab's own screen have the connection banner.
     func withRoutes() -> some View {
-        navigationDestination(for: Route.self) { route in
-            switch route {
-            case .device(let mac): DeviceView(mac: mac)
-            case .internet: InternetView()
-            case .family: FamilyView()
-            case .remoteAccess: RemoteAccessView()
-            case .network: NetworkView()
-            case .router: RouterView()
-            case .settings: SettingsView()
-            case .routers: RoutersView()
-            case .about: AboutView()
+        withBanner()
+            .navigationDestination(for: Route.self) { route in
+                Group {
+                    switch route {
+                    case .device(let mac): DeviceView(mac: mac)
+                    case .internet: InternetView()
+                    case .family: FamilyView()
+                    case .remoteAccess: RemoteAccessView()
+                    case .network: NetworkView()
+                    case .router: RouterView()
+                    case .settings: SettingsView()
+                    case .routers: RoutersView()
+                    case .about: AboutView()
+                    }
+                }
+                .withBanner()
             }
+    }
+
+    /// The connection banner (01 › *Connection states*) at the top of a screen, under its navigation bar. Above the
+    /// tabs or a navigation stack, it covers the navigation bar's buttons; as a `safeAreaBar` (iOS 26), it blurs the
+    /// large title.
+    func withBanner() -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            ConnectionBanner()
         }
     }
 }

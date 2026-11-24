@@ -1,7 +1,8 @@
 import InternetBoxKit
 import SwiftUI
 
-/// One banner above every screen for the connection as a whole (01 › *Connection states*).
+/// The banner for the connection as a whole (01 › *Connection states*), at the top of every screen, under its
+/// navigation bar (`withBanner()`).
 struct ConnectionBanner: View {
     @Environment(AppModel.self) private var app
     @Environment(RouterStore.self) private var router
@@ -97,7 +98,8 @@ struct ConnectionBanner: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 10)
-        .background(.bar)
+        // Only behind the banner: into the safe area above, it would cover the screen's large title.
+        .background(.bar, ignoresSafeAreaEdges: [])
     }
 }
 
