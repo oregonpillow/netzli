@@ -57,16 +57,13 @@ struct InternetView: View {
                             CopyableRow(title: "Public IPv6 address", value: address)
                         }
                         if let gateway = wan.remoteGateway, !gateway.isEmpty {
-                            LabeledContent("Gateway", value: gateway)
+                            CopyableRow(title: "Gateway", value: gateway)
                         }
                         if let servers = wan.dnsServers, !servers.isEmpty {
-                            LabeledContent("DNS servers") {
-                                Text(
-                                    servers.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-                                        .joined(separator: "\n")
-                                )
-                                .multilineTextAlignment(.trailing)
-                            }
+                            CopyableRow(
+                                title: "DNS servers",
+                                value: servers.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+                                    .joined(separator: "\n"))
                         }
                     } else {
                         LabeledContent("Public IPv4 address", value: "203.0.113.1")

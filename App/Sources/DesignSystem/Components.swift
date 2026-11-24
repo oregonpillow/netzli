@@ -231,7 +231,7 @@ struct TabLink<Content: View>: View {
     }
 }
 
-/// A row that copies its value when tapped, e.g. the public IP address.
+/// A row that copies its value when tapped, e.g. the public IP address, or the DNS servers, one per line.
 struct CopyableRow: View {
     var title: LocalizedStringKey
     var value: String
@@ -243,14 +243,17 @@ struct CopyableRow: View {
             copied = true
         } label: {
             LabeledContent(title) {
-                Group {
-                    if copied {
-                        Text("Copied")
-                    } else {
-                        Text(value)
+                // The value keeps its place while "Copied" shows, so a row of two lines doesn't jump.
+                Text(value)
+                    .multilineTextAlignment(.trailing)
+                    .opacity(copied ? 0 : 1)
+                    .accessibilityHidden(copied)
+                    .overlay(alignment: .trailing) {
+                        if copied {
+                            Text("Copied")
+                        }
                     }
-                }
-                .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondary)
             }
         }
         .foregroundStyle(.primary)

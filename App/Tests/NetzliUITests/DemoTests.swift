@@ -77,6 +77,18 @@ final class DemoTests: XCTestCase {
     }
 
     @MainActor
+    func testCopyAddresses() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "internet")
+        app.launch()
+        app.button(containing: "203.0.113.3").tap()
+        expect("Copied", in: app)
+        app.goBack()
+        app.open("Network")
+        app.button(containing: "192.168.0.0/24").tap()
+        expect("Copied", in: app)
+    }
+
+    @MainActor
     func testWiFiPasswordAndShareWiFi() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
         app.launch()

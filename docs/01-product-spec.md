@@ -133,7 +133,7 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 
 ### Internet
 
-Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6 (copy), gateway and the provider's DNS servers, and traffic since the router started (GB). Fibre: received and sent optical power in dBm with a word, the line's maximum rates, the PON mode.
+Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6, gateway and the provider's DNS servers (each copies, *Look*), and traffic since the router started (GB). Fibre: received and sent optical power in dBm with a word, the line's maximum rates, the PON mode.
 
 ### Speed test
 
@@ -159,7 +159,7 @@ All of it needs Advanced mode.
 
 ### Network
 
-The router's address and the range of addresses it gives out (read only: changing them is left out on purpose). Fixed IP addresses, on the home network and on the guest network: listed by device, and deleted here. They're added on a device's screen (*Always use the same IP address*).
+The router's address, the network and the range of addresses it gives out (each copies, *Look*; read only: changing them is left out on purpose). Fixed IP addresses, on the home network and on the guest network: listed by device, and deleted here. They're added on a device's screen (*Always use the same IP address*).
 
 **(A) DNS servers for devices**: the DNS servers the router gives devices, for IPv4 and IPv6, e.g. a Pi-hole. Up to two addresses each, or *The router* (the default). Say under it: "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect."
 
@@ -234,6 +234,7 @@ Stock iOS, so it feels at home and stays easy to build:
 
 - System lists and grouped forms; on Home, simple cards (rounded, grouped background). SF Symbols, Swift Charts with their standard styles, the system font, system colours, the system blue as accent. Light and dark mode.
 - Status in colour **and** words or a symbol: green when fine, orange when something needs a look, red when it isn't working.
+- Addresses copy: tapping a row with an IP address, a network or a MAC address copies it, and "Copied" shows for a moment. A list, e.g. the DNS servers, copies whole, one address per line. Where tapping a row opens a screen, e.g. a fixed IP address in *Network*, its menu (touch and hold) has *Copy IP address*.
 - No custom fonts, illustrations or animations beyond the system's.
 - App icon: a simple placeholder until the owner provides one (07 › P5.5).
 

@@ -258,9 +258,13 @@ private struct NetworkSection: View {
             if let mac = device.mac, !devices.homeLeases.isHidden,
                 devices.homeLeases.value != nil || devices.homeLeases.isPlaceholder
             {
-                LabeledContent(
-                    "Fixed IP address", value: devices.fixedAddress(of: mac)?.ipAddress ?? String(localized: "None")
-                )
+                Group {
+                    if let fixed = devices.fixedAddress(of: mac)?.ipAddress {
+                        CopyableRow(title: "Fixed IP address", value: fixed)
+                    } else {
+                        LabeledContent("Fixed IP address", value: String(localized: "None"))
+                    }
+                }
                 .loadState(devices.homeLeases)
             }
             if let first = device.firstSeenDate {

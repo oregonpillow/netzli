@@ -53,10 +53,10 @@ private struct AddressRows: View {
             LabeledContent("Router's address", value: "192.168.1.1")
         }
         if let network {
-            LabeledContent("Network", value: "\(network.networkAddress)/\(network.prefixLength)")
+            CopyableRow(title: "Network", value: "\(network.networkAddress)/\(network.prefixLength)")
         }
         if let first, let last, !first.isEmpty, !last.isEmpty {
-            LabeledContent("Addresses for devices", value: "\(first) – \(last)")
+            CopyableRow(title: "Addresses for devices", value: "\(first) – \(last)")
         } else if placeholder {
             LabeledContent("Addresses for devices", value: "192.168.1.10 – 192.168.1.200")
         }
@@ -78,6 +78,11 @@ private struct LeasesSection: View {
                             NavigationLink(value: Route.device(lease.mac)) {
                                 LabeledContent(
                                     devices.device(lease.mac).map(DeviceRow.name) ?? lease.mac, value: lease.ipAddress)
+                            }
+                            .contextMenu {
+                                Button("Copy IP address", systemImage: "doc.on.doc") {
+                                    Pasteboard.copy(lease.ipAddress)
+                                }
                             }
                         }
                         if list.isEmpty {
