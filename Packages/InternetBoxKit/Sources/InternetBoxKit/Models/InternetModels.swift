@@ -154,3 +154,28 @@ public struct LANAddress: Sendable, Hashable, Codable {
         return LocalNetwork(address: address, netmask: netmask)
     }
 }
+
+/// An interface's counters since the router started, from `sysbus.netDevStats(interface:)`. On the internet interface
+/// (`veip0`), received is downloaded and sent is uploaded; on the bridge and the access points it's the other way
+/// round (04 › Directions).
+public struct NetDevStats: Sendable, Hashable, Codable {
+    public var rxBytes: Int64?
+    public var txBytes: Int64?
+    public var rxPackets: Int64?
+    public var txPackets: Int64?
+    public var rxErrors: Int64?
+    public var txErrors: Int64?
+    public var rxDropped: Int64?
+    public var txDropped: Int64?
+
+    public init(json: JSONValue) {
+        rxBytes = json["RxBytes"]?.intValue
+        txBytes = json["TxBytes"]?.intValue
+        rxPackets = json["RxPackets"]?.intValue
+        txPackets = json["TxPackets"]?.intValue
+        rxErrors = json["RxErrors"]?.intValue
+        txErrors = json["TxErrors"]?.intValue
+        rxDropped = json["RxDropped"]?.intValue
+        txDropped = json["TxDropped"]?.intValue
+    }
+}

@@ -200,6 +200,13 @@ struct RecordedAnswerTests {
         #expect(fibre.signal == .good)
         #expect(fibre.downstreamMaxKbps == 9_953_280)
 
+        let internet = NetDevStats(json: try await box.sysbus.netDevStats().body)
+        #expect(internet.rxBytes == 458_435_616_244)
+        #expect(internet.txBytes == 510_054_424_889)
+        #expect(internet.rxDropped == 2)
+        let bridge = NetDevStats(json: try await box.sysbus.netDevStats(interface: "bridge").body)
+        #expect(bridge.txBytes == 415_472_602_261)
+
         let wan = WANStatus(json: try await box.nmc.wanStatus(details: true).body)
         #expect(wan.isConnected)
 
