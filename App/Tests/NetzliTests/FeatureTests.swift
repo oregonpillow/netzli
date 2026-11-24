@@ -168,4 +168,19 @@ struct FamilyTests {
         #expect(members[2].schedule == blocking, "MAC addresses in any case")
         #expect(members[1].limit?.limit?.hasLimit == true)
     }
+
+    @Test("Block internet counts only while it's on, other schedules also when they're off")
+    func blockInternetOff() {
+        let allWeek = [Schedule.Period(begin: 0, end: WeekTime.week)]
+        let unblocked = Schedule(id: "02:00:00:00:00:0A", isEnabled: false, periods: allWeek)
+        let blocked = Schedule(id: "02:00:00:00:00:0B", isEnabled: true, periods: allWeek)
+        let paused = Schedule(
+            id: "02:00:00:00:00:0C", isEnabled: false, periods: [Schedule.Period(begin: 0, end: 3600)])
+        let limited = Schedule(id: "02:00:00:00:00:0D", isEnabled: false, periods: allWeek)
+        let limits = ["02:00:00:00:00:0D": Self.limit("02:00:00:00:00:0D", minutes: 60)]
+        let members = FamilyMember.list(
+            devices: [], schedules: [unblocked, blocked, paused, limited], limits: limits)
+        #expect(members.map(\.mac) == ["02:00:00:00:00:0B", "02:00:00:00:00:0C", "02:00:00:00:00:0D"])
+        #expect(members[2].schedule == nil, "its time limit only")
+    }
 }

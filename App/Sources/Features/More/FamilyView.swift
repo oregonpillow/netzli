@@ -2,7 +2,8 @@ import InternetBoxKit
 import SwiftUI
 
 /// More › Family (01): every device with a schedule that blocks some time, or a daily time limit below 24 hours,
-/// with whether it's blocked now and today's use. *Add a device* comes with P3.
+/// with whether it's blocked now and today's use. *Block internet* counts only while it's on. *Add a device* comes
+/// with P3.
 struct FamilyView: View {
     @Environment(DevicesStore.self) private var devices
 
@@ -59,12 +60,13 @@ struct FamilyMember: Identifiable, Equatable {
 
     static let placeholder = FamilyMember(mac: "", device: nil, schedule: nil, limit: nil)
 
-    /// The devices with a schedule that has blocked times, or a time limit below a day on some day, by name.
+    /// The devices with a schedule that has blocked times, or a time limit below a day on some day, by name. An all-week
+    /// schedule that's off doesn't count: it's what *Block internet* leaves when it's turned off (03 › Quirks to keep).
     static func list(
         devices: [DeviceSummary], schedules: [Schedule], limits: [String: DeviceTimeLimit]
     ) -> [FamilyMember] {
         var members: [String: FamilyMember] = [:]
-        for schedule in schedules where !schedule.spans.isEmpty {
+        for schedule in schedules where !schedule.spans.isEmpty && (schedule.isEnabled || !schedule.blocksAllWeek) {
             guard let mac = schedule.id?.uppercased() else { continue }
             members[mac, default: FamilyMember(mac: mac)].schedule = schedule
         }

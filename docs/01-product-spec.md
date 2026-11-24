@@ -141,7 +141,7 @@ Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6
 
 ### Family
 
-Every device that has a schedule with blocked periods, or a daily time limit below 24 hours on some day (1440 minutes every day is no limit): whether it's blocked now, until when, and today's use. *Add a device* opens a device picker, then the schedule editor. Tapping a device opens its *Internet access* section.
+Every device that has a schedule with blocked periods, or a daily time limit below 24 hours on some day (1440 minutes every day is no limit): whether it's blocked now, until when, and today's use. A schedule that's off counts too ("Parental controls off"), except the all-week one of *Block internet*: the router keeps it, turned off, after *Block internet* is turned off (03 › *Quirks to keep*), so every device that was ever blocked would stay in the list. *Add a device* opens a device picker, then the schedule editor. Tapping a device opens its *Internet access* section.
 
 ### Security (A)
 
