@@ -1,0 +1,324 @@
+import DemoRouter
+import Foundation
+import InternetBoxKit
+import SwiftUI
+import os
+
+/// The app as a whole (02 › The app): the saved routers, the active one's store, the demo, and the settings.
+@MainActor
+@Observable
+final class AppModel {
+    private static let logger = Logger(subsystem: "netzli", category: "app")
+    /// How long the app may be in the background before App lock asks again (02 › Security and privacy).
+    static let lockAfter: TimeInterval = 60
+
+    enum Mode {
+        /// Reading what's saved, or making the demo: the screen stays as it is for a moment.
+        case launching
+        case onboarding
+        case router(RouterStore)
+    }
+
+    let storage: Storage
+    let navigator = Navigator()
+    let secrets = SecretsGate()
+
+    private(set) var mode = Mode.launching
+    private(set) var profiles: [RouterProfile] = []
+    private(set) var activeSerial: String?
+    private(set) var isDemo = false
+
+    /// Advanced mode (01 › Settings): off by default.
+    var advancedMode: Bool {
+        didSet { storage.advancedMode = advancedMode }
+    }
+    /// App lock: Face ID or the passcode when the app opens.
+    private(set) var appLock: Bool
+    /// Whether the app lock's cover is up.
+    private(set) var isLocked: Bool
+    private(set) var scenePhase = ScenePhase.active
+    /// The one-time tip after onboarding (01 › Onboarding): "Away from home? Set up a VPN…".
+    private(set) var showsVPNTip = false
+    /// Onboarding for another router, as a sheet: from Settings, or *Add it* in the banner.
+    var addingRouter: AddRouter?
+
+    @ObservationIgnored private let faults: DemoFaults
+    /// Where the launch options open the app, once: `-tab` and `-open`.
+    @ObservationIgnored private var launchNavigation: LaunchOptions?
+    @ObservationIgnored private var backgroundSince: Date?
+    @ObservationIgnored private let monitor = NetworkMonitor()
+
+    init(storage: Storage = Storage(), launch: LaunchOptions = LaunchOptions(arguments: [])) {
+        if launch.reset { storage.reset() }
+        if launch.advanced { storage.advancedMode = true }
+        self.storage = storage
+        faults = launch.faults
+        launchNavigation = launch
+        advancedMode = storage.advancedMode
+        appLock = storage.appLock
+        isLocked = storage.appLock
+        let file = storage.loadProfiles()
+        profiles = file.profiles
+        activeSerial = file.activeSerial
+        if launch.isDemo || storage.demo {
+            Task { await startDemo() }
+        } else if let profile = activeProfile {
+            activate(profile)
+            openLaunchNavigation()
+        } else {
+            mode = .onboarding
+        }
+        monitor.start { [weak self] in
+            guard let self, scenePhase == .active, let router else { return }
+            Task { await router.refresh() }
+        }
+    }
+
+    var router: RouterStore? {
+        if case .router(let store) = mode { store } else { nil }
+    }
+
+    var activeProfile: RouterProfile? {
+        profiles.first { $0.serialNumber == activeSerial } ?? profiles.first
+    }
+
+    // MARK: - Routers
+
+    /// Shows a saved router: its cached snapshot at once, then what the router says.
+    func activate(_ profile: RouterProfile) {
+        router?.stop()
+        isDemo = false
+        var profile = profile
+        let password = storage.password(serialNumber: profile.serialNumber)
+        if password == nil { profile.passwordNeeded = true }
+        let store = RouterStore(
+            profile: profile, link: .http(profile, password: password),
+            snapshot: storage.loadSnapshot(serialNumber: profile.serialNumber), app: self)
+        activeSerial = profile.serialNumber
+        saveProfiles()
+        navigator.reset()
+        mode = .router(store)
+    }
+
+    /// From Settings › Routers: shows a saved router, leaving the demo.
+    func show(_ profile: RouterProfile) {
+        guard isDemo || profile.serialNumber != router?.profile.serialNumber else { return }
+        storage.demo = false
+        activate(profile)
+    }
+
+    /// After onboarding: saves the router and its password, and shows it.
+    func add(_ profile: RouterProfile, password: String) throws {
+        try storage.setPassword(password, serialNumber: profile.serialNumber)
+        var profile = profile
+        if let saved = profiles.first(where: { $0.serialNumber == profile.serialNumber }) {
+            profile.seenDevices = saved.seenDevices
+            profile.deviceListShown = saved.deviceListShown
+            profile.thisDeviceMAC = saved.thisDeviceMAC
+        }
+        profiles.removeAll { $0.serialNumber == profile.serialNumber }
+        profiles.append(profile)
+        storage.demo = false
+        if !storage.vpnTipShown { showsVPNTip = true }
+        addingRouter = nil
+        activate(profile)
+    }
+
+    /// Keeps a router's profile, e.g. after a refresh.
+    func save(_ profile: RouterProfile) {
+        guard let index = profiles.firstIndex(where: { $0.serialNumber == profile.serialNumber }) else { return }
+        profiles[index] = profile
+        saveProfiles()
+    }
+
+    func rename(_ serialNumber: String, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, let index = profiles.firstIndex(where: { $0.serialNumber == serialNumber }) else { return }
+        profiles[index].name = name
+        saveProfiles()
+        if router?.profile.serialNumber == serialNumber { router?.rename(name) }
+    }
+
+    /// Forgets a router: its profile, password and snapshot.
+    func remove(_ serialNumber: String) {
+        storage.deletePassword(serialNumber: serialNumber)
+        storage.deleteSnapshot(serialNumber: serialNumber)
+        profiles.removeAll { $0.serialNumber == serialNumber }
+        guard serialNumber == activeSerial else {
+            saveProfiles()
+            return
+        }
+        activeSerial = nil
+        if isDemo {
+            saveProfiles()
+        } else if let next = profiles.first {
+            activate(next)
+        } else {
+            saveProfiles()
+            router?.stop()
+            mode = .onboarding
+        }
+    }
+
+    /// Another router answers at the active one's address: if it's saved, switch to it (01 › Settings, *Routers*).
+    func switchToSavedRouter(_ found: DeviceInfo) -> Bool {
+        guard !isDemo, let serial = found.serialNumber, serial != activeSerial,
+            let profile = profiles.first(where: { $0.serialNumber == serial })
+        else { return false }
+        Self.logger.notice("Another saved router answers: switching to it")
+        activate(profile)
+        if let router { Task { await router.refresh() } }
+        return true
+    }
+
+    private func openLaunchNavigation() {
+        guard let launch = launchNavigation else { return }
+        launchNavigation = nil
+        navigator.open(launch: launch)
+    }
+
+    private func saveProfiles() {
+        storage.saveProfiles(ProfilesFile(activeSerial: activeSerial, profiles: profiles))
+    }
+
+    // MARK: - Demo
+
+    /// Enters the demo, from Welcome or Settings: it stays until the user leaves it.
+    func enterDemo() async {
+        storage.demo = true
+        addingRouter = nil
+        await startDemo()
+    }
+
+    func leaveDemo() {
+        storage.demo = false
+        isDemo = false
+        router?.stop()
+        if let profile = activeProfile {
+            activate(profile)
+            if let router { Task { await router.refresh() } }
+        } else {
+            navigator.reset()
+            mode = .onboarding
+        }
+    }
+
+    private func startDemo() async {
+        router?.stop()
+        isDemo = true
+        let faults = faults
+        do {
+            let demo = try await Task.detached { try DemoRouter.household() }.value
+            let connection: any RouterConnection = faults.isEmpty ? demo : FaultyConnection(demo, faults: faults)
+            navigator.reset()
+            mode = .router(RouterStore(profile: Self.demoProfile(), link: .demo(connection), app: self))
+            openLaunchNavigation()
+        } catch {
+            Self.logger.fault("The demo can't start: \(error, privacy: .public)")
+            isDemo = false
+            mode = .onboarding
+        }
+    }
+
+    /// The demo's router: Anna's iPhone is this iPhone, and two devices are new since the list was last shown.
+    static func demoProfile(now: Date = .now) -> RouterProfile {
+        var profile = RouterProfile(serialNumber: "SN0000000001", name: "Home", address: .standard)
+        profile.model = "IB4-00"
+        profile.thisDeviceMAC = DemoHousehold.thisDevice
+        for mac in DemoHousehold.devices where !DemoHousehold.newDevices.contains(mac) {
+            profile.seenDevices[mac] = .distantPast
+        }
+        profile.deviceListShown = now.addingTimeInterval(-2 * 3600)
+        return profile
+    }
+
+    // MARK: - Settings
+
+    /// Turns App lock on after Face ID or the passcode, or off. An iPhone without a passcode can't have it.
+    func setAppLock(_ on: Bool) async -> Authenticator.Outcome {
+        guard on else {
+            appLock = false
+            storage.appLock = false
+            return .authenticated
+        }
+        let outcome = await Authenticator.authenticate(reason: String(localized: "Turn on App lock"))
+        if outcome == .authenticated {
+            appLock = true
+            storage.appLock = true
+        }
+        return outcome
+    }
+
+    func unlock() async {
+        switch await Authenticator.authenticate(reason: String(localized: "Unlock Netzli")) {
+        case .authenticated, .noPasscode: isLocked = false
+        case .refused: break
+        }
+    }
+
+    func dismissVPNTip() {
+        showsVPNTip = false
+        storage.vpnTipShown = true
+    }
+
+    // MARK: - Lifecycle
+
+    /// Refreshes when the app comes back, logs out in the background (02 › Session), and locks after a minute away.
+    func scenePhaseChanged(to phase: ScenePhase) {
+        scenePhase = phase
+        switch phase {
+        case .background:
+            guard backgroundSince == nil else { return }
+            backgroundSince = .now
+            secrets.lock()
+            if let router { Self.inBackground("Log out") { await router.enterBackground() } }
+        case .active:
+            guard let since = backgroundSince else { return }
+            backgroundSince = nil
+            if appLock, Date.now.timeIntervalSince(since) >= Self.lockAfter { isLocked = true }
+            if let router { Task { await router.refresh() } }
+        default:
+            break
+        }
+    }
+
+    /// Runs a short job that should finish although the app went to the background.
+    static func inBackground(_ name: String, _ job: @escaping @MainActor () async -> Void) {
+        let task = BackgroundTask(name: name)
+        Task {
+            await job()
+            task.end()
+        }
+    }
+}
+
+/// Time to finish a job after the app went to the background.
+@MainActor
+final class BackgroundTask {
+    private var identifier = UIBackgroundTaskIdentifier.invalid
+
+    init(name: String) {
+        identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
+    }
+}
+
+/// Onboarding for another router: from Settings, or a router that answered instead of the saved one.
+struct AddRouter: Identifiable {
+    let id = UUID()
+    var found: FoundRouter?
+}
+
+/// A router onboarding found: where, what it said, and the certificate pin if the user chose to trust it.
+struct FoundRouter: Hashable, Sendable {
+    var address: RouterAddress
+    var info: DeviceInfo
+    var pin: CertificatePin?
+}

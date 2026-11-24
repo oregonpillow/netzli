@@ -11,7 +11,7 @@ final class LaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Netzli"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Demo"].exists)
+        XCTAssertTrue(app.staticTexts["Demo: these aren't real devices."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Internet is working"].waitForExistence(timeout: 10))
     }
 }

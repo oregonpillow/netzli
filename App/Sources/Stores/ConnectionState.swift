@@ -1,0 +1,38 @@
+import Foundation
+import InternetBoxKit
+
+/// The connection to the active router, which the banner shows (01 › *Connection states*).
+enum ConnectionState: Equatable {
+    /// Logging in and reading: "Connecting to Home…".
+    case connecting
+    case connected
+    /// Nothing answers at the router's address: "Can't reach your router…".
+    case notAtHome
+    /// The router refused the saved password: *Enter password*.
+    case wrongPassword
+    /// Too many wrong passwords: the router refuses logins until then, and the app tries again by itself.
+    case loginBlocked(until: Date)
+    /// The router answers `DeviceInfo:get` but not the app's calls: the app tries again, waiting longer each time.
+    case busy(retryAt: Date)
+    /// Another Internet Box answers at the router's address.
+    case differentRouter(DeviceInfo)
+    /// The router's certificate fails the check, e.g. it changed since the user chose to trust it (02 › TLS).
+    case certificateFailed(CertificateDetails?)
+    case demo
+
+    /// Whether to send reads: not while the connection as a whole is known to fail.
+    var allowsReads: Bool {
+        switch self {
+        case .connecting, .connected, .demo: true
+        case .notAtHome, .wrongPassword, .loginBlocked, .busy, .differentRouter, .certificateFailed: false
+        }
+    }
+
+    /// Whether the screens show cached data dimmed (01 › *Connection states*).
+    var isOffline: Bool {
+        switch self {
+        case .connecting, .connected, .demo: false
+        case .notAtHome, .wrongPassword, .loginBlocked, .busy, .differentRouter, .certificateFailed: true
+        }
+    }
+}

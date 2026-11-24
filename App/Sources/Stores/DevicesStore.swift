@@ -1,0 +1,203 @@
+import Foundation
+import InternetBoxKit
+
+/// A device's daily time limit and today's use (01 › Devices, *Internet access*). No limit: `limit` is nil.
+struct DeviceTimeLimit: Hashable, Sendable {
+    var limit: TimeLimit?
+    var use: TimeLimitUse?
+}
+
+/// The devices on the home network (01 › Devices): the list, their schedules, time limits and fixed addresses.
+@MainActor
+@Observable
+final class DevicesStore {
+    @ObservationIgnored weak var router: RouterStore?
+
+    var list: Loaded<[DeviceSummary]>
+    /// Every device's schedule, from `scheduler.complete_schedules("ToD")`: one call for all (01 › Devices).
+    var schedules: Loaded<[Schedule]>
+    /// Time limits of single devices, by MAC address, for their screens.
+    var timeLimits: [String: Loaded<DeviceTimeLimit>] = [:]
+    /// Every device's time limit, by MAC address, for Family.
+    var allTimeLimits = Loaded<[String: DeviceTimeLimit]>()
+    /// The fixed IP addresses on the home network and on the guest network.
+    var homeLeases = Loaded<[StaticLease]>()
+    var guestLeases = Loaded<[StaticLease]>()
+    /// When the list was shown before it appeared this time: devices first seen since then get "New".
+    private(set) var badgesSince: Date?
+
+    init(snapshot: Snapshot?) {
+        list = Loaded(snapshot?.devices)
+        schedules = Loaded(snapshot?.schedules)
+    }
+
+    func refresh() async {
+        guard let router else { return }
+        list.start()
+        schedules.start()
+        async let devices = router.read("devices.summary") { try await $0.devices.summary() }
+        async let schedules = router.read("scheduler.complete_schedules") {
+            Schedule.list(in: try await $0.scheduler.completeSchedules(type: "ToD").body)
+        }
+        let results = await (devices, schedules)
+        list.apply(results.0)
+        self.schedules.apply(results.1)
+        if let found = results.0.value {
+            router.noteDevices(found, localAddress: router.isDemo ? nil : LocalNetwork.current()?.address)
+        }
+    }
+
+    // MARK: - Looking things up
+
+    var all: [DeviceSummary] { list.value ?? [] }
+    var connected: [DeviceSummary] { all.filter(\.isConnected) }
+
+    func device(_ mac: String) -> DeviceSummary? {
+        all.first { $0.mac == mac }
+    }
+
+    func schedule(for mac: String) -> Schedule? {
+        schedules.value?.first { $0.id?.uppercased() == mac.uppercased() }
+    }
+
+    /// The devices their schedule blocks now (01 › Devices, *Blocked*).
+    var blocked: Set<String> {
+        Set((schedules.value ?? []).filter(\.isBlockingNow).compactMap { $0.id?.uppercased() })
+    }
+
+    /// This iPhone's MAC address, if it's in the list (02 › This iPhone).
+    var thisDevice: String? {
+        guard let mac = router?.profile.thisDeviceMAC, device(mac) != nil else { return nil }
+        return mac
+    }
+
+    /// Devices first seen since the list was last shown.
+    var newSinceLastLook: Set<String> {
+        guard let profile = router?.profile else { return [] }
+        return NewDevices.new(in: profile, since: profile.deviceListShown).intersection(all.compactMap(\.mac))
+    }
+
+    /// The "New" badges while the list is shown.
+    var newBadges: Set<String> {
+        guard let profile = router?.profile else { return [] }
+        return NewDevices.new(in: profile, since: badgesSince).intersection(all.compactMap(\.mac))
+    }
+
+    /// The list appeared: its badges compare with the time it was shown before.
+    func listAppeared() {
+        badgesSince = router?.deviceListAppeared()
+    }
+
+    // MARK: - Time limits
+
+    /// A device's time limit and today's use, for its screen: the IDs first, then its own (`mst.get`, `mst.config`,
+    /// `mst.stats`).
+    func loadTimeLimit(for mac: String) async {
+        guard let router, let id = try? InternetBox.MST.id(mac: mac) else { return }
+        var loaded = timeLimits[mac] ?? Loaded()
+        loaded.start()
+        timeLimits[mac] = loaded
+        let ids = await router.read("mst.get") { Set(TimeLimit.ids(in: try await $0.mst.get().body)) }
+        guard let found = ids.value else {
+            timeLimits[mac]?.apply(ids.map { _ in DeviceTimeLimit() })
+            return
+        }
+        guard found.contains(id) else {
+            timeLimits[mac]?.apply(.value(DeviceTimeLimit()))
+            return
+        }
+        async let config = router.read("mst.config") { TimeLimit(json: try await $0.mst.config(id: id).body) }
+        async let stats = router.read("mst.stats") { TimeLimitUse(json: try await $0.mst.stats(id: id).body) }
+        let (limit, use) = await (config, stats)
+        switch limit {
+        case .value(let limit): timeLimits[mac]?.apply(.value(DeviceTimeLimit(limit: limit, use: use.value)))
+        case .hidden: timeLimits[mac]?.apply(.value(DeviceTimeLimit()))
+        default: timeLimits[mac]?.apply(limit.map { DeviceTimeLimit(limit: $0) })
+        }
+    }
+
+    /// Every device's time limit, for Family: today's use only for limits below a whole day.
+    func loadAllTimeLimits() async {
+        guard let router else { return }
+        allTimeLimits.start()
+        let ids = await router.read("mst.get") { TimeLimit.ids(in: try await $0.mst.get().body) }
+        guard let found = ids.value else {
+            allTimeLimits.apply(ids.map { _ in [:] })
+            return
+        }
+        var limits: [String: DeviceTimeLimit] = [:]
+        var failure: ReadOutcome<[String: DeviceTimeLimit]>?
+        await withTaskGroup(of: (String, ReadOutcome<TimeLimit>).self) { group in
+            for id in found {
+                group.addTask {
+                    (id, await router.read("mst.config") { TimeLimit(json: try await $0.mst.config(id: id).body) })
+                }
+            }
+            for await (id, outcome) in group {
+                switch outcome {
+                case .value(let limit): limits[Self.mac(limit: limit, id: id)] = DeviceTimeLimit(limit: limit)
+                case .hidden: break
+                case .failed(let error): failure = .failed(error)
+                case .connectionLost: failure = .connectionLost
+                case .cancelled: failure = .cancelled
+                }
+            }
+        }
+        if let failure {
+            allTimeLimits.apply(failure)
+            return
+        }
+        let limited = limits.filter { $0.value.limit?.hasLimit == true }.keys
+        await withTaskGroup(of: (String, TimeLimitUse?).self) { group in
+            for mac in limited {
+                guard let id = try? InternetBox.MST.id(mac: mac) else { continue }
+                group.addTask {
+                    (
+                        mac,
+                        await router.read("mst.stats") { TimeLimitUse(json: try await $0.mst.stats(id: id).body) }.value
+                    )
+                }
+            }
+            for await (mac, use) in group { limits[mac]?.use = use }
+        }
+        allTimeLimits.apply(.value(limits))
+        for (mac, limit) in limits { timeLimits[mac] = Loaded(value: limit, updated: .now) }
+    }
+
+    /// The MAC address of a time limit: its subject, or else its ID with colons.
+    static func mac(limit: TimeLimit, id: String) -> String {
+        if let mac = limit.mac { return mac }
+        let pairs = stride(from: 0, to: id.count, by: 2).map { offset in
+            let start = id.index(id.startIndex, offsetBy: offset)
+            return String(id[start..<(id.index(start, offsetBy: 2, limitedBy: id.endIndex) ?? id.endIndex)])
+        }
+        return pairs.joined(separator: ":").uppercased()
+    }
+
+    // MARK: - Fixed IP addresses
+
+    func loadFixedAddresses() async {
+        guard let router else { return }
+        homeLeases.start()
+        guestLeases.start()
+        async let home = router.read("dhcp.static_leases") {
+            StaticLease.list(in: try await $0.dhcp.staticLeases(pool: .default).body)
+        }
+        async let guest = router.read("dhcp.static_leases") {
+            StaticLease.list(in: try await $0.dhcp.staticLeases(pool: .guest).body)
+        }
+        let results = await (home, guest)
+        homeLeases.apply(results.0)
+        guestLeases.apply(results.1)
+    }
+
+    /// The fixed IP address of a device, on the home or the guest network.
+    func fixedAddress(of mac: String) -> StaticLease? {
+        (homeLeases.value ?? []).first { $0.mac == mac } ?? (guestLeases.value ?? []).first { $0.mac == mac }
+    }
+
+    func addToSnapshot(_ snapshot: inout Snapshot) {
+        snapshot.devices = list.cached
+        snapshot.schedules = schedules.cached
+    }
+}

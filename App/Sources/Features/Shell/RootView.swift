@@ -1,0 +1,179 @@
+import InternetBoxKit
+import SwiftUI
+
+/// What the app shows: onboarding, or the active router's tabs, with App lock and the privacy cover on top.
+struct RootView: View {
+    @Environment(AppModel.self) private var app
+    @State private var coverWindow = CoverWindow()
+
+    var body: some View {
+        @Bindable var app = app
+        Group {
+            switch app.mode {
+            case .launching:
+                Color(.systemGroupedBackground)
+                    .ignoresSafeArea()
+            case .onboarding:
+                OnboardingView(start: .welcome)
+            case .router(let router):
+                MainView(router: router)
+                    .id(ObjectIdentifier(router))
+            }
+        }
+        .environment(\.advancedMode, app.advancedMode)
+        .sheet(item: $app.addingRouter) { adding in
+            OnboardingView(start: adding.found.map(OnboardingModel.Start.password) ?? .find, isAdding: true)
+                .environment(\.advancedMode, app.advancedMode)
+        }
+        .overlay {
+            // Until the cover's window is up: nothing shows before App lock.
+            if app.isLocked {
+                Color(.systemBackground)
+                    .ignoresSafeArea()
+            }
+        }
+        .onChange(of: cover, initial: true) { _, cover in
+            switch cover {
+            case .lock: coverWindow.show(LockView().environment(app))
+            case .privacy: coverWindow.show(PrivacyCover())
+            case nil: coverWindow.hide()
+            }
+        }
+    }
+
+    private var cover: Cover? {
+        if app.isLocked { return .lock }
+        if app.scenePhase != .active, app.secrets.mayShowSecrets { return .privacy }
+        return nil
+    }
+
+    enum Cover {
+        case lock, privacy
+    }
+}
+
+/// The five tabs (01 › *Navigation*), with the connection banner above them.
+struct MainView: View {
+    @Environment(AppModel.self) private var app
+    let router: RouterStore
+
+    var body: some View {
+        @Bindable var navigator = app.navigator
+        TabView(selection: $navigator.tab) {
+            Tab("Home", systemImage: "house", value: Navigator.Tab.home) {
+                NavigationStack(path: $navigator.homePath) {
+                    HomeView()
+                        .withRoutes()
+                }
+            }
+            Tab("Live", systemImage: "waveform.path.ecg", value: Navigator.Tab.live) {
+                NavigationStack {
+                    LiveView()
+                }
+            }
+            Tab("Devices", systemImage: "laptopcomputer.and.iphone", value: Navigator.Tab.devices) {
+                NavigationStack(path: $navigator.devicesPath) {
+                    DevicesView()
+                        .withRoutes()
+                }
+            }
+            Tab("Wi-Fi", systemImage: "wifi", value: Navigator.Tab.wifi) {
+                NavigationStack(path: $navigator.wifiPath) {
+                    WiFiView()
+                        .withRoutes()
+                }
+            }
+            Tab("More", systemImage: "ellipsis.circle", value: Navigator.Tab.more) {
+                NavigationStack(path: $navigator.morePath) {
+                    MoreView()
+                        .withRoutes()
+                }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            ConnectionBanner()
+        }
+        .environment(router)
+        .environment(router.devices)
+        .environment(router.wifi)
+        .environment(router.more)
+        .environment(\.isOffline, router.state.isOffline)
+        .task { await router.refresh() }
+    }
+}
+
+extension View {
+    /// The screens a tab can push (`Route`).
+    func withRoutes() -> some View {
+        navigationDestination(for: Route.self) { route in
+            switch route {
+            case .device(let mac): DeviceView(mac: mac)
+            case .internet: InternetView()
+            case .family: FamilyView()
+            case .remoteAccess: RemoteAccessView()
+            case .network: NetworkView()
+            case .router: RouterView()
+            case .settings: SettingsView()
+            case .routers: RoutersView()
+            case .about: AboutView()
+            }
+        }
+    }
+}
+
+/// App lock (01 › Settings): Face ID or the passcode before anything shows.
+struct LockView: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Netzli is locked", systemImage: "lock.fill")
+        } description: {
+            Text("Unlock with Face ID or your passcode.")
+        } actions: {
+            Button("Unlock") { Task { await app.unlock() } }
+                .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground))
+        .task { await app.unlock() }
+    }
+}
+
+/// Hides secrets in the app switcher (01 › *Secrets*).
+struct PrivacyCover: View {
+    var body: some View {
+        Rectangle()
+            .fill(.background)
+            .ignoresSafeArea()
+            .overlay {
+                Image(systemName: "lock.fill")
+                    .font(.largeTitle)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Netzli")
+            }
+    }
+}
+
+/// A window above the app's, for App lock and the privacy cover: it covers sheets too, which an overlay doesn't.
+@MainActor
+final class CoverWindow {
+    private var window: UIWindow?
+
+    func show(_ content: some View) {
+        guard
+            let scene = UIApplication.shared.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState != .unattached })
+        else { return }
+        let window = window ?? UIWindow(windowScene: scene)
+        window.windowLevel = .alert + 1
+        window.rootViewController = UIHostingController(rootView: AnyView(content))
+        window.isHidden = false
+        self.window = window
+    }
+
+    func hide() {
+        window?.isHidden = true
+        window = nil
+    }
+}

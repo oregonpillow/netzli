@@ -71,6 +71,8 @@ find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.
 
 `xcrun swift-format format --in-place` formats a file; leave `Generated/FunctionCatalog.swift` alone, as its generator writes it.
 
+**Text.** The app's text is in `App/Resources/Localizable.xcstrings`. Xcode adds new strings to it when it builds; `xcodebuild` doesn't, so after a build on the command line run `tools/sync-strings.sh` (it builds the app first) or `tools/sync-strings.sh <DerivedData folder>`. CI fails if the catalog is out of date.
+
 **The router.** With the router's password in `IB_PASSWORD` (and `IB_HOSTNAME` if it isn't `https://internetbox.swisscom.ch`), on the home network:
 
 ```sh

@@ -1,0 +1,262 @@
+import InternetBoxKit
+import SwiftUI
+
+/// One banner above every screen for the connection as a whole (01 › *Connection states*).
+struct ConnectionBanner: View {
+    @Environment(AppModel.self) private var app
+    @Environment(RouterStore.self) private var router
+    @State private var enteringPassword = false
+    @State private var certificate: CertificateQuestion?
+
+    var body: some View {
+        Group {
+            switch router.state {
+            case .connected:
+                EmptyView()
+            case .connecting:
+                bar(symbol: nil) {
+                    Text("Connecting to \(router.name)…")
+                }
+            case .notAtHome:
+                bar(symbol: "wifi.exclamationmark") {
+                    Text("Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN.")
+                } action: {
+                    Button("Try again") { Task { await router.refresh() } }
+                }
+            case .wrongPassword:
+                bar(symbol: "key") {
+                    Text("The router didn't accept the password.")
+                } action: {
+                    Button("Enter password") { enteringPassword = true }
+                }
+            case .loginBlocked(let until):
+                bar(symbol: "hourglass") {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let seconds = max(1, Int(until.timeIntervalSince(context.date).rounded(.up)))
+                        Text("Too many wrong passwords. Trying again in ^[\(seconds) second](inflect: true)…")
+                    }
+                }
+            case .busy:
+                bar(symbol: "hourglass") {
+                    Text("The router isn't answering. Trying again…")
+                }
+            case .differentRouter(let info):
+                bar(symbol: "questionmark.circle") {
+                    Text("This isn't \(router.name), it's another Internet-Box.")
+                } action: {
+                    Button("Add it") {
+                        app.addingRouter = AddRouter(found: FoundRouter(address: router.profile.address, info: info))
+                    }
+                }
+            case .certificateFailed(let details):
+                bar(symbol: "exclamationmark.shield") {
+                    Text("This router's certificate can't be checked.")
+                } action: {
+                    Button("Details") { certificate = CertificateQuestion(details: details) }
+                }
+            case .demo:
+                bar(symbol: "theatermasks") {
+                    Text("Demo: these aren't real devices.")
+                } action: {
+                    Button("Leave demo") { app.leaveDemo() }
+                }
+            }
+        }
+        .sheet(isPresented: $enteringPassword) {
+            PasswordSheet()
+        }
+        .sheet(item: $certificate) { question in
+            if let details = question.details {
+                CertificateSheet(details: details) {
+                    Task { await router.trust(details) }
+                }
+            } else {
+                CertificateSheet.unknown
+            }
+        }
+    }
+
+    private func bar(
+        symbol: String?, @ViewBuilder text: () -> some View, @ViewBuilder action: () -> some View = { EmptyView() }
+    ) -> some View {
+        HStack(spacing: 12) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            } else {
+                ProgressView()
+            }
+            text()
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("banner")
+            action()
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.borderless)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+}
+
+/// The certificate a sheet asks about.
+struct CertificateQuestion: Identifiable {
+    let id = UUID()
+    var details: CertificateDetails?
+}
+
+/// *Enter password*: after the router refused the saved one. The new one is checked by logging in before it's kept.
+struct PasswordSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(RouterStore.self) private var router
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var checking = false
+    @State private var problem: String?
+    @State private var blockedUntil: Date?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    SecureField("Password", text: $password)
+                        .textContentType(.password)
+                        .submitLabel(.go)
+                        .onSubmit { Task { await check() } }
+                } footer: {
+                    Text("The password of your router's web page, internetbox.swisscom.ch.")
+                }
+                PasswordProblem(problem: problem, blockedUntil: $blockedUntil)
+            }
+            .navigationTitle("Enter password")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if checking {
+                        ProgressView()
+                    } else {
+                        Button("Log in") { Task { await check() } }
+                            .disabled(password.isEmpty || blockedUntil != nil)
+                    }
+                }
+            }
+        }
+    }
+
+    private func check() async {
+        guard !password.isEmpty, blockedUntil == nil, !checking else { return }
+        checking = true
+        defer { checking = false }
+        let profile = router.profile
+        let outcome = await PasswordCheck.check(
+            address: profile.address, username: profile.username, password: password, pin: profile.pin)
+        switch outcome {
+        case .accepted:
+            do {
+                try app.storage.setPassword(password, serialNumber: profile.serialNumber)
+            } catch {
+                problem = String(localized: "The password couldn't be saved on this iPhone.")
+                return
+            }
+            dismiss()
+            await router.passwordChanged(password)
+        case .blocked(let until):
+            problem = nil
+            blockedUntil = until
+        default:
+            problem = outcome.message
+        }
+    }
+}
+
+/// What went wrong with a password: a message, or the countdown while the router blocks logins.
+struct PasswordProblem: View {
+    var problem: String?
+    @Binding var blockedUntil: Date?
+
+    var body: some View {
+        if let until = blockedUntil {
+            Section {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let seconds = max(1, Int(until.timeIntervalSince(context.date).rounded(.up)))
+                    Label {
+                        Text("Too many wrong passwords. Try again in ^[\(seconds) second](inflect: true).")
+                    } icon: {
+                        Image(systemName: "hourglass")
+                    }
+                    .foregroundStyle(.orange)
+                }
+            }
+            .task(id: until) {
+                try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
+                if blockedUntil == until { blockedUntil = nil }
+            }
+        } else if let problem {
+            Section {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+}
+
+/// "Trust this router?" (02 › TLS): the certificate's details, once, before only its key is accepted from then on.
+struct CertificateSheet: View {
+    var details: CertificateDetails
+    var trust: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    /// When the details are gone: the next refresh asks again.
+    static var unknown: some View {
+        ContentUnavailableView(
+            "This router's certificate can't be checked.", systemImage: "exclamationmark.shield",
+            description: Text("Try again to see its details."))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("This router's certificate can't be checked. Trust this router?")
+                        .font(.headline)
+                    Text(
+                        "Only trust it if this is your router, e.g. a Wingo box or one that hasn't been updated. From then on, Netzli accepts only this certificate's key from it."
+                    )
+                    .foregroundStyle(.secondary)
+                }
+                Section("Certificate") {
+                    LabeledContent("Address", value: details.host)
+                    if let subject = details.subject { LabeledContent("Issued to", value: subject) }
+                    if let issuer = details.issuer { LabeledContent("Issued by", value: issuer) }
+                    LabeledContent("Problem", value: details.reason)
+                    if let pin = details.pin {
+                        LabeledContent("Key (SHA-256)") {
+                            Text(pin.publicKeySHA256)
+                                .font(.footnote.monospaced())
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Certificate")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Trust") {
+                        dismiss()
+                        trust()
+                    }
+                    .disabled(details.pin == nil)
+                }
+            }
+        }
+    }
+}

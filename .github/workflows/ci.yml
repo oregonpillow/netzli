@@ -44,8 +44,15 @@ jobs:
         run: >-
           xcodebuild test -quiet -project Netzli.xcodeproj -scheme Netzli
           -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+          -derivedDataPath build/DerivedData
           -resultBundlePath build/Netzli.xcresult
           SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+
+      # xcodebuild doesn't update the string catalog as Xcode does: tools/sync-strings.sh does.
+      - name: String catalog is up to date
+        run: |
+          tools/sync-strings.sh build/DerivedData
+          git diff --exit-code App/Resources/Localizable.xcstrings
 
       - name: Keep the test results
         if: failure()
