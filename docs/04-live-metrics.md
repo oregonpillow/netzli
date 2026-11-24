@@ -128,35 +128,39 @@ In code (`Series` in `LiveMetrics`), a series is made of **runs**: the router's 
 
 ## The engine
 
-`LiveEngine`, an actor in the package's `LiveMetrics` target (02 › *Repository layout*), collects everything above. Screens subscribe to the topics they show and get updates as an `AsyncStream`:
+`LiveEngine`, an actor in the package's `LiveMetrics` target (02 › *Repository layout*), collects everything above. Screens subscribe to the topics they show and get updates as an `AsyncStream` of `LiveSnapshot`s, which hold every series:
 
 ```swift
 public enum LiveTopic: Hashable, Sendable {
     case internet            // S1 once, then S2
+    case internetHistory     // S1 every 30 s, for Home
     case networks            // S3 (+ S4)
     case wifiDevices         // S7 for every main access point
-    case ports               // S5 for the ports with a link, S14 for their devices
-    case device(MAC)         // S6 once, then S7 for its access point; on guest Wi-Fi, S6 again every 15 s
+    case ports               // S14 for every port, S5 for those with a link
+    case device(mac: String, connection: DeviceConnection)
+                             // Wi-Fi: S6 once, then S7; guest Wi-Fi: S6 every 15 s; wired: its port's S5
     case health              // S8 (event channel), S10
     case radios              // S11
     case fibre               // S12
 }
 
 public actor LiveEngine {
-    public init(box: InternetBox, capabilities: RouterCapabilities,
-                clock: some Clock<Duration>, now: @escaping @Sendable () -> Date)    // test clocks in tests
+    public init(box: InternetBox, capabilities: Capabilities, pace: LivePace = .normal,
+                clock: some Clock<Duration> = ContinuousClock(),                    // test clocks in tests
+                now: @escaping @Sendable () -> Date = { Date() })
     public func subscribe(_ topics: Set<LiveTopic>) -> AsyncStream<LiveSnapshot>   // ends when the caller cancels
     public func setPace(_ pace: LivePace)                                           // .gentle, .normal, .fast
 }
 ```
 
-- **Only what's watched is polled.** Each topic counts its subscribers; the first starts its loop, the last stops it. Leaving a screen, the app going to the background or the phone locking stops everything (scene phase). The event channel is closed too.
-- **History first**: a topic that has history (S1, S5, S6) loads it at once, so charts are full when the screen opens.
+- **Only what's watched is polled.** Each topic counts its subscribers; the first starts its loop, the last stops it. Leaving a screen, the app going to the background or the phone locking stops everything (scene phase). The event channel stops being polled, and the router closes it about 10 s later (08 › H7): pyinternetbox has no call to close one.
+- **History first**: a topic that has history (S1, S5, S6) loads it at once, so charts are full when the screen opens. Live samples come after it: S2 starts once S1 is in, and S7 adds a device's samples once its S6 is in, so that the history fills the time before them (*History and live on one chart*). A history that fails for another reason than a lost connection is left out, and the live samples start without it.
 - **History again**: S5, and S6 for guest devices, have no live counters, so their topic reads the whole log again every 15 s and keeps the samples newer than the last one. That's 72 or 100 small samples. pyinternetbox's `events.log` sends only `type`; asking for fewer samples (`since` and `until`, listed in its `docs/API_MAP.md`) would need pyinternetbox first (AGENTS), so it isn't in v1.
-- **Buffers**: each series keeps up to 30 minutes in memory (a ring buffer). Nothing is stored on disk.
+- **Buffers**: each series keeps up to 30 minutes in memory, also after its topic's last subscriber left, so coming back shows it at once. Nothing is stored on disk.
 - **Shared requests**: one request serves every topic that needs it (S7 serves `wifiDevices` and `device`).
 - **Limits**: requests go through the connection's limit of 3 at a time (02). A slow answer delays the next poll rather than stacking polls up. The event poll waits outside the limit, with its own timeout (03 › *Event channels*).
-- **Errors**: a failed poll is retried with backoff (2, 4, 8 … up to 30 s). A 404 or 401 "Permission denied" removes that source for the session and hides what depends on it.
+- **Errors**: a failed poll is retried with backoff (2, 4, 8 … up to 30 s). A 404 or 401 "Permission denied" removes that source for the session and hides what depends on it. Where one read covers several items (S3, S7, S11, S14), an item failing alone is only logged, so the others keep their pace. A refused password or a certificate that fails stops reading until the app has connected again (01 › *Connection states*); a lost connection goes to the banner too. The session ends when nothing is watched: the next one measures the clock offset again and tries the removed sources again.
+- **Event channel**: polled again as soon as it answers. Any failed poll, e.g. HTTP 500 for a channel that's gone (also after a new login, 08 › H7), opens a new channel at once, then with the backoff if that fails too.
 
 ### Paces
 
@@ -166,11 +170,13 @@ public actor LiveEngine {
 | `networks` (S3) | 10 s | 5 s | 5 s |
 | `wifiDevices` (S7), `device` | 10 s | 5 s | 2 s |
 | `ports` (S5) | 15 s | 15 s | 15 s (the router's detail) |
+| `ports` (S14) | 60 s | 60 s | 60 s |
+| `internetHistory` (S1, Home) | 30 s | 30 s | 30 s |
 | `health` | push (5 s) + S10 every 60 s | push + 30 s | push + 30 s |
 | `radios` (S11) | 30 s | 15 s | 15 s |
 | `fibre` (S12) | 60 s | 30 s | 30 s |
 
-On the Normal pace, Live makes under 2 requests a second on an Internet Box 4: S2 0.5/s, S3 for 3 access points 0.6/s, S7 for 2 access points 0.4/s, S5 for 2 ports 0.13/s, plus one waiting event poll.
+On the Normal pace, Live makes under 2 requests a second on an Internet Box 4: S2 0.5/s, S3 and S4 for 3 access points and the bridge 0.8/s, S7 for 2 access points 0.4/s, S5 for 2 ports 0.13/s, S14 for 5 ports 0.08/s, S10 0.03/s, plus one waiting event poll.
 
 **Home** doesn't poll S2: its small chart reloads S1 every 30 s, which is enough for a 16-minute chart.
 

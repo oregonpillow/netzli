@@ -306,6 +306,39 @@ public struct CPUUsage: Sendable, Hashable, Codable {
     }
 }
 
+/// An Ethernet port of the router, from `lan.ethernetPort(_:)` (04 › Sources, S14): its link, and the devices the
+/// router has seen behind it.
+public struct EthernetPortStatus: Sendable, Hashable, Codable {
+    /// e.g. "ETH3".
+    public var name: String
+    /// Whether something is plugged in and the link is up.
+    public var isUp: Bool
+    /// The link's speed in Mbit/s, e.g. 1000; 0 without a link (`CurrentBitRate`).
+    public var bitRateMbps: Int64?
+    /// The fastest the port can go, in Mbit/s (`MaxBitRateSupported`).
+    public var maxBitRateMbps: Int64?
+    /// e.g. "Full" (`CurrentDuplexMode`).
+    public var duplex: String?
+    /// The MAC addresses behind the port (`LLinks`), also of devices that aren't connected now.
+    public var macs: [String]
+
+    public init(name: String, json: JSONValue) {
+        self.name = json["Key"]?.stringValue ?? name
+        let state = json["NetDevState"]?.stringValue?.lowercased()
+        isUp = state.map { $0 == "up" } ?? (json["Active"]?.boolValue ?? false)
+        bitRateMbps = json["CurrentBitRate"]?.intValue
+        maxBitRateMbps = json["MaxBitRateSupported"]?.intValue
+        duplex = json["CurrentDuplexMode"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+        macs = (json["LLinks"]?.arrayValue ?? []).compactMap { $0["Key"]?.stringValue?.uppercased() }
+    }
+
+    /// The port's number in its name: 3 for "ETH3", for `lan.ethernetPort(_:)`.
+    public static func number(of name: String) -> Int? {
+        guard name.uppercased().hasPrefix("ETH") else { return nil }
+        return Int(name.dropFirst(3))
+    }
+}
+
 /// An event from an event channel (03 › Event channels), e.g. the router's `sysinfo`.
 public struct RouterEvent: Sendable, Hashable {
     /// Who sent it, e.g. "Devices.Device.HGW".

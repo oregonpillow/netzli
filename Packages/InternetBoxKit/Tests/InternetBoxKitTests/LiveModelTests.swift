@@ -114,6 +114,31 @@ struct LiveModelTests {
         #expect(twoGHz.connectedDevices == 2)
     }
 
+    @Test("Ethernet ports and the devices behind them")
+    func ports() async throws {
+        let box = try RecordedAnswerTests.box()
+        let single = EthernetPortStatus(name: "ETH3", json: try await box.lan.ethernetPort(3).body)
+        #expect(single.name == "ETH3")
+        #expect(single.isUp)
+        #expect(single.bitRateMbps == 1000)
+        #expect(single.duplex == "Full")
+        #expect(single.macs == ["02:00:00:00:00:10"])
+
+        let shared = EthernetPortStatus(name: "ETH4", json: try await box.lan.ethernetPort(4).body)
+        #expect(shared.bitRateMbps == 10_000)
+        #expect(shared.macs.count > 1)
+
+        let empty = EthernetPortStatus(name: "ETH0", json: try await box.lan.ethernetPort(0).body)
+        #expect(!empty.isUp)
+        #expect(empty.bitRateMbps == 0)
+        #expect(empty.duplex == nil)
+        #expect(empty.macs.isEmpty)
+
+        #expect(EthernetPortStatus.number(of: "ETH3") == 3)
+        #expect(EthernetPortStatus.number(of: "eth10") == 10)
+        #expect(EthernetPortStatus.number(of: "wl0") == nil)
+    }
+
     @Test("Data used by Wi-Fi devices")
     func usage() async throws {
         let box = try RecordedAnswerTests.box()
