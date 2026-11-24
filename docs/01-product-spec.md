@@ -41,7 +41,7 @@ Screens marked **(A)** below, or sections and actions inside screens marked so, 
 The answer to "is everything OK?" in one screen.
 
 - **Status line**, colour plus words:
-  - "Internet is working": `nmc.wan_status` has `LinkState` `up` and `ConnectionState` `Bound` (seen on fibre; DSL may differ: 08 › H12).
+  - "Internet is working": `nmc.wan_status` has `LinkState` `up` and `ConnectionState` `Bound` (seen on fibre; DSL may differ: 08 › H12). The app uses the web interface's rule, which also accepts `Connected` (PPP) and `Renewing` (DHCP), unless the IPv4 address is 0.0.0.0 (`WANStatus.isConnected`).
   - "No internet connection": the router answers, but not with that.
   - "Can't reach your router": the router doesn't answer (*Connection states*).
 
@@ -119,7 +119,7 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 - **Wi-Fi switch**: on or off for all networks. Turning it off asks first (*Safety*).
 - **Home network** card: the name; the password, hidden until Face ID or the passcode reveals it, with *Copy*; the bands and their channels; how many devices are connected. Buttons: *Share*, *Edit*.
   - When the bands have separate settings, a card for each band.
-- **Guest network** card: a switch; when on, "Turns off in 3 h" or "Stays on"; name, password, devices. *Share*, *Edit*. Turning it on asks how long: *1 hour*, *4 hours*, *1 day*, *Until I turn it off*.
+- **Guest network** card: a switch; when on, "Turns off after 3 h" or "Stays on" (the router gives the timer's length, not the time left: 03 › *Quirks to keep*); name, password, devices. *Share*, *Edit*. Turning it on asks how long: *1 hour*, *4 hours*, *1 day*, *Until I turn it off*.
 - **Share Wi-Fi**: a full-screen QR code (`WIFI:T:WPA;S:<name>;P:<password>;;`, escaped) that phone cameras recognise, with the name and password in large type underneath, and *Share* (image) and *Print*. Opening it needs Face ID or the passcode, as it shows the password.
 - **Edit network**: name and password, and for the home network *Hidden network* (the guest network can't be hidden: `wifi.set_guest_network` has no such setting). The password rules show as a live checklist: 12–63 characters, lower-case, upper-case, a digit, a symbol. Save asks first. Afterwards, offer *Share new Wi-Fi* so devices can join again quickly.
 - **Wi-Fi schedule**: when Wi-Fi is off, e.g. at night. A summary when there is one ("Off every night, 00:00–06:00"); edit it with the week editor (*Schedule editor*), turn it on or off, delete it. Turning it on asks first.

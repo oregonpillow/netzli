@@ -91,7 +91,7 @@ A useful app that changes nothing on the router.
 - [ ] **P1.7 Wi-Fi** (reading): the network cards, passwords behind Face ID, *Share Wi-Fi* with the QR code, the Wi-Fi schedule summary.
 - [ ] **P1.8 More** (reading): Internet with the fibre signal, Family, Remote access, Network, Router.
 - [ ] **P1.9 Demo household** (01 › *Demo mode*), built on the fixtures. Its traffic simulation can wait for P2.
-- [ ] **P1.10 Port** the read functions of these screens (05).
+- [x] **P1.10 Port** the read functions of these screens (05).
 - [ ] **P1.11 Tests**:
   - UI tests in demo mode: onboarding to Home; each tab; the error and empty states of 01 › *When something's missing*.
   - Read only: each store's refresh, run against `DemoRouter`, makes only calls that `DemoRouter` counts as reads.

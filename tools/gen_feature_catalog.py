@@ -114,7 +114,11 @@ MAP = {
     "dns.user": (A, "Network > DNS", ""),
     "dns.user_ipv6": (A, "Network > DNS", ""),
     # wifi
-    "wifi.activation_timer": (E, "Wi-Fi > Guest", 'Time left before the guest Wi-Fi turns off: "Turns off in 3 h".'),
+    "wifi.activation_timer": (
+        E,
+        "Wi-Fi > Guest",
+        'How long the guest Wi-Fi stays on once it\'s on: "Turns off after 3 h". The hours it was set to, not the time left.',
+    ),
     "wifi.guest": (E, "Wi-Fi > Guest", ""),
     "wifi.guest_mibs": (L, "—", ""),
     "wifi.latest_power": (L, "—", ""),
