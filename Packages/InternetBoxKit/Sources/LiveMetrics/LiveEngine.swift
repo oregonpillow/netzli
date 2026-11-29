@@ -256,10 +256,12 @@ public actor LiveEngine {
         if job == .events { return await runEvents() }
         var progress = Progress()
         var failures = 0
+        var reads = 0
         while !Task.isCancelled {
             do {
                 try await perform(job, &progress)
                 failures = 0
+                reads += 1
                 if snapshot.failure != nil { update { $0.failure = nil } }
             } catch is Done {
                 return
@@ -268,7 +270,7 @@ public actor LiveEngine {
                 guard handle(error, of: job) else { return }
                 failures += 1
             }
-            guard let wait = failures > 0 ? Self.backoff(failures) : interval(job) else { return }
+            guard let wait = failures > 0 ? Self.backoff(failures) : wait(after: job, reads: reads) else { return }
             do {
                 try await clock.sleep(.seconds(wait))
             } catch {
@@ -312,6 +314,18 @@ public actor LiveEngine {
     /// The wait after `failures` failures in a row: 2, 4, 8, 16, then 30 s.
     static func backoff(_ failures: Int) -> Double {
         min(30, 2 * pow(2, Double(max(0, failures - 1))))
+    }
+
+    /// The counters without history (S3, S4, S7) are read a second time this many seconds after the first, so that
+    /// their first speed doesn't wait a whole interval (04 › The engine, *First speeds*).
+    static let firstPair = 2.0
+
+    /// Seconds until a job reads again after `reads` reads: at the pace, except right after the first read of the
+    /// counters without history.
+    func wait(after job: Job, reads: Int) -> Double? {
+        guard let interval = interval(job) else { return nil }
+        guard reads == 1, job == .networks || job == .stations else { return interval }
+        return min(Self.firstPair, interval)
     }
 
     /// Seconds between a job's reads at the current pace (04 › Paces); nil for a job that reads once.

@@ -245,14 +245,35 @@ struct EngineTests {
         let setup = await Setup()
         let watcher = await setup.watch([.internet, .wifiDevices])
         await setup.settle(sleeping: 2)
-        #expect(setup.clock.deadlines == [2, 5])
+        // Past the devices' second read, 2 s after the first (`firstSpeeds`).
+        await setup.advance(2, thenSleeping: 2)
+        #expect(setup.clock.deadlines == [4, 7])
         await setup.engine.setPace(.fast)
         await setup.advance(2, thenSleeping: 2)
-        #expect(setup.clock.deadlines == [3, 5])
+        #expect(setup.clock.deadlines == [5, 7])
         await setup.engine.setPace(.gentle)
         await setup.advance(1, thenSleeping: 2)
-        #expect(setup.clock.deadlines == [5, 8])
+        #expect(setup.clock.deadlines == [7, 10])
         #expect(await setup.engine.snapshot.pace == .gentle)
+        watcher.cancel()
+    }
+
+    @Test("Counters without history are read again after 2 s, then at the pace, so that their first speed comes soon")
+    func firstSpeeds() async throws {
+        let setup = await Setup()
+        let watcher = await setup.watch([.internet, .networks, .wifiDevices])
+        await setup.settle(sleeping: 3)
+        #expect(setup.clock.deadlines == [2, 2, 2])
+        await setup.advance(2, thenSleeping: 3)
+        #expect(setup.clock.deadlines == [4, 7, 7])
+        #expect(await setup.count("NeMo/Intf/wl0:getNetDevStats") == 2)
+        #expect(await setup.count("NeMo/Intf/wl0:getStationStats") == 2)
+        let snapshot = await setup.engine.snapshot
+        let now = Self.date(2)
+        #expect(snapshot.interfaces["wl0"]?.currentSpeed(now: now) == Speed(down: 50_000_000, up: 5_000_000))
+        #expect(snapshot.station(Self.phone)?.traffic.currentSpeed(now: now) == Speed(down: 40_000_000, up: 4_000_000))
+        await setup.advance(5, thenSleeping: 3)
+        #expect(setup.clock.deadlines == [9, 12, 12])
         watcher.cancel()
     }
 

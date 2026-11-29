@@ -120,7 +120,7 @@ speed (bit/s) = (bytes₂ − bytes₁) × 8 / (t₂ − t₁)
 - **Time of a history sample** (S1, S5, S6): the router's `Timestamp`, to the second. The interval is nominally 10 or 15 s: when the difference is within ±1 s of that, use the nominal interval, so that timestamps rounded to the second don't make the chart jagged.
 - **Counter resets**: a smaller value than before means the router restarted, or the device reconnected (S7's counters start again when a device reconnects; S6's don't ✅: 08 › H10). Drop that pair; the next pair is fine again.
 - **Gaps**: a pair more than 3 intervals apart (a missed poll, the app paused) gives no speed: draw a gap.
-- **The first sample** of a series gives no speed yet.
+- **The first sample** of a series gives no speed yet. Where there's no history (S3, S4, S7), the second comes 2 s later (*The engine*, *First speeds*).
 - **The figure shown**: the average of the last 3 speeds (WAN: 6 s at 2 s), so it doesn't jump around. Charts show every point. Until the live samples give a speed, it's the history's. It's gone when its newest speed is older than 3 intervals, so a figure never stays up after polling stopped.
 - **Units**: below 1 Mbit/s in kbit/s, from 1 000 Mbit/s in Gbit/s; three significant digits, rounded before choosing the unit (999.6 kbit/s is 1 Mbit/s), and whole numbers below 1 kbit/s, so an idle device shows 0 kbit/s (`BitRate` in `LiveMetrics`). Totals in MB or GB (D12).
 
@@ -157,6 +157,7 @@ public actor LiveEngine {
 
 - **Only what's watched is polled.** Each topic counts its subscribers; the first starts its loop, the last stops it. Leaving a screen, the app going to the background or the phone locking stops everything (scene phase). The event channel stops being polled, and the router closes it about 10 s later (08 › H7): pyinternetbox has no call to close one.
 - **History first**: a topic that has history (S1, S5, S6) loads it at once, so charts are full when the screen opens. Live samples come after it: S2 starts once S1 is in, and S7 adds a device's samples once its S6 is in, so that the history fills the time before them (*History and live on one chart*). A history that fails for another reason than a lost connection is left out, and the live samples start without it.
+- **First speeds**: S3, S4 and S7 have no history, so their first speed needs a second read. Their topics read again 2 s after the first time, then at the pace, so the breakdown and the Wi-Fi devices' speeds show about 2 s after a screen opens, rather than after a whole interval of 5 or 10 s. The same each time a topic starts again, e.g. coming back to Live.
 - **History again**: S5, and S6 for guest devices, have no live counters, so their topic reads the whole log again every 15 s and keeps the samples newer than the last one. That's 72 or 100 small samples. pyinternetbox's `events.log` sends only `type`; asking for fewer samples (`since` and `until`, listed in its `docs/API_MAP.md`) would need pyinternetbox first (AGENTS), so it isn't in v1.
 - **Buffers**: each series keeps up to 30 minutes in memory, also after its topic's last subscriber left, so coming back shows it at once. Nothing is stored on disk.
 - **Shared requests**: one request serves every topic that needs it (S7 serves `wifiDevices` and `device`).
