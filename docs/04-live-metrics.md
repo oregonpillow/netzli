@@ -27,7 +27,7 @@ Not possible: the traffic of each wired device when several share a port; traffi
 | S3 | Wi-Fi network counters | `/sysbus/NeMo/Intf/<ap>:getNetDevStats` for each access point: `wl0`, `wl1`, `wlguest2`, … | the same, for each access point | yes |
 | S4 | Home network counters | `/sysbus/NeMo/Intf/bridge:getNetDevStats` | the same, for the bridge | yes |
 | S5 | Port history | `/ws` `Devices.Device.ETH<n>:getEventLog` `{"type": "network"}` (`events.log("ETH<n>")`) | 72 samples, every 15 s: the port's counters. Empty for ports without a link. | yes |
-| S6 | Wi-Fi device history | `/ws` `Devices.Device.<MAC>:getEventLog` `{"type": "network"}` (`events.log(mac)`) | 100 samples, every 15 s: counters plus `SignalStrength`, `SignalNoiseRatio`, `Noise` | yes |
+| S6 | Wi-Fi device history | `/ws` `Devices.Device.<MAC>:getEventLog` `{"type": "network"}` (`events.log(mac)`) | 100 samples, every 15 s: counters plus `SignalStrength`, `SignalNoiseRatio`, `Noise`. None for devices on the guest Wi-Fi (08 › H11) | yes |
 | S7 | Wi-Fi devices now | `/sysbus/NeMo/Intf/wl<n>:getStationStats` (`wifi.station_stats(id)`), for each main access point; not the guest ones (*Guest Wi-Fi*) | every connected device on that access point: counters, link rates, signal, MCS, standard, how long connected | yes |
 | S8 | Router health | event channel: `Devices.Device.HGW` `sysinfo` (with `data: {"types": "sysinfo"}`) and `cpu` | sysinfo every 5 s; cpu now and then (08 › H6) | yes |
 | S9 | Device events | event channel: `Devices.Device` `wifi_device_updated`, `eth_device_updated` | a device's entry when it changes, e.g. connects | yes |
@@ -208,7 +208,7 @@ pyinternetbox's `wifi.station_stats(id)` only reaches the main access points (`w
 
 - The breakdown's *Guest* row works: S3 (`sysbus.net_dev_stats`) takes any interface name.
 - Guest devices aren't in *Top devices*.
-- A guest device's screen shows its event log (S6), read again every 15 s, if the router keeps one for guest devices (08 › H11). No link rates or live signal.
+- A guest device's screen reads its event log (S6) again every 15 s. The Internet Box 4 keeps none for guest devices: its log is an empty list (08 › H11). So the screen says "The router keeps no speeds for this device on the guest Wi-Fi.", and shows the signal from the device list. No link rates or live signal.
 
 Live speeds for each guest device need `station_stats` to take an access point's name. That's a change in pyinternetbox first (02 › *Tools and pyinternetbox*), then here.
 

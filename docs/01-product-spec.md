@@ -102,7 +102,7 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 
 - **Header**: icon, name (tap to rename), type (tap: icon picker with the router's types, 05 › `devices.set_type`), "Connected via Wi-Fi 5 GHz for 8 h" or "Offline since Tue 14:02".
 - **Now** (connected devices):
-  - Wi-Fi: ↓/↑ speed with the last ~25 minutes from the router and live updates; signal strength with a word and its last 25 minutes; link rate ↓/↑, Wi-Fi standard ("Wi-Fi 6"), channel width, signal-to-noise ratio. On the guest network: the router's history only, every 15 s, without link rates (04 › *Guest Wi-Fi*).
+  - Wi-Fi: ↓/↑ speed with the last ~25 minutes from the router and live updates; signal strength with a word and its last 25 minutes; link rate ↓/↑, Wi-Fi standard ("Wi-Fi 6"), channel width, signal-to-noise ratio. On the guest network: no speeds, as the router keeps none for guest devices, the signal without its last 25 minutes, and no link rates (04 › *Guest Wi-Fi*).
   - Wired: the port and its link speed. The port's traffic if the device is alone on it; otherwise "Shares ETH4 with 8 other devices".
 - **Usage** (Wi-Fi): last day, week, month.
 - **Internet access** works like the router's own parental controls (`devices.block` and `unblock`). What it shows depends on whether the device has a schedule of its own, one that isn't simply "all week":
@@ -236,7 +236,7 @@ Stock iOS, so it feels at home and stays easy to build:
 - Status in colour **and** words or a symbol: green when fine, orange when something needs a look, red when it isn't working.
 - Addresses copy: tapping a row with an IP address, a network or a MAC address copies it, and "Copied" shows for a moment. A list, e.g. the DNS servers, copies whole, one address per line. Where tapping a row opens a screen, e.g. a fixed IP address in *Network*, its menu (touch and hold) has *Copy IP address*.
 - No custom fonts, illustrations or animations beyond the system's.
-- App icon: a simple placeholder until the owner provides one (07 › P5.5).
+- App icon: the owner's (08, decided on 2026-11-29). One 1024 × 1024 image, square and without transparency: iOS rounds its corners.
 
 ### Names and icons
 

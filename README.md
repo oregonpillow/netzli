@@ -54,7 +54,7 @@ open Netzli.xcodeproj
 
 Run the *Netzli* scheme on a simulator. Without a router, tap *Try the demo*, or pass `-demo`, as the UI tests do.
 
-To run it on an iPhone, put your signing team in `App/Config/Local.xcconfig` (not committed), then run `xcodegen generate` again. If Xcode can't register the placeholder bundle ID, choose one of your own there too:
+To run it on an iPhone, put your signing team in `App/Config/Local.xcconfig` (not committed), then run `xcodegen generate` again. The app's bundle ID, `io.github.oregonpillow.netzli`, is registered to the owner's team: with another team, choose one of your own there too:
 
 ```text
 DEVELOPMENT_TEAM = ABCDE12345

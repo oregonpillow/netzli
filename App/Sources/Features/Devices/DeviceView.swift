@@ -145,8 +145,8 @@ private struct NowSection: View {
         case .wifi(_, let guest):
             let watched = snapshot.device(mac)
             let station = guest ? nil : snapshot.station(mac)
-            // 08 › H11: the router may keep no history for guest devices.
-            let noHistory = guest && snapshot.unavailable.contains(.deviceHistory(mac.uppercased()))
+            // 08 › H11: the router keeps no history for guest devices.
+            let noHistory = guest && snapshot.hasNoSamples(mac)
             Section {
                 if !noHistory {
                     SpeedFigures(speed: watched?.traffic.currentSpeed(now: now))
