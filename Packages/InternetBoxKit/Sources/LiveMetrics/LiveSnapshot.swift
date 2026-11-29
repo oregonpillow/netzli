@@ -105,6 +105,15 @@ public struct LiveSnapshot: Sendable {
     /// A watched device, by its MAC address in any case.
     public func device(_ mac: String) -> Device? { devices[mac.uppercased()] }
 
+    /// Whether the router has no traffic samples for a watched device: its log (S6) is gone, or was read and had none,
+    /// and no access point has listed the device since (S7). On the guest Wi-Fi, where the log is a device's only
+    /// source, the Internet Box 4 keeps none (08 › H11).
+    public func hasNoSamples(_ mac: String) -> Bool {
+        let mac = mac.uppercased()
+        if unavailable.contains(.deviceHistory(mac)) { return true }
+        return devices[mac]?.traffic.isEmpty ?? false
+    }
+
     /// Adds a device an access point lists (S7) to the stations, and to the watched devices when `toDevice`. A
     /// device that moved to another access point starts a run: its counters start again there.
     mutating func add(

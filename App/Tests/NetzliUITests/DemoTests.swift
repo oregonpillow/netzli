@@ -87,6 +87,17 @@ final class DemoTests: XCTestCase {
         expect("02:00:00:00:00:06", in: app, scrolling: true)
     }
 
+    /// The router keeps no speeds for a device on the guest Wi-Fi (08 › H11), nor does the demo.
+    @MainActor
+    func testGuestDeviceScreen() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "device:02:00:00:00:00:0F")
+        app.launch()
+        expect("Visitor's phone", in: app)
+        expect("Signal", in: app)
+        expect("The router keeps no speeds for this device on the guest Wi-Fi.", in: app, scrolling: true)
+        XCTAssertFalse(app.element("deviceSpeed").exists)
+    }
+
     /// Live (07 › P2): the internet's speed, the breakdown with its band and port screens, top devices, router health,
     /// and usage.
     @MainActor

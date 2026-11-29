@@ -132,8 +132,9 @@ extension DemoRouter {
         return ["status": .array(samples)]
     }
 
-    /// A port's history (S5), 72 samples, or a Wi-Fi device's (S6), 100 samples, one every 15 s. Wired devices have
-    /// none (04 › Wired devices); the other ports answer from the fixture.
+    /// A port's history (S5), 72 samples, or a Wi-Fi device's (S6), 100 samples, one every 15 s. Wired devices and
+    /// devices on the guest Wi-Fi have none, as on the Internet Box 4 (04 › Wired devices, 08 › H11); the other ports
+    /// answer from the fixture.
     func log(of name: String, traffic: DemoTraffic, at now: Date) -> JSONValue? {
         if name.hasPrefix("ETH") {
             guard traffic.devices.contains(where: { $0.place == name }) else { return nil }
@@ -147,7 +148,7 @@ extension DemoRouter {
             }
             return ["status": .array(samples)]
         }
-        guard let device = traffic.device(name), device.isOnWiFi else { return ["status": []] }
+        guard let device = traffic.device(name), device.isOnWiFi, !device.isOnGuestWiFi else { return ["status": []] }
         let phase = Int(device.mac.unicodeScalars.reduce(0) { $0 + $1.value } % 15)
         let samples = Self.sampleTimes(before: now, every: 15, phase: phase, count: 100)
             .filter { $0 >= traffic.connectedAt(device) }

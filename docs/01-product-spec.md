@@ -102,7 +102,7 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 
 - **Header**: icon, name (tap to rename), type (tap: icon picker with the router's types, 05 › `devices.set_type`), "Connected via Wi-Fi 5 GHz for 8 h" or "Offline since Tue 14:02".
 - **Now** (connected devices):
-  - Wi-Fi: ↓/↑ speed with the last ~25 minutes from the router and live updates; signal strength with a word and its last 25 minutes; link rate ↓/↑, Wi-Fi standard ("Wi-Fi 6"), channel width, signal-to-noise ratio. On the guest network: the router's history only, every 15 s, without link rates (04 › *Guest Wi-Fi*).
+  - Wi-Fi: ↓/↑ speed with the last ~25 minutes from the router and live updates; signal strength with a word and its last 25 minutes; link rate ↓/↑, Wi-Fi standard ("Wi-Fi 6"), channel width, signal-to-noise ratio. On the guest network: no speeds, as the router keeps none for guest devices, the signal without its last 25 minutes, and no link rates (04 › *Guest Wi-Fi*).
   - Wired: the port and its link speed. The port's traffic if the device is alone on it; otherwise "Shares ETH4 with 8 other devices".
 - **Usage** (Wi-Fi): last day, week, month.
 - **Internet access** works like the router's own parental controls (`devices.block` and `unblock`). What it shows depends on whether the device has a schedule of its own, one that isn't simply "all week":

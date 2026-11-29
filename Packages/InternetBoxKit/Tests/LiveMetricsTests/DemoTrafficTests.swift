@@ -98,7 +98,7 @@ struct DemoTrafficTests {
         #expect(fromLog.up - before.up == fromStation.up)
     }
 
-    @Test("Each main access point lists its devices, and wired devices have no history")
+    @Test("Each main access point lists its devices, and wired and guest devices have no history")
     func stations() async throws {
         let box = InternetBox(connection: try Self.demo(at: 60))
         let wl0 = StationStats.list(in: try await box.wifi.stationStats(id: 0).body)
@@ -108,6 +108,8 @@ struct DemoTrafficTests {
         #expect((wl0 + wl1).allSatisfy { $0.isActive && $0.downlinkRateKbps != nil && $0.standard != nil })
         let tv = EventLogSample.list(in: try await box.events.log(mac: "02:00:00:00:00:04").body)
         #expect(tv.isEmpty)
+        // 08 › H11.
+        #expect(EventLogSample.list(in: try await box.events.log(mac: Self.visitor).body).isEmpty)
         let port = EventLogSample.list(in: try await box.events.log(mac: "ETH4").body)
         #expect(port.count == 72)
         #expect(EventLogSample.list(in: try await box.events.log(mac: "ETH0").body).isEmpty)
@@ -198,8 +200,9 @@ struct DemoTrafficTests {
         let phone = try #require(snapshot.device(Self.phone))
         #expect(phone.traffic.runs.map(\.isHistory) == [true, false])
         #expect(phone.signal.points.count > 100)
-        let visitor = try #require(snapshot.device(Self.visitor)?.traffic)
-        #expect(visitor.currentSpeed(now: now, maxAge: 30) != nil)
+        // Like the Internet Box 4, the demo keeps no log for a device on the guest Wi-Fi (08 › H11).
+        #expect(snapshot.hasNoSamples(Self.visitor))
+        #expect(!snapshot.hasNoSamples(Self.phone))
         #expect(snapshot.load.points.count >= 4)
         #expect(snapshot.temperatures?.isEmpty == false)
 

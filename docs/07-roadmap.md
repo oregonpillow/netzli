@@ -118,7 +118,7 @@ Live traffic and health, as in 04.
 - [x] **P2.7 Home**: *Internet now* (S1 every 30 s) and the live router health with the CPU (S8).
 - [x] **P2.8 `ibox-probe live`** (02 › *Testing*).
 - [x] **P2.9 Demo**: one simulation behind all sources, so that the figures add up across Live's sections (02 › *Demo*).
-- [ ] **P2.10 Router checks**: H5 to H11 in 08. Update 04 with what you find. **[owner]** H10 needs a device to reconnect and change bands; the agent says when. *2026-11-24: H5 to H8 answered, H9 and H10 in part. Still to do, with the owner: a download on a Wi-Fi device (H9, and the second acceptance point), a device changing bands (H10), and a device on the guest Wi-Fi (H11).* *2026-11-29: the owner did these in the app. H10 is answered. H11 needs one answer from the owner: whether the guest device's screen showed its speed (08 › H11). H9 is left open, as no view uses S4.*
+- [x] **P2.10 Router checks**: H5 to H11 in 08. Update 04 with what you find. **[owner]** H10 needs a device to reconnect and change bands; the agent says when. *2026-11-24: H5 to H8 answered, H9 and H10 in part. Still to do, with the owner: a download on a Wi-Fi device (H9, and the second acceptance point), a device changing bands (H10), and a device on the guest Wi-Fi (H11).* *2026-11-29: the owner did these in the app. H10 is answered. H11 too: the router keeps no log for guest devices, and a guest device's screen now says so. H9 is left open, as no view uses S4.*
 
 **Done when**
 

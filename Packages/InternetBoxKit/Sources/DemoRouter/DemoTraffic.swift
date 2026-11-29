@@ -81,6 +81,7 @@ struct DemoTraffic: Sendable {
         var signal: Double = 0
 
         var isOnWiFi: Bool { place.hasPrefix("wl") }
+        var isOnGuestWiFi: Bool { place.hasPrefix("wlguest") }
     }
 
     /// When the demo started: the counters are worked out from there.

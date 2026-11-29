@@ -350,6 +350,28 @@ struct EngineTests {
         let traffic = try #require(await setup.engine.snapshot.device(Self.visitor)?.traffic)
         #expect(traffic.runs.count == 1)
         #expect(traffic.currentSpeed(now: Self.date(15)) == Speed(down: 2_000_000, up: 200_000))
+        #expect(await !setup.engine.snapshot.hasNoSamples(Self.visitor))
+        watcher.cancel()
+    }
+
+    @Test("A guest device whose log is empty, or gone, has no samples (08 › H11)")
+    func guestDeviceWithoutHistory() async throws {
+        let setup = await Setup()
+        await setup.router.answer("Devices.Device.\(Self.visitor):getEventLog", status: [])
+        // Not read yet.
+        #expect(await !setup.engine.snapshot.hasNoSamples(Self.visitor))
+        let watcher = await setup.watch([.device(mac: Self.visitor, connection: .wifi(band: nil, guest: true))])
+        await setup.settle(sleeping: 1)
+        #expect(await setup.engine.snapshot.hasNoSamples(Self.visitor))
+        // Read again every 15 s, in case the router starts a log.
+        await setup.advance(15, thenSleeping: 1)
+        #expect(await setup.count("Devices.Device.\(Self.visitor):getEventLog") == 2)
+        // The device left: the router has no log for it any more, and it's no longer read.
+        await setup.router.fail("Devices.Device.\(Self.visitor):getEventLog", with: .notAvailable("HTTP 404"))
+        setup.clock.advance(by: .seconds(15))
+        #expect(await eventually { await setup.engine.snapshot.unavailable == [.deviceHistory(Self.visitor)] })
+        #expect(await setup.engine.snapshot.hasNoSamples(Self.visitor))
+        #expect(setup.clock.sleeping == 0)
         watcher.cancel()
     }
 
