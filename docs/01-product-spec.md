@@ -236,7 +236,7 @@ Stock iOS, so it feels at home and stays easy to build:
 - Status in colour **and** words or a symbol: green when fine, orange when something needs a look, red when it isn't working.
 - Addresses copy: tapping a row with an IP address, a network or a MAC address copies it, and "Copied" shows for a moment. A list, e.g. the DNS servers, copies whole, one address per line. Where tapping a row opens a screen, e.g. a fixed IP address in *Network*, its menu (touch and hold) has *Copy IP address*.
 - No custom fonts, illustrations or animations beyond the system's.
-- App icon: a simple placeholder until the owner provides one (07 › P5.5).
+- App icon: the owner's (08, decided on 2026-11-29). One 1024 × 1024 image, square and without transparency: iOS rounds its corners.
 
 ### Names and icons
 

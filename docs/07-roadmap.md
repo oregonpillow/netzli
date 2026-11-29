@@ -169,7 +169,7 @@ From a working app to the App Store.
 - [ ] **P5.2 Accessibility** (01 › *Accessibility and languages*): VoiceOver on every screen, the largest Dynamic Type sizes, chart summaries, Reduce Motion. While a section loads, its placeholder's sample values, e.g. the public IP address "203.0.113.1" on Home, reach VoiceOver: `.redacted` hides them only from the eye (seen in P1's UI tests).
 - [ ] **P5.3 Speed**: from a cold start to Home with cached data in under 1 second on a recent iPhone **[owner]**; memory stays flat with Live open for 30 minutes.
 - [ ] **P5.4 Privacy** (02 › *Security and privacy*): the privacy manifest, the Info.plist texts, "Data Not Collected", a privacy policy page and a support link.
-- [ ] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved.
+- [ ] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved. *2026-11-29: the owner's icon is in the app (08, decided on 2026-11-29).*
 - [ ] **P5.6 Router checks**: every check in 08 is answered, or explicitly left for later with a reason.
 - [ ] **P5.7 TestFlight** **[owner]** with a few households, ideally including one with DSL (Internet Box 3 or 5) and one with WLAN-Boxes. The agent fixes what they find.
 - [ ] **P5.8 Release 1.0** **[owner]**.
