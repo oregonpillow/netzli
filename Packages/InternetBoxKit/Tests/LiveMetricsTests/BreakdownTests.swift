@@ -37,12 +37,15 @@ struct BreakdownTests {
     static func accessPoint(kbps: Int64, at seconds: [Int]) -> Series<Counters> {
         var series = Series<Counters>()
         for (index, second) in seconds.enumerated() {
-            let value = Counters(down: Int64(second) * kbps * 125, up: Int64(second) * 125)
-            series.add(
-                Point(at: Moment(time: Double(second), date: date(Double(second))), interval: 5, value: value),
-                startsRun: index == 0)
+            series.add(sample(kbps: kbps, at: second), startsRun: index == 0)
         }
         return series
+    }
+
+    /// An access point's sample at `second`, of a download at `kbps` and an upload at 1 kbit/s since 0 s.
+    static func sample(kbps: Int64, at second: Int) -> Point {
+        let value = Counters(down: Int64(second) * kbps * 125, up: Int64(second) * 125)
+        return Point(at: Moment(time: Double(second), date: date(Double(second))), interval: 5, value: value)
     }
 
     static func snapshot(wl0: [Int] = Array(stride(from: 20, through: 60, by: 5)), ports: Bool = true) -> LiveSnapshot {
@@ -61,17 +64,53 @@ struct BreakdownTests {
         return snapshot
     }
 
-    @Test("Each part's speed every 5 s, where every part has one; wired adds up the ports")
+    @Test("Each part's speed every 5 s, where every part has one, and now; wired adds up the ports")
     func chart() {
         let points = Self.snapshot().breakdownChart(Self.parts, now: Self.date(62), step: 5)
-        // The access points' first pair ends at 25 s.
-        #expect(Set(points.map(\.date)) == Set(stride(from: 25, through: 60, by: 5).map { Self.date(Double($0)) }))
-        #expect(points.count == 8 * 4)
+        // From the access points' first sample, at 20 s, to now.
+        let dates = stride(from: 20, through: 60, by: 5).map { Self.date(Double($0)) } + [Self.date(62)]
+        #expect(points.map(\.date) == dates.flatMap { Array(repeating: $0, count: 4) })
         let first = points.prefix(4)
         #expect(first.map(\.part) == Self.parts)
         #expect(first.map(\.speed.down) == [9_000_000, 100_000, 1_000_000, 0])
         #expect(first.map(\.speed.up) == [0, 1_000, 1_000, 1_000])
+        // Now, 2 s after the newest samples: their speeds still.
+        #expect(points.suffix(4).map(\.speed.down) == [9_000_000, 100_000, 1_000_000, 0])
         #expect(Set(points.map(\.segment)) == [0])
+    }
+
+    @Test("The chart shows as soon as the access points give a speed, and reaches now while the ports' history waits")
+    func start() {
+        var snapshot = Self.snapshot()
+        // Live opened at 71 s: the access points' first two samples, 2 s apart. The ports' history ends at 60 s.
+        snapshot.interfaces["wl0"] = Self.accessPoint(kbps: 1_000, at: [71, 73])
+        snapshot.interfaces["wl1"] = Self.accessPoint(kbps: 100, at: [71, 73])
+        snapshot.interfaces["wlguest2"] = Self.accessPoint(kbps: 0, at: [71, 73])
+        let points = snapshot.breakdownChart(Self.parts, now: Self.date(74), step: 5)
+        #expect(Set(points.map(\.date)) == [Self.date(71), Self.date(74)])
+        #expect(points.filter { $0.part == .wired }.map(\.speed.down) == [9_000_000, 9_000_000])
+
+        // A part's speed lasts 3 of its intervals after its newest samples: 15 s for the access points.
+        let wifi = snapshot.breakdownChart([.wifi(.fiveGHz)], now: Self.date(89), step: 5)
+        #expect(wifi.map(\.date) == [71, 75, 80, 85].map { Self.date(Double($0)) })
+        // 45 s for the ports' history, which comes every 15 s.
+        let wired = snapshot.breakdownChart([.wired], now: Self.date(119), step: 5)
+        #expect(wired.last?.date == Self.date(105))
+    }
+
+    @Test("Live opened again: after a gap, the chart goes on where the access points' speeds start again")
+    func again() {
+        var snapshot = Self.snapshot()
+        // Live read the access points from 20 to 60 s, and again from 71 s.
+        for (name, kbps) in [("wl0", 1_000), ("wl1", 100), ("wlguest2", 0)] as [(String, Int64)] {
+            snapshot.interfaces[name]?.add(Self.sample(kbps: kbps, at: 71), startsRun: true)
+            snapshot.interfaces[name]?.add(Self.sample(kbps: kbps, at: 73), startsRun: false)
+        }
+        let points = snapshot.breakdownChart(Self.parts, now: Self.date(74), step: 5)
+        let wired = points.filter { $0.part == .wired }
+        let dates = stride(from: 20, through: 60, by: 5).map(Double.init) + [71, 74]
+        #expect(wired.map(\.date) == dates.map(Self.date))
+        #expect(wired.map(\.segment) == Array(repeating: 0, count: 9) + [1, 1])
     }
 
     @Test("Where a part has no speed, e.g. across a gap, nothing is drawn, and a new segment starts")
@@ -79,14 +118,14 @@ struct BreakdownTests {
         let points = Self.snapshot(wl0: [20, 25, 30, 35, 55, 60]).breakdownChart(
             Self.parts, now: Self.date(60), step: 5)
         let dates = points.filter { $0.part == .wired }.map(\.date)
-        #expect(dates == [25, 30, 35, 60].map { Self.date(Double($0)) })
+        #expect(dates == [20, 25, 30, 35, 55, 60].map { Self.date(Double($0)) })
         #expect(points.filter { $0.date == Self.date(60) }.map(\.segment) == [1, 1, 1, 1])
     }
 
-    @Test("A filter shows some parts; wired without a port with a link is left out; access points not read yet hold it")
+    @Test("Filters show some parts; wired without a port with a link is left out; no chart until the networks are read")
     func parts() {
         let wifi = Self.snapshot().breakdownChart([.wifi(.fiveGHz)], now: Self.date(60), step: 5)
-        #expect(wifi.count == 8 && wifi.allSatisfy { $0.part == .wifi(.fiveGHz) && $0.speed.down == 1_000_000 })
+        #expect(wifi.count == 9 && wifi.allSatisfy { $0.part == .wifi(.fiveGHz) && $0.speed.down == 1_000_000 })
 
         let withoutPorts = Self.snapshot(ports: false).breakdownChart(Self.parts, now: Self.date(60), step: 5)
         #expect(Set(withoutPorts.map(\.part)) == [.wifi(.twoPointFourGHz), .wifi(.fiveGHz), .guest])

@@ -250,23 +250,35 @@ extension LiveSnapshot {
     }
 
     /// The breakdown over time, for a stacked chart (01 › Live, *Breakdown*): each part's speed every `step` seconds,
-    /// at whole multiples of it, over the 30 minutes before `now`. A part's speed at a moment is that of the pair of
-    /// samples around it, added up over its ports or access points. A moment where one of the parts has no speed,
-    /// e.g. before the access points' counters were first read, or across a gap, has no points: the router doesn't
-    /// say. The access points' counters have no history, so the chart starts when Live started reading them. Parts
-    /// with nothing to read, e.g. wired without a port with a link, are left out.
+    /// at whole multiples of it, over the 30 minutes before `now`, and at `now`. A part's speed at a moment is that of
+    /// the pair of samples around it, added up over its ports or access points. After a part's newest pair, it keeps
+    /// that pair's speed for 3 of its intervals, as the figures do, so that the chart reaches `now` while the ports'
+    /// history, which comes every 15 s, is on its way; the next samples replace it. A moment where one of the parts
+    /// has no speed, e.g. across a gap, has no points: the router doesn't say. The access points' counters have no
+    /// history, so the chart starts when Live started reading them. Where an item's speeds start, e.g. at the access
+    /// points' first samples, there's a point too, so that the chart shows as soon as they give a speed. Parts with
+    /// nothing to read, e.g. wired without a port with a link, are left out.
     public func breakdownChart(_ parts: [Part], now: Date, step: TimeInterval) -> [PartPoint] {
         let parts = parts.filter { !series(of: $0).isEmpty }
         guard step > 0, !parts.isEmpty else { return [] }
         let spans = parts.map { part in series(of: part).map { $0.spans() } }
         var cursors = spans.map { [Int](repeating: 0, count: $0.count) }
         let end = (now.timeIntervalSinceReferenceDate / step).rounded(.down) * step
-        var time = end - (Series<Counters>.window / step).rounded(.down) * step
+        let first = end - (Series<Counters>.window / step).rounded(.down) * step
+        var moments = Set(
+            stride(from: first, through: end, by: step).map { Date(timeIntervalSinceReferenceDate: $0) })
+        moments.insert(now)
+        for item in spans.joined() {
+            var previous: Date?
+            for span in item {
+                if span.from != previous, span.from.timeIntervalSinceReferenceDate > first { moments.insert(span.from) }
+                previous = span.to
+            }
+        }
         var points: [PartPoint] = []
         var segment = 0
         var drawing = false
-        while time <= end {
-            let date = Date(timeIntervalSinceReferenceDate: time)
+        for date in moments.sorted() where date <= now {
             var speeds: [Speed] = []
             for index in parts.indices {
                 var total = Speed(down: 0, up: 0)
@@ -276,12 +288,12 @@ extension LiveSnapshot {
                     var cursor = cursors[index][item]
                     while cursor < itemSpans.count, itemSpans[cursor].to < date { cursor += 1 }
                     cursors[index][item] = cursor
-                    guard cursor < itemSpans.count, itemSpans[cursor].from < date else {
+                    guard let speed = Self.speed(in: itemSpans, at: cursor, date: date) else {
                         known = false
                         continue
                     }
-                    total.down += itemSpans[cursor].speed.down
-                    total.up += itemSpans[cursor].speed.up
+                    total.down += speed.down
+                    total.up += speed.up
                 }
                 guard known else { break }
                 speeds.append(total)
@@ -295,9 +307,18 @@ extension LiveSnapshot {
                 segment += 1
                 drawing = false
             }
-            time += step
         }
         return points
+    }
+
+    /// An item's speed at `date`, with `cursor` at its first pair that ends at `date` or later: that pair's, if it
+    /// has begun; after the newest pair, the newest pair's for 3 intervals.
+    private static func speed(in spans: [Series<Counters>.Span], at cursor: Int, date: Date) -> Speed? {
+        if cursor < spans.count { return spans[cursor].from <= date ? spans[cursor].speed : nil }
+        guard let newest = spans.last,
+            date.timeIntervalSince(newest.to) <= Speeds.gapFactor * max(newest.interval, 1)
+        else { return nil }
+        return newest.speed
     }
 
     /// The sum of the current speeds of some series; nil if none has one.

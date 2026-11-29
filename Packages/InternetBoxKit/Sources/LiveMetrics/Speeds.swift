@@ -64,11 +64,17 @@ extension Series where Value == Counters {
         }
     }
 
-    /// Each pair's speed with the time it covers, from its first sample to its second, oldest first.
-    func spans() -> [(from: Date, to: Date, speed: Speed)] {
+    /// A pair's speed with the time it covers, from its first sample to its second, and the interval its source was
+    /// read at.
+    typealias Span = (from: Date, to: Date, interval: Double, speed: Speed)
+
+    /// Each pair's span, oldest first.
+    func spans() -> [Span] {
         runs.flatMap { run in
             zip(run.points, run.points.dropFirst()).compactMap { first, second in
-                Speeds.speed(from: first, to: second, isHistory: run.isHistory).map { (first.date, second.date, $0) }
+                Speeds.speed(from: first, to: second, isHistory: run.isHistory).map {
+                    (first.date, second.date, second.interval, $0)
+                }
             }
         }
     }
