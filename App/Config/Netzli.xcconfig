@@ -1,5 +1,5 @@
-// Settings for the app and its tests (project.yml). The bundle ID is a placeholder until 08 › Q2 is decided.
-NETZLI_BUNDLE_ID = com.example.netzli
+// Settings for the app and its tests (project.yml). The bundle ID is registered to the owner's team (08 › Q2).
+NETZLI_BUNDLE_ID = io.github.oregonpillow.netzli
 
 // Your own settings, not committed (README › Building): e.g. DEVELOPMENT_TEAM, to run the app on an iPhone.
 #include? "Local.xcconfig"

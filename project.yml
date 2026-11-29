@@ -3,7 +3,7 @@
 name: Netzli
 
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: io.github.oregonpillow
   deploymentTarget:
     iOS: "18.0"
   developmentLanguage: en

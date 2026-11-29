@@ -341,7 +341,7 @@ No router and no secrets in CI. macOS minutes cost more than Linux ones (10 time
 
 ## Release
 
-- The name under the icon (`CFBundleDisplayName`) and on the App Store: **Netzli** (08 › Q1). The developer account is the owner's personal one; the bundle ID is still to choose (08 › Q2). Version `MAJOR.MINOR.PATCH`; the build number from CI.
+- The name under the icon (`CFBundleDisplayName`) and on the App Store: **Netzli** (08 › Q1). The developer account is the owner's personal one; the bundle ID is `io.github.oregonpillow.netzli` (08 › Q2). Version `MAJOR.MINOR.PATCH`; the build number from CI.
 - TestFlight first, then the App Store. Category *Utilities*, age 4+.
 - **App Review notes**: "The app manages a home router on the local network. Without one, tap *Try the demo* on the first screen: every feature works with a simulated router."
 - Screenshots taken by a UI test in demo mode, so they're easy to make again.

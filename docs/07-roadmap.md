@@ -165,7 +165,7 @@ The handful of Advanced settings (D3), behind Advanced mode. Nothing that 05 lea
 
 From a working app to the App Store.
 
-- [ ] **P5.1 Name and identifiers** (08 › Q1, Q2) **[owner]**: *Netzli* is held in App Store Connect, the bundle ID is chosen, and the agent replaces the placeholders.
+- [x] **P5.1 Name and identifiers** (08 › Q1, Q2) **[owner]**: *Netzli* is held in App Store Connect, the bundle ID is chosen, and the agent replaces the placeholders. *2026-11-29: the owner registered `io.github.oregonpillow.netzli` and created the app record; the project uses it.*
 - [ ] **P5.2 Accessibility** (01 › *Accessibility and languages*): VoiceOver on every screen, the largest Dynamic Type sizes, chart summaries, Reduce Motion. While a section loads, its placeholder's sample values, e.g. the public IP address "203.0.113.1" on Home, reach VoiceOver: `.redacted` hides them only from the eye (seen in P1's UI tests).
 - [ ] **P5.3 Speed**: from a cold start to Home with cached data in under 1 second on a recent iPhone **[owner]**; memory stays flat with Live open for 30 minutes.
 - [ ] **P5.4 Privacy** (02 › *Security and privacy*): the privacy manifest, the Info.plist texts, "Data Not Collected", a privacy policy page and a support link.
