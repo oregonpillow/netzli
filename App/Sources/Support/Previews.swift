@@ -19,6 +19,7 @@
                     .environment(router.devices)
                     .environment(router.wifi)
                     .environment(router.more)
+                    .environment(router.live)
                     .environment(\.advancedMode, app.advancedMode)
                     .task { await router.refresh() }
             } else {

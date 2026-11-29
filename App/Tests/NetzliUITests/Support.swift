@@ -46,6 +46,15 @@ extension XCUIApplication {
         }
     }
 
+    /// Scrolls the list back up until `element` can be tapped, e.g. a control at the top.
+    func scrollUp(to element: XCUIElement, swipes: Int = 8) {
+        var left = swipes
+        while !(element.exists && element.isHittable), left > 0 {
+            collectionViews.firstMatch.swipeDown()
+            left -= 1
+        }
+    }
+
     /// Scrolls to the end of the list, e.g. before checking that a row isn't there.
     func scrollToEnd(swipes: Int = 4) {
         for _ in 0..<swipes {
@@ -69,6 +78,13 @@ extension XCTestCase {
         XCTAssertTrue(
             app.element(containing: text).waitForExistence(timeout: timeout), "“\(text)” isn't shown", file: file,
             line: line)
+    }
+
+    /// Fails unless an element with `text` in its label is there now: for what shows only briefly, e.g. "Copied" for
+    /// 1.5 s. A wait looks the first time after about a second, which can be too late.
+    @MainActor
+    func expectNow(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.element(containing: text).exists, "“\(text)” isn't shown", file: file, line: line)
     }
 
     /// Answers the system's question for Face ID or the passcode (01 › Secrets) if it comes. The simulator asks for

@@ -50,6 +50,23 @@ public enum DemoHousehold {
     static let hour: TimeInterval = 3600
     static let day: TimeInterval = 86_400
 
+    /// What each Wi-Fi device downloaded and uploaded over the last day, week and month, in bytes (S13). The visitor's
+    /// phone and the coffee machine are new.
+    static let usage: [String: [(down: Int64, up: Int64)]] = [
+        "02:00:00:00:00:07": [
+            (1_400_000_000, 210_000_000), (9_600_000_000, 1_300_000_000), (38_000_000_000, 5_100_000_000),
+        ],
+        "02:00:00:00:00:0C": [
+            (2_600_000_000, 120_000_000), (15_000_000_000, 700_000_000), (61_000_000_000, 2_800_000_000),
+        ],
+        "02:00:00:00:00:06": [
+            (1_100_000_000, 60_000_000), (7_400_000_000, 400_000_000), (29_000_000_000, 1_600_000_000),
+        ],
+        "02:00:00:00:00:02": [(2_000_000, 1_000_000), (12_000_000, 6_000_000), (4_700_000_000, 900_000_000)],
+        "02:00:00:00:00:16": Array(repeating: (2_250_000, 1_620_000), count: 3),
+        "02:00:00:00:00:0F": Array(repeating: (900_000_000, 80_000_000), count: 3),
+    ]
+
     static let members: [Member] = [
         Member(mac: "02:00:00:00:00:02", name: "Nintendo Switch", type: "gameconsole", manufacturer: "Nintendo"),
         Member(mac: "02:00:00:00:00:04", name: "Kids' TV", type: "tv", manufacturer: "Samsung"),
@@ -164,6 +181,13 @@ public enum DemoHousehold {
             ["Id": "dil", "Priority": 30, "Source": "dil", "Value": .string(member.manufacturer)]
         ]
         if let address = member.address { setAddress(address, in: &object) }
+        if let totals = usage[member.mac] {
+            // From the device's side: what it received is what it downloaded (04 › Directions, S13).
+            object["Bandwidth"] = .array(
+                zip(["Last1Day", "Last1Week", "Last1Month"], totals).map { id, amount in
+                    ["Id": .string(id), "RxBytes": .int(amount.down), "TxBytes": .int(amount.up)]
+                })
+        }
         if let firstSeen = member.firstSeen {
             object["FirstSeen"] = .string(now.addingTimeInterval(-firstSeen).formatted(.iso8601))
         }
@@ -332,6 +356,16 @@ public enum DemoHousehold {
         }
     }
 
+    /// The devices blocked at `now`: by their schedule, or by a daily time limit that's used up.
+    static func blocked(now: Date, calendar: Calendar) -> Set<String> {
+        let scheduled = deviceSchedules(now: now, calendar: calendar).filter { $0.value["value"] == "Disable" }
+        let usedUp = members.map(\.mac).filter { mac in
+            guard let limit = timeLimit(mac.replacingOccurrences(of: ":", with: "").lowercased()) else { return false }
+            return limit.used >= limit.minutes(Weekday(of: now, calendar: calendar))
+        }
+        return Set(scheduled.map(\.key) + usedUp)
+    }
+
     struct Limit {
         var weekdays: Int
         var weekend: Int
@@ -352,9 +386,25 @@ public enum DemoHousehold {
 }
 
 extension DemoRouter {
-    /// The demo: the recorded Internet Box 4 as the Müllers' router at `now` (`DemoHousehold`).
+    /// The demo: the recorded Internet Box 4 as the Müllers' router at `now` (`DemoHousehold`), with their traffic
+    /// from then on (`DemoTraffic`). Its clock starts at `now` and runs.
     public static func household(now: Date = .now, calendar: Calendar = .current) throws -> DemoRouter {
-        DemoRouter(fixture: DemoHousehold.apply(to: try bundledFixture(), now: now, calendar: calendar))
+        let started = ContinuousClock.now
+        return try household(now: now, calendar: calendar) {
+            let elapsed = (ContinuousClock.now - started).components
+            return now.addingTimeInterval(Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+        }
+    }
+
+    /// The demo with its own clock and way of waiting, for tests.
+    static func household(
+        now: Date, calendar: Calendar, clock: @escaping @Sendable () -> Date,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) throws -> DemoRouter {
+        DemoRouter(
+            fixture: DemoHousehold.apply(to: try bundledFixture(), now: now, calendar: calendar),
+            traffic: .household(start: now, blocked: DemoHousehold.blocked(now: now, calendar: calendar)),
+            clock: clock, sleep: sleep)
     }
 }
 

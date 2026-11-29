@@ -17,6 +17,9 @@
         }
       }
     },
+    "%@ busy" : {
+
+    },
     "%@ dBm" : {
 
     },
@@ -33,6 +36,15 @@
         }
       }
     },
+    "%@ interference" : {
+
+    },
+    "%@ kbit/s" : {
+
+    },
+    "%@ noise" : {
+
+    },
     "%@ on weekdays, %@ at weekends" : {
       "localizations" : {
         "en" : {
@@ -43,6 +55,9 @@
         }
       }
     },
+    "%@ signal" : {
+
+    },
     "%@ use %@." : {
       "localizations" : {
         "en" : {
@@ -52,6 +67,9 @@
           }
         }
       }
+    },
+    "%@ used" : {
+
     },
     "%@ used today" : {
 
@@ -102,6 +120,12 @@
         }
       }
     },
+    "%@, full duplex" : {
+
+    },
+    "%@, half duplex" : {
+
+    },
     "%lld connected · %lld on Wi-Fi, %lld wired" : {
       "localizations" : {
         "en" : {
@@ -121,11 +145,20 @@
     "10 Gbit/s Ethernet port" : {
 
     },
+    "2.4" : {
+      "comment" : "Filter: the Wi-Fi 2.4 GHz band"
+    },
     "2.4 GHz" : {
 
     },
+    "5" : {
+      "comment" : "Filter: the Wi-Fi 5 GHz band"
+    },
     "5 GHz" : {
 
+    },
+    "6" : {
+      "comment" : "Filter: the Wi-Fi 6 GHz band"
     },
     "6 GHz" : {
 
@@ -146,6 +179,9 @@
 
     },
     "About Netzli" : {
+
+    },
+    "Activity" : {
 
     },
     "Add a router" : {
@@ -199,6 +235,16 @@
     "Asks for Face ID or your passcode when Netzli opens." : {
 
     },
+    "At most %@ down and %@ up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At most %1$@ down and %2$@ up"
+          }
+        }
+      }
+    },
     "Away from home? Set up a VPN in More › Remote access." : {
 
     },
@@ -229,6 +275,12 @@
     "Blocked until you choose Follow the schedule" : {
 
     },
+    "Breakdown" : {
+
+    },
+    "Busy" : {
+
+    },
     "By its schedule" : {
 
     },
@@ -257,6 +309,9 @@
 
     },
     "Chandelier" : {
+
+    },
+    "Channel %lld" : {
 
     },
     "Channel width" : {
@@ -326,6 +381,9 @@
     "Cordless phone" : {
 
     },
+    "Cores" : {
+
+    },
     "Couldn't load this." : {
 
     },
@@ -345,6 +403,12 @@
 
     },
     "Daily time limit off" : {
+
+    },
+    "Data used" : {
+
+    },
+    "Day" : {
 
     },
     "Demo" : {
@@ -377,11 +441,30 @@
     "Digital camera" : {
 
     },
+    "Direction" : {
+
+    },
     "Disclaimer" : {
 
     },
     "Done" : {
 
+    },
+    "Download" : {
+
+    },
+    "Download %@" : {
+
+    },
+    "Download %@, upload %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download %1$@, upload %2$@"
+          }
+        }
+      }
     },
     "Downloaded" : {
 
@@ -395,6 +478,12 @@
           }
         }
       }
+    },
+    "Downloads by part, over time" : {
+
+    },
+    "Downloads since you opened Live. Wired includes traffic inside your home, e.g. from a NAS to a TV, so the parts can add up to more than the internet." : {
+
     },
     "Enter address" : {
 
@@ -411,6 +500,9 @@
     "Ethernet · %@" : {
 
     },
+    "Every 5 s." : {
+
+    },
     "Excellent" : {
 
     },
@@ -421,6 +513,9 @@
 
     },
     "Fan" : {
+
+    },
+    "Fast" : {
 
     },
     "Fibre" : {
@@ -450,10 +545,22 @@
     "For visitors: they get the internet, but not your devices at home." : {
 
     },
+    "From the router, every 15 s." : {
+
+    },
     "Game console" : {
 
     },
     "Gateway" : {
+
+    },
+    "Gathered while Netzli is open. Netzli keeps nothing once you leave." : {
+
+    },
+    "Gbit/s" : {
+
+    },
+    "Gentle" : {
 
     },
     "Get started" : {
@@ -507,6 +614,12 @@
     "Household appliance" : {
 
     },
+    "How many tasks wait for the processor, on average over a minute. Every 5 s." : {
+
+    },
+    "How often Live asks the router: Gentle every 5 s, Normal every 2 s, Fast every second for the internet's speed. Faster updates give the router more work." : {
+
+    },
     "IP address" : {
 
     },
@@ -534,6 +647,9 @@
     "Internet is working" : {
 
     },
+    "Internet now" : {
+
+    },
     "Internet only" : {
 
     },
@@ -552,6 +668,9 @@
     "It restarted by itself" : {
 
     },
+    "Its port's traffic, from the router, every 15 s." : {
+
+    },
     "Key (SHA-256)" : {
 
     },
@@ -567,10 +686,19 @@
     "Last connected %@" : {
 
     },
+    "Last day" : {
+
+    },
+    "Last month" : {
+
+    },
     "Last seen" : {
 
     },
     "Last start" : {
+
+    },
+    "Last week" : {
 
     },
     "Leave demo" : {
@@ -585,10 +713,34 @@
     "Lights" : {
 
     },
+    "Line" : {
+
+    },
     "Line rate" : {
 
     },
+    "Link" : {
+
+    },
+    "Link %@" : {
+
+    },
+    "Link rate" : {
+
+    },
     "Live" : {
+
+    },
+    "Live needs your home network or your VPN." : {
+
+    },
+    "Live updates" : {
+
+    },
+    "Live · every %lld s" : {
+
+    },
+    "Load" : {
 
     },
     "Log in" : {
@@ -606,7 +758,13 @@
     "Manufacturer" : {
 
     },
+    "Mbit/s" : {
+
+    },
     "Media player" : {
+
+    },
+    "Memory" : {
 
     },
     "Memory used" : {
@@ -616,6 +774,9 @@
 
     },
     "Model" : {
+
+    },
+    "Month" : {
 
     },
     "More" : {
@@ -694,6 +855,9 @@
     "No VPN on this router" : {
 
     },
+    "No Wi-Fi device used data then." : {
+
+    },
     "No device has a fixed IP address." : {
 
     },
@@ -706,13 +870,28 @@
     "No device is blocked now" : {
 
     },
+    "No device is on this band now." : {
+
+    },
     "No devices" : {
 
     },
     "No internet connection" : {
 
     },
+    "No readings yet." : {
+
+    },
+    "No speed yet" : {
+
+    },
+    "No speeds yet" : {
+
+    },
     "No time limit" : {
+
+    },
+    "No traffic measured yet." : {
 
     },
     "None" : {
@@ -725,6 +904,9 @@
 
     },
     "Not connected" : {
+
+    },
+    "Now" : {
 
     },
     "OK" : {
@@ -778,13 +960,22 @@
     "Parental controls off" : {
 
     },
+    "Part" : {
+
+    },
     "Password" : {
+
+    },
+    "Period" : {
 
     },
     "Point the other phone's camera at the code to join." : {
 
     },
     "Port" : {
+
+    },
+    "Ports" : {
 
     },
     "Powerline adapter" : {
@@ -803,6 +994,9 @@
 
     },
     "Processor" : {
+
+    },
+    "Processor: %@" : {
 
     },
     "Protocol" : {
@@ -850,6 +1044,9 @@
     "Router" : {
 
     },
+    "Router health" : {
+
+    },
     "Router's address" : {
 
     },
@@ -885,6 +1082,16 @@
     },
     "Share Wi-Fi" : {
 
+    },
+    "Shares %@ with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Shares %1$@ with %2$@"
+          }
+        }
+      }
     },
     "Show" : {
 
@@ -955,7 +1162,16 @@
     "Speaker" : {
 
     },
+    "Speed" : {
+
+    },
+    "Speed over time" : {
+
+    },
     "Square" : {
+
+    },
+    "Start" : {
 
     },
     "Starts" : {
@@ -1001,10 +1217,16 @@
         }
       }
     },
+    "Temperatures" : {
+
+    },
     "The demo shows a made-up household, without a router. Nothing you do there reaches your router." : {
 
     },
     "The fibre signal is weak" : {
+
+    },
+    "The first reading can take up to 2 minutes." : {
 
     },
     "The line's rate is what the fibre can carry, not your subscription's speed." : {
@@ -1025,10 +1247,22 @@
     "The router didn't say its serial number, so Netzli can't remember it." : {
 
     },
+    "The router doesn't count data for wired devices." : {
+
+    },
     "The router doesn't list it any more." : {
 
     },
     "The router isn't answering. Trying again…" : {
+
+    },
+    "The router keeps no speeds for this device on the guest Wi-Fi." : {
+
+    },
+    "The router measures traffic per port, every 15 s." : {
+
+    },
+    "The router measures traffic per port, not per wired device." : {
 
     },
     "The router receives %@. Check that the fibre cable isn't bent or loose." : {
@@ -1037,7 +1271,13 @@
     "The router restarted %@" : {
 
     },
+    "The router sends this every 2 minutes." : {
+
+    },
     "The router slows itself down to cool off." : {
+
+    },
+    "The router updates these totals every 10 minutes." : {
 
     },
     "The router's API isn't public: Netzli uses it the way the router's web interface does, as pyinternetbox does. Use at your own risk." : {
@@ -1067,6 +1307,9 @@
     "This router's certificate can't be checked. Trust this router?" : {
 
     },
+    "Time" : {
+
+    },
     "Too many wrong passwords. Try again in ^[%lld second](inflect: true)." : {
 
     },
@@ -1074,6 +1317,12 @@
 
     },
     "Too strong" : {
+
+    },
+    "Top devices" : {
+
+    },
+    "Traffic" : {
 
     },
     "Triangle" : {
@@ -1115,7 +1364,13 @@
     "Updated %@" : {
 
     },
+    "Upload" : {
+
+    },
     "Uploaded" : {
+
+    },
+    "Usage" : {
 
     },
     "Use your home network from anywhere, and reach your devices at home." : {
@@ -1134,6 +1389,9 @@
 
     },
     "VPN devices find your router by this name, even when its public IP address changes." : {
+
+    },
+    "Value" : {
 
     },
     "Version" : {
@@ -1163,7 +1421,7 @@
     "Weather station" : {
 
     },
-    "What your network is doing right now, as it happens. Coming in a later version." : {
+    "Week" : {
 
     },
     "Wi-Fi" : {
@@ -1196,6 +1454,9 @@
     "Wi-Fi on" : {
 
     },
+    "Wi-Fi radios" : {
+
+    },
     "Wi-Fi repeater" : {
 
     },
@@ -1220,6 +1481,9 @@
     "Your router" : {
 
     },
+    "^[%lld device](inflect: true)" : {
+
+    },
     "^[%lld device](inflect: true) blocked now" : {
 
     },
@@ -1227,6 +1491,9 @@
 
     },
     "^[%lld offline device](inflect: true)" : {
+
+    },
+    "^[%lld other device](inflect: true)" : {
 
     },
     "^[After %lld hour](inflect: true)" : {
@@ -1242,6 +1509,9 @@
 
     },
     "iPad" : {
+
+    },
+    "kbit/s" : {
 
     },
     "never" : {

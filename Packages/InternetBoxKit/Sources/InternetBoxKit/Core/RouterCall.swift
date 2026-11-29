@@ -14,8 +14,8 @@ public struct RouterCall: Sendable, Hashable {
     /// False for functions that work without the password (05's Auth "no"). Each function sets it, e.g.
     /// `nmc.wanStatus(details: true)` needs a login and `details: false` doesn't.
     public var requiresLogin: Bool
-    /// Event polls: they wait for up to about 30 s, so they have their own timeout and don't count towards the limit
-    /// of 3 requests at a time (02 › Session).
+    /// Event polls: the router holds them for 10 s while there are no events, so they have their own timeout and
+    /// don't count towards the limit of 3 requests at a time (02 › Session).
     public var longPoll: Bool
     public var timeout: Duration
 

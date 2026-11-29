@@ -1,9 +1,10 @@
 import Foundation
 import InternetBoxKit
+import LiveMetrics
 import os
 
 /// The active router (02 › The app): the connection and its state, the profile, the capabilities, and what Home shows.
-/// The other stores (`devices`, `wifi`, `more`) read through it.
+/// The other stores (`devices`, `wifi`, `more`, `live`) read through it.
 @MainActor
 @Observable
 final class RouterStore {
@@ -32,6 +33,7 @@ final class RouterStore {
     let devices: DevicesStore
     let wifi: WiFiStore
     let more: MoreStore
+    let live: LiveStore
 
     @ObservationIgnored private(set) var link: RouterLink
     @ObservationIgnored private weak var app: AppModel?
@@ -58,9 +60,11 @@ final class RouterStore {
         devices = DevicesStore(snapshot: snapshot)
         wifi = WiFiStore(snapshot: snapshot)
         more = MoreStore(snapshot: snapshot)
+        live = LiveStore(pace: app?.livePace ?? .normal)
         devices.router = self
         wifi.router = self
         more.router = self
+        live.router = self
         if profile.passwordNeeded { state = .wrongPassword }
     }
 
@@ -177,12 +181,15 @@ final class RouterStore {
     }
 
     /// Talks to the router at `address` from now on. The old connection logs out in the background, as its address
-    /// may no longer answer.
+    /// may no longer answer, once Live has stopped reading through it.
     private func move(to address: RouterAddress) {
         guard link.address != address else { return }
         let old = link
         link = link.moved(address)
-        Task { await old.logout() }
+        Task {
+            await live.restart()
+            await old.logout()
+        }
         let which = address == profile.homeAddress ? "home" : "saved"
         Self.logger.notice("Talking to the router at its \(which, privacy: .public) address")
     }
@@ -196,6 +203,7 @@ final class RouterStore {
         guard capabilities?.needsRefresh(firmware: info.value?.softwareVersion) ?? true else { return }
         do {
             capabilities = try await Capabilities.probe(box)
+            await live.restart()
         } catch let error as RouterError {
             connectionFailed(error)
         } catch {
@@ -356,6 +364,7 @@ final class RouterStore {
         let old = link
         link = new
         state = .connecting
+        await live.restart()
         await old.logout()
         await refresh()
     }
@@ -389,10 +398,11 @@ final class RouterStore {
 
     // MARK: - Lifecycle
 
-    /// The app went to the background: stop trying again, and log out (02 › Session).
+    /// The app went to the background: stop trying again and reading for Live, and log out (02 › Session).
     func enterBackground() async {
         retryTask?.cancel()
         refreshTask?.cancel()
+        await live.stop()
         await link.logout()
     }
 
@@ -402,7 +412,11 @@ final class RouterStore {
         refreshTask?.cancel()
         presenceTask?.cancel()
         let link = link
-        Task { await link.logout() }
+        let live = live
+        Task {
+            await live.stop()
+            await link.logout()
+        }
     }
 
     // MARK: - Saving

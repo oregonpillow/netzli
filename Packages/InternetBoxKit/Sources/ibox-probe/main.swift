@@ -1,5 +1,7 @@
 import Foundation
 import InternetBoxKit
+import LiveMetrics
+import Synchronization
 
 // ibox-probe: calls an Internet Box from a Mac on its network, the way the app does (02 › Testing). For checking things
 // on a router quickly, for the open questions in 08, and for recording answers.
@@ -25,6 +27,18 @@ let usage = """
           Then logs out of the last one only, checks the others, and logs out of all of them (08 › H1).
       ibox-probe wrong-password [--host HOST]
           Logs in once with a wrong password and prints the router's answer (08 › H2). Run it once only.
+      ibox-probe events [--host HOST] [--seconds N] [--subscribe JSON]... [--idle SECONDS] [--raw]
+          Opens an event channel and prints its events as they come, for N seconds (default 60), with how long each
+          poll waited (03 › Event channels, 08 › H6 and H7). By default it subscribes to the router's health, sysinfo
+          and cpu; --subscribe replaces them, e.g. '{"service": "Devices.Device", "event": "wifi_device_updated"}'.
+          --idle stops polling for that long after the first answer, to see whether the channel stays open. --raw
+          prints each event's JSON, with secrets hidden.
+      ibox-probe live [--host HOST] [--seconds N] [--pace gentle|normal|fast] [--topics A,B,...] [--devices]
+          Runs Live's engine for N seconds (default 60) and prints its speeds every 2 s: the internet, the breakdown,
+          the home network's bridge, and the router's load and processor (04, 08 › H5 and H9). Then the requests it
+          made, and the load, processor and memory over the run. By default it watches what Live › Now does:
+          internet, networks, wifi-devices, ports, health and radios; --topics chooses from those and
+          internet-history and fibre. --devices adds the 5 busiest devices and ports. Ctrl-C ends it early.
 
     Environment: IB_PASSWORD; IB_HOSTNAME (default https://internetbox.swisscom.ch); IB_USERNAME (default admin).
     """
@@ -41,7 +55,7 @@ struct CommandLineArguments {
     var options: [String: [String]] = [:]
     var flags: Set<String> = []
 
-    static let flagNames: Set<String> = ["--allow-writes", "--without-password", "--help"]
+    static let flagNames: Set<String> = ["--allow-writes", "--without-password", "--help", "--raw", "--devices"]
 
     init(_ arguments: [String]) throws {
         var rest = arguments[...]
@@ -315,6 +329,257 @@ func wrongPassword(_ arguments: CommandLineArguments) async throws {
     }
 }
 
+// MARK: - events (08 › H6, H7)
+
+func events(_ arguments: CommandLineArguments) async throws {
+    let seconds = Double(arguments.option("--seconds") ?? "60") ?? 60
+    let idle = arguments.option("--idle").flatMap(Double.init)
+    let raw = arguments.flags.contains("--raw")
+    var subscriptions: [JSONValue] = try (arguments.options["--subscribe"] ?? []).map { text in
+        guard let json = try? JSONValue(json: text), json.objectValue != nil else {
+            throw Failure("--subscribe takes a JSON object: \(text)")
+        }
+        return json
+    }
+    if subscriptions.isEmpty {
+        subscriptions = [
+            ["service": "Devices.Device.HGW", "event": "sysinfo", "data": ["types": "sysinfo"]],
+            ["service": "Devices.Device.HGW", "event": "cpu"],
+        ]
+    }
+    let http = try connection(arguments, password: try password())
+    let events = InternetBox(connection: http).events
+    let start = ContinuousClock.now
+    func elapsed() -> String { (ContinuousClock.now - start).formatted(.units(fractionalPart: .show(length: 1))) }
+
+    do {
+        let opened = try await events.openChannel(events: subscriptions)
+        guard let id = opened.status?["channelid"]?.intValue.flatMap({ Int(exactly: $0) }) else {
+            throw Failure("No channel ID in the answer: \(opened.json.jsonString())")
+        }
+        print("\(elapsed()): channel \(id) open, \(opened.status?["events"]?.arrayValue?.count ?? 0) events waiting")
+        var polls = 0
+        while ContinuousClock.now - start < .seconds(seconds) {
+            if polls == 1, let idle {
+                print("\(elapsed()): not polling for \(idle) s")
+                try await Task.sleep(for: .seconds(idle))
+            }
+            let sent = ContinuousClock.now
+            let answer: RouterAnswer
+            do {
+                answer = try await events.poll(id: id)
+            } catch {
+                print("\(elapsed()): the poll failed after \(ContinuousClock.now - sent): \(explain(error))")
+                break
+            }
+            polls += 1
+            let found = answer.status?["events"]?.arrayValue ?? []
+            let waited = (ContinuousClock.now - sent).formatted(.units(fractionalPart: .show(length: 1)))
+            print("\(elapsed()): poll \(polls) answered after \(waited) with \(found.count) events")
+            if answer.status?["channelid"] == nil || !answer.errors.isEmpty {
+                print("    \(answer.json.jsonString())")
+            }
+            for event in found {
+                let data = event["data"]
+                let handler = data?["handler"]?.stringValue ?? "?"
+                let reason = data?["object"]?["reason"]?.stringValue ?? "?"
+                let attributes = data?["object"]?["attributes"]?.objectValue ?? [:]
+                print("    \(handler) \(reason): \(attributes.keys.sorted().joined(separator: ", "))")
+                if raw { print(Secrets.hide(event).jsonString()) }
+            }
+        }
+    } catch {
+        await http.logout()
+        throw error
+    }
+    await http.logout()
+}
+
+// MARK: - live (07 › P2.8, 08 › H5, H9)
+
+/// The topics `live` can watch, by their names on the command line.
+let liveTopics: KeyValuePairs<String, LiveTopic> = [
+    "internet": .internet, "internet-history": .internetHistory, "networks": .networks,
+    "wifi-devices": .wifiDevices, "ports": .ports, "health": .health, "radios": .radios, "fibre": .fibre,
+]
+
+/// What Live › Now watches, with the Wi-Fi radios of Advanced mode (01 › Live).
+let liveNowTopics: Set<LiveTopic> = [.internet, .networks, .wifiDevices, .ports, .health, .radios]
+
+/// Counts the requests sent through a connection, by what they call.
+actor RequestCounter {
+    private(set) var counts: [String: Int] = [:]
+
+    var total: Int { counts.values.reduce(0, +) }
+
+    func add(_ call: RouterCall) {
+        switch call.target {
+        case .ws(let service, let method):
+            // A device's history names the device: count them together.
+            let device = service.hasPrefix("Devices.Device.") && service.contains(":")
+            counts[(device ? "Devices.Device.<MAC>" : service) + ":" + method, default: 0] += 1
+        case .sysbus(let path):
+            counts[path, default: 0] += 1
+        }
+    }
+}
+
+struct CountingConnection: RouterConnection {
+    let base: any RouterConnection
+    let counter: RequestCounter
+
+    func call(_ call: RouterCall) async throws -> RouterAnswer {
+        await counter.add(call)
+        return try await base.call(call)
+    }
+
+    func download(path: String) async throws -> Data {
+        try await base.download(path: path)
+    }
+
+    func upload(path: String, field: String, filename: String, data: Data) async throws -> String {
+        try await base.upload(path: path, field: field, filename: filename, data: data)
+    }
+}
+
+/// "↓ 85.2 Mbit/s ↑ 3.1 Mbit/s", or "–" without a speed.
+func speedText(_ speed: Speed?) -> String {
+    guard let speed else { return "–" }
+    let down = BitRate(bitsPerSecond: speed.down).formatted(locale: Locale(identifier: "en_US_POSIX"))
+    let up = BitRate(bitsPerSecond: speed.up).formatted(locale: Locale(identifier: "en_US_POSIX"))
+    return "↓ \(down) ↑ \(up)"
+}
+
+func padded(_ text: String, _ width: Int) -> String {
+    text.count >= width ? text + " " : text + String(repeating: " ", count: width - text.count)
+}
+
+func partName(_ part: LiveSnapshot.Part) -> String {
+    switch part {
+    case .wired: "wired"
+    case .wifi(let band): "Wi-Fi " + band.rawValue.replacingOccurrences(of: "GHz", with: " GHz")
+    case .guest: "guest Wi-Fi"
+    }
+}
+
+/// e.g. "2.15".
+func decimal(_ value: Double, digits: Int = 2) -> String {
+    value.formatted(.number.precision(.fractionLength(digits)).locale(Locale(identifier: "en_US_POSIX")))
+}
+
+/// "2.15 on average (2.00 to 2.57)".
+func spread(_ values: [Double], digits: Int = 2) -> String {
+    guard let low = values.min(), let high = values.max() else { return "–" }
+    let average = values.reduce(0, +) / Double(values.count)
+    return
+        "\(decimal(average, digits: digits)) on average (\(decimal(low, digits: digits)) to \(decimal(high, digits: digits)))"
+}
+
+func live(_ arguments: CommandLineArguments) async throws {
+    let seconds = Int(arguments.option("--seconds") ?? "60") ?? 60
+    guard let pace = LivePace(rawValue: arguments.option("--pace") ?? "normal") else {
+        throw Failure("--pace is gentle, normal or fast.")
+    }
+    var topics = liveNowTopics
+    if let names = arguments.option("--topics") {
+        topics = try Set(
+            names.split(separator: ",").map { name in
+                guard let topic = liveTopics.first(where: { $0.key == name })?.value else {
+                    throw Failure("No topic \(name). Topics: \(liveTopics.map(\.key).joined(separator: ", ")).")
+                }
+                return topic
+            })
+    }
+    let showDevices = arguments.flags.contains("--devices")
+
+    // Ctrl-C ends the run early, so that it still stops reading and logs out.
+    let interrupted = Mutex(false)
+    signal(SIGINT, SIG_IGN)
+    let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
+    interrupt.setEventHandler { interrupted.withLock { $0 = true } }
+    interrupt.resume()
+
+    let http = try connection(arguments, password: try password())
+    let counter = RequestCounter()
+    let engine: LiveEngine
+    do {
+        let capabilities = try await Capabilities.probe(InternetBox(connection: http))
+        engine = LiveEngine(
+            box: InternetBox(connection: CountingConnection(base: http, counter: counter)),
+            capabilities: capabilities, pace: pace)
+    } catch {
+        await http.logout()
+        throw error
+    }
+
+    let stream = await engine.subscribe(topics)
+    let listening = Task { for await _ in stream {} }
+    let start = ContinuousClock.now
+    let names = topics.compactMap { topic in liveTopics.first { $0.value == topic }?.key }.sorted()
+    print("Watching \(names.joined(separator: ", ")) at the \(pace.rawValue) pace for \(seconds) s.")
+    let width = 29
+    let parts = await engine.snapshot.breakdown(now: Date()).map(\.part)
+    print(
+        padded("s", 6)
+            + (["internet"] + parts.map(partName) + ["home network (bridge)"]).map { padded($0, width) }
+            .joined() + "load  CPU")
+    var tick = 1
+    while tick * 2 <= seconds, !interrupted.withLock({ $0 }) {
+        try? await Task.sleep(until: start + .seconds(tick * 2))
+        let snapshot = await engine.snapshot
+        let now = Date()
+        let breakdown = Dictionary(
+            snapshot.breakdown(now: now).map { ($0.part, $0.speed) }, uniquingKeysWith: { first, _ in first })
+        var line = padded("\(tick * 2)", 6) + padded(speedText(snapshot.internet.currentSpeed(now: now)), width)
+        line += parts.map { padded(speedText(breakdown[$0] ?? nil), width) }.joined()
+        line += padded(speedText(snapshot.interfaces["bridge"]?.currentSpeed(now: now)), width)
+        line += padded(snapshot.systemInfo?.load1.map { decimal($0) } ?? "–", 6)
+        line += snapshot.cpu?.all?.busy.map { "\($0) %" } ?? "–"
+        print(line)
+        if let failure = snapshot.failure { print("      \(explain(failure))") }
+        if showDevices {
+            for (user, speed) in snapshot.topUsers(now: now).prefix(5) {
+                switch user {
+                case .wifi(let mac):
+                    let station = snapshot.stations[mac]
+                    print("      \(mac) on \(station?.accessPoint ?? "?"): \(speedText(speed))")
+                case .port(let name):
+                    let devices = snapshot.ports[name]?.status?.macs.count ?? 0
+                    print("      \(name), \(devices) devices: \(speedText(speed))")
+                }
+            }
+        }
+        tick += 1
+    }
+
+    await engine.stop()
+    listening.cancel()
+    let elapsed = (ContinuousClock.now - start).components.seconds
+    await http.logout()
+    interrupt.cancel()
+
+    let snapshot = await engine.snapshot
+    let total = await counter.total
+    print(
+        "\nRequests: \(total) in \(elapsed) s, \(decimal(Double(total) / Double(max(elapsed, 1)))) a second, by call:")
+    for (name, count) in await counter.counts.sorted(by: { ($0.value, $1.key) > ($1.value, $0.key) }) {
+        print("  \(count)  \(name)")
+    }
+    if !snapshot.unavailable.isEmpty {
+        print("Gone for this run: \(snapshot.unavailable.map { "\($0)" }.sorted().joined(separator: ", "))")
+    }
+    if topics.contains(.health) {
+        let load = snapshot.load.points.map(\.value)
+        print("Load over 1 minute: \(spread(load)), from \(load.count) sysinfo events")
+        if let info = snapshot.systemInfo, let load5 = info.load5, let load15 = info.load15 {
+            print("Load at the end: \(decimal(load5)) over 5 minutes, \(decimal(load15)) over 15 minutes")
+        }
+        let cpu = snapshot.cpuBusy.points.map { "\(Int($0.value)) %" }
+        print("Processor (cpu events): \(cpu.isEmpty ? "none yet" : cpu.joined(separator: ", "))")
+        print("Memory in use, in %: \(spread(snapshot.memory.points.map { $0.value * 100 }, digits: 1))")
+    }
+}
+
 // MARK: - Main
 
 do {
@@ -327,6 +592,8 @@ do {
     case "discover": await discover(arguments)
     case "sessions": try await sessions(arguments)
     case "wrong-password": try await wrongPassword(arguments)
+    case "events": try await events(arguments)
+    case "live": try await live(arguments)
     case "help": print(usage)
     default:
         print(usage)

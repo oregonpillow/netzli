@@ -1,6 +1,7 @@
 import DemoRouter
 import Foundation
 import InternetBoxKit
+import LiveMetrics
 import SwiftUI
 import os
 
@@ -32,6 +33,13 @@ final class AppModel {
     var advancedMode: Bool {
         didSet { storage.advancedMode = advancedMode }
     }
+    /// How often Live reads (01 › Settings, *Live updates*).
+    var livePace: LivePace {
+        didSet {
+            storage.livePace = livePace
+            router?.live.setPace(livePace)
+        }
+    }
     /// App lock: Face ID or the passcode when the app opens.
     private(set) var appLock: Bool
     /// Whether the app lock's cover is up.
@@ -55,6 +63,7 @@ final class AppModel {
         faults = launch.faults
         launchNavigation = launch
         advancedMode = storage.advancedMode
+        livePace = storage.livePace
         appLock = storage.appLock
         isLocked = storage.appLock
         let file = storage.loadProfiles()

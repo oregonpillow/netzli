@@ -34,10 +34,14 @@ Not possible: the traffic of each wired device when several share a port; traffi
 | S10 | Temperatures | `/sysbus/Temperature/Sensor:get` (`temperature.sensor`) | each sensor's `Value` (°C) and `Status` | yes |
 | S11 | Wi-Fi radios | `/sysbus/NeMo/Intf/wifi<n>_bcm:get` (`wifi.radio`) | channel, `ChannelLoad` %, `Interference` %, `Noise` dBm | yes |
 | S12 | Fibre | `/sysbus/NeMo/Intf/veip0:get` (`sysbus.veip`) | optical power received and sent, line rates | **no** |
-| S13 | Usage totals | `Devices:get`, each device's `Bandwidth`: `Last1Day`, `Last1Week`, `Last1Month` | Rx/Tx bytes. **Wi-Fi devices only**; updates slowly (08 › H8) | yes |
+| S13 | Usage totals | `Devices:get`, each device's `Bandwidth`: `Last1Day`, `Last1Week`, `Last1Month` | Rx/Tx bytes. **Wi-Fi devices only** ✅; the router updates them about every 10 minutes ✅ (08 › H8) | yes |
 | S14 | Ports' devices | `Devices.Device.ETH<n>:get` with `flags: full_links` (`lan.ethernet_port`) | link speed, duplex, and `LLinks`: the MAC addresses behind the port | yes |
 
 The Ethernet ports have **no live counters** for the admin account: `NeMo/Intf/eth<n>:getNetDevStats` answers 401 "Permission denied". Their history (S5) is the only source, so wired speeds update every 15 s.
+
+Now and then a sample of S1 has an empty entry for the interface (`"veip0": {}`, 1 of 100 in the recorded history): skip it, so its neighbours make a pair 20 s apart.
+
+S13's three totals change together, about every 10 minutes. Twice, an hour apart, `Last1Day` of the devices connected for days fell to about half for 10 minutes, then came back (08 › H8). Usage shows the totals as the router gives them.
 
 Access points, radios and ports differ between models: take their names from the capabilities (02), never from this table.
 
@@ -49,14 +53,14 @@ The sources count from different sides. **The device's event log (S6) and the Wi
 | --- | --- | --- | --- |
 | S1, S2 internet (`veip0`) | `RxBytes` | `TxBytes` | the router's internet interface |
 | S3 Wi-Fi access points | `TxBytes` | `RxBytes` | the router, sending to Wi-Fi devices ✅ (wl0: Tx 11.1 GB, Rx 0.3 GB) |
-| S4 bridge | `TxBytes` | `RxBytes` | the router, towards the home network (approximate, 08 › H9) |
+| S4 bridge | `TxBytes` | `RxBytes` | the router, towards the home network ✅ (while nearly all traffic was wired: ↓ 1.31 and ↑ 1.66 Mbit/s, against the internet's 1.20 and 1.69); it leaves part of the traffic out (08 › H9) |
 | S5 Ethernet ports | `TxBytes` | `RxBytes` | the router's port ✅ (ETH3, a single streaming device: Tx 11.8 GB, Rx 0.5 GB) |
 | S6 Wi-Fi device log | `RxBytes` | `TxBytes` | **the device** ✅ |
 | S7 station stats | `TxBytes` | `RxBytes` | the router's access point ✅ |
-| S13 usage totals | ? | ? | check (08 › H8) |
+| S13 usage totals | `RxBytes` | `TxBytes` | **the device**, like S6 ✅ (a device that had joined that day: `Last1Day` had 448.8 MB in `RxBytes`, its S6 449.0 MB) |
 | WireGuard clients (`wireguard.client_status`, More › *Remote access*) | `SentBytes` | `ReceivedBytes` | the router's VPN server, sending to the device ✅ (an iPhone through the VPN: ↓ grew during a download, ↑ during an upload, 08 › H17) |
 
-Put this table in code as one mapping, with a test for each row.
+Put this table in code as one mapping (`CounterSource` in `LiveMetrics`), with a test for each row.
 
 ## Examples
 
@@ -114,45 +118,52 @@ speed (bit/s) = (bytes₂ − bytes₁) × 8 / (t₂ − t₁)
 
 - **Time of a live sample** (S2, S3, S7): halfway between sending the request and receiving the answer. Take it twice: from `ContinuousClock`, for computing speeds (it never jumps), and from the wall clock (`Date`), for drawing the chart and joining it with the router's history. On a 2 s interval, a request's latency changes the result by a few percent at most.
 - **Time of a history sample** (S1, S5, S6): the router's `Timestamp`, to the second. The interval is nominally 10 or 15 s: when the difference is within ±1 s of that, use the nominal interval, so that timestamps rounded to the second don't make the chart jagged.
-- **Counter resets**: a smaller value than before means the router restarted, or the device reconnected (S7's counters start again when a device reconnects; S6's don't: 08 › H10). Drop that pair; the next pair is fine again.
+- **Counter resets**: a smaller value than before means the router restarted, or the device reconnected (S7's counters start again when a device reconnects; S6's don't ✅: 08 › H10). Drop that pair; the next pair is fine again.
 - **Gaps**: a pair more than 3 intervals apart (a missed poll, the app paused) gives no speed: draw a gap.
-- **The first sample** of a series gives no speed yet.
-- **The figure shown**: the average of the last 3 speeds (WAN: 6 s at 2 s), so it doesn't jump around. Charts show every point.
-- **Units**: below 1 Mbit/s in kbit/s, from 1 000 Mbit/s in Gbit/s; three significant digits. Totals in MB or GB (D12).
+- **The first sample** of a series gives no speed yet. Where there's no history (S3, S4, S7), the second comes 2 s later (*The engine*, *First speeds*).
+- **The figure shown**: the average of the last 3 speeds (WAN: 6 s at 2 s), so it doesn't jump around. Charts show every point. Until the live samples give a speed, it's the history's. It's gone when its newest speed is older than 3 intervals, so a figure never stays up after polling stopped.
+- **Units**: below 1 Mbit/s in kbit/s, from 1 000 Mbit/s in Gbit/s; three significant digits, rounded before choosing the unit (999.6 kbit/s is 1 Mbit/s), and whole numbers below 1 kbit/s, so an idle device shows 0 kbit/s (`BitRate` in `LiveMetrics`). Totals in MB or GB (D12).
 
 **History and live on one chart.** The router's history (S1) has router times, live samples (S2) phone times. Measure the offset once per session: `sysbus.time()` (the router's clock) against the phone's clock. Then draw the router's samples at router time + offset. Keep the live samples after the last history sample, and don't compute a speed across the join: S1 and S2 read the same `veip0` counters, but at different moments.
 
+In code (`Series` in `LiveMetrics`), a series is made of **runs**: the router's history, or the phone's samples since polling last started. Speeds are worked out within a run only. History read again fills only what the series doesn't cover yet: a log read again (S5, S6 on guest Wi-Fi, Home's S1) continues its run, and coming back to the app, the history adds what happened while it was away, after the samples it had.
+
 ## The engine
 
-`LiveEngine`, an actor in the package's `LiveMetrics` target (02 › *Repository layout*), collects everything above. Screens subscribe to the topics they show and get updates as an `AsyncStream`:
+`LiveEngine`, an actor in the package's `LiveMetrics` target (02 › *Repository layout*), collects everything above. Screens subscribe to the topics they show and get updates as an `AsyncStream` of `LiveSnapshot`s, which hold every series:
 
 ```swift
 public enum LiveTopic: Hashable, Sendable {
     case internet            // S1 once, then S2
+    case internetHistory     // S1 every 30 s, for Home
     case networks            // S3 (+ S4)
     case wifiDevices         // S7 for every main access point
-    case ports               // S5 for the ports with a link, S14 for their devices
-    case device(MAC)         // S6 once, then S7 for its access point; on guest Wi-Fi, S6 again every 15 s
+    case ports               // S14 for every port, S5 for those with a link
+    case device(mac: String, connection: DeviceConnection)
+                             // Wi-Fi: S6 once, then S7; guest Wi-Fi: S6 every 15 s; wired: its port's S5
     case health              // S8 (event channel), S10
     case radios              // S11
     case fibre               // S12
 }
 
 public actor LiveEngine {
-    public init(box: InternetBox, capabilities: RouterCapabilities,
-                clock: some Clock<Duration>, now: @escaping @Sendable () -> Date)    // test clocks in tests
+    public init(box: InternetBox, capabilities: Capabilities, pace: LivePace = .normal,
+                clock: some Clock<Duration> = ContinuousClock(),                    // test clocks in tests
+                now: @escaping @Sendable () -> Date = { Date() })
     public func subscribe(_ topics: Set<LiveTopic>) -> AsyncStream<LiveSnapshot>   // ends when the caller cancels
     public func setPace(_ pace: LivePace)                                           // .gentle, .normal, .fast
 }
 ```
 
-- **Only what's watched is polled.** Each topic counts its subscribers; the first starts its loop, the last stops it. Leaving a screen, the app going to the background or the phone locking stops everything (scene phase). The event channel is closed too.
-- **History first**: a topic that has history (S1, S5, S6) loads it at once, so charts are full when the screen opens.
+- **Only what's watched is polled.** Each topic counts its subscribers; the first starts its loop, the last stops it. Leaving a screen, the app going to the background or the phone locking stops everything (scene phase). The event channel stops being polled, and the router closes it about 10 s later (08 › H7): pyinternetbox has no call to close one.
+- **History first**: a topic that has history (S1, S5, S6) loads it at once, so charts are full when the screen opens. Live samples come after it: S2 starts once S1 is in, and S7 adds a device's samples once its S6 is in, so that the history fills the time before them (*History and live on one chart*). A history that fails for another reason than a lost connection is left out, and the live samples start without it.
+- **First speeds**: S3, S4 and S7 have no history, so their first speed needs a second read. Their topics read again 2 s after the first time, then at the pace, so the breakdown and the Wi-Fi devices' speeds show about 2 s after a screen opens, rather than after a whole interval of 5 or 10 s. The same each time a topic starts again, e.g. coming back to Live.
 - **History again**: S5, and S6 for guest devices, have no live counters, so their topic reads the whole log again every 15 s and keeps the samples newer than the last one. That's 72 or 100 small samples. pyinternetbox's `events.log` sends only `type`; asking for fewer samples (`since` and `until`, listed in its `docs/API_MAP.md`) would need pyinternetbox first (AGENTS), so it isn't in v1.
-- **Buffers**: each series keeps up to 30 minutes in memory (a ring buffer). Nothing is stored on disk.
+- **Buffers**: each series keeps up to 30 minutes in memory, also after its topic's last subscriber left, so coming back shows it at once. Nothing is stored on disk.
 - **Shared requests**: one request serves every topic that needs it (S7 serves `wifiDevices` and `device`).
 - **Limits**: requests go through the connection's limit of 3 at a time (02). A slow answer delays the next poll rather than stacking polls up. The event poll waits outside the limit, with its own timeout (03 › *Event channels*).
-- **Errors**: a failed poll is retried with backoff (2, 4, 8 … up to 30 s). A 404 or 401 "Permission denied" removes that source for the session and hides what depends on it.
+- **Errors**: a failed poll is retried with backoff (2, 4, 8 … up to 30 s). A 404 or 401 "Permission denied" removes that source for the session and hides what depends on it. Where one read covers several items (S3, S7, S11, S14), an item failing alone is only logged, so the others keep their pace. A refused password or a certificate that fails stops reading until the app has connected again (01 › *Connection states*); a lost connection goes to the banner too. The session ends when nothing is watched: the next one measures the clock offset again and tries the removed sources again.
+- **Event channel**: polled again as soon as it answers. Any failed poll, e.g. HTTP 500 for a channel that's gone (also after a new login, 08 › H7), opens a new channel at once, then with the backoff if that fails too.
 
 ### Paces
 
@@ -162,11 +173,13 @@ public actor LiveEngine {
 | `networks` (S3) | 10 s | 5 s | 5 s |
 | `wifiDevices` (S7), `device` | 10 s | 5 s | 2 s |
 | `ports` (S5) | 15 s | 15 s | 15 s (the router's detail) |
+| `ports` (S14) | 60 s | 60 s | 60 s |
+| `internetHistory` (S1, Home) | 30 s | 30 s | 30 s |
 | `health` | push (5 s) + S10 every 60 s | push + 30 s | push + 30 s |
 | `radios` (S11) | 30 s | 15 s | 15 s |
 | `fibre` (S12) | 60 s | 30 s | 30 s |
 
-On the Normal pace, Live makes under 2 requests a second on an Internet Box 4: S2 0.5/s, S3 for 3 access points 0.6/s, S7 for 2 access points 0.4/s, S5 for 2 ports 0.13/s, plus one waiting event poll.
+On the Normal pace, Live › Now makes about 2.2 requests a second on an Internet Box 4: S2 0.5/s, S3 and S4 for 3 access points and the bridge 0.8/s, S7 for 2 access points 0.4/s, S5 for 2 ports 0.13/s, S14 for 5 ports 0.08/s, S10 0.03/s, and the event poll 0.2/s, as a `sysinfo` event answers it every 5 s (08 › H6). Advanced mode adds S11 for 2 radios, 0.13/s. On *Fast* it made 3.3 a second (08 › H5).
 
 **Home** doesn't poll S2: its small chart reloads S1 every 30 s, which is enough for a 16-minute chart.
 
@@ -182,8 +195,11 @@ On the Normal pace, Live makes under 2 requests a second on an Internet Box 4: S
 | Live › Router health | S8, S10 |
 | Live › Wi-Fi radios (A) | S11 |
 | Live › Usage | S13 |
+| Live › a band | S7 of the band's main access points; S3 for the band's total |
 | Device › Now | Wi-Fi: S6 (history), then S7 (live) for speed and signal. Guest Wi-Fi: S6 every 15 s. Wired: S5 of its port, if it's alone on it. |
-| Port | S5, S14 |
+| Device › Data used | S13 |
+| Devices › list | Wi-Fi: S7. Wired: S5 of its port, if it's alone on it (S14). |
+| Ports, Port | S5, S14 |
 | Internet › Fibre | S12 |
 
 ## Guest Wi-Fi
@@ -216,7 +232,7 @@ Hide *Fibre* on other lines. Check all this on a DSL box (08 › H12).
 
 ## Load on the router
 
-The router has a small processor (load average around 2.3 when idle, on the tested box). Before v1: leave Live open on *Fast* for 10 minutes and compare S8's load and CPU with Live closed. Goal: at most +0.3 load and +5 points of CPU. If it's more, slow the paces down. Write the result in 08 › H5.
+The router has a small processor (load average around 2.1 to 2.3 when idle, on the tested box). Before v1: leave Live open on *Fast* for 10 minutes and compare S8's load and CPU with Live closed. Goal: at most +0.3 load and +5 points of CPU. If it's more, slow the paces down. Write the result in 08 › H5. *Done on 2026-11-24 on the Internet Box 4: +0.30 load, most of it from a device's upload at the time, and +4.6 points of CPU, so the paces stay.*
 
 ## Not possible
 

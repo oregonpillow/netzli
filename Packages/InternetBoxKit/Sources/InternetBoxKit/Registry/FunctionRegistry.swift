@@ -61,6 +61,28 @@ public struct Arguments: Sendable {
     public func json(_ name: String) -> JSONValue? {
         value(name)
     }
+
+    /// A list of texts, e.g. MAC addresses.
+    public func stringList(_ name: String) throws -> [String] {
+        guard let items = value(name)?.arrayValue else { throw wrong(name, "a list of texts") }
+        return try items.map { item in
+            guard let text = item.stringValue else { throw wrong(name, "a list of texts") }
+            return text
+        }
+    }
+
+    public func optionalStringList(_ name: String) throws -> [String]? {
+        guard value(name) != nil else { return nil }
+        return try stringList(name)
+    }
+
+    /// A list of objects, e.g. event subscriptions.
+    public func objectList(_ name: String) throws -> [JSONValue] {
+        guard let items = value(name)?.arrayValue, items.allSatisfy({ $0.objectValue != nil }) else {
+            throw wrong(name, "a list of objects")
+        }
+        return items
+    }
 }
 
 /// Maps each function's name to its Swift function (02 › The API groups). The golden tests and `ibox-probe call` go
@@ -88,6 +110,24 @@ public enum FunctionRegistry {
         },
         // dyndns
         "dyndns.hosts": { box, _ in try await box.dyndns.hosts().json },
+        // events
+        "events.device_network": { box, arguments in
+            try await box.events.deviceNetwork(macs: arguments.stringList("macs")).json
+        },
+        "events.ethernet_ports": { box, arguments in
+            try await box.events.ethernetPorts(arguments.optionalStringList("ports")).json
+        },
+        "events.log": { box, arguments in try await box.events.log(mac: arguments.string("mac")).json },
+        "events.open_channel": { box, arguments in
+            try await box.events.openChannel(events: arguments.objectList("events")).json
+        },
+        "events.poll": { box, arguments in try await box.events.poll(id: arguments.int("id")).json },
+        "events.subscribe": { box, arguments in
+            try await box.events.subscribe(events: arguments.objectList("events"), id: arguments.int("id")).json
+        },
+        "events.unsubscribe": { box, arguments in
+            try await box.events.unsubscribe(events: arguments.objectList("events"), id: arguments.int("id")).json
+        },
         // http_service
         "http_service.current_user": { box, _ in try await box.httpService.currentUser().json },
         // lan
@@ -131,13 +171,16 @@ public enum FunctionRegistry {
         "sysbus.net_dev_stats": { box, arguments in
             try await box.sysbus.netDevStats(interface: arguments.optionalString("interface") ?? "veip0").json
         },
+        "sysbus.time": { box, _ in try await box.sysbus.time().json },
         "sysbus.veip": { box, _ in try await box.sysbus.veip().json },
         // temperature
         "temperature.sensor": { box, _ in try await box.temperature.sensor().json },
         // wifi
         "wifi.activation_timer": { box, _ in try await box.wifi.activationTimer().json },
         "wifi.guest": { box, _ in try await box.wifi.guest().json },
+        "wifi.radio": { box, arguments in try await box.wifi.radio(id: arguments.int("id")).json },
         "wifi.ssid": { box, _ in try await box.wifi.ssid().json },
+        "wifi.station_stats": { box, arguments in try await box.wifi.stationStats(id: arguments.int("id")).json },
         "wifi.status": { box, _ in try await box.wifi.status().json },
         "wifi.summary": { box, _ in try JSONValue(encoding: await box.wifi.summary()) },
         // wireguard

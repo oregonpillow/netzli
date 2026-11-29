@@ -1,4 +1,5 @@
 import InternetBoxKit
+import LiveMetrics
 import SwiftUI
 
 /// Home (01 › Home): is everything OK? The status line, alerts, and the devices, Wi-Fi and router at a glance.
@@ -13,6 +14,7 @@ struct HomeView: View {
             }
             StatusSection()
             AlertsSection()
+            InternetNow()
             DevicesSummary()
             WiFiSummary()
             RouterSummary()
@@ -20,6 +22,7 @@ struct HomeView: View {
         .listSectionSpacing(.compact)
         .navigationTitle(router.name)
         .refreshable { await router.refresh() }
+        .watchLive([.internetHistory, .health])
     }
 }
 
@@ -180,6 +183,46 @@ private struct AlertRow: View {
     }
 }
 
+/// ↓ and ↑ now, with the last 15 minutes as a small chart, from the router's history read every 30 s (01 › Home,
+/// 04 › *Home*). Tap: Live.
+private struct InternetNow: View {
+    @Environment(AppModel.self) private var app
+    @Environment(LiveStore.self) private var live
+    @Environment(RouterStore.self) private var router
+
+    /// The history is read every 30 s: its figure lasts for 3 reads.
+    static let maxAge: TimeInterval = 90
+
+    var body: some View {
+        let now = Date.now
+        let series = live.snapshot.internet
+        let speed = series.currentSpeed(now: now, maxAge: Self.maxAge)
+        let start = now.addingTimeInterval(-15 * 60)
+        let points = series.speeds().filter { $0.date >= start }
+        if router.state.allowsReads, !live.snapshot.unavailable.contains(.internetHistory) {
+            Section {
+                TabLink {
+                    app.navigator.tab = .live
+                } label: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SummaryRow(title: "Internet now", systemImage: "arrow.up.arrow.down") {
+                            Text(speed.map(Words.speeds) ?? "↓ – ↑ –")
+                                .monospacedDigit()
+                        }
+                        SpeedChart(points: points, domain: start...now, height: 56, isCompact: true)
+                    }
+                }
+                .redacted(reason: speed == nil && points.isEmpty ? .placeholder : [])
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Internet now")
+                .accessibilityValue(speed.map(Words.spokenSpeeds) ?? "")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("internetNow")
+            }
+        }
+    }
+}
+
 /// "13 connected · 4 on Wi-Fi, 9 wired", and the devices that are new since the list was last shown.
 private struct DevicesSummary: View {
     @Environment(AppModel.self) private var app
@@ -248,21 +291,28 @@ private struct WiFiSummary: View {
     }
 }
 
-/// The router's health: the hottest temperature with "Normal" or "Hot", and memory in use (01 › Home). The CPU comes
-/// with Live (P2).
+/// The router's health (01 › Home): the processor with "Normal" or "Busy" and the hottest temperature with "Normal"
+/// or "Hot" (08 › Q7), and memory in use, from Live (S8, S10) when it has them. Tap: Router health.
 private struct RouterSummary: View {
     @Environment(RouterStore.self) private var router
+    @Environment(LiveStore.self) private var live
 
     var body: some View {
+        let snapshot = live.snapshot
         Section {
-            NavigationLink(value: Route.router) {
+            NavigationLink(value: Route.routerHealth) {
                 SummaryRow(title: "Router", systemImage: "wifi.router") {
                     Text(Words.model(router.info.value?.modelName))
-                    if let sensors = router.sensors.value, let hottest = sensors.hottest?.celsius {
+                    if let processor = HealthRows.processor(snapshot, now: .now) {
+                        Text("Processor: \(processor)")
+                    }
+                    if let sensors = snapshot.temperatures ?? router.sensors.value,
+                        let hottest = sensors.hottest?.celsius
+                    {
                         let level = TemperatureLevel(sensors: sensors, mitigation: router.mitigation.value)
                         Text("Temperature: \(Words.temperatureLevel(level)), \(Words.celsius(hottest))")
                     }
-                    if let used = router.memory.value?.usedFraction {
+                    if let used = snapshot.systemInfo?.memoryUsedFraction ?? router.memory.value?.usedFraction {
                         Text("Memory: \(Words.percent(used)) used")
                     }
                 }

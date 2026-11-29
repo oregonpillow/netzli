@@ -1,5 +1,6 @@
 import Foundation
 import InternetBoxKit
+import LiveMetrics
 
 /// The app's words for what the router says (AGENTS › *Writing for users*): units, signal words, times, schedules and
 /// time limits.
@@ -54,6 +55,91 @@ enum Words {
         return String(localized: "\((value / 1000).formatted(style)) Mbit/s")
     }
 
+    /// A speed now, e.g. "85.2 Mbit/s", "640 kbit/s" or "0 kbit/s" (04 › From counters to speeds, *Units*).
+    static func speed(_ bitsPerSecond: Double) -> String {
+        let rate = BitRate(bitsPerSecond: bitsPerSecond)
+        let number = rate.number()
+        switch rate.unit {
+        case .kbps: return String(localized: "\(number) kbit/s")
+        case .mbps: return String(localized: "\(number) Mbit/s")
+        case .gbps: return String(localized: "\(number) Gbit/s")
+        }
+    }
+
+    /// A speed's unit alone, for large figures: "kbit/s", "Mbit/s" or "Gbit/s".
+    static func unit(_ unit: BitRate.Unit) -> String {
+        switch unit {
+        case .kbps: String(localized: "kbit/s")
+        case .mbps: String(localized: "Mbit/s")
+        case .gbps: String(localized: "Gbit/s")
+        }
+    }
+
+    /// A speed on a chart's axis: "0" without a unit at the bottom, and "0.5 kbit/s" where a speed now would be
+    /// rounded to "1 kbit/s".
+    static func axisSpeed(_ bitsPerSecond: Double) -> String {
+        guard bitsPerSecond > 0 else { return 0.formatted() }
+        guard bitsPerSecond < 1000 else { return speed(bitsPerSecond) }
+        let number = (bitsPerSecond / 1000).formatted(.number.precision(.significantDigits(1...2)))
+        return String(localized: "\(number) kbit/s")
+    }
+
+    /// "↓ 12.3 Mbit/s ↑ 1.2 Mbit/s".
+    static func speeds(_ speed: Speed) -> String {
+        "↓ \(Words.speed(speed.down)) ↑ \(Words.speed(speed.up))"
+    }
+
+    /// For VoiceOver: "Download 12.3 Mbit/s, upload 1.2 Mbit/s".
+    static func spokenSpeeds(_ speed: Speed) -> String {
+        String(localized: "Download \(Words.speed(speed.down)), upload \(Words.speed(speed.up))")
+    }
+
+    /// "↓ 1.4 GB ↑ 210 MB".
+    static func amounts(_ amount: UsageTotals.Amount) -> String {
+        let counters = CounterSource.usageTotals.counters(amount)
+        return "↓ \(bytes(counters.down)) ↑ \(bytes(counters.up))"
+    }
+
+    /// For VoiceOver: "Downloaded 1.4 GB, uploaded 210 MB".
+    static func spokenAmounts(_ amount: UsageTotals.Amount) -> String {
+        let counters = CounterSource.usageTotals.counters(amount)
+        return String(localized: "Downloaded \(bytes(counters.down)), uploaded \(bytes(counters.up))")
+    }
+
+    /// A part of Live's breakdown: "Wired", "Wi-Fi 5 GHz" or "Guest Wi-Fi".
+    static func part(_ part: LiveSnapshot.Part) -> String {
+        switch part {
+        case .wired: String(localized: "Wired")
+        case .wifi(let band): String(localized: "Wi-Fi \(Words.band(band))")
+        case .guest: String(localized: "Guest Wi-Fi")
+        }
+    }
+
+    /// How often Live reads (01 › Settings, *Live updates*): "Gentle", "Normal" or "Fast".
+    static func pace(_ pace: LivePace) -> String {
+        switch pace {
+        case .gentle: String(localized: "Gentle")
+        case .normal: String(localized: "Normal")
+        case .fast: String(localized: "Fast")
+        }
+    }
+
+    /// How fresh a live figure is: "Live · every 2 s".
+    static func liveEvery(_ seconds: Double) -> String {
+        String(localized: "Live · every \(Int(seconds.rounded())) s")
+    }
+
+    /// A port's link: "1 Gbit/s, full duplex", or its speed alone.
+    static func portLink(_ port: EthernetPortStatus) -> String? {
+        guard port.isUp, let mbps = port.bitRateMbps, mbps > 0 else { return nil }
+        let rate = bitRate(kbps: mbps * 1000)
+        switch port.duplex?.lowercased() {
+        case "full": return String(localized: "\(rate), full duplex")
+        case "half": return String(localized: "\(rate), half duplex")
+        default: return rate
+        }
+    }
+
     /// e.g. "-17.5 dBm".
     static func dBm(_ value: Double) -> String {
         String(localized: "\(value.formatted(.number.precision(.fractionLength(1)))) dBm")
@@ -68,6 +154,11 @@ enum Words {
             .formatted(
                 .measurement(
                     width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
+    }
+
+    /// The router's load average, e.g. "2.41".
+    static func load(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(2)))
     }
 
     static func percent(_ fraction: Double) -> String {

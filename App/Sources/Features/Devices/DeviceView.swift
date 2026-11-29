@@ -1,8 +1,9 @@
 import InternetBoxKit
+import LiveMetrics
 import SwiftUI
 
-/// A device's screen (01 › Devices, *Device*), reading: how it's connected, its internet access and its addresses.
-/// Live speeds and usage come with P2, the switches and actions with P3.
+/// A device's screen (01 › Devices, *Device*), reading: how it's connected, its speed now and data used, its internet
+/// access and its addresses. The switches and actions come with P3.
 struct DeviceView: View {
     let mac: String
     @Environment(RouterStore.self) private var router
@@ -13,13 +14,15 @@ struct DeviceView: View {
         Group {
             if let device = devices.device(mac) {
                 List {
-                    Group {
-                        Header(device: device, isThisDevice: devices.thisDevice == mac)
-                        if device.isConnected {
-                            ConnectionSection(device: device)
-                        }
+                    Header(device: device, isThisDevice: devices.thisDevice == mac)
+                        .loadState(devices.list)
+                    if device.isConnected {
+                        NowSection(device: device)
                     }
-                    .loadState(devices.list)
+                    if let usage = device.usage {
+                        UsageSection(usage: usage)
+                            .loadState(devices.list)
+                    }
                     AccessSection(mac: mac)
                     NetworkSection(device: device)
                         .loadState(devices.list)
@@ -56,6 +59,20 @@ struct DeviceView: View {
             await load()
         }
         .task { await load() }
+        .watchLive(topics)
+    }
+
+    /// What *Now* shows (04 › What each view uses): the device, and for a wired one the port's devices, to tell
+    /// whether it's alone there.
+    private var topics: Set<LiveTopic> {
+        guard let device = devices.device(mac), device.isConnected, let connection = device.connection else {
+            return []
+        }
+        switch connection {
+        case .wifi: return [.device(mac: mac, connection: connection)]
+        case .ethernet: return [.device(mac: mac, connection: connection), .ports]
+        case .other: return []
+        }
     }
 
     private func load() async {
@@ -112,33 +129,152 @@ private struct Header: View {
     }
 }
 
-/// How a connected device is connected: Wi-Fi's signal, standard and channel width, or the Ethernet port.
-private struct ConnectionSection: View {
+/// A connected device now (01 › Devices, *Now*). On Wi-Fi: its speed with the router's last ~25 minutes, extended
+/// live, and its signal; the link's rates from its access point (S7), not on the guest Wi-Fi (04 › Guest Wi-Fi).
+/// Wired: its port, and the port's traffic if it's alone there.
+private struct NowSection: View {
     var device: DeviceSummary
+    @Environment(LiveStore.self) private var live
+    @Environment(DevicesStore.self) private var devices
 
     var body: some View {
-        Section("Connection") {
-            switch device.connection {
-            case .wifi:
-                if let quality = device.signalQuality, let dBm = device.signalDBm {
-                    LabeledContent("Signal", value: "\(Words.signal(quality)) · \(Words.dBm(dBm))")
+        let snapshot = live.snapshot
+        let now = Date.now
+        let mac = device.mac ?? ""
+        switch device.connection {
+        case .wifi(_, let guest):
+            let watched = snapshot.device(mac)
+            let station = guest ? nil : snapshot.station(mac)
+            // 08 › H11: the router may keep no history for guest devices.
+            let noHistory = guest && snapshot.unavailable.contains(.deviceHistory(mac.uppercased()))
+            Section {
+                if !noHistory {
+                    SpeedFigures(speed: watched?.traffic.currentSpeed(now: now))
+                        .accessibilityIdentifier("deviceSpeed")
+                    SpeedChart(points: watched?.traffic.speeds() ?? [])
+                }
+                SignalRows(device: device, station: station, signal: watched?.signal)
+                if let station {
+                    LinkRows(stats: station.stats)
                 }
                 if let standard = Words.wifiStandard(device) {
                     LabeledContent("Wi-Fi standard", value: standard)
                 }
-                if let width = device.channelWidth {
+                if let width = station?.stats.channelWidth ?? device.channelWidth {
                     LabeledContent("Channel width", value: width.replacingOccurrences(of: "MHz", with: " MHz"))
                 }
-                if let ratio = device.signalNoiseRatio {
+                if let ratio = station?.stats.signalNoiseRatio ?? device.signalNoiseRatio {
                     LabeledContent("Signal-to-noise ratio", value: "\(ratio) dB")
                 }
-            case .ethernet(let port):
-                LabeledContent("Port", value: port)
-            case .other(let interface):
-                LabeledContent("Interface", value: interface)
-            case nil:
-                EmptyView()
+            } header: {
+                Text("Now")
+            } footer: {
+                if noHistory {
+                    Text("The router keeps no speeds for this device on the guest Wi-Fi.")
+                } else if guest {
+                    Text("From the router, every 15 s.")
+                } else {
+                    Text(Words.liveEvery(snapshot.pace.stationsInterval))
+                }
             }
+        case .ethernet(let port):
+            let connected = devices.connectedMACs
+            let behind = snapshot.devices(behind: port, connected: connected)
+            let traffic = snapshot.ports[port.uppercased()]?.traffic
+            let link = snapshot.ports[port.uppercased()]?.status.flatMap(Words.portLink)
+            Section {
+                NavigationLink(value: Route.port(port)) {
+                    LabeledContent("Port", value: link.map { "\(port) · \($0)" } ?? port)
+                }
+                if behind == [mac.uppercased()] {
+                    SpeedFigures(speed: traffic?.currentSpeed(now: now))
+                        .accessibilityIdentifier("deviceSpeed")
+                    SpeedChart(points: traffic?.speeds() ?? [])
+                } else if behind.count > 1 {
+                    Text("Shares \(port) with \(Words.inflected("^[\(behind.count - 1) other device](inflect: true)"))")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Now")
+            } footer: {
+                if behind == [mac.uppercased()] {
+                    Text("Its port's traffic, from the router, every 15 s.")
+                } else if behind.count > 1 {
+                    Text("The router measures traffic per port, not per wired device.")
+                }
+            }
+        case .other(let interface):
+            Section("Now") {
+                LabeledContent("Interface", value: interface)
+            }
+        case nil:
+            EmptyView()
+        }
+    }
+}
+
+/// The signal now, with a word, and its last ~25 minutes (S6, then S7).
+private struct SignalRows: View {
+    var device: DeviceSummary
+    var station: LiveSnapshot.Station?
+    var signal: Series<Int64>?
+
+    var body: some View {
+        let dBm = signal?.latest?.value ?? station?.stats.signalDBm ?? device.signalDBm
+        if let dBm {
+            LabeledContent("Signal", value: "\(Words.signal(SignalQuality(dBm: dBm))) · \(Words.dBm(dBm))")
+        }
+        let points = (signal?.chart() ?? []).map {
+            ChartPoint(date: $0.date, value: Double($0.value), segment: $0.segment)
+        }
+        if points.count > 1 {
+            let values = points.map(\.value)
+            ReadingChart(
+                points: points, label: "Signal", format: { Words.dBm(Int64($0.rounded())) },
+                domain: min(-90, (values.min() ?? 0) - 5)...max(-20, (values.max() ?? 0) + 5), height: 100)
+        }
+    }
+}
+
+/// The link's rates: towards the device and from it (S7).
+private struct LinkRows: View {
+    var stats: StationStats
+
+    var body: some View {
+        if let down = stats.downlinkRateKbps, let up = stats.uplinkRateKbps, down > 0 || up > 0 {
+            LabeledContent("Link rate") {
+                Text(verbatim: "↓ \(Words.bitRate(kbps: down)) ↑ \(Words.bitRate(kbps: up))")
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Link rate")
+            .accessibilityValue(
+                String(localized: "Download \(Words.bitRate(kbps: down)), upload \(Words.bitRate(kbps: up))"))
+        }
+    }
+}
+
+/// Data used over the last day, week and month (S13): the router counts Wi-Fi devices only, and adds to the totals
+/// every 10 minutes (08 › H8).
+private struct UsageSection: View {
+    var usage: UsageTotals
+
+    var body: some View {
+        Section {
+            row("Last day", usage.day)
+            row("Last week", usage.week)
+            row("Last month", usage.month)
+        } header: {
+            Text("Data used")
+        } footer: {
+            Text("The router updates these totals every 10 minutes.")
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ title: LocalizedStringKey, _ amount: UsageTotals.Amount?) -> some View {
+        if let amount {
+            LabeledContent(title, value: Words.amounts(amount))
+                .accessibilityValue(Words.spokenAmounts(amount))
         }
     }
 }

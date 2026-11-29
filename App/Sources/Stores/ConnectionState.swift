@@ -28,6 +28,11 @@ enum ConnectionState: Equatable {
         }
     }
 
+    /// Whether Live reads: once the router has answered, not while the app is still finding it (04 › The engine).
+    var allowsLive: Bool {
+        self == .connected || self == .demo
+    }
+
     /// Whether the screens show cached data dimmed (01 › *Connection states*).
     var isOffline: Bool {
         switch self {

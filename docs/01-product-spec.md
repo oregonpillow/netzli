@@ -69,10 +69,10 @@ A segmented control at the top: **Now** and **Usage**. What data exists, how oft
 ### Now
 
 - **Internet**: large ↓ and ↑ figures (the average of the last few seconds), and a chart with the last ~16 minutes from the router, extended live while the screen is open. "Live · every 2 s".
-- **Breakdown**: a stacked chart and a list: *Wired*, *Wi-Fi 2.4 GHz*, *Wi-Fi 5 GHz*, *Wi-Fi 6 GHz* (when there is one) and *Guest*, each with its current ↓/↑. Filter chips: **All · Wired · Wi-Fi · 2.4 · 5 · 6 · Guest**. "Wired" includes traffic inside the home, e.g. from a NAS to a TV, so the breakdown can add up to more than the internet figure: say so in a footnote.
-- **Top devices**: sorted by current speed.
+- **Breakdown**: a stacked chart and a list: *Wired*, *Wi-Fi 2.4 GHz*, *Wi-Fi 5 GHz*, *Wi-Fi 6 GHz* (when there is one) and *Guest*, each with its current ↓/↑. Filter chips: **All · Wired · Wi-Fi · 2.4 · 5 · 6 · Guest**, for the parts the router has, with a chip for each band only when there's more than one; they filter the breakdown's chart and list. "Wired" includes traffic inside the home, e.g. from a NAS to a TV, so the breakdown can add up to more than the internet figure: say so in a footnote.
+- **Top devices**: the 10 busiest, sorted by current speed.
   - Wi-Fi devices: speed every few seconds. Guest Wi-Fi devices aren't listed in v1: the router's live data for each device can't be read on the guest network yet (04 › *Guest Wi-Fi*). The *Guest* row of the breakdown has their total.
-  - Wired: by port. When a port has one device, the row is the device ("Apple TV · ETH3"). When it has several, the row is the port ("ETH4 · 9 devices"); expanding it lists the devices but has no speed for each, because the router doesn't measure them. Say so once, in plain words.
+  - Wired: by port. When a port has one device, the row is the device ("Apple TV", with "Ethernet · ETH3" under it). When it has several, the row is the port ("ETH4 · 9 devices"); expanding it lists the devices but has no speed for each, because the router doesn't measure them. Say so once, in plain words.
 - **Router health**: CPU % (all cores and each core), memory used, load, temperatures. Tap: a detail screen with a chart of what was gathered while the app is open.
 - **(A) Wi-Fi radios**: for each band, the channel, channel load %, interference % and noise. Tap: the radio screen in Wi-Fi.
 
@@ -80,7 +80,7 @@ Tapping a band opens its devices with their speeds, signal and link rate. Tappin
 
 ### Usage
 
-How much each **Wi-Fi** device received and sent over the last day, week and month, as bars, sorted by the selected period. The router only counts Wi-Fi devices (04 › *Sources*, S13): say "The router doesn't count data for wired devices."
+How much each **Wi-Fi** device received and sent over the last day, week and month, as bars, sorted by the selected period. The router only counts Wi-Fi devices (04 › *Sources*, S13): say "The router doesn't count data for wired devices." It adds to the totals every 10 minutes (08 › H8): say "The router updates these totals every 10 minutes.", here and under the device screen's *Data used*.
 
 **Acceptance**:
 - Opening Live shows the internet chart with history within 2 seconds on the home network.
@@ -92,7 +92,7 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 **List**
 
 - Sections: *Connected* and *Offline* (collapsed, sorted by when last seen).
-- Each row: an icon for the device type (*Names and icons*), the name, and how it's connected: "Wi-Fi 5 GHz · Excellent signal", "Ethernet · ETH3", "Guest Wi-Fi", or "Offline · seen 2 days ago". Trailing: the current download speed if known, or a "blocked" badge.
+- Each row: an icon for the device type (*Names and icons*), the name, and how it's connected: "Wi-Fi 5 GHz · Excellent signal", "Ethernet · ETH3", "Guest Wi-Fi", or "Offline · seen 2 days ago". At the end of the first line, as Mail shows a date: the current download speed if the router measures it (Wi-Fi devices on the main networks, wired devices alone on their port), or a "Blocked" badge.
 - **Blocked** means the device's schedule is on and blocks it now: `scheduler.complete_schedules("ToD")` has every device's schedule in one call, with `enable` and `value` (`Disable` while blocked). A used-up daily time limit shows in Family and on the device's screen, not in the list: it takes two calls for each device.
 - **This iPhone** gets a badge: the app finds itself in the list by its own IP address (02 › *This iPhone*).
 - Search: name, IP address, MAC address, manufacturer. Filters: **All · Wi-Fi · Wired · Guest · Blocked**. Sort: *Name*, *Activity*, *Last seen*.

@@ -69,6 +69,47 @@ extension InternetBox {
             return main + found[1].filter { !mainNames.contains($0.name) }
         }
 
+        /// A Wi-Fi radio: its band, channel and width, and its channel load, interference and noise now
+        /// (`RadioStatus`).
+        ///
+        /// - Parameter id: the radio's number, as in its name "wifi{id}_bcm". Which band a radio serves differs
+        ///   between routers: `OperatingFrequencyBand` in the answer shows it.
+        ///
+        /// (wifi.py: radio)
+        public func radio(id: Int) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NeMo/Intf/wifi\(id)_bcm:get"))
+        }
+
+        /// Every device connected to an access point now: its traffic counters, link rates, signal and Wi-Fi
+        /// standard (`StationStats`). The counters are the access point's: what it sent is the device's download
+        /// (04 › Directions). They start again when a device reconnects.
+        ///
+        /// - Parameter id: the access point's number, as in its name "wl{id}". Which band an access point serves
+        ///   differs between routers: in the access points (`accessPoints()`), its radio's band. The guest access
+        ///   points, e.g. "wlguest2", can't be named this way (04 › Guest Wi-Fi).
+        ///
+        /// (wifi.py: station_stats)
+        public func stationStats(id: Int) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NeMo/Intf/wl\(id):getStationStats"))
+        }
+
+        /// The number in an access point's name, for `stationStats(id:)`: 0 for "wl0"; nil for names it can't take,
+        /// e.g. "wlguest2".
+        public static func stationStatsID(accessPoint name: String) -> Int? {
+            guard name.hasPrefix("wl") else { return nil }
+            let digits = name.dropFirst(2)
+            guard !digits.isEmpty, digits.allSatisfy(\.isASCII), digits.allSatisfy(\.isNumber) else { return nil }
+            return Int(digits)
+        }
+
+        /// The number in a radio's name, for `radio(id:)`: 0 for "wifi0_bcm"; nil for names it can't take.
+        public static func radioID(radio name: String) -> Int? {
+            guard name.hasPrefix("wifi"), name.hasSuffix("_bcm") else { return nil }
+            let digits = name.dropFirst(4).dropLast(4)
+            guard !digits.isEmpty, digits.allSatisfy(\.isASCII), digits.allSatisfy(\.isNumber) else { return nil }
+            return Int(digits)
+        }
+
         /// The settings in `status()`, e.g. ConfigurationMode and WPSEnable. (wifi.py: _settings)
         func settings() async throws -> [String: JSONValue] {
             let answer = try await status()

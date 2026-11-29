@@ -165,8 +165,10 @@ POST /ws
    ]}}
 ```
 
-- **A poll answers at once** when events are waiting, otherwise after **about 30 s** with `"events": []`. Poll again straight away: the channel closes if it isn't polled for about 10 s (pyinternetbox's `events.poll` docstring; check: 08 › H7). A waiting poll uses no processor time on the router, so it has its own timeout and doesn't count towards the limit of 3 requests (02 › *Session*).
-- Channel IDs count up across sessions. After a new login, open a new channel.
+- **A poll answers at once** when events are waiting, otherwise after **10 s** with `"events": []` (✅ 08 › H7). Poll again straight away: a channel that isn't polled for about 10 s is closed (it survived 8 s; after 11 s it was gone). A waiting poll uses no processor time on the router, so it has its own timeout and doesn't count towards the limit of 3 requests (02 › *Session*).
+- **A poll on a channel that's closed or unknown** is refused with HTTP 500 and the error `{"error": 196639, "description": "Function execution failed", "info": "get_events"}`. Open a new channel then.
+- Channel IDs count up across sessions (97 to 103 in an afternoon on the tested box). After a new login, open a new channel.
+- There's no call to close a channel: stop polling it.
 - `subscribe` and `unsubscribe` change an open channel's subscriptions (same parameters, plus `channelid`).
 - `{"handler": "NMC.Wifi"}` style subscriptions exist too: see pyinternetbox's `events.py`.
 

@@ -1,6 +1,7 @@
 import DemoRouter
 import Foundation
 import InternetBoxKit
+import LiveMetrics
 import Testing
 
 @testable import Netzli
@@ -78,16 +79,18 @@ struct StorageTests {
         #expect(storage.password(serialNumber: "SN2") == "other")
     }
 
-    @Test("Settings are off until turned on; -reset deletes everything")
+    @Test("Settings are off, and Live's pace Normal, until changed; -reset deletes everything")
     func settingsAndReset() throws {
         let test = TestStorage()
         defer { test.remove() }
         let storage = test.storage
         #expect(!storage.advancedMode && !storage.appLock && !storage.demo && !storage.vpnTipShown)
+        #expect(storage.livePace == .normal)
         storage.advancedMode = true
         storage.appLock = true
         storage.demo = true
         storage.vpnTipShown = true
+        storage.livePace = .gentle
         try storage.setPassword("secret", serialNumber: "SN1")
         storage.saveProfiles(
             ProfilesFile(profiles: [RouterProfile(serialNumber: "SN1", name: "Home", address: .standard)]))
@@ -95,9 +98,11 @@ struct StorageTests {
 
         let again = Storage(directory: storage.directory, defaults: storage.defaults, keychain: storage.keychain)
         #expect(again.advancedMode && again.appLock && again.demo && again.vpnTipShown)
+        #expect(again.livePace == .gentle)
 
         storage.reset()
         #expect(!storage.advancedMode && !storage.appLock && !storage.demo && !storage.vpnTipShown)
+        #expect(storage.livePace == .normal)
         #expect(storage.password(serialNumber: "SN1") == nil)
         #expect(storage.loadProfiles().profiles.isEmpty)
         #expect(storage.loadSnapshot(serialNumber: "SN1") == nil)

@@ -12,6 +12,7 @@ final class Navigator {
 
     var tab = Tab.home
     var homePath: [Route] = []
+    var livePath: [Route] = []
     var devicesPath: [Route] = []
     var wifiPath: [Route] = []
     var morePath: [Route] = []
@@ -28,6 +29,9 @@ final class Navigator {
         case .internet, .family, .remoteAccess, .network, .router, .settings, .routers, .about:
             tab = .more
             morePath = [route]
+        case .band, .ports, .port, .routerHealth:
+            tab = .live
+            livePath = [route]
         }
     }
 
@@ -35,6 +39,7 @@ final class Navigator {
     func reset() {
         tab = .home
         homePath = []
+        livePath = []
         devicesPath = []
         wifiPath = []
         morePath = []
@@ -53,6 +58,13 @@ final class Navigator {
 /// A screen that's pushed onto a tab's stack.
 enum Route: Hashable {
     case device(String)
+    /// The devices on a band of the main Wi-Fi, with their speeds (01 › Live).
+    case band(WiFiBand)
+    /// The Ethernet ports, and a port (01 › Live, *Port*).
+    case ports
+    case port(String)
+    /// The router's load, processor, memory and temperatures, as gathered while the app is open (01 › Live).
+    case routerHealth
     case internet
     case family
     case remoteAccess

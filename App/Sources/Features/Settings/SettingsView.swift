@@ -1,7 +1,8 @@
 import InternetBoxKit
+import LiveMetrics
 import SwiftUI
 
-/// Settings (01 › Settings): the routers, Advanced mode, App lock, the demo, and About. *Live updates* comes with P2.
+/// Settings (01 › Settings): the routers, Advanced mode, Live updates, App lock, the demo, and About.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @State private var appLockProblem: String?
@@ -20,6 +21,18 @@ struct SettingsView: View {
                     .accessibilityIdentifier("advancedMode")
             } footer: {
                 Text("Shows settings for experienced users, such as port forwarding, DNS servers and backups.")
+            }
+            Section {
+                Picker("Live updates", selection: $app.livePace) {
+                    ForEach(LivePace.allCases, id: \.self) { pace in
+                        Text(Words.pace(pace)).tag(pace)
+                    }
+                }
+                .accessibilityIdentifier("livePace")
+            } footer: {
+                Text(
+                    "How often Live asks the router: Gentle every 5 s, Normal every 2 s, Fast every second for the internet's speed. Faster updates give the router more work."
+                )
             }
             Section {
                 Toggle("App lock", isOn: appLock)

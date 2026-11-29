@@ -1,5 +1,6 @@
 import Foundation
 import InternetBoxKit
+import LiveMetrics
 import os
 
 /// Everything the app keeps (02 › The app): the router profiles and a snapshot for each router as JSON files in
@@ -91,6 +92,7 @@ final class Storage {
         case appLock = "appLock"
         case demo = "demo"
         case vpnTipShown = "vpnTipShown"
+        case livePace = "livePace"
     }
 
     /// Advanced mode (01 › Settings): off by default.
@@ -115,6 +117,12 @@ final class Storage {
     var vpnTipShown: Bool {
         get { defaults.bool(forKey: Key.vpnTipShown.rawValue) }
         set { defaults.set(newValue, forKey: Key.vpnTipShown.rawValue) }
+    }
+
+    /// How often Live reads (01 › Settings, *Live updates*): Normal by default.
+    var livePace: LivePace {
+        get { defaults.string(forKey: Key.livePace.rawValue).flatMap(LivePace.init(rawValue:)) ?? .normal }
+        set { defaults.set(newValue.rawValue, forKey: Key.livePace.rawValue) }
     }
 
     // MARK: - Files

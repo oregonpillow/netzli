@@ -58,12 +58,29 @@ final class RouterTests: XCTestCase {
 
         // Home, then every tab: each shows the router's data, without problems.
         expect("Internet is working", in: app, timeout: 30)
-        expect("connected ·", in: app, timeout: 30)
-        expect("Internet-Box 4", in: app)
+        expect("Internet now", in: app, timeout: 30)
+        expect("connected ·", in: app, timeout: 30, scrolling: true)
+        expect("Internet-Box 4", in: app, scrolling: true)
         expectNoProblems(in: app)
 
+        // Live: the internet's speed with history within 2 s (01 › Live, *Acceptance*), then every part.
         app.showTab("Live")
-        expect("Coming in a later version.", in: app)
+        let internet = app.element("internetNow")
+        XCTAssertTrue(internet.waitForExistence(timeout: 10))
+        let speed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH 'Download'"), object: internet)
+        wait(for: [speed], timeout: 5)
+        expectNoProblems(in: app)
+        // The breakdown's row, before scrolling on: "Wired" is a filter too, and the row has its speed after a comma.
+        let wired = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wired,'")).firstMatch
+        XCTAssertTrue(wired.waitForExistence(timeout: 10))
+        wired.tap()
+        expect("ETH4", in: app)
+        expectNoProblems(in: app)
+        app.goBack()
+        expect("Top devices", in: app, scrolling: true)
+        expect("Memory", in: app, scrolling: true)
+        expectNoProblems(in: app)
 
         app.showTab("Devices")
         expect("Connected", in: app, timeout: 30)

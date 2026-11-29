@@ -1,12 +1,14 @@
 import InternetBoxKit
+import LiveMetrics
 import SwiftUI
 
-/// The device list (01 › Devices): connected and offline devices, with search, filters, sorting, and badges for this
-/// iPhone, new devices and blocked ones.
+/// The device list (01 › Devices): connected and offline devices, with search, filters, sorting, badges for this
+/// iPhone, new devices and blocked ones, and the download speed of those the router measures one by one.
 struct DevicesView: View {
     @Environment(AppModel.self) private var app
     @Environment(RouterStore.self) private var router
     @Environment(DevicesStore.self) private var devices
+    @Environment(LiveStore.self) private var live
     @State private var sort = DeviceList.Sort.name
     @State private var showsOffline = false
     @Environment(\.isOffline) private var isOffline
@@ -14,10 +16,11 @@ struct DevicesView: View {
     var body: some View {
         @Bindable var navigator = app.navigator
         let blocked = devices.blocked
+        let speeds = live.snapshot.speeds(of: devices.all, now: .now)
         let shown = DeviceList.sorted(
             DeviceList.filtered(
                 devices.all, filter: navigator.devicesFilter, search: navigator.devicesSearch, blocked: blocked),
-            by: sort)
+            by: sort, activity: speeds.mapValues { $0.down + $0.up })
         let connected = shown.filter(\.isConnected)
         let offline = shown.filter { !$0.isConnected }
         List {
@@ -42,7 +45,7 @@ struct DevicesView: View {
             if !connected.isEmpty {
                 Section("Connected") {
                     ForEach(connected, id: \.mac) { device in
-                        row(device, blocked: blocked)
+                        row(device, blocked: blocked, speed: device.mac.flatMap { speeds[$0.uppercased()] })
                     }
                     .loadState(devices.list)
                 }
@@ -74,6 +77,7 @@ struct DevicesView: View {
                 Menu {
                     Picker("Sort by", selection: $sort) {
                         Text("Name").tag(DeviceList.Sort.name)
+                        Text("Activity").tag(DeviceList.Sort.activity)
                         Text("Last seen").tag(DeviceList.Sort.lastSeen)
                     }
                 } label: {
@@ -85,11 +89,12 @@ struct DevicesView: View {
         .onChange(of: app.navigator.tab, initial: true) { _, tab in
             if tab == .devices { devices.listAppeared() }
         }
+        .watchLive([.wifiDevices, .ports])
     }
 
-    private func row(_ device: DeviceSummary, blocked: Set<String>) -> some View {
+    private func row(_ device: DeviceSummary, blocked: Set<String>, speed: Speed? = nil) -> some View {
         NavigationLink(value: Route.device(device.mac ?? "")) {
-            DeviceRow(device: device, badges: badges(device, blocked: blocked))
+            DeviceRow(device: device, badges: badges(device, blocked: blocked), download: speed?.down)
         }
         .disabled(device.mac == nil)
     }
@@ -151,6 +156,8 @@ struct DeviceRow: View {
 
     var device: DeviceSummary?
     var badges: [Mark]
+    /// Its download speed now, in bit/s, if the router measures it.
+    var download: Double?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -160,7 +167,8 @@ struct DeviceRow: View {
                 .frame(width: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+                // The speed or "Blocked" ends the first line, as a date does in Mail, so the second has the width.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(device.map(Self.name) ?? "Device name")
                         .lineLimit(1)
                     if badges.contains(.thisDevice) {
@@ -169,15 +177,21 @@ struct DeviceRow: View {
                     if badges.contains(.new) {
                         Badge("New", tint: .green)
                     }
+                    Spacer(minLength: 0)
+                    if badges.contains(.blocked) {
+                        Badge("Blocked", tint: .orange)
+                    } else if let download {
+                        Text(verbatim: "↓ \(Words.speed(download))")
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                            .accessibilityLabel(String(localized: "Download \(Words.speed(download))"))
+                    }
                 }
                 Text(device.map { Words.connection(of: $0) } ?? "Wi-Fi 5 GHz · Excellent signal")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            if badges.contains(.blocked) {
-                Badge("Blocked", tint: .orange)
             }
         }
         .accessibilityElement(children: .combine)
