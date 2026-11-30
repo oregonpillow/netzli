@@ -18,14 +18,26 @@ enum ConnectionState: Equatable {
     case differentRouter(DeviceInfo)
     /// The router's certificate fails the check, e.g. it changed since the user chose to trust it (02 › TLS).
     case certificateFailed(CertificateDetails?)
+    /// A change cut this iPhone off, as its question said it would: "Reconnecting…" until the router answers again
+    /// (01 › Safety).
+    case reconnecting
+    /// The router restarts, after a restart from the app: until it answers again.
+    case restarting
     case demo
 
     /// Whether to send reads: not while the connection as a whole is known to fail.
     var allowsReads: Bool {
         switch self {
         case .connecting, .connected, .demo: true
-        case .notAtHome, .wrongPassword, .loginBlocked, .busy, .differentRouter, .certificateFailed: false
+        case .notAtHome, .wrongPassword, .loginBlocked, .busy, .differentRouter, .certificateFailed, .reconnecting,
+            .restarting:
+            false
         }
+    }
+
+    /// Whether a change cut the connection on purpose: a lost connection isn't a problem until it's over.
+    var expectsDisconnection: Bool {
+        self == .reconnecting || self == .restarting
     }
 
     /// Whether Live reads: once the router has answered, not while the app is still finding it (04 › The engine).
@@ -37,7 +49,9 @@ enum ConnectionState: Equatable {
     var isOffline: Bool {
         switch self {
         case .connecting, .connected, .demo: false
-        case .notAtHome, .wrongPassword, .loginBlocked, .busy, .differentRouter, .certificateFailed: true
+        case .notAtHome, .wrongPassword, .loginBlocked, .busy, .differentRouter, .certificateFailed, .reconnecting,
+            .restarting:
+            true
         }
     }
 }

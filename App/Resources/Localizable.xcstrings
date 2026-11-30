@@ -426,6 +426,9 @@
     "Details" : {
 
     },
+    "Details: %@" : {
+
+    },
     "Devices" : {
 
     },
@@ -810,7 +813,13 @@
       "comment" : "The app's name.",
       "shouldTranslate" : false
     },
+    "Netzli can't reach your router now." : {
+
+    },
     "Netzli collects no data. Everything stays between this iPhone and your router: no servers, no analytics." : {
+
+    },
+    "Netzli doesn't understand the router's answer." : {
 
     },
     "Netzli forgets its password and what it saved about it. The router keeps its settings." : {
@@ -825,7 +834,16 @@
     "Netzli isn't from Swisscom." : {
 
     },
+    "Netzli lost the connection to the router." : {
+
+    },
     "Netzli may not use the local network." : {
+
+    },
+    "Netzli reads its settings again once it answers." : {
+
+    },
+    "Netzli reads the router's settings again once this iPhone is back on your home network." : {
 
     },
     "Netzli remembers the router by this name, e.g. for when you have another one at a holiday home." : {
@@ -1014,6 +1032,12 @@
     "QR code to join %@" : {
 
     },
+    "Reconnecting to %@…" : {
+
+    },
+    "Reconnecting…" : {
+
+    },
     "Remote access" : {
 
     },
@@ -1032,10 +1056,19 @@
     "Rename router" : {
 
     },
+    "Restart" : {
+
+    },
     "Restarted" : {
 
     },
     "Restarted from %@" : {
+
+    },
+    "Restarting…" : {
+
+    },
+    "Restore" : {
 
     },
     "Robot vacuum" : {
@@ -1057,6 +1090,9 @@
 
     },
     "Running for %@" : {
+
+    },
+    "Save" : {
 
     },
     "Schedule" : {
@@ -1144,6 +1180,9 @@
     "Something answered at %@, but its certificate can't be checked." : {
 
     },
+    "Something went wrong." : {
+
+    },
     "Something went wrong. Details: %@" : {
 
     },
@@ -1220,6 +1259,15 @@
     "Temperatures" : {
 
     },
+    "The change may have been made." : {
+
+    },
+    "The change may not have been made." : {
+
+    },
+    "The change wasn't made." : {
+
+    },
     "The demo shows a made-up household, without a router. Nothing you do there reaches your router." : {
 
     },
@@ -1244,16 +1292,25 @@
     "The router didn't accept the password." : {
 
     },
+    "The router didn't accept this change." : {
+
+    },
     "The router didn't accept this password." : {
 
     },
     "The router didn't say its serial number, so Netzli can't remember it." : {
 
     },
+    "The router doesn't allow this change." : {
+
+    },
     "The router doesn't count data for wired devices." : {
 
     },
     "The router doesn't list it any more." : {
+
+    },
+    "The router hasn't answered since it began restarting." : {
 
     },
     "The router isn't answering. Trying again…" : {
@@ -1298,10 +1355,19 @@
     "This iPhone" : {
 
     },
+    "This iPhone lost its connection to the router, as expected." : {
+
+    },
+    "This iPhone will lose its connection to the router too." : {
+
+    },
     "This isn't %@, it's another Internet-Box." : {
 
     },
     "This router can't be reached from away from home." : {
+
+    },
+    "This router can't make this change." : {
 
     },
     "This router's certificate can't be checked." : {
@@ -1314,6 +1380,9 @@
 
     },
     "Too many wrong passwords. Try again in ^[%lld second](inflect: true)." : {
+
+    },
+    "Too many wrong passwords. Try again in a moment." : {
 
     },
     "Too many wrong passwords. Trying again in ^[%lld second](inflect: true)…" : {
@@ -1341,6 +1410,12 @@
 
     },
     "Try the demo" : {
+
+    },
+    "Turn off" : {
+
+    },
+    "Turn on" : {
 
     },
     "Turn on App lock" : {
@@ -1412,6 +1487,9 @@
     "WLAN-Box 5 Pro" : {
 
     },
+    "Waiting…" : {
+
+    },
     "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that." : {
 
     },
@@ -1425,6 +1503,9 @@
 
     },
     "Week" : {
+
+    },
+    "What changes" : {
 
     },
     "Wi-Fi" : {
@@ -1482,6 +1563,9 @@
 
     },
     "Your router" : {
+
+    },
+    "Your router is restarting. This takes a few minutes." : {
 
     },
     "^[%lld device](inflect: true)" : {

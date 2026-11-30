@@ -1,0 +1,540 @@
+import Foundation
+import Testing
+
+@testable import InternetBoxKit
+
+// The input checks of the functions that change something, ported from pyinternetbox's tests. Their requests are
+// checked against pyinternetbox's in the golden cases; these check what's refused, the message, and that nothing changed.
+
+@Suite("Schedules")
+struct ScheduleChangeTests {
+    static let mac = "AA:BB:CC:DD:EE:FF"
+
+    /// The periods `set_device_schedule` sends.
+    static func sent(_ periods: JSONValue) async throws -> [Schedule.Period] {
+        let router = EndpointRouter()
+        _ = try await InternetBox(connection: router).call(
+            "scheduler.set_device_schedule", ["mac": .string(mac), "blocked_periods": periods])
+        let schedule = await router.calls.last?.parameters["info"]?["schedule"]?.arrayValue ?? []
+        #expect(schedule.allSatisfy { $0["state"] == "Disable" })
+        return schedule.map {
+            Schedule.Period(begin: Int($0["begin"]?.intValue ?? -1), end: Int($0["end"]?.intValue ?? -1))
+        }
+    }
+
+    @Test(
+        "Periods are sorted, merged and kept within the week",
+        arguments: [
+            ([], []),
+            ([["begin": "Mon 00:00", "end": "Sun 24:00"]], [(0, 604_800)]),
+            ([["begin": "saturday 9:30", "end": "Sat 12:00"]], [(466_200, 475_200)]),
+            // Past Sunday midnight: the router would drop it, so it's split.
+            ([["begin": "Sun 22:00", "end": "Mon 07:00"]], [(0, 25_200), (597_600, 604_800)]),
+            ([["begin": 3600, "end": 7200], ["begin": "Mon 01:30", "end": "Mon 03:00"]], [(3600, 10_800)]),
+            ([["begin": "7200", "end": 10_800], ["begin": 0, "end": 7200]], [(0, 10_800)]),
+            ([["begin": 100, "end": 100]], []),
+            ([["begin": 3600.9, "end": true]], [(0, 1), (3600, 604_800)]),
+        ] as [(JSONValue, [(Int, Int)])]
+    )
+    func blockedPeriods(_ periods: JSONValue, _ expected: [(Int, Int)]) async throws {
+        let sent = try await Self.sent(periods)
+        #expect(sent == expected.map { Schedule.Period(begin: $0.0, end: $0.1) })
+    }
+
+    @Test(
+        "Times that aren't in the week are refused",
+        arguments: [
+            "Mon", "Funday 10:00", "Mon 24:30", "Mon 10:60", "Mon 7am", "", -1, 604_801, 1e300, .null, ["Mon"],
+        ] as [JSONValue])
+    func invalidTimes(_ time: JSONValue) async throws {
+        let router = EndpointRouter()
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call(
+                "scheduler.set_device_schedule",
+                ["mac": .string(Self.mac), "blocked_periods": [["begin": time, "end": 604_800]]])
+        }
+        #expect(message != nil)
+        #expect(await router.calls.isEmpty)
+    }
+
+    @Test("Times like the web UI's, or seconds")
+    func weekSeconds() throws {
+        #expect(try InternetBox.Scheduler.weekSeconds("Tue 07:30") == 113_400)
+        #expect(try InternetBox.Scheduler.weekSeconds("  sunday 24:00 ") == 604_800)
+        #expect(try InternetBox.Scheduler.weekSeconds(" 3600 ") == 3600)
+        #expect(try InternetBox.Scheduler.weekSeconds(3600) == 3600)
+        #expect(throws: RouterError.self) { try InternetBox.Scheduler.weekSeconds("Sun 24:01") }
+    }
+
+    static let on: JSONValue = [
+        "status": true, "data": ["scheduleInfo": ["enable": true, "value": "Disable", "override": ""]],
+    ]
+    static let off: JSONValue = [
+        "status": true, "data": ["scheduleInfo": ["enable": false, "value": "Enable", "override": ""]],
+    ]
+
+    @Test(
+        "Overrides need a schedule that's on",
+        arguments: [
+            (["status": false], "allow", false, "AA:BB:CC:DD:EE:FF has no internet access schedule. Set one first."),
+            (off, "block", false, "The internet access schedule of AA:BB:CC:DD:EE:FF is off"),
+            (on, "schedule", true, "An override until the schedule next changes must allow or block access."),
+            (on, "Enable", false, "Access must be “allow”, “block” or “schedule”, not “Enable”."),
+        ] as [(JSONValue, String, Bool, String)]
+    )
+    func overrideRefuses(
+        _ schedule: JSONValue, _ access: String, _ untilNextChange: Bool, _ expected: String
+    )
+        async throws
+    {
+        let router = EndpointRouter(["Scheduler:getSchedule": schedule])
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call(
+                "scheduler.override_device_schedule",
+                ["mac": "aa-bb-cc-dd-ee-ff", "access": .string(access), "until_next_change": .bool(untilNextChange)])
+        }
+        #expect(message?.hasPrefix(expected) == true, "\(message ?? "no input check")")
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("Ending an override works while the schedule is off")
+    func endOverrideWhileOff() async throws {
+        let router = EndpointRouter(["Scheduler:getSchedule": Self.off])
+        _ = try await InternetBox(connection: router).scheduler.overrideDeviceSchedule(mac: Self.mac, access: .schedule)
+        #expect(await router.changes.map(\.endpoint) == ["Scheduler:overrideSchedule"])
+    }
+
+    @Test(
+        "A Wi-Fi schedule that's off all week is refused",
+        arguments: [
+            [["begin": "Mon 00:00", "end": "Sun 24:00"]],
+            [["begin": "Wed 12:00", "end": "Sun 24:00"], ["begin": 0, "end": "Wed 12:00"]],
+        ] as [JSONValue])
+    func wifiScheduleAllWeek(_ periods: JSONValue) async throws {
+        let router = EndpointRouter()
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call("scheduler.set_wifi_schedule", ["off_periods": periods])
+        }
+        #expect(message?.contains("off all week") == true)
+        #expect(await router.calls.isEmpty)
+    }
+}
+
+@Suite("Time limits")
+struct TimeLimitChangeTests {
+    @Test(
+        "Limits outside a day, and unknown days, are refused",
+        arguments: [
+            (["minutes_per_day": 1441], "1440"), (["minutes_per_day": -1], "1440"),
+            (["allowed_time": ["Mon": 1441]], "1440"), (["allowed_time": ["Funday": 10]], "“Fun” isn't a day"),
+        ] as [([String: JSONValue], String)]
+    )
+    func refuses(_ arguments: [String: JSONValue], _ expected: String) async throws {
+        let router = EndpointRouter()
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call(
+                "mst.set", arguments.merging(["mac": "aa:bb:cc:dd:ee:ff"]) { $1 })
+        }
+        #expect(message?.contains(expected) == true, "\(message ?? "no input check")")
+        #expect(await router.calls.isEmpty)
+    }
+
+    @Test("Days are named by their first three letters, and override the minutes per day")
+    func days() async throws {
+        let router = EndpointRouter()
+        _ = try await InternetBox(connection: router).call(
+            "mst.set",
+            ["mac": "AA:BB:CC:DD:EE:FF", "minutes_per_day": 60, "allowed_time": ["saturday": 240, "Sun": 240]])
+        let allowed = await router.calls.last?.parameters["allowedTime"]
+        #expect(
+            allowed == ["Mon": 60, "Tue": 60, "Wed": 60, "Thu": 60, "Fri": 60, "Sat": 240, "Sun": 240])
+    }
+}
+
+@Suite("Devices")
+struct DeviceChangeTests {
+    @Test("A type the web UI doesn't offer is refused")
+    func setTypeRefuses() async throws {
+        let router = EndpointRouter()
+        let message = await inputCheck {
+            try await InternetBox(connection: router).devices.setType(key: "aa:bb:cc:dd:ee:ff", deviceType: "Computer")
+        }
+        #expect(message?.contains("“Computer” isn't one of the router's device types: generic, computer, ") == true)
+        #expect(await router.calls.isEmpty)
+    }
+
+    @Test("A connected device isn't removed")
+    func removeRefusesConnected() async throws {
+        let router = EndpointRouter(["Devices.Device.AA:BB:CC:DD:EE:FF:get": ["status": ["Active": true]]])
+        let message = await inputCheck {
+            try await InternetBox(connection: router).devices.remove(mac: "aa:bb:cc:dd:ee:ff")
+        }
+        #expect(message?.hasPrefix("AA:BB:CC:DD:EE:FF is connected.") == true)
+        #expect(await router.changes.isEmpty)
+    }
+}
+
+/// A router with 5 and 2.4 GHz and a 2.4 GHz guest Wi-Fi, as in pyinternetbox's tests.
+enum WiFiRouter {
+    struct AccessPoint {
+        var radio: String
+        var band: String
+        var ssid: String
+        var password: String
+    }
+
+    static let wl0 = AccessPoint(radio: "wifi0_bcm", band: "5GHz", ssid: "Home", password: "Old-Password-1")
+    static let wl1 = AccessPoint(radio: "wifi1_bcm", band: "2.4GHz", ssid: "Home", password: "Old-Password-1")
+    static let wlguest2 = AccessPoint(
+        radio: "wifi1_bcm", band: "2.4GHz", ssid: "Visitors", password: "Guest-Password-1")
+
+    /// A `getMIBs` answer. Like the router's, the access points' radios are in "base".
+    static func mibs(_ accessPoints: [String: AccessPoint], mode: String = "WPA2-WPA3-Personal") -> JSONValue {
+        var vaps: [String: JSONValue] = [:]
+        var radios: [String: JSONValue] = [:]
+        var base: [String: JSONValue] = [:]
+        for (name, accessPoint) in accessPoints {
+            let security: JSONValue = [
+                "KeyPassPhrase": .string(accessPoint.password), "WEPKey": "", "ModeEnabled": .string(mode),
+            ]
+            vaps[name] = [
+                "SSID": .string(accessPoint.ssid), "SSIDAdvertisementEnabled": true, "RadioReference": "",
+                "Security": security, "VAPStatus": "Up", "ActiveAssociatedDeviceNumberOfEntries": 2,
+            ]
+            let channel: JSONValue = accessPoint.band == "5GHz" ? 36 : 6
+            radios[accessPoint.radio] = ["OperatingFrequencyBand": .string(accessPoint.band), "Channel": channel]
+            base[name] = ["LLIntf": .object([accessPoint.radio: ["Name": .string(accessPoint.radio)]])]
+        }
+        return ["status": ["wlanvap": .object(vaps), "wlanradio": .object(radios), "base": .object(base)]]
+    }
+
+    static func router(
+        lan: JSONValue? = nil, combined: Bool = false, replies: [String: [EndpointRouter.Reply]] = [:]
+    ) -> EndpointRouter {
+        EndpointRouter(
+            [
+                "NeMo/Intf/lan:getMIBs": lan ?? mibs(["wl0": wl0, "wl1": wl1]),
+                // The guest interface also lists the 5 GHz access point.
+                "NeMo/Intf/guest:getMIBs": mibs(["wlguest2": wlguest2, "wl0": wl0]),
+                "NMC/Wifi:get": [
+                    "status": .null, "data": ["Enable": true, "ConfigurationMode": .bool(combined), "WPSEnable": true],
+                ],
+                "SSW/DataElements/Network/SSID:get": [
+                    "status": [
+                        "priv5g": ["Band": "5", "PersistentEnable": true],
+                        "priv6g": ["Band": "6", "PersistentEnable": true],
+                        "guest6g": ["Band": "6", "PersistentEnable": false],
+                    ]
+                ],
+            ],
+            replies: replies)
+    }
+}
+
+@Suite("Wi-Fi networks")
+struct WiFiChangeTests {
+    @Test(
+        "Changes the web UI would refuse are refused before anything changes",
+        arguments: [
+            ([:], "Nothing to change"),
+            (["visible": false, "band": "6GHz"], "The band must be 2.4 GHz or 5 GHz"),
+            (["visible": false, "band": "60GHz"], "The band must be “2.4GHz” or “5GHz”"),
+            (["ssid": "x"], "must be 2 to 32"),
+            (["ssid": .string(String(repeating: "a", count: 33))], "must be 2 to 32"),
+            (["ssid": "Café"], "must be 2 to 32"),
+            (["ssid": " Home"], "must not start or end with a space"),
+            (["ssid": "Visitors"], "The Wi-Fi name must be different from the guest Wi-Fi name."),
+            (["password": "Short-1"], "must be 12 to 63"),
+            (["password": "Ünicode-Password-1"], "must be 12 to 63"),
+            (
+                ["password": "no-upper-case-1"],
+                "must contain a lower-case letter, an upper-case letter, a digit and a symbol"
+            ),
+            (["password": "NoSymbolsHere1"], "must contain a lower-case letter"),
+            (["password": "Guest-Password-1"], "The Wi-Fi password must be different from the guest Wi-Fi password."),
+            (
+                ["password": "New-Password-2", "band": "5GHz"],
+                "The 5 GHz and 2.4 GHz networks would have the same name but different passwords."
+            ),
+        ] as [([String: JSONValue], String)]
+    )
+    func refuses(_ arguments: [String: JSONValue], _ expected: String) async throws {
+        let router = WiFiRouter.router()
+        let message = await inputCheck { try await InternetBox(connection: router).call("wifi.set_network", arguments) }
+        #expect(message?.contains(expected) == true, "\(message ?? "no input check")")
+        if let password = arguments["password"]?.stringValue {
+            #expect(message?.contains(password) == false, "The message shows the password.")
+        }
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("A single band needs bands with their own settings")
+    func bandNeedsSeparateSettings() async throws {
+        let router = WiFiRouter.router(combined: true)
+        let message = await inputCheck {
+            try await InternetBox(connection: router).wifi.setNetwork(visible: false, band: .fiveGHz)
+        }
+        #expect(message?.contains("share their settings") == true)
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("A band the router doesn't have")
+    func missingBand() async throws {
+        let router = WiFiRouter.router(lan: WiFiRouter.mibs(["wl1": WiFiRouter.wl1]))
+        let message = await inputCheck {
+            try await InternetBox(connection: router).wifi.setNetwork(visible: false, band: .fiveGHz)
+        }
+        #expect(message == "This router has no 5 GHz Wi-Fi network.")
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("No password without encryption")
+    func noPasswordWithoutEncryption() async throws {
+        let router = WiFiRouter.router(
+            lan: WiFiRouter.mibs(["wl0": WiFiRouter.wl0, "wl1": WiFiRouter.wl1], mode: "None"))
+        let message = await inputCheck {
+            try await InternetBox(connection: router).wifi.setNetwork(password: "New-Password-2")
+        }
+        #expect(message?.contains("has no encryption") == true)
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("Current values are written back without checks")
+    func currentValuesSkipChecks() async throws {
+        // A password the web UI would refuse today, e.g. set before the rules got stricter.
+        var weak = WiFiRouter.wl1
+        weak.password = "weak"
+        var weak5 = WiFiRouter.wl0
+        weak5.password = "weak"
+        let router = WiFiRouter.router(lan: WiFiRouter.mibs(["wl0": weak5, "wl1": weak]))
+        try await InternetBox(connection: router).wifi.setNetwork(ssid: "Home", password: "weak")
+        #expect(
+            await router.changes.map(\.endpoint).filter { $0.hasSuffix(":setWLANConfig") } == [
+                "NeMo/Intf/wl0:setWLANConfig", "NeMo/Intf/wl1:setWLANConfig",
+            ])
+    }
+
+    @Test("The 6 GHz network's errors are ignored, as in the web UI")
+    func sixGHzErrorsIgnored() async throws {
+        let router = WiFiRouter.router(replies: [
+            "SSW/DataElements/Network/SSID/priv6g:set": [.failure(httpStatus: 500)]
+        ])
+        try await InternetBox(connection: router).wifi.setNetwork(visible: false, band: .fiveGHz)
+        let changes = await router.changes
+        #expect(changes.map(\.endpoint) == ["NeMo/Intf/wl0:setWLANConfig", "SSW/DataElements/Network/SSID/priv6g:set"])
+        #expect(changes.first?.parameters["mibs"]?["wlanvap"]?["wl0"]?["SSIDAdvertisementEnabled"] == false)
+        #expect(changes.last?.parameters["PassPhrase"] == "Old-Password-1")
+    }
+
+    @Test("The router's refusal is an error, and stops at the first access point")
+    func routerRefuses() async throws {
+        let refused = WiFiRouter.router(replies: ["NeMo/Intf/wl0:setWLANConfig": [.json(["status": false])]])
+        let message = await inputCheck { try await InternetBox(connection: refused).wifi.setNetwork(ssid: "Home2") }
+        #expect(message == "The router didn't accept the Wi-Fi settings (wl0).")
+        #expect(await refused.changes.count == 1)
+
+        let reasons = WiFiRouter.router(replies: [
+            "NeMo/Intf/wl0:setWLANConfig": [.json(["status": .null, "errors": [["description": "Invalid value"]]])]
+        ])
+        let error = await #expect(throws: RouterError.self) {
+            try await InternetBox(connection: reasons).wifi.setNetwork(ssid: "Home2")
+        }
+        guard case .rejected(_, let found)? = error else {
+            Issue.record("Not the router's refusal: \(String(describing: error))")
+            return
+        }
+        #expect(found.map(\.description) == ["Invalid value"])
+        #expect(await reasons.changes.count == 1)
+    }
+
+    @Test(
+        "Guest Wi-Fi changes the web UI would refuse are refused",
+        arguments: [
+            ([:], "Nothing to change"),
+            (["ssid": "Home"], "The guest Wi-Fi name must be different from the Wi-Fi name."),
+            (["password": "Old-Password-1"], "The guest Wi-Fi password must be different from the Wi-Fi password."),
+            (["password": "weak"], "The guest Wi-Fi password must be 12 to 63"),
+        ] as [([String: JSONValue], String)]
+    )
+    func guestRefuses(_ arguments: [String: JSONValue], _ expected: String) async throws {
+        let router = WiFiRouter.router()
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call("wifi.set_guest_network", arguments)
+        }
+        #expect(message?.hasPrefix(expected) == true, "\(message ?? "no input check")")
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("A router without a guest Wi-Fi")
+    func noGuestNetwork() async throws {
+        let lan = WiFiRouter.mibs(["wl0": WiFiRouter.wl0, "wl1": WiFiRouter.wl1])
+        let router = WiFiRouter.router(lan: lan, replies: ["NeMo/Intf/guest:getMIBs": [.json(lan)]])
+        let message = await inputCheck {
+            try await InternetBox(connection: router).wifi.setGuestNetwork(ssid: "Friends")
+        }
+        #expect(message == "This router has no guest Wi-Fi network.")
+    }
+
+    @Test("A password given in the wrong shape isn't shown")
+    func wrongShapedPassword() async throws {
+        let router = WiFiRouter.router()
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call("wifi.set_network", ["password": 987_654_321_012])
+        }
+        #expect(message == "wifi.set_network: password must be text or null, got <hidden>.")
+        #expect(await router.calls.isEmpty)
+    }
+}
+
+@Suite("VPN devices")
+struct WireGuardChangeTests {
+    static let client = "WireGuard/Server/default/Client"
+    static let configuration =
+        "[Interface]\nPrivateKey = cHJpdmF0ZS1rZXk=\nAddress = 10.0.1.3/32\nDNS = 192.168.1.1\n\n"
+        + "[Peer]\nPublicKey = cHVibGljLWtleQ==\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.5:51820\n"
+
+    /// A router with WireGuard, its server off and a VPN device "laptop".
+    static func router(
+        enabled: Bool = true, publicIP: String = "203.0.113.5", replies: [String: [EndpointRouter.Reply]] = [:]
+    ) -> EndpointRouter {
+        EndpointRouter(
+            [
+                "WireGuard:_get": ["status": ["WireGuard.": ["Enable": .bool(enabled), "Status": "Enabled"]]],
+                "WireGuard/Server:_get": [
+                    "status": ["WireGuard.Server.1.": ["Alias": "default", "Enable": false], "WireGuard.Server.": [:]]
+                ],
+                "\(client):_get": [
+                    "status": [
+                        "WireGuard.Server.1.Client.1.": ["Alias": "laptop", "Enable": true, "IntranetAccess": true],
+                        "WireGuard.Server.1.Client.": [:],
+                    ]
+                ],
+                "NMC:getLANIP": ["status": .null, "data": ["Address": "192.168.1.1"]],
+                "NMC:getWANStatus": ["status": true, "data": ["IPAddress": .string(publicIP)]],
+                "\(client)/phone:GeneratePrivateKeyAndGetQRConfig": ["status": .string(configuration)],
+            ],
+            replies: replies)
+    }
+
+    @Test(
+        "Adding a VPN device is refused before anything changes",
+        arguments: [
+            (["name": "ph"], [:], "The VPN device's name must be 3 to 16 letters"),
+            (["name": .string(String(repeating: "x", count: 17))], [:], "The VPN device's name must be"),
+            (["name": "1phone"], [:], "The VPN device's name must be"),
+            (["name": "_phone"], [:], "The VPN device's name must be"),
+            (["name": "my phone"], [:], "The VPN device's name must be"),
+            (["name": "laptop"], [:], "There's already a VPN device named “laptop”."),
+            (["endpoint": "my home"], [:], "Where the VPN device finds the router must be an IPv4 address"),
+            (["endpoint": "-home.ddns.net"], [:], "Where the VPN device finds the router must be"),
+            ([:], ["enabled": false], "WireGuard is turned off on this router"),
+            ([:], ["public_ip": "0.0.0.0"], "The router has no public IPv4 address."),
+            ([:], ["public_ip": ""], "The router has no public IPv4 address."),
+        ] as [([String: JSONValue], [String: JSONValue], String)]
+    )
+    func addRefuses(_ arguments: [String: JSONValue], _ setup: [String: JSONValue], _ expected: String) async throws {
+        let router = Self.router(
+            enabled: setup["enabled"]?.boolValue ?? true, publicIP: setup["public_ip"]?.stringValue ?? "203.0.113.5")
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call(
+                "wireguard.add_client", ["name": "phone"].merging(arguments) { $1 })
+        }
+        #expect(message?.hasPrefix(expected) == true, "\(message ?? "no input check")")
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("A new VPN device's configuration, with the router's public address")
+    func addWithPublicAddress() async throws {
+        let router = Self.router()
+        let answer = try await InternetBox(connection: router).wireguard.addClient(name: "phone")
+        #expect(answer.status == .string(Self.configuration))
+        let changes = await router.changes
+        #expect(changes.map(\.endpoint).first == "\(Self.client):_add")
+        #expect(changes.first?.parameters["parameters"]?["ExtraData"] == "203.0.113.5;192.168.1.1")
+    }
+
+    @Test("A new VPN device's configuration finds the router by the name given")
+    func addWithHostName() async throws {
+        let router = Self.router()
+        let answer = try await InternetBox(connection: router).wireguard.addClient(
+            name: "phone", endpoint: "myhome.ddns.net", intranetAccess: false)
+        #expect(
+            answer.status?.stringValue
+                == Self.configuration.replacingOccurrences(
+                    of: "Endpoint = 203.0.113.5:51820", with: "Endpoint = myhome.ddns.net:51820"))
+        let changes = await router.changes
+        #expect(changes.prefix(2).map(\.endpoint) == ["\(Self.client):_add", "\(Self.client)/phone:_set"])
+        #expect(changes.first?.parameters["parameters"]?["ExtraData"] == "myhome.ddns.net;192.168.1.1")
+        #expect(changes.dropFirst().first?.parameters["parameters"] == ["Enable": true, "IntranetAccess": false])
+        #expect(await !router.endpoints.contains("NMC:getWANStatus"))
+    }
+
+    @Test(
+        "A VPN device added before an error is deleted again",
+        arguments: [
+            ("GeneratePrivateKeyAndGetQRConfig", EndpointRouter.Reply.json(["status": .null]), true),
+            ("GeneratePrivateKeyAndGetQRConfig", .json(["status": "error"]), true),
+            ("_set", .failure(httpStatus: 500), false),
+        ] as [(String, EndpointRouter.Reply, Bool)]
+    )
+    func addDeletesAgain(_ function: String, _ reply: EndpointRouter.Reply, _ isInputCheck: Bool) async throws {
+        let router = Self.router(replies: ["\(Self.client)/phone:\(function)": [reply]])
+        let error = await #expect(throws: RouterError.self) {
+            try await InternetBox(connection: router).wireguard.addClient(name: "phone")
+        }
+        if case .invalidInput? = error {
+            #expect(isInputCheck)
+        } else {
+            #expect(!isInputCheck)
+        }
+        #expect(await router.changes.last?.endpoint == "\(Self.client)/phone:_del")
+    }
+
+    @Test(
+        "Changing a VPN device needs one that exists", arguments: ["wireguard.set_client", "wireguard.delete_client"])
+    func unknownClient(_ function: String) async throws {
+        let router = Self.router()
+        let arguments: [String: JSONValue] = function == "wireguard.set_client" ? ["enabled": false] : [:]
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call(function, ["name": "tablet"].merging(arguments) { $1 })
+        }
+        #expect(message == "There's no VPN device named “tablet”. The VPN devices are: “laptop”.")
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("Nothing to change")
+    func setClientWithoutChanges() async throws {
+        let router = Self.router()
+        let message = await inputCheck { try await InternetBox(connection: router).wireguard.setClient(name: "laptop") }
+        #expect(message?.hasPrefix("Nothing to change") == true)
+        #expect(await router.calls.isEmpty)
+    }
+
+    @Test("The server switch needs WireGuard")
+    func serverWithoutWireGuard() async throws {
+        let router = Self.router(enabled: false)
+        let message = await inputCheck { try await InternetBox(connection: router).wireguard.setServerEnabled(true) }
+        #expect(message == "WireGuard is turned off on this router, so it has no VPN.")
+        #expect(await router.changes.isEmpty)
+    }
+}
+
+@Suite("Speed test")
+struct SpeedTestTests {
+    @Test("JSON in strings is decoded, at any depth")
+    func nestedJSON() {
+        let decode = InternetBox.SpeedTest.decodingNestedJSON
+        #expect(decode(["status": "{\n\t\"event\":\t\"IDLE\"\n}"]) == ["status": ["event": "IDLE"]])
+        #expect(decode([" [1, \"{\\\"a\\\": \\\"[2]\\\"}\"]"]) == [[1, ["a": [2]]]])
+        // Other strings stay: not an object or a list, or not JSON.
+        #expect(decode(["42", "\"text\"", "{not JSON", "", "null"]) == ["42", "\"text\"", "{not JSON", "", "null"])
+    }
+
+    @Test("The status, decoded")
+    func status() async throws {
+        let router = EndpointRouter([
+            "\(InternetBox.SpeedTest.service):TestStatus": ["status": "{\n\t\"event\":\t\"IDLE\"\n}"]
+        ])
+        #expect(try await InternetBox(connection: router).call("speedtest.status") == ["status": ["event": "IDLE"]])
+    }
+}

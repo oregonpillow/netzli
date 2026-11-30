@@ -1,7 +1,7 @@
 import InternetBoxKit
 import SwiftUI
 
-/// The Wi-Fi tab (01 › Wi-Fi), reading: Wi-Fi on or off, the home and guest networks, and the Wi-Fi schedule. The
+/// The Wi-Fi tab (01 › Wi-Fi): Wi-Fi on or off, the home and guest networks, and the Wi-Fi schedule. The other
 /// switches and *Edit* come with P3.
 struct WiFiView: View {
     @Environment(RouterStore.self) private var router
@@ -11,8 +11,7 @@ struct WiFiView: View {
         List {
             Section {
                 LoadedRows(wifi.summary, retry: { await wifi.refresh() }) {
-                    LabeledContent("Wi-Fi", value: wifi.isOn.map(Words.onOff) ?? Words.onOff(true))
-                        .accessibilityIdentifier("wifiState")
+                    WiFiSwitch()
                     // A TimelineView is a row even when it shows nothing.
                     if wifi.offBySchedule().off {
                         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -39,6 +38,51 @@ struct WiFiView: View {
         }
         .navigationTitle("Wi-Fi")
         .refreshable { await router.refresh() }
+    }
+}
+
+/// Wi-Fi on or off, for every network (01 › Wi-Fi). Turning it off asks first, and warns when this iPhone is on Wi-Fi.
+private struct WiFiSwitch: View {
+    @Environment(WiFiStore.self) private var wifi
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    /// Where it was switched to, until the router's answer is read back.
+    @State private var asked: Bool?
+
+    var body: some View {
+        let phase = changes.phase(of: "wifi.set_enabled")
+        Toggle(
+            isOn: Binding {
+                asked ?? wifi.isOn ?? true
+            } set: { on in
+                asked = on
+                Task {
+                    await turn(on)
+                    asked = nil
+                }
+            }
+        ) {
+            HStack(spacing: 8) {
+                Text("Wi-Fi")
+                if phase != nil {
+                    ProgressView()
+                }
+            }
+            if let phase, let text = Words.changePhase(phase) {
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .disabled(phase != nil || isOffline)
+        .accessibilityIdentifier("wifiSwitch")
+    }
+
+    private func turn(_ on: Bool) async {
+        await changes.perform(
+            Change("wifi.set_enabled", arguments: ["enable": .bool(on)], cutsOff: on ? .nothing : .wifi) {
+                try await $0.wifi.setEnabled(on)
+            })
     }
 }
 

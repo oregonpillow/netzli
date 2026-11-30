@@ -135,5 +135,307 @@ extension InternetBox {
         static func radioName(_ mibs: JSONValue, accessPoint: String) -> String? {
             mibs["base"]?[accessPoint]?["LLIntf"]?.objectValue?.keys.sorted().first
         }
+
+        // MARK: - Changes
+
+        /// Turns all Wi-Fi networks on or off, like the Wi-Fi switch in the web UI.
+        ///
+        /// Turning Wi-Fi off disconnects every wireless device, including this iPhone if it's on Wi-Fi. Turn it back on
+        /// from a wired connection or with the button on the router. The guest Wi-Fi stays off when Wi-Fi comes back
+        /// on (the web UI's switch doesn't turn it on again either): `setGuestEnabled(_:hours:)` turns it on.
+        ///
+        /// (wifi.py: set_enabled)
+        @discardableResult
+        public func setEnabled(_ enable: Bool) async throws -> RouterAnswer {
+            let current = try await settings()
+            // Internet Box 5 models: the web UI sends TempEnable instead of Status (untested).
+            var parameters: [String: JSONValue] = ["Enable": .bool(enable), "Status": .bool(enable)]
+            if let mode = current["ConfigurationMode"] {
+                parameters["ConfigurationMode"] = mode
+            }
+            return try await connection.call(.sysbus("NMC/Wifi:set", parameters))
+        }
+
+        /// Turns the guest Wi-Fi on or off.
+        ///
+        /// - Parameters:
+        ///   - enable: true to turn the guest Wi-Fi on, false to turn it off.
+        ///   - hours: when turning it on, turn it off again by itself after this many hours. 0: it stays on until
+        ///     it's turned off.
+        ///
+        /// (wifi.py: set_guest_enabled)
+        @discardableResult
+        public func setGuestEnabled(_ enable: Bool, hours: Int = 0) async throws -> RouterAnswer {
+            let result = try await connection.call(.sysbus("NMC/Guest:set", ["Enable": .bool(enable)]))
+            if enable {
+                _ = try await connection.call(
+                    .sysbus(
+                        "NMC/WlanTimer:setActivationTimer", ["InterfaceName": "guest", "Timeout": JSONValue(hours)]))
+            }
+            return result
+        }
+
+        /// Changes the Wi-Fi's name, password or visibility, like the Wi-Fi settings in the web UI.
+        ///
+        /// Settings left out stay as they are, and so does the encryption. Wireless devices lose their connection while
+        /// the router applies the change, and must then reconnect with the new name and password. The guest Wi-Fi has
+        /// its own settings: `setGuestNetwork(ssid:password:)`. A change of the 5 GHz network also goes to the 6 GHz
+        /// network, as in the web UI: Wi-Fi extenders use it.
+        ///
+        /// - Parameters:
+        ///   - ssid: the name, 2 to 32 letters, digits, spaces or symbols, e.g. "MyHome".
+        ///   - password: 12 to 63 characters, with a lower-case letter, an upper-case letter, a digit and a symbol
+        ///     such as - or !.
+        ///   - visible: false hides the name: devices then have to enter it to join.
+        ///   - band: 2.4 or 5 GHz to change one band only, when the bands have their own settings
+        ///     (`ConfigurationMode` false in `status()`). nil: all bands.
+        ///
+        /// Throws `invalidInput` if the web UI would refuse a value, or the router doesn't accept the change. Bands
+        /// changed before the router refused keep their new settings. (wifi.py: set_network)
+        @discardableResult
+        public func setNetwork(
+            ssid: String? = nil, password: String? = nil, visible: Bool? = nil, band: WiFiBand? = nil
+        ) async throws -> RouterAnswer {
+            if ssid == nil && password == nil && visible == nil {
+                throw RouterError.invalidInput("Nothing to change: give a name, a password or the visibility.")
+            }
+            let accessPoints = try await accessPoints()
+            let main = accessPoints.filter { !$0.isGuest }
+            let guest = accessPoints.filter(\.isGuest)
+            var changed = main
+            if let band {
+                guard band != .sixGHz else {
+                    throw RouterError.invalidInput("The band must be 2.4 GHz or 5 GHz, not 6 GHz.")
+                }
+                if try await settings()["ConfigurationMode"]?.isTruthy == true {
+                    throw RouterError.invalidInput(
+                        "The Wi-Fi bands share their settings, so a single band can't be changed.")
+                }
+                changed = main.filter { $0.settings["Band"] == .string(band.rawValue) }
+                guard !changed.isEmpty else {
+                    throw RouterError.invalidInput("This router has no \(Self.words(band.rawValue)) Wi-Fi network.")
+                }
+            }
+            try Self.checkChanges(
+                changed, others: guest, ssid: ssid, password: password, network: "Wi-Fi", otherNetwork: "guest Wi-Fi")
+            var newSettings: [(name: String, settings: JSONValue)] = []
+            for accessPoint in changed {
+                var settings = Self.settings(of: accessPoint, ssid: ssid, password: password)
+                let visibility: JSONValue? = visible.map(JSONValue.bool)
+                settings["SSIDAdvertisementEnabled"] =
+                    visibility ?? accessPoint.settings["SSIDAdvertisementEnabled"] ?? .null
+                newSettings.append((accessPoint.name, .object(settings)))
+            }
+            if ssid != nil || password != nil {
+                // Devices treat bands with the same name as one network, so they need the same password.
+                let after = main.map { accessPoint -> (ssid: JSONValue, password: JSONValue) in
+                    if let new = newSettings.first(where: { $0.name == accessPoint.name })?.settings {
+                        return (new["SSID"] ?? .null, new["Security"]?["KeyPassPhrase"] ?? .null)
+                    }
+                    return (accessPoint.settings["SSID"] ?? .null, Self.passphrase(accessPoint))
+                }
+                for first in after.indices {
+                    for second in after.indices where second > first {
+                        if after[first].ssid == after[second].ssid && after[first].password != after[second].password {
+                            let bands = [first, second].map { Self.words(main[$0].settings["Band"]?.stringValue) }
+                            throw RouterError.invalidInput(
+                                "The \(bands[0]) and \(bands[1]) networks would have the same name but different passwords. Give them the same password, or different names."
+                            )
+                        }
+                    }
+                }
+            }
+            var response = RouterAnswer(json: .null)
+            for (name, settings) in newSettings {
+                response = try await setWLANConfig(name, settings)
+                if main.first(where: { $0.name == name })?.settings["Band"] == "5GHz" {
+                    try await copyTo6GHz(settings)
+                }
+            }
+            return response
+        }
+
+        /// Changes the guest Wi-Fi's name or password, like the guest Wi-Fi settings in the web UI.
+        ///
+        /// Settings left out stay as they are, and so do the encryption and whether the guest Wi-Fi is on
+        /// (`setGuestEnabled(_:hours:)`). Devices on the guest Wi-Fi must reconnect with the new name and password.
+        ///
+        /// - Parameters:
+        ///   - ssid: the name, 2 to 32 letters, digits, spaces or symbols, different from the Wi-Fi's.
+        ///   - password: 12 to 63 characters, with a lower-case letter, an upper-case letter, a digit and a symbol
+        ///     such as - or !, different from the Wi-Fi's.
+        ///
+        /// Throws `invalidInput` if the web UI would refuse a value, or the router doesn't accept the change.
+        /// (wifi.py: set_guest_network)
+        @discardableResult
+        public func setGuestNetwork(ssid: String? = nil, password: String? = nil) async throws -> RouterAnswer {
+            if ssid == nil && password == nil {
+                throw RouterError.invalidInput("Nothing to change: give a name or a password.")
+            }
+            let accessPoints = try await accessPoints()
+            let main = accessPoints.filter { !$0.isGuest }
+            let guest = accessPoints.filter(\.isGuest)
+            guard !guest.isEmpty else {
+                throw RouterError.invalidInput("This router has no guest Wi-Fi network.")
+            }
+            try Self.checkChanges(
+                guest, others: main, ssid: ssid, password: password, network: "guest Wi-Fi", otherNetwork: "Wi-Fi")
+            var response = RouterAnswer(json: .null)
+            for accessPoint in guest {
+                let settings = Self.settings(of: accessPoint, ssid: ssid, password: password)
+                response = try await setWLANConfig(accessPoint.name, .object(settings))
+            }
+            return response
+        }
+
+        /// An access point's settings to save: the new name and password, or its own, and its encryption.
+        private static func settings(
+            of accessPoint: AccessPoint, ssid: String?, password: String?
+        ) -> [String: JSONValue] {
+            let security = security(accessPoint)
+            let newSSID: JSONValue? = ssid.map(JSONValue.string)
+            let newPassword: JSONValue? = password.map(JSONValue.string)
+            let securitySettings: [String: JSONValue] = [
+                "KeyPassPhrase": newPassword ?? security["KeyPassPhrase"] ?? .null,
+                "WEPKey": security["WEPKey"] ?? .null,
+                "ModeEnabled": security["ModeEnabled"] ?? .null,
+            ]
+            return ["SSID": newSSID ?? accessPoint.settings["SSID"] ?? .null, "Security": .object(securitySettings)]
+        }
+
+        /// Saves an access point's settings. Throws unless the router answers with a null status, like the web UI.
+        /// (wifi.py: _set_wlan_config)
+        func setWLANConfig(_ accessPoint: String, _ settings: JSONValue) async throws -> RouterAnswer {
+            try await setWLANMIBs(accessPoint, ["wlanvap": .object([accessPoint: settings])])
+        }
+
+        /// Saves access point or radio settings through an access point, e.g. `{"wlanradio": {"wifi0_bcm": {…}}}`.
+        /// Throws unless the router answers with a null status, like the web UI. (wifi.py: _set_wlan_mibs)
+        func setWLANMIBs(_ accessPoint: String, _ mibs: JSONValue) async throws -> RouterAnswer {
+            let answer = try await connection.call(.sysbus("NeMo/Intf/\(accessPoint):setWLANConfig", ["mibs": mibs]))
+            let refused = answer.status.map { !$0.isNull } ?? false
+            if refused || answer.json["errors"]?.isTruthy == true {
+                let reasons = answer.errors.map(\.description).joined(separator: "; ")
+                throw RouterError.invalidInput(
+                    "The router didn't accept the Wi-Fi settings (\(accessPoint))"
+                        + (reasons.isEmpty ? "." : ": \(reasons)"))
+            }
+            return answer
+        }
+
+        /// Gives the 6 GHz network the 5 GHz network's name, password and visibility, as the web UI does: Wi-Fi
+        /// extenders use it. Like the web UI, it ignores the router's errors here. (wifi.py: _copy_to_6ghz)
+        func copyTo6GHz(_ settings: JSONValue) async throws {
+            let entries = try await ssid().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
+            let name = entries.keys.sorted().first { name in
+                Self.isSixGHz(entries[name]?["Band"]) && !name.lowercased().contains("guest")
+            }
+            guard let name else { return }
+            let enable = entries[name]?["PersistentEnable"] ?? .null
+            let parameters: [String: JSONValue] = [
+                "Enable": enable,
+                "PersistentEnable": enable,
+                "SSID": settings["SSID"] ?? .null,
+                "SSIDAdvertisementEnabled": settings["SSIDAdvertisementEnabled"] ?? .null,
+                "PassPhrase": settings["Security"]?["KeyPassPhrase"] ?? .null,
+            ]
+            do {
+                _ = try await connection.call(.sysbus("SSW/DataElements/Network/SSID/\(name):set", parameters))
+            } catch let error as RouterError {
+                switch error {
+                case .rejected, .notAvailable, .notPermitted, .unexpectedAnswer: break
+                default: throw error
+                }
+            }
+        }
+
+        /// Whether an SSID entry's band, e.g. "6", is 6 GHz: as Python's `str(Band) == "6"`.
+        private static func isSixGHz(_ band: JSONValue?) -> Bool {
+            switch band {
+            case .int(6), .string("6"): true
+            default: false
+            }
+        }
+
+        /// Throws `invalidInput` if the web UI would refuse the new name or password for the changed access points. A
+        /// value they all have already isn't checked, so current settings can always be written back.
+        /// (wifi.py: _check_changes)
+        static func checkChanges(
+            _ changed: [AccessPoint], others: [AccessPoint], ssid: String?, password: String?, network: String,
+            otherNetwork: String
+        ) throws {
+            if let ssid, changed.contains(where: { $0.settings["SSID"] != .string(ssid) }) {
+                try checkSSID(ssid, network: network)
+                if others.contains(where: { $0.settings["SSID"] == .string(ssid) }) {
+                    throw RouterError.invalidInput(
+                        "The \(network) name must be different from the \(otherNetwork) name.")
+                }
+            }
+            guard let password else { return }
+            if changed.contains(where: { security($0)["ModeEnabled"] == "None" }) {
+                throw RouterError.invalidInput(
+                    "The \(network) has no encryption, so it has no password. Choose an encryption on the router's web page first."
+                )
+            }
+            if changed.contains(where: { passphrase($0) != .string(password) }) {
+                try checkPassword(password, network: network)
+                if others.contains(where: { passphrase($0) == .string(password) }) {
+                    throw RouterError.invalidInput(
+                        "The \(network) password must be different from the \(otherNetwork) password.")
+                }
+            }
+        }
+
+        /// Throws `invalidInput` unless the web UI would accept `ssid` as a network's name. (wifi.py: _check_ssid)
+        static func checkSSID(_ ssid: String, network: String) throws {
+            let scalars = ssid.unicodeScalars
+            guard (2...32).contains(scalars.count), scalars.allSatisfy(isPrintableASCII) else {
+                throw RouterError.invalidInput(
+                    "The \(network) name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “\(ssid)”."
+                )
+            }
+            if ssid.hasPrefix(" ") || ssid.hasSuffix(" ") {
+                throw RouterError.invalidInput("The \(network) name must not start or end with a space.")
+            }
+        }
+
+        /// Throws `invalidInput` unless the web UI would accept `password`. The message never contains it.
+        /// (wifi.py: _check_password)
+        static func checkPassword(_ password: String, network: String) throws {
+            let scalars = password.unicodeScalars
+            guard (12...63).contains(scalars.count), scalars.allSatisfy(isPrintableASCII) else {
+                throw RouterError.invalidInput(
+                    "The \(network) password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji."
+                )
+            }
+            let kinds: [(Unicode.Scalar) -> Bool] = [
+                isLowercase, isUppercase, isDigit, { !(isLowercase($0) || isUppercase($0) || isDigit($0)) },
+            ]
+            guard kinds.allSatisfy({ kind in scalars.contains(where: kind) }) else {
+                throw RouterError.invalidInput(
+                    "The \(network) password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !."
+                )
+            }
+        }
+
+        private static func isPrintableASCII(_ scalar: Unicode.Scalar) -> Bool { (0x20...0x7E).contains(scalar.value) }
+        private static func isLowercase(_ scalar: Unicode.Scalar) -> Bool { ("a"..."z").contains(scalar) }
+        private static func isUppercase(_ scalar: Unicode.Scalar) -> Bool { ("A"..."Z").contains(scalar) }
+        private static func isDigit(_ scalar: Unicode.Scalar) -> Bool { ("0"..."9").contains(scalar) }
+
+        /// An access point's security settings, or `{}`.
+        private static func security(_ accessPoint: AccessPoint) -> JSONValue {
+            accessPoint.settings["Security"].flatMap { $0.isTruthy ? $0 : nil } ?? [:]
+        }
+
+        /// An access point's password, or null. (wifi.py: _password)
+        private static func passphrase(_ accessPoint: AccessPoint) -> JSONValue {
+            security(accessPoint)["KeyPassPhrase"] ?? .null
+        }
+
+        /// A band as the app writes it, e.g. "2.4 GHz" for "2.4GHz".
+        private static func words(_ band: String?) -> String {
+            (band ?? "?").replacingOccurrences(of: "GHz", with: " GHz")
+        }
     }
 }

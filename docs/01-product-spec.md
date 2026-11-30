@@ -211,6 +211,7 @@ One banner at the top of every screen, under its navigation bar, with cached dat
 | Wrong password | "The router didn't accept the password." | *Enter password* |
 | Logins blocked | "Too many wrong passwords. Trying again in 15 seconds…", with the router's wait | tries again by itself |
 | Router busy | "The router isn't answering. Trying again…" | backs off by itself |
+| Reconnecting | "Reconnecting to Home…", after a change that cut this iPhone off (*Safety*) | waits for the router, up to a minute |
 | Restarting | "Your router is restarting. This takes a few minutes." | progress |
 | A different router | "This isn't Home, it's another Internet-Box." | *Add it* |
 | Certificate | "This router's certificate can't be checked." | *Details*: the certificate, and "Trust this router?" (02 › *TLS*) |

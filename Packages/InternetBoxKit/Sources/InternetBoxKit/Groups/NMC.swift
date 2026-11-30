@@ -50,5 +50,16 @@ extension InternetBox {
         public func rebootHistory() async throws -> RouterAnswer {
             try await connection.call(.sysbus("NMC/Reboot/Reboot:get"))
         }
+
+        /// Restarts the router. Internet and Wi-Fi are down for a few minutes.
+        ///
+        /// - Parameter reason: the reason the router keeps, as `ShutdownReason` in `rebootHistory()`. The web UI sends
+        ///   "WebUI".
+        ///
+        /// (nmc.py: reboot)
+        @discardableResult
+        public func reboot(reason: String = "Netzli") async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NMC:reboot", ["reason": .string(reason)]))
+        }
     }
 }

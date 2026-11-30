@@ -195,6 +195,16 @@ enum Words {
         on ? String(localized: "On") : String(localized: "Off")
     }
 
+    /// What a change is doing, under its control, while it takes a while (01 › Safety).
+    static func changePhase(_ phase: ChangeCoordinator.Phase) -> String? {
+        switch phase {
+        case .waiting: String(localized: "Waiting…")
+        case .reconnecting: String(localized: "Reconnecting…")
+        case .restarting: String(localized: "Restarting…")
+        case .sending, .checking: nil
+        }
+    }
+
     /// A time of day, e.g. "21:00", from minutes after midnight; 1440 is midnight.
     static func time(minutes: Int, calendar: Calendar = .current) -> String {
         var parts = DateComponents()

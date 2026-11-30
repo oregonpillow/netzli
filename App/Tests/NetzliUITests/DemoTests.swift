@@ -194,6 +194,39 @@ final class DemoTests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 2))
     }
 
+    /// The first change through `ChangeCoordinator` (07 › P3.1): turning Wi-Fi off asks first, with the warning, as the
+    /// demo's iPhone is on Wi-Fi. Cancel changes nothing. After *Turn off*, the app waits for the router as this iPhone
+    /// would lose its connection, then reads the setting back. Turning it on doesn't ask.
+    @MainActor
+    func testWiFiSwitch() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
+        app.launch()
+        let wifi = app.switches["wifiSwitch"]
+        XCTAssertTrue(wifi.waitForExistence(timeout: 10))
+        expect(wifi, value: "1")
+
+        wifi.flip()
+        expect("Every wireless device will lose its connection.", in: app)
+        expectNow("This iPhone will lose its connection to the router too.", in: app)
+        screenshot("Turn off Wi-Fi", of: app)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["confirmChange"].waitForNonExistence(timeout: 5))
+        expect(wifi, value: "1")
+
+        wifi.flip()
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Turn off")
+        confirm.tap()
+        expect("Reconnecting to", in: app)
+        expect(wifi, value: "0", timeout: 20)
+        XCTAssertTrue(app.element(containing: "Reconnecting to").waitForNonExistence(timeout: 10))
+
+        wifi.flip()
+        XCTAssertFalse(app.buttons["confirmChange"].waitForExistence(timeout: 2), "turning it on doesn't ask")
+        expect(wifi, value: "1")
+    }
+
     @MainActor
     func testSettings() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "settings")

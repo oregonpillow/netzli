@@ -5,11 +5,13 @@ import InternetBoxKit
 ///
 /// It answers the reads recorded in its fixture file with the recorded answer to the same call (path, body by JSON
 /// equality, and with or without the session: `Fixture.entry(for:)`). The household's router (`household(now:)`)
-/// answers Live's reads from a simulation instead, so its counters move (`DemoTraffic`, 07 › P2.9). Anything else,
-/// and every change, is `notAvailable` for now. It keeps every request, and tells reads from changes, so tests can
-/// check that something only reads (07 › P1.11).
+/// answers Live's reads from a simulation instead, so its counters move (`DemoTraffic`, 07 › P2.9). Changes apply to
+/// the answers in memory, so reading again shows them, and a few reads are worked out from them, e.g. a device's
+/// schedule (`DemoChanges`, 07 › P3.6). Anything else is `notAvailable`. It keeps every request, and tells reads from
+/// changes, so tests can check that something only reads (07 › P1.11).
 public actor DemoRouter: RouterConnection {
-    public let fixture: Fixture
+    /// The answers, with the changes made so far.
+    public internal(set) var fixture: Fixture
     /// Every request, in order.
     public private(set) var requests: [RouterRequest] = []
     /// The traffic behind Live's reads; without it, the fixture answers them too.
@@ -18,9 +20,23 @@ public actor DemoRouter: RouterConnection {
     let clock: @Sendable () -> Date
     /// Waits, while an event poll waits for the next event.
     let sleep: @Sendable (Duration) async throws -> Void
+    /// The router's time zone: schedules and time limits go by its days (03 › Quirks to keep).
+    let calendar: Calendar
     var channels: [Int: EventChannel] = [:]
     /// Channel IDs count up, as on the router (08 › H7).
     var lastChannel = 96
+
+    /// How long a restart keeps the demo from answering.
+    let restartDuration: TimeInterval
+    /// While the router restarts: when it answers again.
+    var restartingUntil: Date?
+    /// When the router started, if the demo knows: its uptime counts from then. Without it, the uptime is the one
+    /// recorded.
+    var bootedAt: Date?
+    /// The speed test that's running.
+    var speedTest: SpeedTestRun?
+    /// Overrides until a schedule next changes (`Scheduler:overrideState`), by the schedule's type and ID.
+    var temporaryOverrides: [ScheduleKey: TemporaryOverride] = [:]
 
     public init(fixture: Fixture) {
         self.init(fixture: fixture, traffic: nil)
@@ -28,17 +44,32 @@ public actor DemoRouter: RouterConnection {
 
     init(
         fixture: Fixture, traffic: DemoTraffic?, clock: @escaping @Sendable () -> Date = { Date() },
-        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        calendar: Calendar = .current, restartDuration: TimeInterval = 30
     ) {
         self.fixture = fixture
         self.traffic = traffic
         self.clock = clock
         self.sleep = sleep
+        self.calendar = calendar
+        self.restartDuration = restartDuration
+        if let traffic, let uptime = Self.recordedUptime(in: fixture) {
+            bootedAt = traffic.start.addingTimeInterval(-TimeInterval(uptime))
+        }
     }
 
     /// The router of a fixture file in this package's resources, e.g. "IB4-00".
     public init(model: String = "IB4-00") throws {
         self.init(fixture: try Self.bundledFixture(model: model))
+    }
+
+    /// Whether the demo's time runs, as in the household's router: then schedules and time limits go by it. Without
+    /// it, the fixture's answers stay as recorded until something changes them.
+    nonisolated var simulatesTime: Bool { traffic != nil }
+
+    /// The router's uptime in the fixture, in seconds.
+    static func recordedUptime(in fixture: Fixture) -> Int64? {
+        fixture.entry(for: .sysbus("DeviceInfo:get").withoutLogin())?.answer?["status"]?["UpTime"]?.intValue
     }
 
     public static func bundledFixture(model: String = "IB4-00") throws -> Fixture {
@@ -55,10 +86,17 @@ public actor DemoRouter: RouterConnection {
 
     public func call(_ call: RouterCall) async throws -> RouterAnswer {
         requests.append(.call(call))
-        if let traffic, Self.isRead(call), let answer = try await liveAnswer(call, traffic: traffic) {
+        try checkAnswering()
+        guard Self.isRead(call) else {
+            return try RouterAnswer(checking: try change(call))
+        }
+        if let traffic, let answer = try await liveAnswer(call, traffic: traffic) {
             return try RouterAnswer(checking: answer)
         }
-        guard Self.isRead(call), let entry = fixture.entry(for: call) else {
+        if let answer = try workedOut(call) {
+            return try RouterAnswer(checking: answer)
+        }
+        guard let entry = fixture.entry(for: call) else {
             throw RouterError.notAvailable("The demo doesn't have \(call.urlPath) \(call.method).")
         }
         if let answer = entry.answer {
@@ -69,12 +107,23 @@ public actor DemoRouter: RouterConnection {
 
     public func download(path: String) async throws -> Data {
         requests.append(.download(path: path))
+        try checkAnswering()
         throw RouterError.notAvailable("The demo has no files.")
     }
 
     public func upload(path: String, field: String, filename: String, data: Data) async throws -> String {
         requests.append(.upload(path: path, field: field, filename: filename, data: data))
+        try checkAnswering()
         throw RouterError.notAvailable("The demo has no files.")
+    }
+
+    /// Throws as for a router that can't be reached while it restarts.
+    func checkAnswering() throws {
+        guard let restartingUntil else { return }
+        guard clock() >= restartingUntil else {
+            throw RouterError.unreachable(underlying: URLError(.cannotConnectToHost))
+        }
+        self.restartingUntil = nil
     }
 
     // MARK: - Reads and changes

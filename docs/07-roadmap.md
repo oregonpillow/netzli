@@ -130,18 +130,18 @@ Live traffic and health, as in 04.
 
 Every change in the Everyday tier, made safely.
 
-- [ ] **P3.1 `ChangeCoordinator`** (02 › *The app*): questions from `FunctionCatalog`, the *This iPhone* warning, one change at a time, expected disconnections with reconnecting, read-back, errors in plain words.
+- [x] **P3.1 `ChangeCoordinator`** (02 › *The app*): questions from `FunctionCatalog`, the *This iPhone* warning, one change at a time, expected disconnections with reconnecting, read-back, errors in plain words.
 - [ ] **P3.2 Devices**: rename, icon, *Block internet* and *Parental controls* with the *Right now* choices (01 › *Devices*), the schedule editor (presets; periods across Sunday midnight), daily time limit, fixed IP, Wake-on-LAN, forget.
 - [ ] **P3.3 Wi-Fi**: on and off, editing networks with the live password checklist, guest Wi-Fi on for a time and off, guest settings, the Wi-Fi schedule (the week editor; on, off, delete), *Share new Wi-Fi* after a change.
 - [ ] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Family (*Add a device*).
-- [ ] **P3.5 Port** the Everyday functions that change something (05: tier Everyday, action write or disruptive).
-- [ ] **P3.6 Demo**: changes apply in memory, so read-back shows them.
+- [x] **P3.5 Port** the Everyday functions that change something (05: tier Everyday, action write or disruptive).
+- [x] **P3.6 Demo**: changes apply in memory, so read-back shows them.
 - [ ] **P3.7 E2E tests** for the changes (02 › *Testing*), each restoring what it changed. The agent writes them and runs them against `DemoRouter`; **[owner]** runs them on the router, and answers H4 (08) on the way.
 
 **Done when**
 
 - Every Everyday function of 05 can be used from its screen.
-- Every disruptive change asks first; unit tests cover the four cases of 01 › *Safety* where the *This iPhone* warning shows.
+- Every disruptive change asks first; unit tests cover the four cases of 01 › *Safety* where the *This iPhone* warning shows. *2026-11-30: the four cases are in `ChangeTests`; the Wi-Fi switch asks through `ChangeCoordinator`, and the other screens' changes come with P3.2 to P3.4.*
 - **[owner]** The E2E tests pass on the Internet Box 4, with `IB_E2E_WRITES=1` and with `IB_E2E_DISRUPTIVE=1`.
 - **[owner]** Changing the Wi-Fi password from an iPhone on that Wi-Fi: the app shows "Reconnecting…", offers *Share new Wi-Fi*, and shows the new settings once the iPhone has joined again.
 

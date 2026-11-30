@@ -67,6 +67,18 @@ extension XCUIApplication {
     }
 }
 
+extension XCUIElement {
+    /// Flips a switch in a list: a tap on the switch itself, as a tap on its label doesn't flip it.
+    func flip() {
+        let inner = switches.firstMatch
+        if inner.exists {
+            inner.tap()
+        } else {
+            coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        }
+    }
+}
+
 extension XCTestCase {
     /// Waits for an element with `text` in its label, and fails if it doesn't show.
     @MainActor
@@ -85,6 +97,18 @@ extension XCTestCase {
     @MainActor
     func expectNow(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.element(containing: text).exists, "“\(text)” isn't shown", file: file, line: line)
+    }
+
+    /// Waits until `element`'s value is `value`, e.g. "0" for a switch that's off.
+    @MainActor
+    func expect(
+        _ element: XCUIElement, value: String, timeout: TimeInterval = 10, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [found], timeout: timeout), .completed,
+            "\(element.identifier) is “\(String(describing: element.value))”, not “\(value)”", file: file, line: line)
     }
 
     /// Answers the system's question for Face ID or the passcode (01 › Secrets) if it comes. The simulator asks for
