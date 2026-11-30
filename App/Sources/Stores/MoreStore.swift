@@ -98,22 +98,29 @@ final class MoreStore {
         async let history = router.read("nmc.reboot_history") {
             BootRecord.history(in: try await $0.nmc.rebootHistory().body)
         }
-        async let status = router.read("led.status") { LightStatus(json: try await $0.led.status(.status).body) }
-        async let wireless = router.read("led.status") { LightStatus(json: try await $0.led.status(.wireless).body) }
+        async let lights: Void = loadLights()
         async let sensors = router.read("temperature.sensor") {
             TemperatureSensor.list(in: try await $0.temperature.sensor().body)
         }
         async let memory = router.read("devices.memory_status") {
             MemoryStatus(json: try await $0.devices.memoryStatus().body)
         }
-        let results = await (info, reboot, history, status, wireless, sensors, memory)
+        let results = await (info, reboot, history, sensors, memory, lights)
         router.info.apply(results.0)
         rebootInfo.apply(results.1)
         router.bootHistory.apply(results.2)
-        statusLight.apply(results.3)
-        wifiLight.apply(results.4)
-        router.sensors.apply(results.5)
-        router.memory.apply(results.6)
+        router.sensors.apply(results.3)
+        router.memory.apply(results.4)
+    }
+
+    /// The status and Wi-Fi lights' brightness.
+    func loadLights() async {
+        guard let router else { return }
+        async let status = router.read("led.status") { LightStatus(json: try await $0.led.status(.status).body) }
+        async let wireless = router.read("led.status") { LightStatus(json: try await $0.led.status(.wireless).body) }
+        let results = await (status, wireless)
+        statusLight.apply(results.0)
+        wifiLight.apply(results.1)
     }
 
     func addToSnapshot(_ snapshot: inout Snapshot) {

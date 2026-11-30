@@ -114,8 +114,9 @@ public struct Schedule: Sendable, Hashable, Codable {
     /// Whether the schedule is on.
     public var isEnabled: Bool
     public var periods: [Period]
-    /// The state now: "Disable" while blocked (or, for the Wi-Fi, off), "Enable" otherwise, "Unsynchronized" while the
-    /// schedule is off.
+    /// The state now: "Disable" while blocked (or, for the Wi-Fi, off), "Enable" otherwise. While the schedule is off
+    /// it isn't the state: "Unsynchronized" on the tested box for one that had long been off, "Enable" (the default)
+    /// in pyinternetbox's tests right after unblocking. `isBlockingNow` checks both.
     public var value: String?
     /// "Enable" or "Disable" for an override that lasts, empty otherwise.
     public var overrideState: String?

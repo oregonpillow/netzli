@@ -404,7 +404,7 @@ extension DemoRouter {
         DemoRouter(
             fixture: DemoHousehold.apply(to: try bundledFixture(), now: now, calendar: calendar),
             traffic: .household(start: now, blocked: DemoHousehold.blocked(now: now, calendar: calendar)),
-            clock: clock, sleep: sleep)
+            clock: clock, sleep: sleep, calendar: calendar)
     }
 }
 

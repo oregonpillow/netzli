@@ -31,6 +31,8 @@ public struct InternetBox: Sendable {
     public var nmc: NMC { NMC(connection: connection) }
     /// scheduler.py
     public var scheduler: Scheduler { Scheduler(connection: connection) }
+    /// speedtest.py
+    public var speedtest: SpeedTest { SpeedTest(connection: connection) }
     /// sysbus.py
     public var sysbus: Sysbus { Sysbus(connection: connection) }
     /// temperature.py

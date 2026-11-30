@@ -32,5 +32,17 @@ extension InternetBox {
         public func status(_ light: Light) async throws -> RouterAnswer {
             try await connection.call(.sysbus("LEDs/LED/\(light.rawValue):get"))
         }
+
+        /// Sets a light's brightness.
+        ///
+        /// - Parameters:
+        ///   - light: the status light or the Wi-Fi light.
+        ///   - brightness: 0 (off) to 100.
+        ///
+        /// (led.py: set)
+        @discardableResult
+        public func set(_ light: Light, brightness: Int = 100) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("LEDs/LED/\(light.rawValue):set", ["Brightness": JSONValue(brightness)]))
+        }
     }
 }

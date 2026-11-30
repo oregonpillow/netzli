@@ -88,24 +88,12 @@ struct GoldenRequestTests {
     /// The catalog's functions that `FunctionRegistry` doesn't have yet. Until P4 this list may shrink but never grow;
     /// in P4 it must become empty (07 › P0.9). Take a function off it in the change that registers it.
     static let notYetRegistered: Set<String> = [
-        "devices.block", "devices.remove", "devices.rename", "devices.set_type", "devices.unblock",
-        "devices.wake_on_lan",
-        "dhcp.add_static_lease", "dhcp.delete_static_lease",
         "dns.set_device_servers", "dns.set_device_servers_ipv6", "dns.user", "dns.user_ipv6",
         "firewall.delete_dmz", "firewall.delete_port_forwarding", "firewall.dmz", "firewall.ipv6_level",
         "firewall.level", "firewall.port_forwarding", "firewall.set_dmz", "firewall.set_ipv6_level",
         "firewall.set_level", "firewall.set_port_forwarding", "firewall.set_upnp_enabled", "firewall.status",
-        "led.set",
-        "mst.delete", "mst.set",
-        "nmc.backup", "nmc.reboot", "nmc.restore",
-        "scheduler.enable_device_schedule", "scheduler.enable_wifi_schedule", "scheduler.override_device_schedule",
-        "scheduler.remove_device_schedule", "scheduler.remove_wifi_schedule", "scheduler.set_device_schedule",
-        "scheduler.set_wifi_schedule",
-        "speedtest.start", "speedtest.status",
-        "wifi.scan", "wifi.search_channel", "wifi.set_channel", "wifi.set_enabled",
-        "wifi.set_guest_enabled", "wifi.set_guest_network", "wifi.set_network", "wifi.set_steering_enabled",
-        "wifi.steering",
-        "wireguard.add_client", "wireguard.delete_client", "wireguard.set_client", "wireguard.set_server_enabled",
+        "nmc.backup", "nmc.restore",
+        "wifi.scan", "wifi.search_channel", "wifi.set_channel", "wifi.set_steering_enabled", "wifi.steering",
     ]
 
     @Test("Same requests as pyinternetbox", arguments: GoldenRequests.registered)
@@ -120,6 +108,10 @@ struct GoldenRequestTests {
         }
         let requests = await connection.requests.map { $0.json(includingAuth: true) }
         Self.compare(requests, golden.calls)
+        for (name, value) in golden.arguments where Secrets.isSecretKey(name) {
+            guard let thrown, let secret = value.stringValue, !secret.isEmpty else { continue }
+            #expect(!"\(thrown)".contains(secret), "The error shows the \(name).")
+        }
 
         switch (golden.error, thrown) {
         case (nil, nil):

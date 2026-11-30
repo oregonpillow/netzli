@@ -1,0 +1,939 @@
+import Foundation
+import InternetBoxKit
+
+/// The demo's changes (07 › P3.6). A change edits the fixture's answers as the router would change, so reading again
+/// shows it: a new name goes into every list that has the device, and turning Wi-Fi off takes its access points down.
+/// A few reads are worked out from other answers, so that one change shows everywhere: a device's schedule comes from the
+/// list of schedules, and today's use of a time limit from the limit. Where the demo's time runs (`simulatesTime`),
+/// schedules and the router's uptime follow it.
+///
+/// What isn't simulated, and what the demo assumes where the router's answer isn't known: 08 › *Decided during
+/// implementation*.
+extension DemoRouter {
+    /// A schedule's type and ID: "ToD" and a device's MAC address, or "WLAN" and "wl0" for the Wi-Fi's.
+    struct ScheduleKey: Hashable, Sendable {
+        var type: String
+        var id: String
+    }
+
+    /// An override until the schedule next changes (`Scheduler:overrideState`): the state, and when it ends. nil: never,
+    /// as for a schedule that blocks all week.
+    struct TemporaryOverride: Sendable {
+        var state: String
+        var until: Date?
+    }
+
+    /// A speed test that runs: when it started, and who started it, e.g. "webui".
+    struct SpeedTestRun: Sendable {
+        var started: Date
+        var origin: String
+    }
+
+    /// Applies a change, and gives the router's answer to it: `{"status": true}` unless the router's own is known.
+    /// Changes the demo doesn't know are `notAvailable`.
+    func change(_ call: RouterCall) throws -> JSONValue {
+        let now = clock()
+        let parameters = call.parameters
+        // `_set` and the `/ws` set take their settings in another "parameters".
+        let settings = parameters["parameters"]?.objectValue ?? [:]
+        switch call.target {
+        case .sysbus("Scheduler:addSchedule"), .sysbus("Scheduler:enableSchedule"),
+            .sysbus("Scheduler:overrideSchedule"), .sysbus("Scheduler:overrideState"),
+            .sysbus("Scheduler:removeSchedules"):
+            return changeSchedule(call.method, parameters, at: now)
+        case .sysbus("ToD:setMST"):
+            return try setTimeLimit(parameters)
+        case .sysbus("ToD:deleteMST"):
+            return deleteTimeLimit(parameters)
+        case .ws("Devices", "destroyDevice"):
+            removeDevice(parameters["key"]?.stringValue ?? "")
+            return ["status": true]
+        case .sysbus("WOL:sendWakeOnLan"):
+            return ["status": true]
+        case .sysbus("NMC/Wifi:set"):
+            return try setWiFi(parameters)
+        case .sysbus("NMC/Guest:set"):
+            return try setGuestWiFi(parameters)
+        case .sysbus("NMC/WlanTimer:setActivationTimer"):
+            return try setGuestTimer(parameters)
+        case .sysbus("WireGuard/Server/default:_set"):
+            return try setVPNServer(settings)
+        case .sysbus("WireGuard/Server:_add"):
+            return try addVPNServer()
+        case .sysbus("WireGuard/Server/default/Client:_add"):
+            return try addVPNClient(settings)
+        case .sysbus("NMC:reboot"):
+            return restart(reason: parameters["reason"]?.stringValue ?? "", at: now)
+        case .ws(InternetBox.SpeedTest.service, "TestStart"):
+            return startSpeedTest(parameters, at: now)
+        case .ws(let service, "set"):
+            if let key = service.between("Devices.Device.", "") { return try setDevice(key, settings) }
+        case .sysbus(let path):
+            if let name = path.between("NeMo/Intf/", ":setWLANConfig") { return try setWLANConfig(name, parameters) }
+            if let name = path.between(Self.networkEntryPath, ":set") { return try setNetworkEntry(name, parameters) }
+            if let light = path.between("LEDs/LED/", ":set") { return try setLight(light, parameters) }
+            if let pool = path.between("DHCPv4/Server/Pool/", ":addStaticLease") {
+                return try addStaticLease(pool: pool, parameters)
+            }
+            if let pool = path.between("DHCPv4/Server/Pool/", ":deleteStaticLease") {
+                return try deleteStaticLease(pool: pool, parameters)
+            }
+            if let name = path.between(Self.vpnClientPath, ":\(call.method)") {
+                return try changeVPNClient(name, method: call.method, settings)
+            }
+        default:
+            break
+        }
+        throw RouterError.notAvailable("The demo can't change \(call.endpoint).")
+    }
+
+    /// A read worked out from other answers, or nil: the fixture answers it.
+    func workedOut(_ call: RouterCall) throws -> JSONValue? {
+        let now = clock()
+        switch call.target {
+        case .sysbus("Scheduler:getCompleteSchedules"):
+            guard simulatesTime, let type = call.parameters["type"]?.stringValue, let items = schedules(type),
+                let answer = fixture.entry(for: call)?.answer
+            else { return nil }
+            let current = items.map { scheduleState($0, type: type, at: now) }
+            return answer.setting(path: ["data", "scheduleInfo"], .array(current))
+        case .sysbus("Scheduler:getSchedule"):
+            guard let type = call.parameters["type"]?.stringValue, let id = call.parameters["ID"]?.stringValue,
+                let items = schedules(type)
+            else { return nil }
+            guard let item = items.first(where: { $0["ID"]?.stringValue == id }) else { return ["status": false] }
+            return [
+                "data": ["scheduleInfo": simulatesTime ? scheduleState(item, type: type, at: now) : item],
+                "status": true,
+            ]
+        case .sysbus("ToD:getMST"), .sysbus("ToD:statsMST"):
+            // The router answers "not found" for an ID it doesn't list (mst.py: get).
+            guard let id = call.parameters["id"]?.stringValue, let ids = timeLimitIDs() else { return nil }
+            guard ids.contains(id) else { throw Self.notFound(call.method) }
+            return call.method == "statsMST" ? timeLimitUse(id, at: now) : nil
+        case .sysbus("DeviceInfo:get"):
+            guard let bootedAt, let answer = fixture.entry(for: call)?.answer else { return nil }
+            return answer.setting(path: ["status", "UpTime"], .int(Int64(max(0, now.timeIntervalSince(bootedAt)))))
+        case .ws(let service, "get") where call.parameters.isEmpty:
+            guard let key = service.between("Devices.Device.", "") else { return nil }
+            if let device = device(key) { return ["status": device] }
+            guard fixture.entry(for: call) != nil else { throw Self.notFound(call.method) }
+            return nil
+        case .ws(InternetBox.SpeedTest.service, "TestStatus"):
+            return speedTestStatus(at: now)
+        default:
+            return nil
+        }
+    }
+
+    // MARK: - Answers
+
+    /// The entries for a call, with the session or without it.
+    func entryIndices(for call: RouterCall) -> [Int] {
+        let request = RouterRequest.call(call).json(includingAuth: false)
+        return fixture.entries.indices.filter { index in
+            fixture.entries[index].call["path"] == request["path"]
+                && fixture.entries[index].call["body"] == request["body"]
+        }
+    }
+
+    /// Changes the answers to a call, with the session and without it. False if the fixture has none.
+    @discardableResult
+    func editAnswers(to call: RouterCall, _ edit: (JSONValue) -> JSONValue) -> Bool {
+        var found = false
+        for index in entryIndices(for: call) {
+            guard let answer = fixture.entries[index].answer else { continue }
+            fixture.entries[index].answer = edit(answer)
+            found = true
+        }
+        return found
+    }
+
+    /// Sets the answer to a call: in every entry for it, or in a new one.
+    func setAnswer(
+        _ answer: JSONValue, for call: RouterCall, function: String, arguments: [String: JSONValue] = [:]
+    ) {
+        let indices = entryIndices(for: call)
+        for index in indices {
+            fixture.entries[index].answer = answer
+            fixture.entries[index].error = nil
+        }
+        if indices.isEmpty {
+            let request = RouterRequest.call(call).json(includingAuth: true)
+            fixture.entries.append(
+                Fixture.Entry(function: function, arguments: arguments, call: request, answer: answer))
+        }
+    }
+
+    /// Removes the entries for a call: then it's `notAvailable`, as for an object the router doesn't have.
+    func removeEntries(for call: RouterCall) {
+        let removed = Set(entryIndices(for: call))
+        fixture.entries = fixture.entries.indices.filter { !removed.contains($0) }.map { fixture.entries[$0] }
+    }
+
+    /// The router's answer for an object it doesn't have: HTTP 404, "Object or parameter not found", with the method.
+    static func notFound(_ method: String) -> RouterError {
+        Fixture.Failure(
+            httpStatus: 404,
+            reasons: [RouterReason(code: 196_618, description: "Object or parameter not found", info: method)]
+        ).routerError
+    }
+
+    /// The router's refusal of a call it can't carry out: HTTP 500, "Function execution failed", with the method.
+    static func failed(_ method: String, _ description: String = "Function execution failed") -> RouterError {
+        .rejected(httpStatus: 500, reasons: [RouterReason(code: 196_639, description: description, info: method)])
+    }
+
+    // MARK: - Schedules
+
+    /// The list of schedules of a type, "ToD" or "WLAN" (scheduler.py: complete_schedules).
+    static func completeSchedules(_ type: String) -> RouterCall {
+        .sysbus("Scheduler:getCompleteSchedules", ["type": .string(type)])
+    }
+
+    /// The schedules of a type, as the list has them; nil if the fixture has no list.
+    func schedules(_ type: String) -> [JSONValue]? {
+        fixture.entry(for: Self.completeSchedules(type))?.answer?["data"]?["scheduleInfo"]?.arrayValue
+    }
+
+    /// The scheduler's changes, for devices' schedules and the Wi-Fi's alike. Changing a schedule that doesn't exist
+    /// answers `{"status": false}` and changes nothing; removing one always succeeds.
+    func changeSchedule(_ method: String, _ parameters: [String: JSONValue], at now: Date) -> JSONValue {
+        if method == "addSchedule" { return addSchedule(parameters, at: now) }
+        guard let type = parameters["type"]?.stringValue, let id = parameters["ID"]?.stringValue else {
+            return ["status": false]
+        }
+        let key = ScheduleKey(type: type, id: id)
+        guard let item = schedules(type)?.first(where: { $0["ID"]?.stringValue == id }) else {
+            return ["status": .bool(method == "removeSchedules")]
+        }
+        switch method {
+        case "enableSchedule":
+            updateSchedule(key, at: now) { $0?.setting("enable", .bool(parameters["enable"]?.boolValue ?? true)) }
+        case "overrideSchedule":
+            // A lasting override, or "" to follow the schedule again: either ends an override until the next change.
+            temporaryOverrides[key] = nil
+            updateSchedule(key, at: now) { $0?.setting("override", parameters["override"] ?? "") }
+        case "overrideState":
+            let state = parameters["state"]?.stringValue ?? ""
+            temporaryOverrides[key] =
+                state.isEmpty
+                ? nil : TemporaryOverride(state: state, until: overrideEnd(of: Schedule(json: item), state, after: now))
+            updateSchedule(key, at: now) { $0?.setting("override", "") }
+        default:
+            temporaryOverrides[key] = nil
+            updateSchedule(key, at: now) { _ in nil }
+        }
+        return ["status": true]
+    }
+
+    /// Creates or replaces a schedule, in the shape the router lists it. It ends the schedule's overrides.
+    func addSchedule(_ parameters: [String: JSONValue], at now: Date) -> JSONValue {
+        guard let type = parameters["type"]?.stringValue, let info = parameters["info"],
+            let id = info["ID"]?.stringValue
+        else { return ["status": false] }
+        let key = ScheduleKey(type: type, id: id)
+        temporaryOverrides[key] = nil
+        updateSchedule(key, at: now) { _ in
+            [
+                "ID": .string(id), "base": info["base"] ?? "Weekly", "def": info["def"] ?? "Enable", "device": "LOCAL",
+                "enable": info["enable"] ?? true, "name": "", "override": info["override"] ?? "",
+                "schedule": info["schedule"] ?? [], "stateMode": "Default", "target": ["LOCAL"],
+                "temporaryOverride": false, "value": "Enable",
+            ]
+        }
+        return ["status": true]
+    }
+
+    /// Changes a schedule with `edit`, which gets nil if there's none and gives nil to remove it, and works out its
+    /// state at `now`.
+    func updateSchedule(_ key: ScheduleKey, at now: Date, _ edit: (JSONValue?) -> JSONValue?) {
+        var items = schedules(key.type) ?? []
+        let index = items.firstIndex { $0["ID"]?.stringValue == key.id }
+        let updated = edit(index.map { items[$0] }).map { scheduleState($0, type: key.type, at: now) }
+        switch (index, updated) {
+        case (let index?, let item?): items[index] = item
+        case (let index?, nil): items.remove(at: index)
+        case (nil, let item?): items.append(item)
+        case (nil, nil): return
+        }
+        setAnswer(
+            ["data": ["scheduleInfo": .array(items)], "status": true], for: Self.completeSchedules(key.type),
+            function: "scheduler.complete_schedules")
+    }
+
+    /// A schedule with its state at `now` (03 › Quirks to keep): "value" is "Disable" while it blocks. One that's off
+    /// has its default, "Enable", as pyinternetbox's tests found on the router. An override until the next change comes
+    /// first, then a lasting one, then the blocked times.
+    func scheduleState(_ item: JSONValue, type: String, at now: Date) -> JSONValue {
+        guard let id = item["ID"]?.stringValue else { return item }
+        let key = ScheduleKey(type: type, id: id)
+        if let until = temporaryOverrides[key]?.until, now >= until {
+            temporaryOverrides[key] = nil
+        }
+        let schedule = Schedule(json: item)
+        let temporary = schedule.isEnabled ? temporaryOverrides[key] : nil
+        let value: String
+        if !schedule.isEnabled {
+            value = item["def"]?.stringValue ?? "Enable"
+        } else if let temporary {
+            value = temporary.state
+        } else if let lasting = schedule.overrideState {
+            value = lasting
+        } else {
+            let blocked = schedule.span(containing: WeekTime.seconds(of: now, calendar: calendar)) != nil
+            value = blocked ? "Disable" : "Enable"
+        }
+        return item.setting("value", .string(value)).setting("temporaryOverride", .bool(temporary != nil))
+    }
+
+    /// When an override until the schedule next changes ends: allowing ends when the schedule next blocks, blocking
+    /// when it next allows, i.e. at the end of the blocked time it's in, or of the next one. Never, for a schedule that
+    /// blocks all week or never.
+    func overrideEnd(of schedule: Schedule, _ state: String, after now: Date) -> Date? {
+        let spans = schedule.spans
+        guard !spans.isEmpty, !spans.contains(where: { $0.length >= WeekTime.week }) else { return nil }
+        let seconds = WeekTime.seconds(of: now, calendar: calendar)
+        // The blocked time that starts next, after now.
+        func wait(_ span: Schedule.Span) -> Int {
+            let wait = ((span.start - seconds) % WeekTime.week + WeekTime.week) % WeekTime.week
+            return wait == 0 ? WeekTime.week : wait
+        }
+        guard let next = spans.min(by: { wait($0) < wait($1) }) else { return nil }
+        let end = state == "Disable" ? (schedule.span(containing: seconds) ?? next).end : next.start
+        return WeekTime.date(at: end, after: now.addingTimeInterval(1), calendar: calendar)
+    }
+
+    // MARK: - Time limits
+
+    /// A time limit's settings (mst.py: config).
+    static func timeLimit(_ id: String) -> RouterCall { .sysbus("ToD:getMST", ["id": .string(id)]) }
+
+    /// The IDs of the time limits (mst.py: get); nil if the fixture has no list.
+    func timeLimitIDs() -> [String]? {
+        fixture.entry(for: .sysbus("ToD:listMST"))?.answer?["data"]?["ids"]?.arrayValue?.compactMap(\.stringValue)
+    }
+
+    /// Creates or changes a time limit. A new one starts at the whole day, 1440 minutes, on every day, and the days
+    /// given change, as pyinternetbox's tests found on the router.
+    func setTimeLimit(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let id = parameters["id"]?.stringValue else { throw Self.failed("setMST") }
+        let current = fixture.entry(for: Self.timeLimit(id))?.answer?["data"]
+        let wholeDay = JSONValue(TimeLimit.wholeDay)
+        var allowed =
+            current?["allowedTime"]?.objectValue
+            ?? Dictionary(uniqueKeysWithValues: Weekday.allCases.map { ($0.routerKey, wholeDay) })
+        allowed.merge(parameters["allowedTime"]?.objectValue ?? [:]) { _, given in given }
+        let enable = parameters["enable"]?.boolValue ?? true
+        let limit: JSONValue = [
+            "allowedTime": .object(allowed), "enable": .bool(enable), "status": enable ? "Active" : "Disabled",
+            "subject": parameters["subject"] ?? current?["subject"] ?? .null,
+        ]
+        setAnswer(
+            ["data": limit, "status": .null], for: Self.timeLimit(id), function: "mst.config",
+            arguments: ["id": .string(id)])
+        let ids = timeLimitIDs() ?? []
+        if !ids.contains(id) {
+            setTimeLimitIDs(ids + [id])
+        }
+        return ["status": true]
+    }
+
+    /// Deletes a time limit, with its use.
+    func deleteTimeLimit(_ parameters: [String: JSONValue]) -> JSONValue {
+        guard let id = parameters["id"]?.stringValue else { return ["status": false] }
+        if let ids = timeLimitIDs(), ids.contains(id) {
+            setTimeLimitIDs(ids.filter { $0 != id })
+        }
+        removeEntries(for: Self.timeLimit(id))
+        removeEntries(for: Self.timeLimitUse(id))
+        return ["status": true]
+    }
+
+    func setTimeLimitIDs(_ ids: [String]) {
+        setAnswer(
+            ["data": ["ids": .array(ids.map(JSONValue.string))], "status": .null], for: .sysbus("ToD:listMST"),
+            function: "mst.get")
+    }
+
+    /// Today's use of a time limit (mst.py: stats).
+    static func timeLimitUse(_ id: String) -> RouterCall { .sysbus("ToD:statsMST", ["id": .string(id)]) }
+
+    /// Today's use of a time limit: the minutes used, which don't grow in the demo, and what's left of today's limit.
+    func timeLimitUse(_ id: String, at now: Date) -> JSONValue? {
+        guard let limit = fixture.entry(for: Self.timeLimit(id))?.answer?["data"] else { return nil }
+        let consumed = fixture.entry(for: Self.timeLimitUse(id))?.answer?["data"]?["consumed"]?.intValue ?? 0
+        let today = Weekday(of: now, calendar: calendar).routerKey
+        let allowed = limit["allowedTime"]?[today]?.intValue ?? Int64(TimeLimit.wholeDay)
+        return [
+            "data": [
+                "consumed": .int(consumed), "enable": limit["enable"] ?? false,
+                "left": .int(max(0, allowed - consumed)), "status": limit["status"] ?? .null,
+            ],
+            "status": .null,
+        ]
+    }
+
+    // MARK: - Devices
+
+    /// Every device, as `devices.get()` reads them.
+    static let deviceList = RouterCall.ws("Devices", "get", ["expression": .null, "flags": .null])
+
+    /// Whether a value is the device with this key: an object with its "Key" and the router's "Names".
+    static func isDevice(_ value: JSONValue, key: String) -> Bool {
+        value["Key"]?.stringValue == key && value["Names"] != nil
+    }
+
+    /// A device in the list of every device.
+    func device(_ key: String) -> JSONValue? {
+        fixture.entry(for: Self.deviceList)?.answer?["status"]?.arrayValue?.first { Self.isDevice($0, key: key) }
+    }
+
+    /// Applies `edit` to a device in every answer that has it. False if there's none.
+    func editDevice(_ key: String, _ edit: (JSONValue) -> JSONValue) -> Bool {
+        var found = false
+        for index in fixture.entries.indices {
+            guard let answer = fixture.entries[index].answer else { continue }
+            fixture.entries[index].answer = answer.mapped { value in
+                guard Self.isDevice(value, key: key) else { return value }
+                found = true
+                return edit(value)
+            }
+        }
+        return found
+    }
+
+    /// Removes a device from every list.
+    func removeDevice(_ key: String) {
+        for index in fixture.entries.indices {
+            guard let answer = fixture.entries[index].answer else { continue }
+            fixture.entries[index].answer = answer.mapped { value in
+                guard case .array(let items) = value else { return value }
+                return .array(items.filter { !Self.isDevice($0, key: key) })
+            }
+        }
+    }
+
+    /// Renames a device or sets its type, as the web UI does: its "Name" or "DeviceType", and the web UI's entry in
+    /// its "Names" or "DeviceTypes".
+    func setDevice(_ key: String, _ settings: [String: JSONValue]) throws -> JSONValue {
+        let found = editDevice(key) { device in
+            var device = device
+            if let name = settings["Name"]?.stringValue {
+                let names = Self.settingWebUI(in: device["Names"], ["Name": .string(name)], new: ["Suffix": ""])
+                device = device.setting("Name", .string(name)).setting("Names", names)
+            }
+            if let type = settings["DeviceType"]?.stringValue {
+                let types = Self.settingWebUI(in: device["DeviceTypes"], ["Type": .string(type)])
+                device = device.setting("DeviceType", .string(type)).setting("DeviceTypes", types)
+            }
+            return device
+        }
+        guard found else { throw Self.notFound("set") }
+        return ["status": true]
+    }
+
+    /// A device's names or types with `values` in the web UI's entry, which is added if it's missing.
+    static func settingWebUI(
+        in list: JSONValue?, _ values: [String: JSONValue], new extra: [String: JSONValue] = [:]
+    ) -> JSONValue {
+        var items = list?.arrayValue ?? []
+        if let index = items.firstIndex(where: { $0["Source"] == "webui" }) {
+            items[index] = setting(values, in: items[index])
+        } else {
+            items.append(setting(values.merging(extra) { value, _ in value }, in: ["Id": "webui", "Source": "webui"]))
+        }
+        return .array(items)
+    }
+
+    /// An object with these values set, leaving out nulls.
+    static func setting(_ values: [String: JSONValue], in object: JSONValue) -> JSONValue {
+        values.filter { !$0.value.isNull }.reduce(object) { $0.setting($1.key, $1.value) }
+    }
+
+    // MARK: - Wi-Fi
+
+    /// Whether Wi-Fi is on (wifi.py: status).
+    static let wifiStatus = RouterCall.sysbus("NMC/Wifi:get").withoutLogin()
+    /// The guest Wi-Fi (wifi.py: guest).
+    static let guestStatus = RouterCall.sysbus("NMC/Guest:get")
+    /// The Wi-Fi network entries (SSW), e.g. "priv5g" (wifi.py: ssid).
+    static let networkEntries = RouterCall.sysbus("SSW/DataElements/Network/SSID:get")
+    static let networkEntryPath = "SSW/DataElements/Network/SSID/"
+
+    /// The access points, radios and base settings below an interface, "lan" or "guest".
+    func interfaceMIBs(_ interface: String) -> JSONValue? {
+        let path = JSONValue.string("/sysbus/NeMo/Intf/\(interface):getMIBs")
+        return fixture.entries.first { $0.call["path"] == path }?.answer?["status"]
+    }
+
+    /// The access points below an interface: the Wi-Fi's below "lan", e.g. "wl0" and "wl1"; below "guest" also the
+    /// guest Wi-Fi's, e.g. "wlguest2".
+    func accessPoints(_ interface: String) -> Set<String> {
+        Set((interfaceMIBs(interface)?["wlanvap"]?.objectValue ?? [:]).keys)
+    }
+
+    /// Changes the status of every `getMIBs` answer, e.g. the access points below "lan" and "guest".
+    func editMIBs(_ edit: (JSONValue) -> JSONValue) {
+        for index in fixture.entries.indices {
+            guard let path = fixture.entries[index].call["path"]?.stringValue, path.hasPrefix("/sysbus/NeMo/Intf/"),
+                path.hasSuffix(":getMIBs"), let answer = fixture.entries[index].answer, let status = answer["status"]
+            else { continue }
+            fixture.entries[index].answer = answer.setting("status", edit(status))
+        }
+    }
+
+    /// Brings access points up or down, in every answer that lists them.
+    func setAccessPoints(_ names: Set<String>, up: Bool) {
+        editMIBs { status in
+            guard var accessPoints = status["wlanvap"]?.objectValue else { return status }
+            for name in names {
+                accessPoints[name] = accessPoints[name]?.setting("VAPStatus", up ? "Up" : "Down")
+            }
+            return status.setting("wlanvap", .object(accessPoints))
+        }
+    }
+
+    /// Turns Wi-Fi on or off. Off takes every access point down and turns the guest Wi-Fi off; on brings the Wi-Fi's
+    /// access points up, and the guest Wi-Fi stays off (wifi.py: set_enabled).
+    func setWiFi(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let enable = parameters["Enable"]?.boolValue else { throw Self.failed("set") }
+        let found = editAnswers(to: Self.wifiStatus) { answer in
+            answer.setting(path: ["data", "Enable"], .bool(enable)).setting(path: ["data", "Status"], .bool(enable))
+        }
+        guard found else { throw Self.notFound("set") }
+        if enable {
+            setAccessPoints(accessPoints("lan"), up: true)
+        } else {
+            setAccessPoints(accessPoints("lan").union(accessPoints("guest")), up: false)
+            editAnswers(to: Self.guestStatus) { answer in
+                answer.setting(path: ["data", "Enable"], false).setting(path: ["data", "Status"], "Disabled")
+            }
+        }
+        return ["status": true]
+    }
+
+    /// Turns the guest Wi-Fi on or off. Its access points only come up while Wi-Fi is on.
+    func setGuestWiFi(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let enable = parameters["Enable"]?.boolValue else { throw Self.failed("set") }
+        let found = editAnswers(to: Self.guestStatus) { answer in
+            answer.setting(path: ["data", "Enable"], .bool(enable))
+                .setting(path: ["data", "Status"], enable ? "Enabled" : "Disabled")
+        }
+        guard found else { throw Self.notFound("set") }
+        let wifiOn = fixture.entry(for: Self.wifiStatus)?.answer?["data"]?["Enable"]?.boolValue ?? true
+        setAccessPoints(accessPoints("guest").subtracting(accessPoints("lan")), up: enable && wifiOn)
+        return ["status": true]
+    }
+
+    /// Sets the hours after which the guest Wi-Fi turns off. The demo doesn't turn it off.
+    func setGuestTimer(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let hours = parameters["Timeout"]?.intValue else { throw Self.failed("setActivationTimer") }
+        let interface = parameters["InterfaceName"] ?? "guest"
+        setAnswer(
+            ["status": .int(hours)], for: .sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": interface]),
+            function: "wifi.activation_timer")
+        if interface == "guest" {
+            editAnswers(to: Self.guestStatus) { $0.setting(path: ["data", "ActivationTimeout"], .int(hours)) }
+        }
+        return ["status": true]
+    }
+
+    /// Saves access point or radio settings: into every answer that lists them, and an access point's name, password
+    /// and visibility into the network entry of its band (SSW). Answers with a null status, as the router does.
+    func setWLANConfig(_ accessPoint: String, _ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard accessPoints("lan").union(accessPoints("guest")).contains(accessPoint) else {
+            throw Self.notFound("setWLANConfig")
+        }
+        guard let mibs = parameters["mibs"]?.objectValue else { throw Self.failed("setWLANConfig") }
+        editMIBs { Self.merged(mibs, into: $0) }
+        if let settings = mibs["wlanvap"]?[accessPoint] {
+            copyToNetworkEntry(accessPoint, settings)
+        }
+        return ["status": .null]
+    }
+
+    /// Settings merged into a `getMIBs` answer's status: into the access points and radios it has, e.g. "wlanvap" ›
+    /// "wl0", leaving out nulls.
+    static func merged(_ mibs: [String: JSONValue], into status: JSONValue) -> JSONValue {
+        var status = status
+        for (group, interfaces) in mibs {
+            for (name, settings) in interfaces.objectValue ?? [:] {
+                guard let current = status[group]?[name] else { continue }
+                status = status.setting(path: [group, name], deepMerged(settings, into: current))
+            }
+        }
+        return status
+    }
+
+    static func deepMerged(_ value: JSONValue, into current: JSONValue) -> JSONValue {
+        guard let changes = value.objectValue, var object = current.objectValue else { return value }
+        for (key, change) in changes where !change.isNull {
+            object[key] = object[key].map { deepMerged(change, into: $0) } ?? change
+        }
+        return .object(object)
+    }
+
+    /// Gives the network entry of an access point's band, e.g. "priv5g" for "wl0", the access point's name, password
+    /// and visibility. The entries of the Wi-Fi ("lan") and the guest Wi-Fi ("guest") are apart; the one this router
+    /// serves itself has "HasLocalBSS".
+    func copyToNetworkEntry(_ accessPoint: String, _ settings: JSONValue) {
+        let group = accessPoints("lan").contains(accessPoint) ? "lan" : "guest"
+        guard let mibs = interfaceMIBs(group),
+            let radio = mibs["base"]?[accessPoint]?["LLIntf"]?.objectValue?.keys.sorted().first,
+            let band = mibs["wlanradio"]?[radio]?["OperatingFrequencyBand"]?.stringValue
+        else { return }
+        // The entries' band is a number, e.g. "5" for "5GHz".
+        let number = band.replacingOccurrences(of: "GHz", with: "")
+        let values: [String: JSONValue] = [
+            "SSID": settings["SSID"] ?? .null, "PassPhrase": settings["Security"]?["KeyPassPhrase"] ?? .null,
+            "SSIDAdvertisementEnabled": settings["SSIDAdvertisementEnabled"] ?? .null,
+        ]
+        editAnswers(to: Self.networkEntries) { answer in
+            guard var entries = answer["status"]?.objectValue else { return answer }
+            for (name, entry) in entries
+            where entry["GroupName"]?.stringValue == group && entry["HasLocalBSS"]?.boolValue == true
+                && entry["Band"].map({ $0.stringValue ?? $0.jsonString() }) == number
+            {
+                entries[name] = Self.setting(values, in: entry)
+            }
+            return answer.setting("status", .object(entries))
+        }
+    }
+
+    /// Changes a network entry, e.g. "priv6g" when the 5 GHz network's settings are copied to the 6 GHz network.
+    func setNetworkEntry(_ name: String, _ parameters: [String: JSONValue]) throws -> JSONValue {
+        var found = false
+        editAnswers(to: Self.networkEntries) { answer in
+            guard let entry = answer["status"]?[name] else { return answer }
+            found = true
+            return answer.setting(path: ["status", name], Self.setting(parameters, in: entry))
+        }
+        guard found else { throw Self.notFound("set") }
+        return ["status": true]
+    }
+
+    // MARK: - Lights
+
+    func setLight(_ light: String, _ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let brightness = parameters["Brightness"] else { throw Self.failed("set") }
+        let found = editAnswers(to: .sysbus("LEDs/LED/\(light):get")) { answer in
+            answer.setting(path: ["status", "Brightness"], brightness)
+        }
+        guard found else { throw Self.notFound("set") }
+        return ["status": true]
+    }
+
+    // MARK: - Fixed IP addresses
+
+    /// A pool's fixed addresses (dhcp.py: static_leases).
+    static func staticLeases(_ pool: String) -> RouterCall { .sysbus("DHCPv4/Server/Pool/\(pool):getStaticLeases") }
+
+    /// A pool's network, with the router's address in it: the home network's, or the guest Wi-Fi's.
+    func network(of pool: String) -> LocalNetwork? {
+        switch pool {
+        case "default":
+            fixture.entry(for: .sysbus("NMC:getLANIP"))?.answer?["data"].flatMap { LANAddress(json: $0).network }
+        case "guest": fixture.entry(for: Self.guestStatus)?.answer?["data"].map { GuestNetwork(json: $0).network }
+        default: nil
+        }
+    }
+
+    /// Reserves an address for a device, in place of its own reservation. Refused, as the demo takes the router to do
+    /// (08): an address outside the pool's network, its network and broadcast addresses, the router's own, and one
+    /// reserved for another device.
+    func addStaticLease(pool: String, _ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let leases = fixture.entry(for: Self.staticLeases(pool))?.answer?["status"]?.arrayValue,
+            let network = network(of: pool)
+        else { throw Self.notFound("addStaticLease") }
+        guard let mac = parameters["MACAddress"]?.stringValue?.lowercased(),
+            let ip = parameters["IPAddress"]?.stringValue,
+            let address = IPv4Address(ip), network.contains(address),
+            ![network.address, network.networkAddress, network.broadcastAddress].contains(address),
+            !leases.contains(where: { $0["IPAddress"]?.stringValue == ip && Self.mac(of: $0) != mac })
+        else { throw Self.failed("addStaticLease") }
+        let lease: JSONValue = [
+            "IPAddress": .string(ip), "LeasePath": .string("DHCPv4.Server.Pool.\(pool).Rule.default.Lease.01:\(mac)"),
+            "MACAddress": .string(mac),
+        ]
+        var updated = leases
+        if let index = leases.firstIndex(where: { Self.mac(of: $0) == mac }) {
+            updated[index] = lease
+        } else {
+            updated.append(lease)
+        }
+        setAnswer(["status": .array(updated)], for: Self.staticLeases(pool), function: "dhcp.static_leases")
+        return ["status": true]
+    }
+
+    func deleteStaticLease(pool: String, _ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let leases = fixture.entry(for: Self.staticLeases(pool))?.answer?["status"]?.arrayValue else {
+            throw Self.notFound("deleteStaticLease")
+        }
+        let mac = parameters["MACAddress"]?.stringValue?.lowercased()
+        setAnswer(
+            ["status": .array(leases.filter { Self.mac(of: $0) != mac })], for: Self.staticLeases(pool),
+            function: "dhcp.static_leases")
+        return ["status": true]
+    }
+
+    /// A lease's MAC address, in lower case as the router writes it.
+    static func mac(of lease: JSONValue) -> String? { lease["MACAddress"]?.stringValue?.lowercased() }
+
+    // MARK: - VPN
+
+    static let vpnApp = RouterCall.sysbus("WireGuard:_get")
+    static let vpnServers = RouterCall.sysbus("WireGuard/Server:_get")
+    static let vpnClients = RouterCall.sysbus("WireGuard/Server/default/Client:_get")
+    static let vpnClientPath = "WireGuard/Server/default/Client/"
+
+    /// A VPN device's connection (wireguard.py: client_status).
+    static func vpnClientStatus(_ name: String) -> RouterCall {
+        .sysbus("\(vpnClientPath)\(name)/InfoStats:_get")
+    }
+
+    /// A key in WireGuard's form: 32 bytes of `byte`, in base 64. Made up, as the fixture's are.
+    static func fakeKey(_ byte: Int) -> String {
+        Data(repeating: UInt8(truncatingIfNeeded: byte), count: 32).base64EncodedString()
+    }
+
+    /// The number in a WireGuard path, e.g. 2 in "WireGuard.Server.1.Client.2.".
+    static func number(in path: String) -> Int? {
+        path.split(separator: ".").last.flatMap { Int($0) }
+    }
+
+    /// Changes the VPN server named "default". False if there's none.
+    func editVPNServer(_ edit: (JSONValue) -> JSONValue) -> Bool {
+        var found = false
+        editAnswers(to: Self.vpnServers) { answer in
+            guard var servers = answer["status"]?.objectValue else { return answer }
+            for (path, server) in servers where server["Alias"] == "default" {
+                servers[path] = edit(server)
+                found = true
+            }
+            return answer.setting("status", .object(servers))
+        }
+        return found
+    }
+
+    /// Turns the VPN server on or off.
+    func setVPNServer(_ settings: [String: JSONValue]) throws -> JSONValue {
+        guard let enable = settings["Enable"]?.boolValue else { throw Self.failed("_set") }
+        let found = editVPNServer { server in
+            server.setting("Enable", .bool(enable)).setting("Status", enable ? "Enabled" : "Disabled")
+        }
+        guard found else { throw Self.notFound("_set") }
+        return ["status": true]
+    }
+
+    /// Creates the VPN server, as the router names it, "default". The router refuses a second one.
+    func addVPNServer() throws -> JSONValue {
+        let servers = fixture.entry(for: Self.vpnServers)?.answer?["status"]?.objectValue ?? [:]
+        guard !servers.values.contains(where: { $0["Alias"]?.isTruthy == true }) else {
+            throw Self.failed("_add", "duplicate keys")
+        }
+        let server: JSONValue = [
+            "Alias": "default", "Enable": false, "ListenPort": 51820, "PublicKey": .string(Self.fakeKey(3)),
+            "ServerHostName": "", "Status": "Disabled", "SubnetIPv4": "10.0.1.0/24", "SubnetOffsetIPv6": -1,
+        ]
+        setAnswer(
+            ["status": ["WireGuard.Server.": [:], "WireGuard.Server.1.": server]], for: Self.vpnServers,
+            function: "wireguard.server_status")
+        if fixture.entry(for: Self.vpnClients) == nil {
+            setAnswer(
+                ["status": ["WireGuard.Server.1.Client.": [:]]], for: Self.vpnClients, function: "wireguard.clients")
+        }
+        return ["status": true]
+    }
+
+    /// Adds a VPN device: off, without keys until its configuration is made, at the next free address of the VPN.
+    func addVPNClient(_ settings: [String: JSONValue]) throws -> JSONValue {
+        guard let name = settings["Alias"]?.stringValue, !name.isEmpty else { throw Self.failed("_add") }
+        guard var clients = fixture.entry(for: Self.vpnClients)?.answer?["status"]?.objectValue else {
+            throw Self.notFound("_add")
+        }
+        guard !clients.values.contains(where: { $0["Alias"]?.stringValue == name }) else {
+            throw Self.failed("_add", "duplicate keys")
+        }
+        let number = (clients.keys.compactMap(Self.number(in:)).max() ?? 0) + 1
+        let subnet =
+            fixture.entry(for: Self.vpnServers)?.answer?["status"]?.objectValue?.values
+            .first { $0["Alias"] == "default" }?["SubnetIPv4"]?.stringValue ?? "10.0.1.0/24"
+        let prefix = subnet.split(separator: "/").first.map {
+            $0.split(separator: ".").dropLast().joined(separator: ".")
+        }
+        let used = Set(clients.values.compactMap { $0["PrivateIPAddress"]?.stringValue })
+        let address = (2...254).lazy.map { "\(prefix ?? "10.0.1").\($0)" }.first { !used.contains($0) } ?? ""
+        let path = "WireGuard.Server.1.Client.\(number)."
+        clients[path] = [
+            "Alias": .string(name), "Enable": false, "ExtraData": settings["ExtraData"] ?? "", "IntranetAccess": true,
+            "PreSharedKey": "", "PrivateIPAddress": .string(address), "PublicIPv6Address": "", "PublicKey": "",
+            "Status": "Disabled",
+        ]
+        setAnswer(["status": .object(clients)], for: Self.vpnClients, function: "wireguard.clients")
+        let stats: JSONValue = [
+            "Connected": false, "ConnectionDuration": 0, "Endpoint": "", "HandshakeDate": "",
+            "LastConnectTimestamp": "0001-01-01T00:00:00Z", "LastConnectionDuration": 0, "ReceivedBytes": .null,
+            "SentBytes": .null,
+        ]
+        setAnswer(
+            ["status": .object(["\(path)InfoStats.": stats])], for: Self.vpnClientStatus(name),
+            function: "wireguard.client_status", arguments: ["alias": .string(name)])
+        return ["status": true]
+    }
+
+    /// Changes a VPN device (`_set`), deletes it (`_del`) or makes its configuration.
+    func changeVPNClient(_ name: String, method: String, _ settings: [String: JSONValue]) throws -> JSONValue {
+        guard var clients = fixture.entry(for: Self.vpnClients)?.answer?["status"]?.objectValue,
+            let path = clients.keys.sorted().first(where: { clients[$0]?["Alias"]?.stringValue == name }),
+            let client = clients[path]
+        else { throw Self.notFound(method) }
+        var answer: JSONValue = ["status": true]
+        switch method {
+        case "_set":
+            clients[path] = Self.setting(settings, in: client)
+        case "_del":
+            clients[path] = nil
+            removeEntries(for: Self.vpnClientStatus(name))
+        case "GeneratePrivateKeyAndGetQRConfig":
+            let number = Self.number(in: path) ?? 0
+            clients[path] = client.setting("PublicKey", .string(Self.fakeKey(0x40 + number)))
+            answer = ["status": .string(vpnConfiguration(client, privateKey: Self.fakeKey(0x80 + number)))]
+        default:
+            throw RouterError.notAvailable("The demo can't change \(Self.vpnClientPath)\(name):\(method).")
+        }
+        setAnswer(["status": .object(clients)], for: Self.vpnClients, function: "wireguard.clients")
+        return answer
+    }
+
+    /// A VPN device's configuration, as the router makes it: the device's key and address, the router's address for
+    /// names, and where it finds the server: the router's public address.
+    func vpnConfiguration(_ client: JSONValue, privateKey: String) -> String {
+        let server = fixture.entry(for: Self.vpnServers)?.answer?["status"]?.objectValue?.values
+            .first { $0["Alias"] == "default" }
+        let lanIP = fixture.entry(for: .sysbus("NMC:getLANIP"))?.answer?["data"]?["Address"]?.stringValue ?? ""
+        let publicIP = fixture.entry(for: .sysbus("NMC:getWANStatus"))?.answer?["data"]?["IPAddress"]?.stringValue ?? ""
+        return """
+            [Interface]
+            PrivateKey = \(privateKey)
+            Address = \(client["PrivateIPAddress"]?.stringValue ?? "")/32
+            DNS = \(lanIP)
+
+            [Peer]
+            PublicKey = \(server?["PublicKey"]?.stringValue ?? "")
+            AllowedIPs = 0.0.0.0/0
+            Endpoint = \(publicIP):\(server?["ListenPort"]?.intValue ?? 51820)
+
+            """
+    }
+
+    // MARK: - Restart
+
+    /// Restarts the router: it doesn't answer for `restartDuration`, and its event channels and speed test end. The
+    /// start is counted and kept in its history, with the reason for the shutdown before.
+    func restart(reason: String, at now: Date) -> JSONValue {
+        let end = now.addingTimeInterval(restartDuration)
+        restartingUntil = end
+        bootedAt = end
+        channels = [:]
+        speedTest = nil
+        var counter: Int64?
+        editAnswers(to: .sysbus("NMC/Reboot:get")) { answer in
+            guard let starts = answer["status"]?["BootCounter"]?.intValue else { return answer }
+            counter = starts + 1
+            let sinceUpgrade = answer["status"]?["RebootSinceLastUpgrade"]?.intValue ?? 0
+            return answer.setting(path: ["status", "BootCounter"], .int(starts + 1))
+                .setting(path: ["status", "RebootSinceLastUpgrade"], .int(sinceUpgrade + 1))
+        }
+        editAnswers(to: .sysbus("NMC/Reboot/Reboot:get")) { answer in
+            guard var history = answer["status"]?.objectValue else { return answer }
+            let numbers = history.keys.compactMap { Int64($0) }.sorted()
+            if let last = numbers.last, let shutdown = history[String(last)] {
+                history[String(last)] = shutdown.setting("ShutdownDate", .string(now.formatted(.iso8601)))
+                    .setting("ShutdownReason", .string(reason))
+            }
+            history[String(counter ?? (numbers.last ?? 0) + 1)] = [
+                "BootDate": .string(end.formatted(.iso8601)), "BootReason": "NMC",
+                "ShutdownDate": "0001-01-01T00:00:00Z", "ShutdownReason": "",
+            ]
+            // The router keeps its last 10 starts.
+            for number in history.keys.compactMap({ Int64($0) }).sorted().dropLast(10) {
+                history[String(number)] = nil
+            }
+            return answer.setting("status", .object(history))
+        }
+        return ["status": true]
+    }
+
+    // MARK: - Speed test
+
+    /// Starts a speed test, which replaces one that runs.
+    func startSpeedTest(_ parameters: [String: JSONValue], at now: Date) -> JSONValue {
+        speedTest = SpeedTestRun(started: now, origin: parameters["origin"]?.stringValue ?? "webui")
+        return ["status": .string(Self.speedTestText([("status", "SUCCESS"), ("downloadDuration", 10_000)]))]
+    }
+
+    /// The speed test's state, as the router reports it while it runs (pyinternetbox's tests recorded one): the ping
+    /// for 2 s, the download for 10 s and its result for 2 s, then the upload the same way. The progress and the time
+    /// left count the download and upload only. About 8.1 Gbit/s down and 7.7 Gbit/s up, as recorded on a 10 Gbit/s
+    /// line, a little different each time. Nil when none runs: the fixture's "IDLE".
+    func speedTestStatus(at now: Date) -> JSONValue? {
+        guard let run = speedTest else { return nil }
+        let t = now.timeIntervalSince(run.started)
+        let seed = run.started.timeIntervalSince1970
+        let download = 8_120 * (1 + 0.012 * sin(seed / 7))
+        let upload = 7_680 * (1 + 0.012 * cos(seed / 5))
+        let measuring = 0.97 + 0.03 * sin(t * 1.7)
+        // `measured`: the seconds of the download and upload done, 0 to 20.
+        func status(_ event: String, measured: Double, _ values: [(String, JSONValue)]) -> JSONValue {
+            let fields: [(String, JSONValue)] = [
+                ("event", .string(event)), ("origin", .string(run.origin)),
+                ("progress", .int(Int64(max(1, Int(measured / 20 * 100))))),
+                ("time_remaining", Self.number(20 - measured, places: 1)),
+            ]
+            return ["status": .string(Self.speedTestText(fields + values))]
+        }
+        switch t {
+        case ..<2:
+            let ping = Self.number(1.6 + 0.15 * sin(seed), places: 3)
+            return status("PROGRESS_PING", measured: 0, [("current_value", ping)])
+        case ..<12:
+            let speed = Self.number(download * measuring, places: 2)
+            return status("PROGRESS_DOWNLOAD", measured: t - 2, [("current_value", speed)])
+        case ..<14:
+            let result = Self.number(download, places: 2)
+            return status("DOWNLOAD_DONE", measured: 10, [("average", result), ("max", result)])
+        case ..<24:
+            let speed = Self.number(upload * measuring, places: 2)
+            return status("PROGRESS_UPLOAD", measured: t - 4, [("current_value", speed)])
+        case ..<26:
+            let result = Self.number(upload, places: 2)
+            return status("UPLOAD_DONE", measured: 20, [("average", result), ("max", result)])
+        default:
+            speedTest = nil
+            return nil
+        }
+    }
+
+    /// JSON as the speed test writes it, in a string: `{\n\t"event":\t"IDLE"\n}`.
+    static func speedTestText(_ fields: [(String, JSONValue)]) -> String {
+        let lines = fields.map { "\t\(JSONValue.string($0.0).jsonString()):\t\($0.1.jsonString())" }
+        return "{\n" + lines.joined(separator: ",\n") + "\n}"
+    }
+
+    /// A number rounded to `places` decimals: a whole one without them.
+    static func number(_ value: Double, places: Int) -> JSONValue {
+        let scale = pow(10, Double(places))
+        let rounded = (value * scale).rounded() / scale
+        return rounded == rounded.rounded() ? .int(Int64(rounded)) : .double(rounded)
+    }
+}
+
+extension String {
+    /// The part between a prefix and a suffix, e.g. "wl0" in "NeMo/Intf/wl0:setWLANConfig"; nil without both, or with
+    /// nothing between.
+    func between(_ prefix: String, _ suffix: String) -> String? {
+        guard hasPrefix(prefix), hasSuffix(suffix), count > prefix.count + suffix.count else { return nil }
+        return String(dropFirst(prefix.count).dropLast(suffix.count))
+    }
+}

@@ -14,12 +14,14 @@
         var body: some View {
             if let router = app.router {
                 content
+                    .changeHost()
                     .environment(app)
                     .environment(router)
                     .environment(router.devices)
                     .environment(router.wifi)
                     .environment(router.more)
                     .environment(router.live)
+                    .environment(router.changes)
                     .environment(\.advancedMode, app.advancedMode)
                     .task { await router.refresh() }
             } else {

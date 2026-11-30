@@ -17,7 +17,9 @@ public struct Arguments: Sendable {
     }
 
     private func wrong(_ name: String, _ expected: String) -> RouterError {
-        .invalidInput("\(function): \(name) must be \(expected), got \(values[name]?.jsonString() ?? "nothing").")
+        // A password given in the wrong shape mustn't show up in the message.
+        let given = Secrets.isSecretKey(name) ? Secrets.hidden : values[name]?.jsonString() ?? "nothing"
+        return .invalidInput("\(function): \(name) must be \(expected), got \(given).")
     }
 
     public func string(_ name: String) throws -> String {
@@ -40,6 +42,11 @@ public struct Arguments: Sendable {
             throw wrong(name, "a whole number")
         }
         return result
+    }
+
+    public func optionalInt(_ name: String) throws -> Int? {
+        guard value(name) != nil else { return nil }
+        return try int(name)
     }
 
     public func bool(_ name: String, default fallback: Bool? = nil) throws -> Bool {
@@ -83,6 +90,39 @@ public struct Arguments: Sendable {
         }
         return items
     }
+
+    /// Schedule periods, `[{"begin", "end"}]`, with times in seconds since Monday 00:00 or like "Tue 07:30".
+    /// (scheduler.py: _blocked_periods, _week_seconds)
+    public func periods(_ name: String) throws -> [Schedule.Period] {
+        guard let items = value(name)?.arrayValue else { throw wrong(name, "a list of periods") }
+        return try items.map { item in
+            guard let begin = item["begin"], let end = item["end"] else {
+                throw wrong(name, "a list of periods, each with a begin and an end")
+            }
+            return Schedule.Period(
+                begin: try InternetBox.Scheduler.weekSeconds(begin), end: try InternetBox.Scheduler.weekSeconds(end))
+        }
+    }
+
+    /// Minutes for days of the week, e.g. `{"Sat": 240, "sunday": 300}`: a day is named by its first three letters.
+    /// (mst.py: set)
+    public func minutesByDay(_ name: String) throws -> [Weekday: Int]? {
+        guard let value = value(name) else { return nil }
+        guard let object = value.objectValue else { throw wrong(name, "minutes by day, e.g. {\"Sat\": 240}") }
+        var minutes: [Weekday: Int] = [:]
+        for key in object.keys.sorted() {
+            let prefix = key.prefix(3)
+            let routerKey = prefix.prefix(1).uppercased() + prefix.dropFirst().lowercased()
+            guard let day = Weekday.allCases.first(where: { $0.routerKey == routerKey }) else {
+                throw RouterError.invalidInput("“\(routerKey)” isn't a day. Use Mon, Tue, Wed, Thu, Fri, Sat or Sun.")
+            }
+            guard case .int(let number) = object[key], let whole = Int(exactly: number) else {
+                throw wrong(name, "minutes by day, e.g. {\"Sat\": 240}")
+            }
+            minutes[day] = whole
+        }
+        return minutes
+    }
 }
 
 /// Maps each function's name to its Swift function (02 › The API groups). The golden tests and `ibox-probe call` go
@@ -94,6 +134,7 @@ public enum FunctionRegistry {
 
     public static let functions: [String: Function] = [
         // devices
+        "devices.block": { box, arguments in try await box.devices.block(mac: arguments.string("mac")).json },
         "devices.get": { box, arguments in
             try await box.devices.get(
                 expression: arguments.optionalString("expression"), flags: arguments.optionalString("flags")
@@ -102,8 +143,30 @@ public enum FunctionRegistry {
         "devices.info": { box, _ in try await box.devices.info().json },
         "devices.memory_status": { box, _ in try await box.devices.memoryStatus().json },
         "devices.network_xt": { box, _ in try await box.devices.networkXT().json },
+        "devices.remove": { box, arguments in try await box.devices.remove(mac: arguments.string("mac")).json },
+        "devices.rename": { box, arguments in
+            try await box.devices.rename(key: arguments.string("key"), name: arguments.string("name")).json
+        },
+        "devices.set_type": { box, arguments in
+            try await box.devices.setType(key: arguments.string("key"), deviceType: arguments.string("device_type"))
+                .json
+        },
         "devices.summary": { box, _ in try JSONValue(encoding: await box.devices.summary()) },
+        "devices.unblock": { box, arguments in try await box.devices.unblock(mac: arguments.string("mac")).json },
+        "devices.wake_on_lan": { box, arguments in
+            try await box.devices.wakeOnLAN(mac: arguments.string("mac")).json
+        },
         // dhcp
+        "dhcp.add_static_lease": { box, arguments in
+            let pool = try InternetBox.DHCP.Pool(checking: arguments.optionalString("pool") ?? "default")
+            return try await box.dhcp.addStaticLease(
+                mac: arguments.string("mac"), ip: arguments.string("ip"), pool: pool
+            ).json
+        },
+        "dhcp.delete_static_lease": { box, arguments in
+            let pool = try InternetBox.DHCP.Pool(checking: arguments.optionalString("pool") ?? "default")
+            return try await box.dhcp.deleteStaticLease(mac: arguments.string("mac"), pool: pool).json
+        },
         "dhcp.static_leases": { box, arguments in
             let pool = try InternetBox.DHCP.Pool(checking: arguments.optionalString("pool") ?? "default")
             return try await box.dhcp.staticLeases(pool: pool).json
@@ -135,6 +198,12 @@ public enum FunctionRegistry {
             try await box.lan.ethernetPort(arguments.int("port", default: 4)).json
         },
         // led
+        "led.set": { box, arguments in
+            try await box.led.set(
+                InternetBox.LED.Light(checking: arguments.string("type")),
+                brightness: arguments.int("brightness", default: 100)
+            ).json
+        },
         "led.status": { box, arguments in
             try await box.led.status(InternetBox.LED.Light(checking: arguments.string("type"))).json
         },
@@ -142,12 +211,24 @@ public enum FunctionRegistry {
         "mitigation.status": { box, _ in try await box.mitigation.status().json },
         // mst
         "mst.config": { box, arguments in try await box.mst.config(id: arguments.string("id")).json },
+        "mst.delete": { box, arguments in try await box.mst.delete(mac: arguments.string("mac")).json },
         "mst.get": { box, _ in try await box.mst.get().json },
+        "mst.set": { box, arguments in
+            try await box.mst.set(
+                mac: arguments.string("mac"), enable: arguments.bool("enable", default: true),
+                minutesPerDay: arguments.optionalInt("minutes_per_day"),
+                allowedTime: arguments.minutesByDay("allowed_time")
+            ).json
+        },
         "mst.stats": { box, arguments in try await box.mst.stats(id: arguments.string("id")).json },
         "mst.status": { box, _ in try await box.mst.status().json },
         // nmc
         "nmc.ip_conflicts": { box, _ in try await box.nmc.ipConflicts().json },
         "nmc.lan_ip": { box, _ in try await box.nmc.lanIP().json },
+        // Python's default reason; the app sends "Netzli".
+        "nmc.reboot": { box, arguments in
+            try await box.nmc.reboot(reason: arguments.optionalString("reason") ?? "pyinternetbox").json
+        },
         "nmc.reboot_history": { box, _ in try await box.nmc.rebootHistory().json },
         "nmc.reboot_info": { box, _ in try await box.nmc.rebootInfo().json },
         "nmc.status": { box, _ in try await box.nmc.status().json },
@@ -161,7 +242,45 @@ public enum FunctionRegistry {
         "scheduler.device_schedule": { box, arguments in
             try await box.scheduler.deviceSchedule(mac: arguments.string("mac")).json
         },
+        "scheduler.enable_device_schedule": { box, arguments in
+            try await box.scheduler.enableDeviceSchedule(
+                mac: arguments.string("mac"), enable: arguments.bool("enable", default: true)
+            ).json
+        },
+        "scheduler.enable_wifi_schedule": { box, arguments in
+            try await box.scheduler.enableWiFiSchedule(enable: arguments.bool("enable", default: true)).json
+        },
+        "scheduler.override_device_schedule": { box, arguments in
+            let access = try InternetBox.Scheduler.Access(checking: arguments.string("access"))
+            return try await box.scheduler.overrideDeviceSchedule(
+                mac: arguments.string("mac"), access: access,
+                untilNextChange: arguments.bool("until_next_change", default: false)
+            ).json
+        },
+        "scheduler.remove_device_schedule": { box, arguments in
+            try await box.scheduler.removeDeviceSchedule(mac: arguments.string("mac")).json
+        },
+        "scheduler.remove_wifi_schedule": { box, _ in try await box.scheduler.removeWiFiSchedule().json },
+        "scheduler.set_device_schedule": { box, arguments in
+            try await box.scheduler.setDeviceSchedule(
+                mac: arguments.string("mac"), blockedPeriods: arguments.periods("blocked_periods"),
+                enable: arguments.bool("enable", default: true)
+            ).json
+        },
+        "scheduler.set_wifi_schedule": { box, arguments in
+            try await box.scheduler.setWiFiSchedule(
+                offPeriods: arguments.periods("off_periods"), enable: arguments.bool("enable", default: true)
+            ).json
+        },
         "scheduler.wifi_schedule": { box, _ in try await box.scheduler.wifiSchedule().json },
+        // speedtest
+        "speedtest.start": { box, arguments in
+            try await box.speedtest.start(
+                origin: arguments.optionalString("origin") ?? "webui",
+                waitForLANResult: arguments.bool("wait_for_lan_result", default: false)
+            ).json
+        },
+        "speedtest.status": { box, _ in try await box.speedtest.status().json },
         // sysbus
         "sysbus.mibs": { box, arguments in
             try await box.sysbus.mibs(
@@ -179,17 +298,57 @@ public enum FunctionRegistry {
         "wifi.activation_timer": { box, _ in try await box.wifi.activationTimer().json },
         "wifi.guest": { box, _ in try await box.wifi.guest().json },
         "wifi.radio": { box, arguments in try await box.wifi.radio(id: arguments.int("id")).json },
+        "wifi.set_enabled": { box, arguments in try await box.wifi.setEnabled(arguments.bool("enable")).json },
+        "wifi.set_guest_enabled": { box, arguments in
+            try await box.wifi.setGuestEnabled(arguments.bool("enable"), hours: arguments.int("hours", default: 0)).json
+        },
+        "wifi.set_guest_network": { box, arguments in
+            try await box.wifi.setGuestNetwork(
+                ssid: arguments.optionalString("ssid"), password: arguments.optionalString("password")
+            ).json
+        },
+        "wifi.set_network": { box, arguments in
+            let band = try arguments.optionalString("band").map { name in
+                guard let band = WiFiBand(rawValue: name) else {
+                    throw RouterError.invalidInput("The band must be “2.4GHz” or “5GHz”, not “\(name)”.")
+                }
+                return band
+            }
+            return try await box.wifi.setNetwork(
+                ssid: arguments.optionalString("ssid"), password: arguments.optionalString("password"),
+                visible: arguments.optionalBool("visible"), band: band
+            ).json
+        },
         "wifi.ssid": { box, _ in try await box.wifi.ssid().json },
         "wifi.station_stats": { box, arguments in try await box.wifi.stationStats(id: arguments.int("id")).json },
         "wifi.status": { box, _ in try await box.wifi.status().json },
         "wifi.summary": { box, _ in try JSONValue(encoding: await box.wifi.summary()) },
         // wireguard
+        // The result of `wireguard.add_client` is a secret: the VPN device's configuration, with its private key.
+        "wireguard.add_client": { box, arguments in
+            try await box.wireguard.addClient(
+                name: arguments.string("name"), endpoint: arguments.optionalString("endpoint"),
+                intranetAccess: arguments.bool("intranet_access", default: true)
+            ).json
+        },
         "wireguard.app_status": { box, _ in try await box.wireguard.appStatus().json },
         "wireguard.client_status": { box, arguments in
             try await box.wireguard.clientStatus(alias: arguments.string("alias")).json
         },
         "wireguard.clients": { box, _ in try await box.wireguard.clients().json },
+        "wireguard.delete_client": { box, arguments in
+            try await box.wireguard.deleteClient(name: arguments.string("name")).json
+        },
         "wireguard.server_status": { box, _ in try await box.wireguard.serverStatus().json },
+        "wireguard.set_client": { box, arguments in
+            try await box.wireguard.setClient(
+                name: arguments.string("name"), enabled: arguments.optionalBool("enabled"),
+                intranetAccess: arguments.optionalBool("intranet_access")
+            ).json
+        },
+        "wireguard.set_server_enabled": { box, arguments in
+            try await box.wireguard.setServerEnabled(arguments.bool("enable")).json
+        },
     ]
 
     public static var names: Set<String> { Set(functions.keys) }
