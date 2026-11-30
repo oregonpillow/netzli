@@ -69,6 +69,43 @@ final class WiFiTests: XCTestCase {
         expect("Mueller", in: app)
     }
 
+    /// *Edit* on the guest network: a new name and a new password at once, saved without the *This iPhone* warning,
+    /// as the demo's iPhone is on the home Wi-Fi.
+    @MainActor
+    func testEditGuestNetwork() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
+        app.launch()
+        let edit = app.buttons["editGuestNetwork"]
+        app.scroll(to: edit)
+        expectEnabled(edit)
+        edit.tap()
+        XCTAssertTrue(app.navigationBars["Guest network"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["hiddenNetwork"].exists, "the guest network can't be hidden")
+        let save = app.buttons["Save"]
+        XCTAssertFalse(save.isEnabled, "nothing changed yet")
+
+        app.textFields["networkName"].replaceText(with: "Gaeste")
+        expectEnabled(save)
+        let password = app.textFields["newPassword"]
+        password.tap()
+        password.typeText("Gartenhaus-17")
+        expectEnabled(save)
+        screenshot("Edit guest network", of: app)
+        save.tap()
+
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Save")
+        expectNow("Change the guest Wi-Fi settings?", in: app)
+        XCTAssertFalse(app.element("thisIPhoneWarning").exists, "the demo's iPhone is on the home Wi-Fi")
+        confirm.tap()
+        XCTAssertTrue(app.element("networkSaved").waitForExistence(timeout: 30))
+        expect("Devices must now join “Gaeste” with the new password.", in: app)
+        app.navigationBars["Guest network"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Guest network"].waitForNonExistence(timeout: 5))
+        expect("Gaeste", in: app)
+    }
+
     /// The guest Wi-Fi's switch, on Home and on the Wi-Fi tab: off asks first; on asks how long it stays on.
     @MainActor
     func testGuestWiFi() {
