@@ -226,9 +226,22 @@ final class DevicesStore {
         guestLeases.apply(results.1)
     }
 
-    /// The fixed IP address of a device, on the home or the guest network.
-    func fixedAddress(of mac: String) -> StaticLease? {
-        (homeLeases.value ?? []).first { $0.mac == mac } ?? (guestLeases.value ?? []).first { $0.mac == mac }
+    /// The network a device is on, or last was, for its fixed IP address (01 › Devices): the guest Wi-Fi's, or the
+    /// home network's.
+    static func pool(of device: DeviceSummary) -> InternetBox.DHCP.Pool {
+        if case .wifi(_, guest: true) = device.connection { return .guest }
+        return .default
+    }
+
+    /// The fixed IP addresses of the home or the guest network.
+    func leases(in pool: InternetBox.DHCP.Pool) -> Loaded<[StaticLease]> {
+        pool == .guest ? guestLeases : homeLeases
+    }
+
+    /// A device's fixed IP address on the home or the guest network.
+    func fixedAddress(of mac: String, in pool: InternetBox.DHCP.Pool) -> StaticLease? {
+        let mac = mac.uppercased()
+        return (leases(in: pool).value ?? []).first { $0.mac == mac }
     }
 
     func addToSnapshot(_ snapshot: inout Snapshot) {

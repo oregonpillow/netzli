@@ -284,6 +284,11 @@ enum Reload: Hashable, Sendable {
     static func after(_ function: CatalogFunction, arguments: [String: JSONValue]) -> Set<Reload> {
         var reloads = Set((function.readBack?.functions ?? []).compactMap { reload(reading: $0, arguments: arguments) })
         if returningSchedule.contains(function.name) { reloads.insert(.schedules) }
+        if function.name == "devices.remove" {
+            // It deletes the device's fixed IP address and time limit too, which the device list doesn't have.
+            reloads.insert(.fixedAddresses)
+            if let mac = arguments["mac"]?.stringValue { reloads.insert(.timeLimit(mac: mac)) }
+        }
         return reloads
     }
 

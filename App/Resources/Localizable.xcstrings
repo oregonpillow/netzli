@@ -110,6 +110,16 @@
     "%@ · not connected" : {
 
     },
+    "%@, %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ to %3$@"
+          }
+        }
+      }
+    },
     "%@, channel %lld" : {
       "localizations" : {
         "en" : {
@@ -211,6 +221,15 @@
     "All" : {
 
     },
+    "All week" : {
+
+    },
+    "Allow until the schedule next blocks" : {
+
+    },
+    "Allowed" : {
+
+    },
     "Allowed now" : {
 
     },
@@ -221,6 +240,9 @@
 
     },
     "Allowed until you choose Follow the schedule" : {
+
+    },
+    "Always use the same IP address" : {
 
     },
     "App lock" : {
@@ -254,13 +276,16 @@
     "Block internet" : {
 
     },
-    "Block internet blocks this device's internet until you turn it off." : {
+    "Block until the schedule next allows" : {
 
     },
     "Blocked" : {
 
     },
     "Blocked %@" : {
+
+    },
+    "Blocked for %@" : {
 
     },
     "Blocked now" : {
@@ -273,6 +298,9 @@
 
     },
     "Blocked until you choose Follow the schedule" : {
+
+    },
+    "Blocks this device's internet until you turn this off." : {
 
     },
     "Breakdown" : {
@@ -317,10 +345,16 @@
     "Channel width" : {
 
     },
+    "Chooses its icon" : {
+
+    },
     "Christmas tree" : {
 
     },
     "Circle" : {
+
+    },
+    "Clear" : {
 
     },
     "Close" : {
@@ -411,6 +445,15 @@
     "Day" : {
 
     },
+    "Delete" : {
+
+    },
+    "Delete schedule" : {
+
+    },
+    "Delete this schedule? The device's internet is no longer blocked at its times." : {
+
+    },
     "Demo" : {
       "comment" : "Shown at the top of the screen in demo mode."
     },
@@ -488,7 +531,16 @@
     "Downloads since you opened Live. Wired includes traffic inside your home, e.g. from a NAS to a TV, so the parts can add up to more than the internet." : {
 
     },
+    "Drag over times to block them, or over blocked times to allow them again." : {
+
+    },
+    "Each day" : {
+
+    },
     "Enter address" : {
+
+    },
+    "Enter an address like %@." : {
 
     },
     "Enter password" : {
@@ -504,6 +556,12 @@
 
     },
     "Every 5 s." : {
+
+    },
+    "Every day" : {
+
+    },
+    "Every night" : {
 
     },
     "Excellent" : {
@@ -542,10 +600,28 @@
     "Fixed IP addresses on the guest network" : {
 
     },
+    "Fixed IP on the guest network" : {
+
+    },
+    "Fixed IP on the home network" : {
+
+    },
     "Floor lamp" : {
 
     },
+    "Follow the schedule" : {
+
+    },
     "For visitors: they get the internet, but not your devices at home." : {
+
+    },
+    "Forget" : {
+
+    },
+    "Forget device" : {
+
+    },
+    "Forget “%@”? Its fixed IP address, schedule and daily time limit are deleted too. If it connects again, it shows up as a new device." : {
 
     },
     "From the router, every 15 s." : {
@@ -627,6 +703,9 @@
 
     },
     "IPv6 address" : {
+
+    },
+    "Icon" : {
 
     },
     "Indoor sensor" : {
@@ -716,6 +795,9 @@
     "Lights" : {
 
     },
+    "Limit" : {
+
+    },
     "Line" : {
 
     },
@@ -779,6 +861,9 @@
     "Model" : {
 
     },
+    "Monday to Friday" : {
+
+    },
     "Month" : {
 
     },
@@ -812,6 +897,9 @@
     "Netzli" : {
       "comment" : "The app's name.",
       "shouldTranslate" : false
+    },
+    "Netzli can't check the address: it couldn't read the home network's range." : {
+
     },
     "Netzli can't reach your router now." : {
 
@@ -876,6 +964,9 @@
     "No Wi-Fi device used data then." : {
 
     },
+    "No device can have that address." : {
+
+    },
     "No device has a fixed IP address." : {
 
     },
@@ -895,6 +986,9 @@
 
     },
     "No internet connection" : {
+
+    },
+    "No limit" : {
 
     },
     "No readings yet." : {
@@ -922,6 +1016,9 @@
 
     },
     "Not connected" : {
+
+    },
+    "Nothing blocked" : {
 
     },
     "Now" : {
@@ -954,6 +1051,15 @@
     "On" : {
 
     },
+    "On the guest network, %@. The device gets this address when it next connects." : {
+
+    },
+    "On the home network, %@. The device gets this address when it next connects." : {
+
+    },
+    "Once a day's time is used up, the router blocks the device's internet until the next day." : {
+
+    },
     "Only trust it if this is your router, e.g. a Wingo box or one that hasn't been updated. From then on, Netzli accepts only this certificate's key from it." : {
 
     },
@@ -973,6 +1079,9 @@
 
     },
     "Parental controls" : {
+
+    },
+    "Parental controls are off now. Saving turns them on." : {
 
     },
     "Parental controls off" : {
@@ -1053,7 +1162,13 @@
     "Rename" : {
 
     },
+    "Rename device" : {
+
+    },
     "Rename router" : {
+
+    },
+    "Renames the device" : {
 
     },
     "Restart" : {
@@ -1092,6 +1207,9 @@
     "Running for %@" : {
 
     },
+    "Saturday and Sunday" : {
+
+    },
     "Save" : {
 
     },
@@ -1101,13 +1219,22 @@
     "Schedules and daily time limits limit when a device can use the internet." : {
 
     },
+    "School nights" : {
+
+    },
     "Security camera" : {
 
     },
     "See what's on your home network and what the internet is doing." : {
 
     },
+    "Sent. The device shows as connected once it's awake." : {
+
+    },
     "Set a passcode for this iPhone first, in the Settings app under Face ID & Passcode." : {
+
+    },
+    "Set a schedule" : {
 
     },
     "Settings" : {
@@ -1259,6 +1386,21 @@
     "Temperatures" : {
 
     },
+    "That address isn't on the guest network, %@." : {
+
+    },
+    "That address isn't on the home network, %@." : {
+
+    },
+    "That's already another device's fixed IP address." : {
+
+    },
+    "That's already the fixed IP address of %@." : {
+
+    },
+    "That's the router's own address." : {
+
+    },
     "The change may have been made." : {
 
     },
@@ -1376,6 +1518,9 @@
     "This router's certificate can't be checked. Trust this router?" : {
 
     },
+    "This time limit is off now. Saving turns it on." : {
+
+    },
     "Time" : {
 
     },
@@ -1490,6 +1635,12 @@
     "Waiting…" : {
 
     },
+    "Wake up" : {
+
+    },
+    "Wake up works for devices that have Wake-on-LAN turned on." : {
+
+    },
     "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that." : {
 
     },
@@ -1503,6 +1654,9 @@
 
     },
     "Week" : {
+
+    },
+    "Weekdays and weekends" : {
 
     },
     "What changes" : {
