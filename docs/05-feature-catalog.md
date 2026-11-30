@@ -20,7 +20,7 @@ The app doesn't port all of pyinternetbox: only the everyday features and a hand
 ## Totals
 
 - 99 functions in the app: 57 reads, 30 writes, 12 disruptive
-- 49 Everyday, 24 Advanced, 26 Internal
+- 48 Everyday, 24 Advanced, 27 Internal
 - 135 left out, of 234 in pyinternetbox
 
 InternetBoxKit ports exactly the functions in the tables, each with a golden case (02 › *Testing*). To add a left-out function later, give it a tier and a screen in the script's map, run the script again, then port it like the others.
@@ -235,7 +235,7 @@ Python: `internetbox_client/resources/scheduler.py`
 | --- | --- | --- | --- | --- | --- | --- |
 | `complete_schedules(schedule_type: str = WLAN)` | read | Internal | Devices, Internet blocking, Home | yes | `/sysbus/Scheduler:getCompleteSchedules` | type "ToD": every device's schedule in one call: on or off ("enable"), blocked now ("value": "Disable"), overrides. The source of "blocked" in the device list (01). |
 | `device_schedule(mac: str)` | read | Everyday | Device > Schedule | yes | `/sysbus/Scheduler:getSchedule` |  |
-| `enable_device_schedule(mac: str, enable: bool = True)` | **write** | Everyday | Device > Schedule | yes | `/sysbus/Scheduler:enableSchedule` | Read back: `scheduler.device_schedule(mac)`. |
+| `enable_device_schedule(mac: str, enable: bool = True)` | **write** | Internal | Device > Schedule | yes | `/sysbus/Scheduler:enableSchedule` | devices.block and devices.unblock use it, and remove_device_schedule turns the schedule off with it first. *Block internet* is the device's one switch (08). Read back: `scheduler.device_schedule(mac)`. |
 | `enable_wifi_schedule(enable: bool = True)` | **disruptive** | Everyday | Wi-Fi > Schedule | yes | see source | **Ask first** (see below). Read back: `scheduler.wifi_schedule`. |
 | `override_device_schedule(mac: str, access: Literal[allow, block, schedule], until_next_change: bool = False)` | **write** | Everyday | Device > Schedule | yes | see source | "Allow until the schedule next blocks" or "Block until the schedule next allows": until_next_change=True, so they end by themselves. "Follow the schedule" is access "schedule", without until_next_change (01). The web UI doesn't have this. Read back: the schedule it returns. |
 | `remove_device_schedule(mac: str)` | **write** | Everyday | Device > Schedule | yes | `/sysbus/Scheduler:removeSchedules` | Read back: `scheduler.device_schedule(mac)`, which is now {"status": false}. |
@@ -313,7 +313,7 @@ Shown before the change, with the details of the change (secrets hidden). The te
 | `wifi.set_steering_enabled` | turning on | Turn band steering on? The router then moves wireless devices between bands, and they lose their connection for a moment when it does. |
 | `scheduler.set_wifi_schedule` | on, with off periods | Turn Wi-Fi off on a schedule? During the off periods, every wireless device loses its connection.<br>*pyinternetbox: "Turn Wi-Fi off on a schedule? During the off periods, every wireless device loses its connection, including this computer if it's on Wi-Fi."* |
 | `scheduler.enable_wifi_schedule` | turning on | Turn on the Wi-Fi schedule? During its off periods, every wireless device loses its connection.<br>*pyinternetbox: "Turn on the Wi-Fi schedule? During its off periods, every wireless device loses its connection, including this computer if it's on Wi-Fi."* |
-| `wireguard.set_server_enabled` | turning off | Turn off the WireGuard VPN server? Connected VPN clients lose their connection. |
+| `wireguard.set_server_enabled` | turning off | Turn off the VPN? VPN devices that are connected lose their connection.<br>*pyinternetbox: "Turn off the WireGuard VPN server? Connected VPN clients lose their connection."* |
 
 The app adds one more warning of its own: **this iPhone will lose its connection**. It shows when a change affects the network this iPhone is on, e.g. Wi-Fi off, a new Wi-Fi password or channel, or a restart. See 01, *Safety*.
 

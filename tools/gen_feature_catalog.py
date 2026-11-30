@@ -274,7 +274,7 @@ MAP = {
     # scheduler
     "scheduler.complete_schedules": (I, "Devices, Internet blocking, Home", 'type "ToD": every device\'s schedule in one call: on or off ("enable"), blocked now ("value": "Disable"), overrides. The source of "blocked" in the device list (01).'),
     "scheduler.device_schedule": (E, "Device > Schedule", ""),
-    "scheduler.enable_device_schedule": (E, "Device > Schedule", ""),
+    "scheduler.enable_device_schedule": (I, "Device > Schedule", "devices.block and devices.unblock use it, and remove_device_schedule turns the schedule off with it first. *Block internet* is the device's one switch (08)."),
     "scheduler.override_device_schedule": (E, "Device > Schedule", '"Allow until the schedule next blocks" or "Block until the schedule next allows": until_next_change=True, so they end by themselves. "Follow the schedule" is access "schedule", without until_next_change (01). The web UI doesn\'t have this.'),
     "scheduler.remove_device_schedule": (E, "Device > Schedule", ""),
     "scheduler.set_device_schedule": (E, "Device > Schedule", "Week editor. Times are seconds since Monday 00:00; periods across Sunday midnight are split (see 03)."),
@@ -314,8 +314,9 @@ CONDITIONS = {
     ("wireguard", "set_server_enabled"): "turning off",
 }
 
-# The app's own wording, where pyinternetbox's question speaks of "this computer" or the phone line. The app adds its
-# own "This iPhone will lose its connection" warning instead (docs/01-product-spec.md, Safety).
+# The app's own wording, where pyinternetbox's question speaks of "this computer" or the phone line, or of what the app
+# names otherwise, e.g. VPN devices. The app adds its own "This iPhone will lose its connection" warning instead
+# (docs/01-product-spec.md, Safety).
 # fmt: off
 APP_QUESTIONS = {
     ("nmc", "reboot"): "Restart the router? Internet and Wi-Fi will be down for a few minutes.",
@@ -323,6 +324,7 @@ APP_QUESTIONS = {
     ("wifi", "set_enabled"): "Turn off all Wi-Fi networks? Every wireless device will lose its connection.",
     ("scheduler", "set_wifi_schedule"): "Turn Wi-Fi off on a schedule? During the off periods, every wireless device loses its connection.",
     ("scheduler", "enable_wifi_schedule"): "Turn on the Wi-Fi schedule? During its off periods, every wireless device loses its connection.",
+    ("wireguard", "set_server_enabled"): "Turn off the VPN? VPN devices that are connected lose their connection.",
 }
 # fmt: on
 
