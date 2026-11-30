@@ -170,6 +170,9 @@
     "2.4 GHz" : {
 
     },
+    "3 to 16 letters, digits, - or _, starting with a letter." : {
+
+    },
     "4 hours" : {
 
     },
@@ -192,6 +195,9 @@
 
     },
     "A digit" : {
+
+    },
+    "A host name follows your public IP address when it changes." : {
 
     },
     "A lower-case letter" : {
@@ -219,6 +225,12 @@
 
     },
     "Activity" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add a VPN device" : {
 
     },
     "Add a router" : {
@@ -369,6 +381,12 @@
     "Camera" : {
 
     },
+    "Can connect" : {
+
+    },
+    "Can reach devices at home" : {
+
+    },
     "Can't reach the router. Check that this iPhone is on your home Wi-Fi." : {
 
     },
@@ -499,6 +517,9 @@
     "Delete" : {
 
     },
+    "Delete VPN device" : {
+
+    },
     "Delete all" : {
 
     },
@@ -515,6 +536,9 @@
 
     },
     "Delete this schedule? The device's internet is no longer blocked at its times." : {
+
+    },
+    "Delete “%@”? Its configuration stops working." : {
 
     },
     "Demo" : {
@@ -658,6 +682,9 @@
 
     },
     "Fibre type" : {
+
+    },
+    "Finds your router at" : {
 
     },
     "Firmware" : {
@@ -825,6 +852,9 @@
     "Issued to" : {
 
     },
+    "It may have been deleted." : {
+
+    },
     "It restarted by itself" : {
 
     },
@@ -834,10 +864,16 @@
     "Its answer: %@" : {
 
     },
+    "Its configuration stops working." : {
+
+    },
     "Its name doesn't show: devices have to enter it to join." : {
 
     },
     "Its port's traffic, from the router, every 15 s." : {
+
+    },
+    "Keep it safe. It's shown only now: the router doesn't keep the private key." : {
 
     },
     "Kept on this iPhone: the router doesn't keep them." : {
@@ -1081,6 +1117,9 @@
     "No Internet-Box found" : {
 
     },
+    "No VPN device named “%@”" : {
+
+    },
     "No VPN devices yet." : {
 
     },
@@ -1258,6 +1297,9 @@
     "Public IP address" : {
 
     },
+    "Public IP address, %@" : {
+
+    },
     "Public IPv4 address" : {
 
     },
@@ -1265,6 +1307,9 @@
 
     },
     "QR code to join %@" : {
+
+    },
+    "QR code with the configuration of “%@”" : {
 
     },
     "Quick actions" : {
@@ -1351,6 +1396,9 @@
     "Saved" : {
 
     },
+    "Scan it with the WireGuard app on the other device, or send it to the WireGuard app on this iPhone." : {
+
+    },
     "Schedule" : {
 
     },
@@ -1361,6 +1409,9 @@
 
     },
     "See what's on your home network and what the internet is doing." : {
+
+    },
+    "Send to WireGuard" : {
 
     },
     "Sent to the router" : {
@@ -1401,6 +1452,9 @@
 
     },
     "Show password" : {
+
+    },
+    "Show the VPN device's configuration" : {
 
     },
     "Show the Wi-Fi password" : {
@@ -1560,6 +1614,9 @@
     "The %@ network has this name with another password. Use the same password, or another name." : {
 
     },
+    "The VPN is off. This device can connect once it's on." : {
+
+    },
     "The Wi-Fi schedule is off now. Saving turns it on." : {
 
     },
@@ -1678,6 +1735,9 @@
 
     },
     "The speed test ended without a result." : {
+
+    },
+    "There's already a VPN device named “%@”." : {
 
     },
     "They're kept only on this iPhone." : {
@@ -1932,6 +1992,9 @@
     "Wired" : {
 
     },
+    "Without the devices at home, it uses only the internet, through your home." : {
+
+    },
     "Yes" : {
 
     },
@@ -1939,6 +2002,9 @@
 
     },
     "Your iPhone asks whether Netzli may find devices on your local network. Choose Allow." : {
+
+    },
+    "Your public IP address can change. The device then can't connect until you add it again." : {
 
     },
     "Your router" : {

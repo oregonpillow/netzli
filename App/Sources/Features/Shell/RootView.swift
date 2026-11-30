@@ -158,6 +158,7 @@ extension View {
                     case .speedTest: SpeedTestView()
                     case .blocking: BlockingView()
                     case .remoteAccess: RemoteAccessView()
+                    case .vpnClient(let name): VPNClientView(name: name)
                     case .network: NetworkView()
                     case .router: RouterView()
                     case .settings: SettingsView()

@@ -115,4 +115,100 @@ final class MoreTests: XCTestCase {
         app.open("Speed test")
         XCTAssertTrue(app.buttons["startSpeedTest"].waitForExistence(timeout: 5))
     }
+
+    /// The VPN's switch: off asks first, on doesn't. A VPN device's screen: *Can reach devices at home*, and *Delete VPN
+    /// device*, which asks first and goes back to the list. The list's swipe asks too, and *Cancel* keeps the device.
+    @MainActor
+    func testVPN() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "remoteAccess")
+        app.launch()
+        let vpn = app.switches["vpnSwitch"]
+        expect(vpn, value: "1")
+        expectEnabled(vpn)
+        vpn.flip()
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Turn off")
+        expectNow("Turn off the VPN?", in: app)
+        confirm.tap()
+        expect(vpn, value: "0")
+        expectEnabled(vpn)
+        vpn.flip()
+        expect(vpn, value: "1")
+        XCTAssertFalse(confirm.exists, "turning it on doesn't ask")
+
+        app.open("Thomas-Laptop")
+        XCTAssertTrue(app.navigationBars["Thomas-Laptop"].waitForExistence(timeout: 5))
+        expect("Connected for 3 hours", in: app)
+        let home = app.switches["vpnClientReachesHome"]
+        expect(home, value: "1")
+        home.flip()
+        expect(home, value: "0")
+        expectEnabled(home)
+        screenshot("VPN device", of: app)
+        app.goBack()
+        expect("Internet only", in: app)
+
+        app.open("Thomas-Laptop")
+        let delete = app.buttons["deleteVPNDevice"]
+        app.scroll(to: delete)
+        delete.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Delete")
+        expectNow("Delete “Thomas-Laptop”? Its configuration stops working.", in: app)
+        confirm.tap()
+        XCTAssertTrue(app.navigationBars["Remote access"].waitForExistence(timeout: 10), "back to the list")
+        XCTAssertTrue(app.element(containing: "Thomas-Laptop").waitForNonExistence(timeout: 5))
+        expect("Anna-iPhone", in: app)
+
+        // From the list, a swipe: it asks too, and Cancel keeps the device.
+        let anna = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Anna-iPhone")).firstMatch
+        anna.swipeLeft()
+        let swiped = app.buttons["Delete"]
+        if swiped.waitForExistence(timeout: 3), !confirm.exists { swiped.tap() }
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        expectNow("Delete “Anna-iPhone”?", in: app)
+        app.navigationBars.buttons["Cancel"].tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(anna.exists)
+    }
+
+    /// *Add a VPN device*: the name's rule, a name that's taken, then the configuration, once, as a QR code and *Send to
+    /// WireGuard*. The new device is in the list.
+    @MainActor
+    func testAddVPNDevice() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "remoteAccess")
+        app.launch()
+        let add = app.buttons["addVPNDevice"]
+        app.scroll(to: add)
+        expectEnabled(add)
+        add.tap()
+        XCTAssertTrue(app.navigationBars["Add a VPN device"].waitForExistence(timeout: 5))
+        let confirm = app.buttons["addVPNDeviceConfirm"]
+        XCTAssertFalse(confirm.isEnabled, "no name yet")
+        XCTAssertFalse(app.element("vpnNameProblem").exists, "no red while it's empty")
+        expect("muellers.example.net", in: app)
+
+        let name = app.textFields["vpnDeviceName"]
+        name.replaceText(with: "Lena iPad")
+        XCTAssertTrue(app.element("vpnNameProblem").waitForExistence(timeout: 5))
+        XCTAssertFalse(confirm.isEnabled)
+        name.replaceText(with: "Anna-iPhone")
+        expect("There's already a VPN device named “Anna-iPhone”.", in: app)
+        XCTAssertFalse(confirm.isEnabled)
+        name.replaceText(with: "Lena-iPad")
+        XCTAssertTrue(app.element("vpnNameProblem").waitForNonExistence(timeout: 5))
+        screenshot("Add a VPN device", of: app)
+        confirm.tap()
+        enterPasscodeIfAsked()
+
+        XCTAssertTrue(app.element("vpnQRCode").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Lena-iPad"].exists)
+        XCTAssertTrue(app.buttons["Send to WireGuard"].exists)
+        expect("Keep it safe. It's shown only now", in: app)
+        screenshot("VPN configuration", of: app)
+        app.navigationBars["Lena-iPad"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Add a VPN device"].waitForNonExistence(timeout: 5))
+        expect("Lena-iPad", in: app, scrolling: true)
+    }
 }

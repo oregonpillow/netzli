@@ -102,10 +102,14 @@ struct ChangeTests {
 
         var changes: ChangeCoordinator { router.changes }
 
-        init(now: Date = .now) async throws {
+        /// - Parameter thisDevice: this iPhone's MAC address; nil when it isn't on the home network, e.g. away from
+        ///   home, using the VPN.
+        init(now: Date = .now, thisDevice: String? = DemoHousehold.thisDevice) async throws {
             demo = try DemoRouter.household(now: now)
             connection = TestConnection(demo)
-            let router = RouterStore(profile: AppModel.demoProfile(), link: .demo(connection))
+            var profile = AppModel.demoProfile()
+            profile.thisDeviceMAC = thisDevice
+            let router = RouterStore(profile: profile, link: .demo(connection))
             await router.refresh()
             let time = TestTime()
             let waits = WaitLog()
@@ -195,6 +199,15 @@ struct ChangeTests {
         #expect(!CutOff.guestWiFi.cutsOff(.wifi(band: .twoPointFourGHz, guest: false)))
         #expect(!CutOff.guestWiFi.cutsOff(.ethernet(port: "ETH1")))
         #expect(!CutOff.guestWiFi.cutsOff(nil))
+    }
+
+    @Test("The This iPhone warning: the VPN server off, while this iPhone isn't connected to the router itself")
+    func vpn() {
+        #expect(CutOff.vpn.cutsOff(nil), "away from home, through the VPN")
+        #expect(!CutOff.vpn.cutsOff(.wifi(band: .fiveGHz, guest: false)))
+        #expect(!CutOff.vpn.cutsOff(.wifi(band: nil, guest: true)))
+        #expect(!CutOff.vpn.cutsOff(.ethernet(port: "ETH1")))
+        #expect(CutOff.vpn.isImmediate)
     }
 
     @Test("The This iPhone warning: a restart or a restore, always")
