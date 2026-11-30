@@ -137,6 +137,7 @@ public enum LiveTopic: Hashable, Sendable {
     case internet            // S1 once, then S2
     case internetHistory     // S1 every 30 s, for Home
     case networks            // S3 (+ S4)
+    case guestNetwork        // S3 of the guest access points only
     case wifiDevices         // S7 for every main access point
     case ports               // S14 for every port, S5 for those with a link
     case device(mac: String, connection: DeviceConnection)
@@ -160,7 +161,7 @@ public actor LiveEngine {
 - **First speeds**: S3, S4 and S7 have no history, so their first speed needs a second read. Their topics read again 2 s after the first time, then at the pace, so the breakdown and the Wi-Fi devices' speeds show about 2 s after a screen opens, rather than after a whole interval of 5 or 10 s. The same each time a topic starts again, e.g. coming back to Live.
 - **History again**: S5, and S6 for guest devices, have no live counters, so their topic reads the whole log again every 15 s and keeps the samples newer than the last one. That's 72 or 100 small samples. pyinternetbox's `events.log` sends only `type`; asking for fewer samples (`since` and `until`, listed in its `docs/API_MAP.md`) would need pyinternetbox first (AGENTS), so it isn't in v1.
 - **Buffers**: each series keeps up to 30 minutes in memory, also after its topic's last subscriber left, so coming back shows it at once. Nothing is stored on disk.
-- **Shared requests**: one request serves every topic that needs it (S7 serves `wifiDevices` and `device`).
+- **Shared requests**: one request serves every topic that needs it (S7 serves `wifiDevices` and `device`, and S3 of the guest access points serves `networks` and `guestNetwork`).
 - **Limits**: requests go through the connection's limit of 3 at a time (02). A slow answer delays the next poll rather than stacking polls up. The event poll waits outside the limit, with its own timeout (03 › *Event channels*).
 - **Errors**: a failed poll is retried with backoff (2, 4, 8 … up to 30 s). A 404 or 401 "Permission denied" removes that source for the session and hides what depends on it. Where one read covers several items (S3, S7, S11, S14), an item failing alone is only logged, so the others keep their pace. A refused password or a certificate that fails stops reading until the app has connected again (01 › *Connection states*); a lost connection goes to the banner too. The session ends when nothing is watched: the next one measures the clock offset again and tries the removed sources again.
 - **Event channel**: polled again as soon as it answers. Any failed poll, e.g. HTTP 500 for a channel that's gone (also after a new login, 08 › H7), opens a new channel at once, then with the backoff if that fails too.
@@ -170,7 +171,7 @@ public actor LiveEngine {
 | Topic | Gentle | Normal (default) | Fast |
 | --- | --- | --- | --- |
 | `internet` (S2) | 5 s | 2 s | 1 s |
-| `networks` (S3) | 10 s | 5 s | 5 s |
+| `networks`, `guestNetwork` (S3) | 10 s | 5 s | 5 s |
 | `wifiDevices` (S7), `device` | 10 s | 5 s | 2 s |
 | `ports` (S5) | 15 s | 15 s | 15 s (the router's detail) |
 | `ports` (S14) | 60 s | 60 s | 60 s |
@@ -191,14 +192,14 @@ On the Normal pace, Live › Now makes about 2.2 requests a second on an Interne
 | Home › Router | S8, S10 |
 | Live › Internet | S1, then S2 |
 | Live › Breakdown | Wired: the sum of S5 over the ports. Wi-Fi 2.4/5/6: S3 of the main access points on each band. Guest: S3 of the guest access points. |
-| Live › Top devices | Wi-Fi: S7 (main networks only: *Guest Wi-Fi*). Wired: S5 for each port, named after the device when it's alone on the port (S14). |
+| Live › Top devices | Wi-Fi: S7 (main networks only: *Guest Wi-Fi*). Wired: S5 for each port, named after the device when it's alone on the port (S14). A device alone on the guest Wi-Fi: S3 of the guest access points. |
 | Live › Router health | S8, S10 |
 | Live › Wi-Fi radios (A) | S11 |
 | Live › Usage | S13 |
 | Live › a band | S7 of the band's main access points; S3 for the band's total |
-| Device › Now | Wi-Fi: S6 (history), then S7 (live) for speed and signal. Guest Wi-Fi: S6 every 15 s. Wired: S5 of its port, if it's alone on it. |
+| Device › Now | Wi-Fi: S6 (history), then S7 (live) for speed and signal. Guest Wi-Fi: S6 every 15 s, and S3 of the guest access points if it's alone there. Wired: S5 of its port, if it's alone on it. |
 | Device › Data used | S13 |
-| Devices › list | Wi-Fi: S7. Wired: S5 of its port, if it's alone on it (S14). |
+| Devices › list | Wi-Fi: S7. Wired: S5 of its port, if it's alone on it (S14). Guest Wi-Fi: S3 of the guest access points, if it's alone there. |
 | Ports, Port | S5, S14 |
 | Internet › Fibre | S12 |
 
@@ -207,8 +208,11 @@ On the Normal pace, Live › Now makes about 2.2 requests a second on an Interne
 pyinternetbox's `wifi.station_stats(id)` only reaches the main access points (`wl<n>`), not the guest ones (`wlguest2` on the tested box). So in v1:
 
 - The breakdown's *Guest* row works: S3 (`sysbus.net_dev_stats`) takes any interface name.
-- Guest devices aren't in *Top devices*.
+- Guest devices aren't in *Top devices*, except a device alone on the guest Wi-Fi (below).
 - A guest device's screen reads its event log (S6) again every 15 s. The Internet Box 4 keeps none for guest devices: its log is an empty list (08 › H11). So the screen says "The router keeps no speeds for this device on the guest Wi-Fi.", and shows the signal from the device list. No link rates or live signal.
+- **A device alone on the guest Wi-Fi**: the guest access points' traffic (S3) is its own, as a port's is a wired device's when it's alone there (*Wired devices*). Its screen, the device list and *Top devices* show it as the device's speed, and the screen says "The guest Wi-Fi's traffic, from the router, every 5 s. It's the only device there." Those screens watch `guestNetwork`, which reads S3 of the guest access points only (Live › Now reads them with `networks`). S3 has no history, so the chart starts when the app started reading it. On a router that keeps a log for guest devices, the screen shows the log instead.
+  - *Alone* means the only connected device on the guest Wi-Fi in the device list (`DeviceList.aloneOnGuestWiFi`), as the app last loaded it: at launch, back in the foreground, on another network, or after pull to refresh. A device that joins in between counts from the next load.
+  - With nobody on it, the guest access point sent about 1 KB a minute and received nothing (2026-11-30, IB4-00, 15.21.36): that's all S3 adds to the device's own traffic.
 
 Live speeds for each guest device need `station_stats` to take an access point's name. That's a change in pyinternetbox first (02 › *Tools and pyinternetbox*), then here.
 
@@ -240,4 +244,4 @@ The router has a small processor (load average around 2.1 to 2.3 when idle, on t
 - **Traffic by app, website or connection.** The router's connection list (`Conntrack`) needs the `superadmin` account.
 - **Anything older than the router's buffers** (16 to 25 minutes), and **anything while the app is closed**. For weeks of history there's pyinternetbox's Prometheus exporter: mention it in *About*, don't rebuild it.
 - **Wi-Fi details of devices on a WLAN-Box**, for now.
-- **Live speeds of each guest Wi-Fi device**, for now (*Guest Wi-Fi*).
+- **Live speeds of each guest Wi-Fi device**, for now, unless it's alone on the guest Wi-Fi (*Guest Wi-Fi*).

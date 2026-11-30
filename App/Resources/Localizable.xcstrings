@@ -1229,6 +1229,9 @@
     "The first reading can take up to 2 minutes." : {
 
     },
+    "The guest Wi-Fi's traffic, from the router, every %lld s. It's the only device there." : {
+
+    },
     "The line's rate is what the fibre can carry, not your subscription's speed." : {
 
     },

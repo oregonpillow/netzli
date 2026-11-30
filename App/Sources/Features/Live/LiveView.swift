@@ -268,14 +268,14 @@ private struct BreakdownRow: View {
 }
 
 /// The devices and ports using the network most right now (01 › Live, *Top devices*): Wi-Fi devices on the main
-/// networks, and ports, named after their device when it's alone there.
+/// networks, the device alone on the guest Wi-Fi, and ports, named after their device when it's alone there.
 private struct TopDevicesSection: View {
     @Environment(LiveStore.self) private var live
     @Environment(DevicesStore.self) private var devices
 
     var body: some View {
         let snapshot = live.snapshot
-        let users = Array(snapshot.topUsers(now: .now).prefix(10))
+        let users = Array(snapshot.topUsers(now: .now, aloneOnGuestWiFi: devices.aloneOnGuestWiFi).prefix(10))
         let connected = devices.connectedMACs
         let shared = users.contains { item in
             if case .port(let name) = item.user {
@@ -296,6 +296,12 @@ private struct TopDevicesSection: View {
                             symbol: DeviceIcons.symbol(for: devices.device(mac)?.type), name: name(of: mac),
                             detail: snapshot.station(mac)?.band.map { String(localized: "Wi-Fi \(Words.band($0))") },
                             speed: item.speed)
+                    }
+                case .guest(let mac):
+                    NavigationLink(value: Route.device(mac)) {
+                        LiveDeviceRow(
+                            symbol: DeviceIcons.symbol(for: devices.device(mac)?.type), name: name(of: mac),
+                            detail: String(localized: "Guest Wi-Fi"), speed: item.speed)
                     }
                 case .port(let port):
                     PortRow(

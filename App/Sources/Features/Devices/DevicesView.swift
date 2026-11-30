@@ -3,7 +3,7 @@ import LiveMetrics
 import SwiftUI
 
 /// The device list (01 › Devices): connected and offline devices, with search, filters, sorting, badges for this
-/// iPhone, new devices and blocked ones, and the download speed of those the router measures one by one.
+/// iPhone, new devices and blocked ones, and the download speed of those whose traffic the router measures.
 struct DevicesView: View {
     @Environment(AppModel.self) private var app
     @Environment(RouterStore.self) private var router
@@ -89,7 +89,8 @@ struct DevicesView: View {
         .onChange(of: app.navigator.tab, initial: true) { _, tab in
             if tab == .devices { devices.listAppeared() }
         }
-        .watchLive([.wifiDevices, .ports])
+        .watchLive(
+            devices.aloneOnGuestWiFi == nil ? [.wifiDevices, .ports] : [.wifiDevices, .ports, .guestNetwork])
     }
 
     private func row(_ device: DeviceSummary, blocked: Set<String>, speed: Speed? = nil) -> some View {

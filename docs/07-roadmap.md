@@ -114,7 +114,7 @@ Live traffic and health, as in 04.
 - [x] **P2.3 Event channel**: open, long polling with its own timeout outside the limit of 3 (02 › *Session*), a new channel after a new login, `sysinfo` and `cpu` events.
 - [x] **P2.4 Live › Now**: Internet, Breakdown with its filters, Top devices, Router health, (A) Wi-Fi radios.
 - [x] **P2.5 Live › Usage** (S13), and *Usage* on the device screen.
-- [x] **P2.6 Device › Now** (Wi-Fi: S6, then S7; guest Wi-Fi: S6 only, 04 › *Guest Wi-Fi*; wired: its port) and the **Port** screen. The device list's *Activity* sort and its download speeds (01 › *Devices*).
+- [x] **P2.6 Device › Now** (Wi-Fi: S6, then S7; guest Wi-Fi: S6, and the guest access points' S3 when it's alone there, 04 › *Guest Wi-Fi*; wired: its port) and the **Port** screen. The device list's *Activity* sort and its download speeds (01 › *Devices*).
 - [x] **P2.7 Home**: *Internet now* (S1 every 30 s) and the live router health with the CPU (S8).
 - [x] **P2.8 `ibox-probe live`** (02 › *Testing*).
 - [x] **P2.9 Demo**: one simulation behind all sources, so that the figures add up across Live's sections (02 › *Demo*).
