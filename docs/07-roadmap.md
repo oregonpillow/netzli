@@ -132,7 +132,7 @@ Every change in the Everyday tier, made safely.
 
 - [x] **P3.1 `ChangeCoordinator`** (02 › *The app*): questions from `FunctionCatalog`, the *This iPhone* warning, one change at a time, expected disconnections with reconnecting, read-back, errors in plain words.
 - [x] **P3.2 Devices**: rename, icon, *Block internet* with its schedule and the *Right now* choices (01 › *Devices*), the schedule editor (presets; periods across Sunday midnight), daily time limit, fixed IP, Wake-on-LAN, forget. *2026-11-30: *Right now* is one button, for the opposite of what the schedule does now, and a fixed IP isn't edited in place. As the owner asked, the switch is *Block internet* with or without a schedule of its own, and Family is *Internet blocking* (01, 08).*
-- [ ] **P3.3 Wi-Fi**: on and off, editing networks with the live password checklist, guest Wi-Fi on for a time and off, guest settings, the Wi-Fi schedule (the week editor; on, off, delete), *Share new Wi-Fi* after a change.
+- [x] **P3.3 Wi-Fi**: on and off, editing networks with the live password checklist, guest Wi-Fi on for a time and off, guest settings, the Wi-Fi schedule (the week editor; on, off, delete), *Share new Wi-Fi* after a change. *2026-11-30: *Edit* is on each card that `wifi.set_network` can change alone, and waits for the router's settings; the guest Wi-Fi's switch is on Home too, and off while Wi-Fi is off. The question's confirm button is now kept at the bottom of its sheet, as *Edit network*'s longer question hid it (01, 08).*
 - [ ] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Internet blocking (*Add a device*).
 - [x] **P3.5 Port** the Everyday functions that change something (05: tier Everyday, action write or disruptive).
 - [x] **P3.6 Demo**: changes apply in memory, so read-back shows them.
@@ -141,9 +141,9 @@ Every change in the Everyday tier, made safely.
 **Done when**
 
 - Every Everyday function of 05 can be used from its screen.
-- Every disruptive change asks first; unit tests cover the four cases of 01 › *Safety* where the *This iPhone* warning shows. *2026-11-30: the four cases are in `ChangeTests`; the Wi-Fi switch and the device screen ask through `ChangeCoordinator`, and the other screens' changes come with P3.3 and P3.4.*
+- Every disruptive change asks first; unit tests cover the four cases of 01 › *Safety* where the *This iPhone* warning shows. *2026-11-30: the four cases are in `ChangeTests`; the Wi-Fi tab and the device screen ask through `ChangeCoordinator`, and More's changes come with P3.4.*
 - **[owner]** The E2E tests pass on the Internet Box 4, with `IB_E2E_WRITES=1` and with `IB_E2E_DISRUPTIVE=1`.
-- **[owner]** Changing the Wi-Fi password from an iPhone on that Wi-Fi: the app shows "Reconnecting…", offers *Share new Wi-Fi*, and shows the new settings once the iPhone has joined again.
+- **[owner]** Changing the Wi-Fi password from an iPhone on that Wi-Fi: the app shows "Reconnecting…", offers *Share new Wi-Fi*, and shows the new settings once the iPhone has joined again. Both bands must get the new password (08 › H21).
 
 ## P4 · Advanced mode
 
