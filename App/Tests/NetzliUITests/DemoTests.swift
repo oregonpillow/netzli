@@ -56,7 +56,7 @@ final class DemoTests: XCTestCase {
 
         app.showTab("More")
         let screens: [(row: String, shows: String)] = [
-            ("Internet", "203.0.113.1"), ("Family", "Noah's iPad"), ("Remote access", "Thomas-Laptop"),
+            ("Internet", "203.0.113.1"), ("Internet blocking", "Noah's iPad"), ("Remote access", "Thomas-Laptop"),
             ("Network", "192.168.0.254"), ("Router", "15.21.36"), ("Settings", "Advanced mode"),
         ]
         for screen in screens {
@@ -81,7 +81,10 @@ final class DemoTests: XCTestCase {
         screenshot("Device", of: app)
         expect("Link rate", in: app, scrolling: true)
         expect("Last week", in: app, scrolling: true)
-        expect("Parental controls", in: app, scrolling: true)
+        expect("Block internet", in: app, scrolling: true)
+        let schedule = app.buttons["schedule"]
+        app.scroll(to: schedule)
+        XCTAssertTrue(schedule.label.contains("Every night"), schedule.label)
         expect("Daily time limit", in: app, scrolling: true)
         expect("Used up today", in: app, scrolling: true)
         expect("02:00:00:00:00:06", in: app, scrolling: true)
@@ -105,6 +108,30 @@ final class DemoTests: XCTestCase {
         expect(
             "The guest Wi-Fi's traffic, from the router, every 5 s. It's the only device there.", in: app,
             scrolling: true)
+    }
+
+    /// Internet blocking (01): *On* with the *Blocked* badge while a device is blocked now, an override and a used-up
+    /// time limit; *Off* with a schedule that's kept.
+    @MainActor
+    func testInternetBlocking() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "blocking")
+        app.launch()
+        func row(_ name: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        }
+        let ipad = row("Lena's iPad")
+        XCTAssertTrue(ipad.waitForExistence(timeout: 10))
+        XCTAssertTrue(ipad.label.contains("Blocked") && ipad.label.contains("Used up today"), ipad.label)
+        let tv = row("Kids' TV")
+        XCTAssertTrue(tv.label.contains("Always, Allowed until you choose Follow the schedule"), tv.label)
+        XCTAssertFalse(tv.label.contains("Blocked"), tv.label)
+        screenshot("Internet blocking", of: app)
+        let laptop = row("Lena's laptop")
+        app.scroll(to: laptop)
+        XCTAssertTrue(laptop.label.contains("Sun–Thu"), laptop.label)
+        XCTAssertFalse(laptop.label.contains("Blocked"), laptop.label)
+        laptop.tap()
+        XCTAssertTrue(app.navigationBars["Lena's laptop"].waitForExistence(timeout: 5))
     }
 
     /// Live (07 › P2): the internet's speed, the breakdown with its band and port screens, top devices, router health,

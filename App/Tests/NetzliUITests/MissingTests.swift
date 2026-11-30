@@ -45,11 +45,11 @@ final class MissingTests: XCTestCase {
     /// Empty lists say what's normal.
     @MainActor
     func testEmptyLists() {
-        let family = XCUIApplication.netzli(
-            "-reset", "-demo", "-open", "family", "-demoEmpty", "Scheduler:getCompleteSchedules", "-demoEmpty",
+        let blocking = XCUIApplication.netzli(
+            "-reset", "-demo", "-open", "blocking", "-demoEmpty", "Scheduler:getCompleteSchedules", "-demoEmpty",
             "ToD:listMST")
-        family.launch()
-        expect("No device has a schedule yet.", in: family)
+        blocking.launch()
+        expect("No device is blocked", in: blocking)
 
         let remoteAccess = XCUIApplication.netzli(
             "-reset", "-demo", "-open", "remoteAccess", "-demoEmpty", "Client:_get")

@@ -287,6 +287,14 @@ enum Words {
         }
     }
 
+    /// When a device's schedule blocks, on its own (01 › Devices, *Internet blocking*): "Sun–Thu, 21:00–07:00",
+    /// "Every night, 21:00–07:00", or "Always" for all week, as *Block internet* blocks without a schedule of its own.
+    static func blockedTimes(_ summary: ScheduleSummary, calendar: Calendar = .current) -> String {
+        guard summary != .allWeek else { return String(localized: "Always") }
+        let words = schedule(summary, calendar: calendar)
+        return words.prefix(1).localizedUppercase + words.dropFirst()
+    }
+
     static func part(of part: ScheduleSummary.Part, calendar: Calendar) -> String {
         let start = time(minutes: part.start, calendar: calendar)
         let end = time(minutes: part.end, calendar: calendar)
@@ -406,7 +414,7 @@ enum Words {
         }
     }
 
-    /// What a device's schedule does now (01 › Devices, *Internet access*): "Blocked now, until 07:00", "Allowed
+    /// What a device's schedule does now (01 › Devices, *Internet blocking*): "Blocked now, until 07:00", "Allowed
     /// now", or an override's words.
     static func scheduleNow(_ schedule: Schedule, now: Date = .now, calendar: Calendar = .current) -> String {
         switch schedule.override {

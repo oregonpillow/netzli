@@ -462,7 +462,7 @@ struct ChangeTests {
 
     // MARK: - Reading back
 
-    @Test("A time limit's change reaches the device's screen and Family's list, which has only devices with a limit")
+    @Test("A time limit's change reaches the device's screen and Internet blocking's list of devices with a limit")
     func timeLimitReadBack() async throws {
         let home = try await Household()
         let devices = home.router.devices

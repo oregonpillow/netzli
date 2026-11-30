@@ -1,7 +1,7 @@
 import Foundation
 import InternetBoxKit
 
-/// A device's daily time limit and today's use (01 › Devices, *Internet access*). No limit: `limit` is nil.
+/// A device's daily time limit and today's use (01 › Devices, *Internet blocking*). No limit: `limit` is nil.
 struct DeviceTimeLimit: Hashable, Sendable {
     var limit: TimeLimit?
     var use: TimeLimitUse?
@@ -18,7 +18,7 @@ final class DevicesStore {
     var schedules: Loaded<[Schedule]>
     /// Time limits of single devices, by MAC address, for their screens.
     var timeLimits: [String: Loaded<DeviceTimeLimit>] = [:]
-    /// Every device's time limit, by MAC address, for Family.
+    /// Every device's time limit, by MAC address, for Internet blocking.
     var allTimeLimits = Loaded<[String: DeviceTimeLimit]>()
     /// The fixed IP addresses on the home network and on the guest network.
     var homeLeases = Loaded<[StaticLease]>()
@@ -120,11 +120,11 @@ final class DevicesStore {
     // MARK: - Time limits
 
     /// A device's time limit and today's use, for its screen: the IDs first, then its own (`mst.get`, `mst.config`,
-    /// `mst.stats`). Family's list gets it too, once it's loaded.
+    /// `mst.stats`). Internet blocking's list gets it too, once it's loaded.
     func loadTimeLimit(for mac: String) async {
         guard let router, let id = try? InternetBox.MST.id(mac: mac) else { return }
         defer {
-            // Into Family's list as `loadAllTimeLimits()` makes it: by upper-case MAC, only devices with a limit.
+            // Into Internet blocking's list as `loadAllTimeLimits()` makes it: by upper-case MAC, only with a limit.
             if allTimeLimits.value != nil, let loaded = timeLimits[mac]?.value {
                 allTimeLimits.value?[mac.uppercased()] = loaded.limit == nil ? nil : loaded
             }
@@ -151,7 +151,7 @@ final class DevicesStore {
         }
     }
 
-    /// Every device's time limit, for Family: today's use only for limits below a whole day.
+    /// Every device's time limit, for Internet blocking: today's use only for limits below a whole day.
     func loadAllTimeLimits() async {
         guard let router else { return }
         allTimeLimits.start()

@@ -242,6 +242,9 @@
     "Allowed until you choose Follow the schedule" : {
 
     },
+    "Always" : {
+
+    },
     "Always use the same IP address" : {
 
     },
@@ -273,7 +276,13 @@
     "Bands" : {
 
     },
+    "Block a device's internet on its screen in Devices: always, at set times or after a daily time limit." : {
+
+    },
     "Block internet" : {
+
+    },
+    "Block internet is off now. Saving turns it on." : {
 
     },
     "Block until the schedule next allows" : {
@@ -300,7 +309,16 @@
     "Blocked until you choose Follow the schedule" : {
 
     },
+    "Blocks this device's internet at the schedule's times." : {
+
+    },
+    "Blocks this device's internet at the schedule's times. It also turns the daily time limit on and off." : {
+
+    },
     "Blocks this device's internet until you turn this off." : {
+
+    },
+    "Blocks this device's internet until you turn this off. It also turns the daily time limit on and off." : {
 
     },
     "Breakdown" : {
@@ -436,9 +454,6 @@
     "Daily time limit" : {
 
     },
-    "Daily time limit off" : {
-
-    },
     "Data used" : {
 
     },
@@ -568,9 +583,6 @@
 
     },
     "Fair" : {
-
-    },
-    "Family" : {
 
     },
     "Fan" : {
@@ -717,13 +729,10 @@
     "Internet" : {
 
     },
-    "Internet access" : {
-
-    },
     "Internet and devices at home" : {
 
     },
-    "Internet blocked" : {
+    "Internet blocking" : {
 
     },
     "Internet is working" : {
@@ -831,7 +840,7 @@
     "Log in" : {
 
     },
-    "Look after your Internet-Box: Wi-Fi, guests and parental controls." : {
+    "Look after your Internet-Box: Wi-Fi, guests and internet blocking." : {
 
     },
     "Looking for your Internet-Box…" : {
@@ -970,10 +979,10 @@
     "No device has a fixed IP address." : {
 
     },
-    "No device has a schedule yet." : {
+    "No device here connects this way." : {
 
     },
-    "No device here connects this way." : {
+    "No device is blocked" : {
 
     },
     "No device is blocked now" : {
@@ -1076,15 +1085,6 @@
 
     },
     "Other user" : {
-
-    },
-    "Parental controls" : {
-
-    },
-    "Parental controls are off now. Saving turns them on." : {
-
-    },
-    "Parental controls off" : {
 
     },
     "Part" : {
@@ -1216,9 +1216,6 @@
     "Schedule" : {
 
     },
-    "Schedules and daily time limits limit when a device can use the internet." : {
-
-    },
     "School nights" : {
 
     },
@@ -1232,9 +1229,6 @@
 
     },
     "Set a passcode for this iPhone first, in the Settings app under Face ID & Passcode." : {
-
-    },
-    "Set a schedule" : {
 
     },
     "Settings" : {
@@ -1522,6 +1516,9 @@
 
     },
     "Time" : {
+
+    },
+    "Time limit: %@" : {
 
     },
     "Too many wrong passwords. Try again in ^[%lld second](inflect: true)." : {

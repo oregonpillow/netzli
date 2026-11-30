@@ -11,8 +11,8 @@ struct MoreView: View {
                 NavigationLink(value: Route.internet) {
                     Label("Internet", systemImage: "globe")
                 }
-                NavigationLink(value: Route.family) {
-                    Label("Family", systemImage: "figure.and.child.holdinghands")
+                NavigationLink(value: Route.blocking) {
+                    Label("Internet blocking", systemImage: "hand.raised")
                 }
                 if router.capabilities?.hasWireGuard != false {
                     NavigationLink(value: Route.remoteAccess) {

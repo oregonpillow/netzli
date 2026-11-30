@@ -334,23 +334,25 @@ public enum DemoHousehold {
     /// The devices' schedules, as `getCompleteSchedules` lists them, with the state at `now`.
     static func deviceSchedules(now: Date, calendar: Calendar) -> [(key: String, value: JSONValue)] {
         let allWeek = [Schedule.Period(begin: 0, end: WeekTime.week)]
-        let schedules: [(mac: String, periods: [Schedule.Period], override: String)] = [
-            ("02:00:00:00:00:02", allWeek, ""),  // the Switch, blocked all week
-            ("02:00:00:00:00:04", allWeek, "Enable"),  // the kids' TV, allowed until set back
-            ("02:00:00:00:00:06", everyDay(from: 21, to: 7), ""),  // Lena's iPad, every night
-            ("02:00:00:00:00:0C", everyDay(from: 22, to: 0), ""),  // Noah's iPad
+        let schedules: [(mac: String, periods: [Schedule.Period], override: String, isEnabled: Bool)] = [
+            ("02:00:00:00:00:02", allWeek, "", true),  // the Switch, blocked all week
+            ("02:00:00:00:00:04", allWeek, "Enable", true),  // the kids' TV, allowed until set back
+            ("02:00:00:00:00:05", WeekGrid(.schoolNights).periods, "", false),  // Lena's laptop, off in the holidays
+            ("02:00:00:00:00:06", everyDay(from: 21, to: 7), "", true),  // Lena's iPad, every night
+            ("02:00:00:00:00:0C", everyDay(from: 22, to: 0), "", true),  // Noah's iPad
         ]
         let seconds = WeekTime.seconds(of: now, calendar: calendar)
-        return schedules.map { mac, periods, override in
-            let schedule = Schedule(id: mac, isEnabled: true, periods: periods)
+        return schedules.map { mac, periods, override, isEnabled in
+            let schedule = Schedule(id: mac, isEnabled: isEnabled, periods: periods)
             let blocked = override.isEmpty ? schedule.span(containing: seconds) != nil : override == "Disable"
             let json: JSONValue = [
-                "ID": .string(mac), "base": "Weekly", "def": "Enable", "device": "LOCAL", "enable": true, "name": "",
-                "override": .string(override),
+                "ID": .string(mac), "base": "Weekly", "def": "Enable", "device": "LOCAL", "enable": .bool(isEnabled),
+                "name": "", "override": .string(override),
                 "schedule": .array(
                     periods.map { ["begin": JSONValue($0.begin), "end": JSONValue($0.end), "state": "Disable"] }),
                 "stateMode": "Default", "target": ["LOCAL"], "temporaryOverride": false,
-                "value": blocked ? "Disable" : "Enable",
+                // One that's off has its default (03 › Quirks to keep).
+                "value": isEnabled && blocked ? "Disable" : "Enable",
             ]
             return (mac, json)
         }

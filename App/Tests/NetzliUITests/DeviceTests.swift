@@ -38,16 +38,23 @@ final class DeviceTests: XCTestCase {
         XCTAssertTrue(app.element(containing: " every day").waitForExistence(timeout: 10), "the new limit isn't shown")
     }
 
-    /// *Set a schedule* with a preset and a drag over the grid, *Right now*, and *Delete schedule*, which asks first.
+    /// *Schedule* from "Always", with a preset and a drag over the grid, *Right now*, and *Delete schedule*, which asks
+    /// first.
     @MainActor
     func testSchedule() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "device:02:00:00:00:00:0E")
         app.launch()
         let schedule = app.buttons["schedule"]
         app.scroll(to: schedule)
-        XCTAssertTrue(schedule.label.contains("Set a schedule"), schedule.label)
+        XCTAssertTrue(schedule.label.contains("Always"), schedule.label)
+        let block = app.switches["blockInternet"]
+        expect(block, value: "0")
         schedule.tap()
-        XCTAssertTrue(app.navigationBars["Set a schedule"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Schedule"].waitForExistence(timeout: 5))
+        expect("Blocked all week", in: app)
+        expect("Block internet is off now. Saving turns it on.", in: app)
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "Block internet does that")
+        app.buttons["Clear"].tap()
         expect("Nothing blocked", in: app)
         XCTAssertFalse(app.buttons["Save"].isEnabled, "nothing to save")
 
@@ -63,10 +70,9 @@ final class DeviceTests: XCTestCase {
         screenshot("Schedule editor", of: app)
         app.buttons["Save"].tap()
 
-        let controls = app.switches["parentalControls"]
-        XCTAssertTrue(controls.waitForExistence(timeout: 10))
-        expect(controls, value: "1")
-        XCTAssertTrue(app.buttons["schedule"].label.contains("Blocked Sun–Thu"), app.buttons["schedule"].label)
+        XCTAssertTrue(app.navigationBars["Schedule"].waitForNonExistence(timeout: 10))
+        expect(block, value: "1")
+        XCTAssertTrue(app.buttons["schedule"].label.contains("Sun–Thu"), app.buttons["schedule"].label)
 
         // The button does the opposite of what the schedule does now, which depends on the time.
         let rightNow = app.buttons["rightNow"]
@@ -76,7 +82,7 @@ final class DeviceTests: XCTestCase {
         let state = blocksNow ? "Allowed until the schedule next blocks" : "Blocked until the schedule next allows"
         expect(state, in: app)
         expect(rightNow, label: "Follow the schedule")
-        screenshot("Parental controls", of: app)
+        screenshot("Right now", of: app)
         rightNow.tap()
         XCTAssertTrue(app.element(containing: state).waitForNonExistence(timeout: 10))
         expect(
@@ -90,7 +96,9 @@ final class DeviceTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         XCTAssertEqual(confirm.label, "Delete")
         confirm.tap()
-        XCTAssertTrue(app.switches["blockInternet"].waitForExistence(timeout: 10))
+        XCTAssertTrue(delete.waitForNonExistence(timeout: 10))
+        expect(block, value: "0")
+        XCTAssertTrue(app.buttons["schedule"].label.contains("Always"), app.buttons["schedule"].label)
     }
 
     /// The address is checked before it's sent: in the home network, and not another device's.

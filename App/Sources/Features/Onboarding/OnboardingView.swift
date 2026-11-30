@@ -62,7 +62,7 @@ private struct WelcomeStep: View {
                 Text("Netzli")
                     .font(.largeTitle.bold())
                 Text("See what's on your home network and what the internet is doing.")
-                Text("Look after your Internet-Box: Wi-Fi, guests and parental controls.")
+                Text("Look after your Internet-Box: Wi-Fi, guests and internet blocking.")
             }
             .multilineTextAlignment(.center)
             Spacer()

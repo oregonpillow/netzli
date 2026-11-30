@@ -2,8 +2,8 @@ import InternetBoxKit
 import LiveMetrics
 import SwiftUI
 
-/// A device's screen (01 › Devices, *Device*): how it's connected, its speed now and data used, its internet access and
-/// its addresses, with the controls for them, and *Wake up* and *Forget device* while it's offline.
+/// A device's screen (01 › Devices, *Device*): how it's connected, its speed now and data used, its internet blocking
+/// and its addresses, with the controls for them, and *Wake up* and *Forget device* while it's offline.
 struct DeviceView: View {
     /// Upper case, like the router's lists and the changes' read-back.
     let mac: String
@@ -28,7 +28,7 @@ struct DeviceView: View {
                         UsageSection(usage: usage)
                             .loadState(devices.list)
                     }
-                    AccessSection(mac: mac)
+                    BlockingSection(mac: mac)
                     NetworkSection(device: device)
                         .loadState(devices.list)
                     if !device.isConnected {

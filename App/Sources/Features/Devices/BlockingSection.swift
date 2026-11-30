@@ -1,10 +1,10 @@
 import InternetBoxKit
 import SwiftUI
 
-/// Internet access (01 › Devices). Without a schedule of its own, a device has *Block internet* and *Set a schedule*;
-/// with one, *Parental controls*, the schedule's summary, which opens the editor, and *Delete schedule*. While the
-/// schedule is on: what it does now, and *Right now*'s button. Then the daily time limit, which opens its editor.
-struct AccessSection: View {
+/// Internet blocking (01 › Devices): *Block internet*, and *Schedule*, which says when it blocks and opens the editor:
+/// "Always" without a schedule of its own. With one: *Delete schedule*, and while it's on, what it does now and *Right
+/// now*'s button. Then the daily time limit, which opens its editor, and which *Block internet* turns on and off too.
+struct BlockingSection: View {
     let mac: String
     @Environment(DevicesStore.self) private var devices
     @Environment(ChangeCoordinator.self) private var changes
@@ -18,20 +18,22 @@ struct AccessSection: View {
             let own = schedule.flatMap { $0.blocksAllWeek ? nil : $0 }
             Section {
                 LoadedRows(devices.schedules, retry: { await devices.refresh() }) {
-                    AccessToggle(mac: mac, schedule: schedule)
+                    BlockInternetToggle(mac: mac, schedule: schedule)
                     OpeningRow {
                         editsSchedule = true
                     } label: {
-                        if let own {
-                            Text("Blocked \(Words.schedule(own.summary))")
-                        } else {
-                            Text("Set a schedule")
+                        LabeledContent {
+                            Text(Words.blockedTimes(own?.summary ?? .allWeek))
+                                .multilineTextAlignment(.trailing)
+                                .foregroundStyle(.secondary)
+                        } label: {
+                            Text("Schedule")
                         }
                     }
                     .disabled(isOffline)
                     .accessibilityIdentifier("schedule")
                     .sheet(isPresented: $editsSchedule) {
-                        scheduleEditor(own: own)
+                        scheduleEditor(own: own, isOn: schedule?.isEnabled == true)
                     }
                     // *Block internet*'s schedule shows its state only with an override, e.g. one of pyinternetbox's.
                     if let schedule, schedule.isEnabled, own != nil || schedule.override != .none {
@@ -44,26 +46,46 @@ struct AccessSection: View {
                 }
                 TimeLimitRows(mac: mac)
             } header: {
-                Text("Internet access")
+                Text("Internet blocking")
             } footer: {
-                if !devices.schedules.isHidden, own == nil {
-                    Text("Blocks this device's internet until you turn this off.")
+                if devices.schedules.value != nil {
+                    Text(Self.footer(ownSchedule: own != nil, timeLimit: devices.timeLimits[mac]?.value?.limit))
                 }
             }
         }
     }
 
-    /// The editor for the device's own schedule, or for a new one, which replaces *Block internet*'s. Saving turns it
-    /// on (`scheduler.set_device_schedule`).
-    private func scheduleEditor(own: Schedule?) -> some View {
+    /// What *Block internet* does: it blocks always, or at the schedule's times, and it turns the daily time limit on
+    /// and off too (`devices.block`, `devices.unblock`), which is worth saying when the device has one.
+    static func footer(ownSchedule: Bool, timeLimit: TimeLimit?) -> String {
+        switch (ownSchedule, timeLimit?.hasLimit == true) {
+        case (false, false):
+            String(localized: "Blocks this device's internet until you turn this off.")
+        case (false, true):
+            String(
+                localized:
+                    "Blocks this device's internet until you turn this off. It also turns the daily time limit on and off."
+            )
+        case (true, false):
+            String(localized: "Blocks this device's internet at the schedule's times.")
+        case (true, true):
+            String(
+                localized:
+                    "Blocks this device's internet at the schedule's times. It also turns the daily time limit on and off."
+            )
+        }
+    }
+
+    /// The editor for the device's own schedule, or for a new one, from all week, which is what "Always" means; the new
+    /// one replaces *Block internet*'s. Saving turns it on (`scheduler.set_device_schedule`), and so *Block internet*.
+    private func scheduleEditor(own: Schedule?, isOn: Bool) -> some View {
         let mac = mac
         let changes = changes
-        let isOff = own.map { !$0.isEnabled } ?? false
         return ScheduleEditor(
-            title: own == nil ? "Set a schedule" : "Schedule",
-            initial: own.map { WeekGrid(periods: $0.periods) } ?? WeekGrid(),
-            note: isOff ? String(localized: "Parental controls are off now. Saving turns them on.") : nil,
-            savesUnchanged: isOff
+            title: "Schedule",
+            initial: own.map { WeekGrid(periods: $0.periods) } ?? WeekGrid(.allWeek),
+            note: isOn ? nil : String(localized: "Block internet is off now. Saving turns it on."),
+            savesUnchanged: own != nil && !isOn
         ) { grid in
             let periods = grid.periods
             let change = Change(
@@ -75,9 +97,10 @@ struct AccessSection: View {
     }
 }
 
-/// *Block internet*, or *Parental controls* with a schedule of its own: on while the device's schedule is on. On:
-/// `devices.block`, which also turns on its time limit; off: `devices.unblock`, which turns both off and keeps them.
-private struct AccessToggle: View {
+/// *Block internet*: on while the device's schedule is on, whether or not it's one of its own, as the router has one
+/// switch for both. On: `devices.block`, which also turns on its time limit; off: `devices.unblock`, which turns both
+/// off and keeps them.
+private struct BlockInternetToggle: View {
     let mac: String
     var schedule: Schedule?
     @Environment(ChangeCoordinator.self) private var changes
@@ -87,7 +110,6 @@ private struct AccessToggle: View {
 
     var body: some View {
         let phase = changes.phase(of: "access:\(mac)")
-        let isOwn = schedule.map { !$0.blocksAllWeek } ?? false
         Toggle(
             isOn: Binding {
                 asked ?? schedule?.isEnabled ?? false
@@ -99,14 +121,10 @@ private struct AccessToggle: View {
                 }
             }
         ) {
-            if isOwn {
-                ChangeLabel("Parental controls", phase: phase)
-            } else {
-                ChangeLabel("Block internet", phase: phase)
-            }
+            ChangeLabel("Block internet", phase: phase)
         }
         .disabled(phase != nil || isOffline)
-        .accessibilityIdentifier(isOwn ? "parentalControls" : "blockInternet")
+        .accessibilityIdentifier("blockInternet")
     }
 
     private func turn(_ on: Bool) async {
