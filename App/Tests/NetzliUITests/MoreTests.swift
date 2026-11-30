@@ -44,4 +44,75 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(deleteAll.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.element(containing: "Last test:").exists)
     }
+
+    /// *Restart router* asks first, with the *This iPhone* warning. "Restarting…" shows until the demo answers again,
+    /// after 30 s; *Hide* shows the app meanwhile, with the banner.
+    @MainActor
+    func testRestart() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "router")
+        app.launch()
+        let restart = app.buttons["restart"]
+        app.scroll(to: restart)
+        expectEnabled(restart)
+        restart.tap()
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Restart")
+        expectNow("Restart the router? Internet and Wi-Fi will be down for a few minutes.", in: app)
+        expectNow("This iPhone will lose its connection to the router too.", in: app)
+        confirm.tap()
+
+        let restarting = app.element("restarting")
+        XCTAssertTrue(restarting.waitForExistence(timeout: 10))
+        expect("Internet and Wi-Fi are back in about 3 minutes.", in: app)
+        screenshot("Restarting", of: app)
+        app.buttons["Hide"].tap()
+        XCTAssertTrue(restarting.waitForNonExistence(timeout: 5))
+        expect("This takes a few minutes.", in: app)
+        XCTAssertTrue(app.element(containing: "This takes a few minutes.").waitForNonExistence(timeout: 60))
+        XCTAssertFalse(restarting.exists)
+        expectEnabled(restart)
+        expect("Running for", in: app)
+    }
+
+    /// The lights: a slider each, in steps of 10 %, sent when it's let go. The router has them when Router opens again.
+    @MainActor
+    func testLights() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "router")
+        app.launch()
+        let status = app.sliders["StatusLight"]
+        app.scroll(to: status)
+        expectEnabled(status)
+        status.adjust(toNormalizedSliderPosition: 0)
+        expect(status, value: "Off")
+        expectEnabled(status)
+        // Where the middle is depends on the slider's frame: about 50 %.
+        status.adjust(toNormalizedSliderPosition: 0.5)
+        let dimmed = NSPredicate(format: "value != %@ AND value != %@", "Off", 1.0.formatted(.percent))
+        wait(for: [XCTNSPredicateExpectation(predicate: dimmed, object: status)], timeout: 10)
+        expectEnabled(status)
+        let brightness = status.value as? String ?? ""
+        screenshot("Lights", of: app)
+
+        app.goBack()
+        app.open("Router")
+        let again = app.sliders["StatusLight"]
+        app.scroll(to: again)
+        expect(again, value: brightness)
+        expect(app.sliders["WirelessLight"], value: 1.0.formatted(.percent))
+    }
+
+    /// Home's quick actions: *Speed test* opens its screen, *Share Wi-Fi* and *Restart router* are there.
+    @MainActor
+    func testQuickActions() {
+        let app = XCUIApplication.netzli("-reset", "-demo")
+        app.launch()
+        let share = app.buttons["Share Wi-Fi"]
+        app.scroll(to: share)
+        expectEnabled(share)
+        XCTAssertTrue(app.buttons["restart"].exists)
+        screenshot("Quick actions", of: app)
+        app.open("Speed test")
+        XCTAssertTrue(app.buttons["startSpeedTest"].waitForExistence(timeout: 5))
+    }
 }

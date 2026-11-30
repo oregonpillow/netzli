@@ -750,6 +750,9 @@
     "Hidden network" : {
 
     },
+    "Hide" : {
+
+    },
     "Hide password" : {
 
     },
@@ -1264,6 +1267,9 @@
     "QR code to join %@" : {
 
     },
+    "Quick actions" : {
+
+    },
     "Reconnecting to %@…" : {
 
     },
@@ -1295,6 +1301,9 @@
 
     },
     "Restart" : {
+
+    },
+    "Restart router" : {
 
     },
     "Restarted" : {
@@ -1933,6 +1942,9 @@
 
     },
     "Your router" : {
+
+    },
+    "Your router is restarting. Internet and Wi-Fi are back in about 3 minutes." : {
 
     },
     "Your router is restarting. This takes a few minutes." : {

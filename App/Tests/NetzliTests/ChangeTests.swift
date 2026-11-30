@@ -154,7 +154,7 @@ struct ChangeTests {
         }
     }
 
-    static let restart = Change("nmc.reboot", cutsOff: .restart) { try await $0.nmc.reboot() }
+    static let restart = RestartButton.change
 
     // MARK: - This iPhone
 
