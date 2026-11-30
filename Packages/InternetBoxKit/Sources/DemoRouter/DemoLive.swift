@@ -31,7 +31,7 @@ extension DemoRouter {
         case .ws("eventmanager", "open_channel"):
             return openChannel(call, at: now)
         case .ws("eventmanager", "get_events"):
-            return try await poll(call, traffic: traffic)
+            return try await poll(call)
         default:
             return nil
         }
@@ -184,12 +184,13 @@ extension DemoRouter {
     }
 
     /// The channel's events since the last poll, or the next one: the router holds a poll until an event comes, or
-    /// for 10 s (08 › H7). A channel that was never opened is refused with HTTP 500, as on the router.
-    func poll(_ call: RouterCall, traffic: DemoTraffic) async throws -> JSONValue {
+    /// for 10 s (08 › H7). A channel that was never opened is refused with HTTP 500, as on the router, and so is one
+    /// opened before a restart; while the router restarts, it doesn't answer.
+    func poll(_ call: RouterCall) async throws -> JSONValue {
         let id = call.parameters["channelid"]?.intValue.flatMap { Int(exactly: $0) } ?? 0
-        let uptime = fixture.entries.first { $0.function == "devices.info" }?.answer?["status"]?["UpTime"]?.intValue
         let deadline = clock().addingTimeInterval(10)
         while true {
+            try checkAnswering()
             guard let channel = channels[id] else {
                 throw RouterError.rejected(
                     httpStatus: 500,
@@ -197,8 +198,7 @@ extension DemoRouter {
                 )
             }
             let now = clock()
-            let events = Self.events(
-                of: channel, from: channel.sentUntil, to: now, traffic: traffic, uptime: uptime ?? 0)
+            let events = Self.events(of: channel, from: channel.sentUntil, to: now, bootedAt: bootedAt)
             if !events.isEmpty || now >= deadline {
                 channels[id]?.sentUntil = now
                 return ["status": ["channelid": .int(Int64(id)), "events": .array(events)]]
@@ -221,10 +221,8 @@ extension DemoRouter {
 
     /// The events due after `start`, up to `end`: at most the last 3 of each kind.
     ///
-    /// - Parameter uptime: the router's uptime when the demo started, in seconds.
-    static func events(
-        of channel: EventChannel, from start: Date, to end: Date, traffic: DemoTraffic, uptime: Int64
-    ) -> [JSONValue] {
+    /// - Parameter bootedAt: when the router started, for its uptime.
+    static func events(of channel: EventChannel, from start: Date, to end: Date, bootedAt: Date?) -> [JSONValue] {
         let first = Int(start.timeIntervalSince1970.rounded(.down)) + 1
         let last = Int(end.timeIntervalSince1970.rounded(.down))
         guard first <= last else { return [] }
@@ -233,9 +231,8 @@ extension DemoRouter {
             let firstDue = first + ((event.phase - first) % event.every + event.every) % event.every
             for time in Array(stride(from: firstDue, through: last, by: event.every)).suffix(3) {
                 let date = Date(timeIntervalSince1970: TimeInterval(time))
-                let attributes =
-                    event.name == "cpu"
-                    ? cpu(at: date) : systemInfo(at: date, uptime: uptime + Int64(traffic.seconds(date)))
+                let uptime = bootedAt.map { max(0, Int64(date.timeIntervalSince($0))) } ?? 0
+                let attributes = event.name == "cpu" ? cpu(at: date) : systemInfo(at: date, uptime: uptime)
                 let object: JSONValue = ["reason": .string(event.name), "attributes": ["HGW": attributes]]
                 due.append((time, ["data": ["handler": "Devices.Device.HGW", "object": object]]))
             }

@@ -6,7 +6,8 @@ extension InternetBox {
     public struct SpeedTest: Sendable {
         let connection: any RouterConnection
 
-        static let service = "com.vestiacom.speedtest/com/vestiacom/speedtest.com.vestiacom.speedtest"
+        /// The speed test's service, which is called with `/ws`.
+        public static let service = "com.vestiacom.speedtest/com/vestiacom/speedtest.com.vestiacom.speedtest"
 
         /// Starts a speed test. It takes about 50 s and uses the whole connection; `status()` shows how it goes.
         ///

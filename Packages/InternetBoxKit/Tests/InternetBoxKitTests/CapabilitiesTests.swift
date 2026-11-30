@@ -50,7 +50,7 @@ struct DemoRouterTests {
         let router = DemoRouter(fixture: Self.fixture)
         let box = InternetBox(connection: router)
         #expect(await routerError { try await box.nmc.status() }?.kind == "notAvailable")
-        let change = RouterCall.sysbus("NMC:reboot", ["reason": "test"])
+        let change = RouterCall.sysbus("Example:set", ["Enable": true])
         #expect(await routerError { try await router.call(change) }?.kind == "notAvailable")
         #expect(await router.changes == [.call(change)])
     }
