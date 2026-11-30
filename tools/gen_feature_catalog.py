@@ -42,7 +42,7 @@ SWIFT_CATALOG = Path(__file__).resolve().parent.parent / "Packages/InternetBoxKi
 # fmt: off
 MAP = {
     # devices
-    "devices.block": (E, "Device", 'The "Block internet" or "Parental controls" switch (01). Port the logic in devices.py: a device without a schedule gets one that blocks all week; one with a schedule follows it again. Its time limit is turned on too, and created without a limit (1440 minutes a day) if it has none.'),
+    "devices.block": (E, "Device", 'The "Block internet" switch (01). Port the logic in devices.py: a device without a schedule gets one that blocks all week; one with a schedule follows it again. Its time limit is turned on too, and created without a limit (1440 minutes a day) if it has none.'),
     "devices.unblock": (E, "Device", "Turns the schedule and time limit off, but keeps them."),
     "devices.clear_traffic_history": (L, "—", ""),
     "devices.get": (I, "—", "130 KB for 25 devices. Source of the Bandwidth usage totals (day/week/month). Use filtered expressions."),
@@ -272,7 +272,7 @@ MAP = {
     "power_management.profiles": (L, "—", ""),
     "power_management.set_wifi_6ghz_power_saving": (L, "—", ""),
     # scheduler
-    "scheduler.complete_schedules": (I, "Devices, Family, Home", 'type "ToD": every device\'s schedule in one call: on or off ("enable"), blocked now ("value": "Disable"), overrides. The source of "blocked" in the device list (01).'),
+    "scheduler.complete_schedules": (I, "Devices, Internet blocking, Home", 'type "ToD": every device\'s schedule in one call: on or off ("enable"), blocked now ("value": "Disable"), overrides. The source of "blocked" in the device list (01).'),
     "scheduler.device_schedule": (E, "Device > Schedule", ""),
     "scheduler.enable_device_schedule": (E, "Device > Schedule", ""),
     "scheduler.override_device_schedule": (E, "Device > Schedule", '"Allow until the schedule next blocks" or "Block until the schedule next allows": until_next_change=True, so they end by themselves. "Follow the schedule" is access "schedule", without until_next_change (01). The web UI doesn\'t have this.'),
@@ -286,10 +286,10 @@ MAP = {
     # mst
     "mst.config": (I, "Device > Time limit", ""),
     "mst.delete": (E, "Device > Time limit", ""),
-    "mst.get": (I, "Family", "Only the IDs of the time limits: the lower-case MAC without separators. mst.config and mst.stats give each one's details; for an ID that isn't listed they answer 404."),
+    "mst.get": (I, "Internet blocking", "Only the IDs of the time limits: the lower-case MAC without separators. mst.config and mst.stats give each one's details; for an ID that isn't listed they answer 404."),
     "mst.set": (E, "Device > Time limit", "Minutes for every day, or for each day of the week. 1440 minutes every day means no limit: show it so."),
     "mst.stats": (E, "Device > Time limit", 'Today\'s use: "consumed" and "left", in minutes.'),
-    "mst.status": (I, "Family", ""),
+    "mst.status": (I, "Internet blocking", ""),
     # others
     "oops_tracker.oopses": (L, "—", ""),
     "oops_tracker.status": (L, "—", ""),

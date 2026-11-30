@@ -68,7 +68,7 @@ The app must not assume a model. It finds out what the router has (bands, guest 
 | **Station** | A device connected to a Wi-Fi access point. |
 | **Event log** | Recent history the router keeps: traffic of the internet connection, of each port and each Wi-Fi device (04). |
 | **Event channel** | A subscription to the router's live events, read by long polling (03). |
-| **ToD schedule** | "Time of Day": when a device's internet access is blocked. Parental controls. |
+| **ToD schedule** | "Time of Day": when a device's internet access is blocked (*Internet blocking*, 01). |
 | **MST** | "Max Surf Time": a device's daily internet time limit. |
 | **DMZ, port forwarding** | Ways to let the internet reach a device at home (firewall). |
 | **WLAN-Box** | Swisscom's Wi-Fi extenders (mesh). |

@@ -87,9 +87,9 @@ A useful app that changes nothing on the router.
 - [x] **P1.3 App shell**: the five tabs, the connection banner and its states (01 › *Connection states*), refresh on foreground and logout in the background, the `.advanced()` modifier, Settings (Routers, Advanced mode, App lock, Demo mode, About). *Live updates* comes in P2, and until then the Live tab is a placeholder.
 - [x] **P1.4 This iPhone** (02 › *This iPhone*).
 - [x] **P1.5 Home** (01 › *Home*): status line, devices with "new since you last looked", Wi-Fi (reading), router health from `temperature.sensor`, `mitigation.status` and `devices.memory_status`, alerts, *Share Wi-Fi*. *Internet now* and the CPU come in P2.
-- [x] **P1.6 Devices**: the list with search, filters, sorting, "New" badges and "blocked" (01 › *Devices*); the device screen's reading parts: connection, addresses, internet access (which switch, its state, the schedule and time limit summaries). Usage (S13) and the *Activity* sort, which needs live speeds, come in P2.
+- [x] **P1.6 Devices**: the list with search, filters, sorting, "New" badges and "blocked" (01 › *Devices*); the device screen's reading parts: connection, addresses, internet blocking (its switch and state, the schedule and time limit summaries). Usage (S13) and the *Activity* sort, which needs live speeds, come in P2.
 - [x] **P1.7 Wi-Fi** (reading): the network cards, passwords behind Face ID, *Share Wi-Fi* with the QR code, the Wi-Fi schedule summary.
-- [x] **P1.8 More** (reading): Internet with the fibre signal, Family, Remote access, Network, Router.
+- [x] **P1.8 More** (reading): Internet with the fibre signal, Internet blocking, Remote access, Network, Router.
 - [x] **P1.9 Demo household** (01 › *Demo mode*), built on the fixtures. Its traffic simulation can wait for P2.
 - [x] **P1.10 Port** the read functions of these screens (05).
 - [x] **P1.11 Tests**:
@@ -131,9 +131,9 @@ Live traffic and health, as in 04.
 Every change in the Everyday tier, made safely.
 
 - [x] **P3.1 `ChangeCoordinator`** (02 › *The app*): questions from `FunctionCatalog`, the *This iPhone* warning, one change at a time, expected disconnections with reconnecting, read-back, errors in plain words.
-- [x] **P3.2 Devices**: rename, icon, *Block internet* and *Parental controls* with the *Right now* choices (01 › *Devices*), the schedule editor (presets; periods across Sunday midnight), daily time limit, fixed IP, Wake-on-LAN, forget. *2026-11-30: *Right now* is one button, for the opposite of what the schedule does now, and a fixed IP isn't edited in place (01 › Devices, 08).*
+- [x] **P3.2 Devices**: rename, icon, *Block internet* with its schedule and the *Right now* choices (01 › *Devices*), the schedule editor (presets; periods across Sunday midnight), daily time limit, fixed IP, Wake-on-LAN, forget. *2026-11-30: *Right now* is one button, for the opposite of what the schedule does now, and a fixed IP isn't edited in place. As the owner asked, the switch is *Block internet* with or without a schedule of its own, and Family is *Internet blocking* (01, 08).*
 - [ ] **P3.3 Wi-Fi**: on and off, editing networks with the live password checklist, guest Wi-Fi on for a time and off, guest settings, the Wi-Fi schedule (the week editor; on, off, delete), *Share new Wi-Fi* after a change.
-- [ ] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Family (*Add a device*).
+- [ ] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Internet blocking (*Add a device*).
 - [x] **P3.5 Port** the Everyday functions that change something (05: tier Everyday, action write or disruptive).
 - [x] **P3.6 Demo**: changes apply in memory, so read-back shows them.
 - [ ] **P3.7 E2E tests** for the changes (02 › *Testing*), each restoring what it changed. The agent writes them and runs them against `DemoRouter`; **[owner]** runs them on the router, and answers H4 (08) on the way.
