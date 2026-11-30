@@ -311,4 +311,31 @@ struct ModelTests {
             FixedAddressProblem.check("192.168.0.20", mac: "02:00:00:00:00:0F", network: guest, leases: [])
                 == .outsideNetwork)
     }
+
+    @Test("Wi-Fi names and passwords: the web UI's rules, for the editor's checks (01 › Wi-Fi)")
+    func wifiRules() {
+        #expect(WiFiNameProblem.check("Müller") == .characters, "no accents")
+        #expect(WiFiNameProblem.check("Home 📶") == .characters, "no emoji")
+        #expect(WiFiNameProblem.check("x") == .characters)
+        #expect(WiFiNameProblem.check(String(repeating: "a", count: 33)) == .characters)
+        #expect(WiFiNameProblem.check(" Home") == .spaceAtEnd)
+        #expect(WiFiNameProblem.check("Home ") == .spaceAtEnd)
+        #expect(WiFiNameProblem.check("My Home-2") == nil)
+        #expect(WiFiNameProblem.check(String(repeating: "a", count: 32)) == nil)
+
+        func unmet(_ password: String) -> Set<WiFiPasswordRule> {
+            Set(WiFiPasswordRule.allCases.filter { !$0.isMet(by: password) })
+        }
+        #expect(unmet("Sonnenblume-42").isEmpty)
+        #expect(WiFiPasswordRule.allMet(by: "Sonnenblume-42"))
+        #expect(unmet("Sonnenblume 42").isEmpty, "a space is a symbol")
+        #expect(unmet("Short-1a") == [.length])
+        #expect(unmet(String(repeating: "Aa1-", count: 16)) == [.length], "64 characters")
+        #expect(unmet("sonnenblume-42") == [.uppercase])
+        #expect(unmet("SONNENBLUME-42") == [.lowercase])
+        #expect(unmet("Sonnenblume-zz") == [.digit])
+        #expect(unmet("Sonnenblume42") == [.symbol])
+        #expect(unmet("Willkommen bei Müllers") == [.digit, .plainCharacters], "ü is a symbol, but not plain")
+        #expect(unmet("") == [.length, .lowercase, .uppercase, .digit, .symbol])
+    }
 }

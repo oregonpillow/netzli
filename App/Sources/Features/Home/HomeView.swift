@@ -254,10 +254,11 @@ private struct DevicesSummary: View {
     }
 }
 
-/// "Wi-Fi on · Guest off", and *Share Wi-Fi*.
+/// "Wi-Fi on · Guest off", the guest Wi-Fi's switch, and *Share Wi-Fi*.
 private struct WiFiSummary: View {
     @Environment(AppModel.self) private var app
     @Environment(WiFiStore.self) private var wifi
+    @Environment(\.isOffline) private var isOffline
 
     var body: some View {
         Section {
@@ -272,6 +273,10 @@ private struct WiFiSummary: View {
             }
             .loadState(wifi.summary)
             .accessibilityIdentifier("wifiSummary")
+            if SectionLook(wifi.guest, isOffline: isOffline).showsRows {
+                GuestSwitch()
+                    .loadState(wifi.guest)
+            }
             if !wifi.homeCards.isEmpty {
                 ShareWiFiButton(card: wifi.homeCards.first)
                     .loadState(wifi.summary)

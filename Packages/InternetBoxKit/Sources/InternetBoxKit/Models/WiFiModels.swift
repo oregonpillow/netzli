@@ -32,6 +32,14 @@ public struct WiFiSummary: Sendable, Hashable, Codable {
     public var wps: Bool?
     /// The main networks first, then the guest ones.
     public var networks: [WiFiNetwork]
+
+    /// The networks and their state, as `WiFi.summary()` gives them; e.g. for tests and previews.
+    public init(enabled: Bool?, bandsShareSettings: Bool?, wps: Bool?, networks: [WiFiNetwork]) {
+        self.enabled = enabled
+        self.bandsShareSettings = bandsShareSettings
+        self.wps = wps
+        self.networks = networks
+    }
 }
 
 /// One band of the Wi-Fi or the guest Wi-Fi (wifi.py: _network_summary).
@@ -49,7 +57,8 @@ public struct WiFiNetwork: Sendable, Hashable, Codable {
     public var channel: Int64?
     public var connectedDevices: Int64?
 
-    init(accessPoint: AccessPoint) {
+    /// The network of an access point, as `WiFi.summary()` gives it; e.g. for tests and previews.
+    public init(accessPoint: AccessPoint) {
         let settings = JSONValue.object(accessPoint.settings)
         let security = settings["Security"] ?? .null
         self.accessPoint = accessPoint.name
@@ -63,6 +72,60 @@ public struct WiFiNetwork: Sendable, Hashable, Codable {
         channel = accessPoint.channel
         connectedDevices = settings["ActiveAssociatedDeviceNumberOfEntries"]?.intValue
     }
+}
+
+/// What's wrong with a new name for a Wi-Fi network, by the web UI's rules (wifi.py: _check_ssid). `WiFi.setNetwork`
+/// and `setGuestNetwork` refuse such a name; the app checks it as it's typed (01 › Wi-Fi, *Edit network*).
+public enum WiFiNameProblem: Sendable, Hashable {
+    /// Not 2 to 32 letters, digits, spaces or symbols, or with accents or emoji: the web UI takes printable ASCII only.
+    case characters
+    /// It starts or ends with a space.
+    case spaceAtEnd
+
+    /// The problem with `ssid` as a network's name; nil if the web UI would take it.
+    public static func check(_ ssid: String) -> WiFiNameProblem? {
+        let scalars = ssid.unicodeScalars
+        guard (2...32).contains(scalars.count), scalars.allSatisfy(WiFiPasswordRule.isPrintableASCII) else {
+            return .characters
+        }
+        return ssid.hasPrefix(" ") || ssid.hasSuffix(" ") ? .spaceAtEnd : nil
+    }
+}
+
+/// A rule for a new Wi-Fi password, by the web UI's rules (wifi.py: _check_password): the app's live checklist (01 ›
+/// Wi-Fi, *Edit network*). `WiFi.setNetwork` and `setGuestNetwork` refuse a password that breaks one.
+public enum WiFiPasswordRule: Sendable, Hashable, CaseIterable {
+    /// 12 to 63 characters.
+    case length
+    case lowercase
+    case uppercase
+    case digit
+    /// A symbol such as - or !: anything but a letter or a digit, a space too.
+    case symbol
+    /// Only letters, digits, spaces and symbols, without accents or emoji: printable ASCII.
+    case plainCharacters
+
+    public func isMet(by password: String) -> Bool {
+        let scalars = password.unicodeScalars
+        switch self {
+        case .length: return (12...63).contains(scalars.count)
+        case .lowercase: return scalars.contains(where: Self.isLowercase)
+        case .uppercase: return scalars.contains(where: Self.isUppercase)
+        case .digit: return scalars.contains(where: Self.isDigit)
+        case .symbol: return scalars.contains { !(Self.isLowercase($0) || Self.isUppercase($0) || Self.isDigit($0)) }
+        case .plainCharacters: return scalars.allSatisfy(Self.isPrintableASCII)
+        }
+    }
+
+    /// Whether the web UI would take `password`.
+    public static func allMet(by password: String) -> Bool {
+        allCases.allSatisfy { $0.isMet(by: password) }
+    }
+
+    static func isPrintableASCII(_ scalar: Unicode.Scalar) -> Bool { (0x20...0x7E).contains(scalar.value) }
+    static func isLowercase(_ scalar: Unicode.Scalar) -> Bool { ("a"..."z").contains(scalar) }
+    static func isUppercase(_ scalar: Unicode.Scalar) -> Bool { ("A"..."Z").contains(scalar) }
+    static func isDigit(_ scalar: Unicode.Scalar) -> Bool { ("0"..."9").contains(scalar) }
 }
 
 /// The text of a QR code that joins a Wi-Fi network (01 › Wi-Fi, *Share Wi-Fi*): `WIFI:T:WPA;S:<name>;P:<password>;;`,

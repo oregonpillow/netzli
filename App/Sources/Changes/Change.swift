@@ -58,8 +58,11 @@ struct ChangeDetail: Hashable, Sendable, Identifiable {
 /// What a change cuts off for a while, for the *This iPhone* warning (01 › Safety).
 enum CutOff: Hashable, Sendable {
     case nothing
-    /// Every Wi-Fi network, the guest Wi-Fi's too: Wi-Fi off, or the Wi-Fi schedule turned on.
+    /// Every Wi-Fi network, the guest Wi-Fi's too: Wi-Fi off.
     case wifi
+    /// Every Wi-Fi network during the Wi-Fi schedule's off periods: the schedule turned on. It warns like `.wifi`, but
+    /// the connection goes at once only if Wi-Fi is off now (`offNow`).
+    case wifiSchedule(offNow: Bool)
     /// The home Wi-Fi on these bands: a new name or password, a new channel, or band steering. New settings for
     /// 5 GHz also go to 6 GHz, for WLAN-Boxes (03 › Quirks to keep, *Wi-Fi settings*).
     case homeWiFi(bands: Set<WiFiBand>)
@@ -71,6 +74,15 @@ enum CutOff: Hashable, Sendable {
     /// The home Wi-Fi on every band.
     static let allHomeWiFi = CutOff.homeWiFi(bands: Set(WiFiBand.allCases))
 
+    /// The home Wi-Fi on a band, or on every band for nil: 5 GHz settings also go to 6 GHz.
+    static func homeWiFi(band: WiFiBand?) -> CutOff {
+        switch band {
+        case nil: allHomeWiFi
+        case .fiveGHz?: .homeWiFi(bands: [.fiveGHz, .sixGHz])
+        case let band?: .homeWiFi(bands: [band])
+        }
+    }
+
     /// Whether it cuts off a device connected this way. nil: the device isn't connected to the router itself, e.g.
     /// it's away from home and uses the VPN; only a restart cuts it off.
     func cutsOff(_ connection: DeviceConnection?) -> Bool {
@@ -79,7 +91,7 @@ enum CutOff: Hashable, Sendable {
             return false
         case .restart:
             return true
-        case .wifi:
+        case .wifi, .wifiSchedule:
             if case .wifi = connection { return true }
             return false
         case .homeWiFi(let bands):
@@ -90,6 +102,12 @@ enum CutOff: Hashable, Sendable {
             guard case .wifi(_, let guest) = connection else { return false }
             return guest
         }
+    }
+
+    /// Whether the connection goes as soon as the change is made: not for a Wi-Fi schedule whose off periods start
+    /// later.
+    var isImmediate: Bool {
+        self != .wifiSchedule(offNow: false)
     }
 }
 

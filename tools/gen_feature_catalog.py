@@ -130,7 +130,7 @@ MAP = {
     "wifi.set_channel": (A, "Wi-Fi > Radio", "Only offer the channels and widths in wifi.py (_5GHZ_CHANNELS, _BANDWIDTHS)."),
     "wifi.set_device_steering": (L, "—", ""),
     "wifi.set_enabled": (E, "Wi-Fi", 'Warn if this iPhone is on that Wi-Fi: "This iPhone will lose its connection to the router."'),
-    "wifi.set_guest_enabled": (E, "Wi-Fi > Guest", 'Hours picker: "Turn off after: never / 1 h / 4 h / 1 day…".'),
+    "wifi.set_guest_enabled": (E, "Wi-Fi > Guest", "Turning it on asks how long first: 1 hour, 4 hours, 1 day, or until it's turned off (01 › Wi-Fi)."),
     "wifi.set_guest_network": (E, "Wi-Fi > Guest", "Name and password only: the guest network can't be hidden. Same validation as wifi.py: _check_ssid, _check_password, different from the main network."),
     "wifi.set_network": (E, "Wi-Fi", "Port _check_changes, and the rule that bands with the same name need the same password. Also copies to 6 GHz (_copy_to_6ghz)."),
     "wifi.set_standard": (L, "—", ""),
@@ -280,7 +280,7 @@ MAP = {
     "scheduler.set_device_schedule": (E, "Device > Schedule", "Week editor. Times are seconds since Monday 00:00; periods across Sunday midnight are split (see 03)."),
     "scheduler.enable_wifi_schedule": (E, "Wi-Fi > Schedule", ""),
     "scheduler.remove_wifi_schedule": (E, "Wi-Fi > Schedule", ""),
-    "scheduler.set_wifi_schedule": (E, "Wi-Fi > Schedule", "The same week editor as for devices."),
+    "scheduler.set_wifi_schedule": (E, "Wi-Fi > Schedule", "The same week editor as for devices, without *All week*: it refuses Wi-Fi off all week."),
     "scheduler.wifi_schedule": (E, "Wi-Fi", "E.g. \"Wi-Fi is off every night 00:00 to 06:00\"."),
     "temperature.sensor": (E, "Router health", "Poll every 30 s while it's on screen."),
     # mst

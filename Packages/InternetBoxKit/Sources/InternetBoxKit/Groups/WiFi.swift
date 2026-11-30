@@ -388,40 +388,33 @@ extension InternetBox {
 
         /// Throws `invalidInput` unless the web UI would accept `ssid` as a network's name. (wifi.py: _check_ssid)
         static func checkSSID(_ ssid: String, network: String) throws {
-            let scalars = ssid.unicodeScalars
-            guard (2...32).contains(scalars.count), scalars.allSatisfy(isPrintableASCII) else {
+            switch WiFiNameProblem.check(ssid) {
+            case .characters?:
                 throw RouterError.invalidInput(
                     "The \(network) name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “\(ssid)”."
                 )
-            }
-            if ssid.hasPrefix(" ") || ssid.hasSuffix(" ") {
+            case .spaceAtEnd?:
                 throw RouterError.invalidInput("The \(network) name must not start or end with a space.")
+            case nil:
+                break
             }
         }
 
         /// Throws `invalidInput` unless the web UI would accept `password`. The message never contains it.
         /// (wifi.py: _check_password)
         static func checkPassword(_ password: String, network: String) throws {
-            let scalars = password.unicodeScalars
-            guard (12...63).contains(scalars.count), scalars.allSatisfy(isPrintableASCII) else {
+            guard WiFiPasswordRule.length.isMet(by: password), WiFiPasswordRule.plainCharacters.isMet(by: password)
+            else {
                 throw RouterError.invalidInput(
                     "The \(network) password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji."
                 )
             }
-            let kinds: [(Unicode.Scalar) -> Bool] = [
-                isLowercase, isUppercase, isDigit, { !(isLowercase($0) || isUppercase($0) || isDigit($0)) },
-            ]
-            guard kinds.allSatisfy({ kind in scalars.contains(where: kind) }) else {
+            guard WiFiPasswordRule.allMet(by: password) else {
                 throw RouterError.invalidInput(
                     "The \(network) password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !."
                 )
             }
         }
-
-        private static func isPrintableASCII(_ scalar: Unicode.Scalar) -> Bool { (0x20...0x7E).contains(scalar.value) }
-        private static func isLowercase(_ scalar: Unicode.Scalar) -> Bool { ("a"..."z").contains(scalar) }
-        private static func isUppercase(_ scalar: Unicode.Scalar) -> Bool { ("A"..."Z").contains(scalar) }
-        private static func isDigit(_ scalar: Unicode.Scalar) -> Bool { ("0"..."9").contains(scalar) }
 
         /// An access point's security settings, or `{}`.
         private static func security(_ accessPoint: AccessPoint) -> JSONValue {

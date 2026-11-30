@@ -250,6 +250,11 @@ final class DemoTests: XCTestCase {
         expect("Reconnecting to", in: app)
         expect(wifi, value: "0", timeout: 20)
         XCTAssertTrue(app.element(containing: "Reconnecting to").waitForNonExistence(timeout: 10))
+        let guest = app.switches["guestSwitch"]
+        app.scroll(to: guest)
+        expect("Turn on Wi-Fi first.", in: app)
+        XCTAssertFalse(guest.isEnabled, "the guest Wi-Fi needs Wi-Fi")
+        app.scrollUp(to: wifi)
 
         wifi.flip()
         XCTAssertFalse(app.buttons["confirmChange"].waitForExistence(timeout: 2), "turning it on doesn't ask")

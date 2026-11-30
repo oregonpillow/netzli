@@ -2,9 +2,18 @@ import InternetBoxKit
 import SwiftUI
 
 /// The schedule editor (01 › Schedule editor): the presets, the week grid, and what it blocks in words. A device's
-/// schedule uses it; the Wi-Fi schedule's comes with P3.3.
+/// schedule uses it, and the Wi-Fi schedule, for when Wi-Fi is off.
 struct ScheduleEditor: View {
+    /// What the schedule turns off.
+    enum Kind {
+        /// A device's internet (01 › Devices).
+        case internet
+        /// The Wi-Fi (01 › Wi-Fi). It can't be off all week: its switch does that.
+        case wifi
+    }
+
     var title: LocalizedStringKey
+    var kind: Kind
     var initial: WeekGrid
     /// A line about what saving does, e.g. that it turns the schedule on.
     var note: String?
@@ -17,16 +26,20 @@ struct ScheduleEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     init(
-        title: LocalizedStringKey, initial: WeekGrid, note: String? = nil, savesUnchanged: Bool = false,
-        save: @escaping (WeekGrid) async -> Bool
+        title: LocalizedStringKey, kind: Kind = .internet, initial: WeekGrid, note: String? = nil,
+        savesUnchanged: Bool = false, save: @escaping (WeekGrid) async -> Bool
     ) {
         self.title = title
+        self.kind = kind
         self.initial = initial
         self.note = note
         self.savesUnchanged = savesUnchanged
         self.save = save
         _grid = State(initialValue: initial)
     }
+
+    /// Whether the Wi-Fi would be off all week, which its schedule can't do.
+    private var isWiFiOffAllWeek: Bool { kind == .wifi && grid.isFull }
 
     var body: some View {
         NavigationStack {
@@ -35,19 +48,28 @@ struct ScheduleEditor: View {
                     HStack {
                         Button("School nights") { grid = WeekGrid(.schoolNights) }
                         Button("Every night") { grid = WeekGrid(.everyNight) }
-                        Button("All week") { grid = WeekGrid(.allWeek) }
+                        if kind == .internet {
+                            Button("All week") { grid = WeekGrid(.allWeek) }
+                        }
                         Button("Clear") { grid = WeekGrid() }
                             .disabled(grid.isEmpty)
                     }
                     .buttonStyle(.bordered)
                 }
                 .scrollIndicators(.hidden)
-                WeekGridView(grid: $grid)
+                WeekGridView(grid: $grid, kind: kind)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Self.summary(of: grid))
+                    Text(Self.summary(of: grid, kind: kind))
                         .font(.headline)
                         .accessibilityIdentifier("scheduleSummary")
-                    Text("Drag over times to block them, or over blocked times to allow them again.")
+                    if isWiFiOffAllWeek {
+                        Text("Wi-Fi can't be off all week on a schedule. Its switch turns it off.")
+                            .foregroundStyle(.red)
+                    }
+                    switch kind {
+                    case .internet: Text("Drag over times to block them, or over blocked times to allow them again.")
+                    case .wifi: Text("Drag over times to turn Wi-Fi off then, or over off times to turn it on again.")
+                    }
                     if let note {
                         Text(note)
                     }
@@ -75,7 +97,7 @@ struct ScheduleEditor: View {
                                 if saved { dismiss() }
                             }
                         }
-                        .disabled(grid.isEmpty || (grid == initial && !savesUnchanged))
+                        .disabled(grid.isEmpty || isWiFiOffAllWeek || (grid == initial && !savesUnchanged))
                     }
                 }
             }
@@ -85,10 +107,15 @@ struct ScheduleEditor: View {
         .interactiveDismissDisabled()
     }
 
-    /// "Blocked Sun–Thu, 21:00–07:00", "Blocked all week" or "Nothing blocked".
-    static func summary(of grid: WeekGrid) -> String {
-        guard !grid.isEmpty else { return String(localized: "Nothing blocked") }
-        return String(localized: "Blocked \(Words.schedule(grid.summary))")
+    /// "Blocked Sun–Thu, 21:00–07:00", "Blocked all week" or "Nothing blocked"; for the Wi-Fi "Wi-Fi off every night,
+    /// 00:00–06:00" or "Wi-Fi always on".
+    static func summary(of grid: WeekGrid, kind: Kind = .internet) -> String {
+        switch (kind, grid.isEmpty) {
+        case (.internet, true): String(localized: "Nothing blocked")
+        case (.internet, false): String(localized: "Blocked \(Words.schedule(grid.summary))")
+        case (.wifi, true): String(localized: "Wi-Fi always on")
+        case (.wifi, false): String(localized: "Wi-Fi off \(Words.schedule(grid.summary))")
+        }
     }
 }
 
@@ -97,6 +124,7 @@ struct ScheduleEditor: View {
 /// day is an element that blocks or allows the whole hour.
 struct WeekGridView: View {
     @Binding var grid: WeekGrid
+    var kind = ScheduleEditor.Kind.internet
     @State private var drag: Drag?
 
     private struct Drag {
@@ -209,7 +237,7 @@ struct WeekGridView: View {
                         let to = Words.time(minutes: (hour + 1) * 60)
                         Rectangle()
                             .accessibilityLabel("\(Words.dayName(day)), \(from) to \(to)")
-                            .accessibilityValue(Self.state(of: hour, on: day, in: grid))
+                            .accessibilityValue(Self.state(of: hour, on: day, in: grid, kind: kind))
                             .accessibilityAddTraits(.isButton)
                             .accessibilityAction { toggle(hour, on: day) }
                     }
@@ -223,12 +251,16 @@ struct WeekGridView: View {
         (hour * 4..<hour * 4 + 4).filter { grid[WeekGrid.Cell(day: day, step: $0)] }.count
     }
 
-    /// "Blocked", "Allowed", or "Blocked for 30 min".
-    static func state(of hour: Int, on day: Weekday, in grid: WeekGrid) -> String {
-        switch blockedSteps(of: hour, on: day, in: grid) {
-        case 0: String(localized: "Allowed")
-        case 4: String(localized: "Blocked")
-        case let steps: String(localized: "Blocked for \(Words.minutes(steps * 15))")
+    /// "Blocked", "Allowed", or "Blocked for 30 min"; for the Wi-Fi "Wi-Fi off", "Wi-Fi on" or "Wi-Fi off for 30 min".
+    static func state(of hour: Int, on day: Weekday, in grid: WeekGrid, kind: ScheduleEditor.Kind = .internet) -> String
+    {
+        switch (kind, blockedSteps(of: hour, on: day, in: grid)) {
+        case (.internet, 0): String(localized: "Allowed")
+        case (.internet, 4): String(localized: "Blocked")
+        case (.internet, let steps): String(localized: "Blocked for \(Words.minutes(steps * 15))")
+        case (.wifi, 0): String(localized: "Wi-Fi on")
+        case (.wifi, 4): String(localized: "Wi-Fi off")
+        case (.wifi, let steps): String(localized: "Wi-Fi off for \(Words.minutes(steps * 15))")
         }
     }
 
@@ -243,5 +275,11 @@ struct WeekGridView: View {
 #Preview {
     DemoPreview {
         ScheduleEditor(title: "Schedule", initial: WeekGrid(.schoolNights)) { _ in true }
+    }
+}
+
+#Preview("Wi-Fi") {
+    DemoPreview {
+        ScheduleEditor(title: "Wi-Fi schedule", kind: .wifi, initial: WeekGrid(.everyNight)) { _ in true }
     }
 }
