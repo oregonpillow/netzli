@@ -1,0 +1,179 @@
+import XCTest
+
+/// The Wi-Fi tab's controls in demo mode (07 › P3.3, 01 › Wi-Fi): each change goes through the demo's router and is
+/// read back. Times aren't checked: the simulator's language decides between 21:00 and 9:00 PM.
+final class WiFiTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// *Edit* on the home network: the name's rules, the new password's checklist, the question with the *This
+    /// iPhone* warning, then the page that says how devices join again, with *Share new Wi-Fi*.
+    @MainActor
+    func testEditNetworkAndShareNewWiFi() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
+        app.launch()
+        let edit = app.buttons["editNetwork"]
+        app.scroll(to: edit)
+        expectEnabled(edit)
+        edit.tap()
+        XCTAssertTrue(app.navigationBars["Home network"].waitForExistence(timeout: 5))
+        let save = app.buttons["Save"]
+        XCTAssertFalse(save.isEnabled, "nothing changed yet")
+
+        let name = app.textFields["networkName"]
+        name.replaceText(with: "Mueller ")
+        expect("The name can't start or end with a space.", in: app)
+        XCTAssertFalse(save.isEnabled)
+        name.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(app.element("networkProblem").waitForNonExistence(timeout: 5))
+
+        let password = app.textFields["newPassword"]
+        password.tap()
+        password.typeText("Gartenhaus")
+        expect(rule("12 to 63 characters"), value: "Not met")
+        expect(rule("An upper-case letter"), value: "Met")
+        expect(rule("A digit"), value: "Not met")
+        XCTAssertFalse(save.isEnabled, "the password doesn't meet the rules yet")
+        password.typeText("-17")
+        for text in [
+            "12 to 63 characters", "A lower-case letter", "An upper-case letter", "A digit", "A symbol, such as - or !",
+            "No accents or emoji",
+        ] {
+            expect(rule(text), value: "Met")
+        }
+        screenshot("Edit network", of: app)
+        save.tap()
+
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Save")
+        expectNow("Change the Wi-Fi settings?", in: app)
+        expectNow("This iPhone will lose its connection to the router too.", in: app)
+        confirm.tap()
+        expect("Reconnecting…", in: app)
+        XCTAssertTrue(app.element("networkSaved").waitForExistence(timeout: 30))
+        expect("Devices must now join “Mueller” with the new password.", in: app)
+        expect("This iPhone too: open Settings › Wi-Fi and choose “Mueller”.", in: app)
+        screenshot("New Wi-Fi saved", of: app)
+
+        app.buttons["shareNewWiFi"].tap()
+        enterPasscodeIfAsked()
+        XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
+        expect("QR code to join Mueller", in: app)
+        expect("Gartenhaus-17", in: app)
+        app.navigationBars["Share Wi-Fi"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForNonExistence(timeout: 5))
+        app.navigationBars["Home network"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Home network"].waitForNonExistence(timeout: 5))
+        expect("Mueller", in: app)
+    }
+
+    /// The guest Wi-Fi's switch, on Home and on the Wi-Fi tab: off asks first; on asks how long it stays on.
+    @MainActor
+    func testGuestWiFi() {
+        let app = XCUIApplication.netzli("-reset", "-demo")
+        app.launch()
+        let home = app.switches["guestSwitch"]
+        app.scroll(to: home)
+        expect(home, value: "1")
+        home.flip()
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Turn off")
+        expectNow("Turn off the guest Wi-Fi?", in: app)
+        XCTAssertFalse(app.element("thisIPhoneWarning").exists, "the demo's iPhone is on the home Wi-Fi")
+        confirm.tap()
+        expect(home, value: "0")
+
+        app.showTab("Wi-Fi")
+        let guest = app.switches["guestSwitch"]
+        app.scroll(to: guest)
+        expect(guest, value: "0")
+        guest.flip()
+        let day = app.buttons["1 day"]
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        expectNow("How long should the guest Wi-Fi stay on?", in: app)
+        screenshot("Guest Wi-Fi on", of: app)
+        day.tap()
+        XCTAssertFalse(confirm.waitForExistence(timeout: 2), "turning it on doesn't ask")
+        expect(guest, value: "1")
+        expect("After 1 day", in: app)
+    }
+
+    /// The Wi-Fi schedule: set with a preset, which turns it on and asks first, off and on again with its switch, and
+    /// deleted.
+    @MainActor
+    func testWiFiSchedule() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
+        app.launch()
+        let set = app.buttons["setWiFiSchedule"]
+        app.scroll(to: set)
+        expectEnabled(set)
+        set.tap()
+        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForExistence(timeout: 5))
+        expect("Wi-Fi always on", in: app)
+        XCTAssertFalse(app.buttons["All week"].exists, "Wi-Fi's switch turns it off for good")
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        app.buttons["Every night"].tap()
+        expect("Wi-Fi off every night", in: app)
+        screenshot("Wi-Fi schedule", of: app)
+        app.buttons["Save"].tap()
+
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Turn on")
+        expectNow("This iPhone will lose its connection to the router too.", in: app)
+        confirm.tap()
+        // At night, Wi-Fi goes off at once, and the app waits for the router.
+        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForNonExistence(timeout: 30))
+        let schedule = app.switches["wifiSchedule"]
+        app.scroll(to: schedule)
+        expect(schedule, value: "1", timeout: 30)
+        let times = app.buttons["wifiScheduleTimes"]
+        XCTAssertTrue(times.label.contains("Every night"), times.label)
+
+        schedule.flip()
+        XCTAssertFalse(confirm.waitForExistence(timeout: 2), "turning it off doesn't ask")
+        expect(schedule, value: "0")
+        times.tap()
+        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForExistence(timeout: 5))
+        expect("The Wi-Fi schedule is off now. Saving turns it on.", in: app)
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "saving turns it on")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForNonExistence(timeout: 5))
+
+        schedule.flip()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Turn on")
+        confirm.tap()
+        expect(schedule, value: "1", timeout: 30)
+
+        let delete = app.buttons["deleteWiFiSchedule"]
+        app.scroll(to: delete)
+        expectEnabled(delete)
+        delete.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Delete")
+        expectNow("Delete the Wi-Fi schedule?", in: app)
+        confirm.tap()
+        XCTAssertTrue(app.buttons["setWiFiSchedule"].waitForExistence(timeout: 10))
+        XCTAssertFalse(schedule.exists)
+    }
+
+    /// A rule of the new password's checklist: its value is "Met" or "Not met".
+    @MainActor
+    private func rule(_ label: String) -> XCUIElement {
+        XCUIApplication().descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ AND label == %@", "passwordRule", label)).firstMatch
+    }
+
+    /// Waits until `element` can be used, e.g. a button that waits for the router's settings.
+    @MainActor
+    private func expectEnabled(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: element)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [enabled], timeout: 10), .completed, "\(element.identifier) stays off", file: file,
+            line: line)
+    }
+}
