@@ -87,15 +87,24 @@ final class DemoTests: XCTestCase {
         expect("02:00:00:00:00:06", in: app, scrolling: true)
     }
 
-    /// The router keeps no speeds for a device on the guest Wi-Fi (08 › H11), nor does the demo.
+    /// The router keeps no speeds for a device on the guest Wi-Fi (08 › H11), nor does the demo. But the demo's visitor
+    /// is alone there, so its speed is the guest Wi-Fi's (04 › Guest Wi-Fi).
     @MainActor
     func testGuestDeviceScreen() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "device:02:00:00:00:00:0F")
         app.launch()
         expect("Visitor's phone", in: app)
+        let speed = app.element("deviceSpeed")
+        XCTAssertTrue(speed.waitForExistence(timeout: 10))
+        // The guest access point's counters have no history: the first speed comes from a second read, 2 s later.
+        let measured = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH 'Download'"), object: speed)
+        wait(for: [measured], timeout: 10)
         expect("Signal", in: app)
-        expect("The router keeps no speeds for this device on the guest Wi-Fi.", in: app, scrolling: true)
-        XCTAssertFalse(app.element("deviceSpeed").exists)
+        screenshot("Guest device", of: app)
+        expect(
+            "The guest Wi-Fi's traffic, from the router, every 5 s. It's the only device there.", in: app,
+            scrolling: true)
     }
 
     /// Live (07 › P2): the internet's speed, the breakdown with its band and port screens, top devices, router health,

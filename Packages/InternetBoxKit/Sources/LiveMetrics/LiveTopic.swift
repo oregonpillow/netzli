@@ -8,15 +8,19 @@ public enum LiveTopic: Hashable, Sendable {
     case internet
     /// The internet's last minutes, for Home: its history (S1) every 30 s.
     case internetHistory
-    /// Each Wi-Fi access point's counters (S3) and the home network's (S4).
+    /// Each Wi-Fi access point's counters (S3), the guest ones too, and the home network's (S4).
     case networks
+    /// The guest access points' counters (S3): the guest Wi-Fi's traffic, which is a device's when it's the only one
+    /// there (04 › Guest Wi-Fi). `networks` reads them too.
+    case guestNetwork
     /// The devices on the main Wi-Fi networks (S7, each main access point).
     case wifiDevices
     /// The Ethernet ports (S14), and the history of those with a link (S5).
     case ports
     /// One device. On Wi-Fi: its history (S6) once, then its access point's counters (S7). On guest Wi-Fi: its
-    /// history every 15 s (04 › Guest Wi-Fi). On a cable: its port's history (S5), which is the device's traffic when
-    /// it's alone on the port (04 › Wired devices).
+    /// history every 15 s (04 › Guest Wi-Fi); the Internet Box 4 keeps none, so a device alone there watches
+    /// `guestNetwork` too. On a cable: its port's history (S5), which is the device's traffic when it's alone on the
+    /// port (04 › Wired devices).
     case device(mac: String, connection: DeviceConnection)
     /// The router's load, processor and memory, pushed by the router (S8), and its temperatures (S10).
     case health

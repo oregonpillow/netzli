@@ -181,24 +181,45 @@ extension LiveSnapshot {
             parts.append((.wifi(band), Self.sum(names.compactMap { interfaces[$0] }, now: now)))
         }
         let guests = accessPoints.filter(\.isGuest).map(\.name)
-        if !guests.isEmpty { parts.append((.guest, Self.sum(guests.compactMap { interfaces[$0] }, now: now))) }
+        if !guests.isEmpty { parts.append((.guest, guestSpeed(now: now))) }
         return parts
+    }
+
+    /// The guest Wi-Fi's speed now: its access points' together (S3), if known. It's a device's when the device is
+    /// alone on the guest Wi-Fi (`DeviceList.aloneOnGuestWiFi`, 04 › Guest Wi-Fi).
+    public func guestSpeed(now: Date) -> Speed? {
+        Self.sum(series(of: .guest), now: now)
+    }
+
+    /// The guest Wi-Fi's speeds over the last 30 minutes, every `step` seconds, as the breakdown's chart has them: for
+    /// the chart of a device alone on the guest Wi-Fi.
+    public func guestSpeeds(now: Date, step: TimeInterval) -> [SpeedPoint] {
+        breakdownChart([.guest], now: now, step: step).map {
+            SpeedPoint(date: $0.date, value: $0.speed, segment: $0.segment)
+        }
     }
 
     /// Who uses the network most right now (01 › Live, *Top devices*).
     public enum User: Hashable, Sendable {
         /// A device on a main Wi-Fi network (S7).
         case wifi(mac: String)
+        /// The device alone on the guest Wi-Fi: the guest access points' traffic (S3).
+        case guest(mac: String)
         /// An Ethernet port (S5): named after its device when it's the only one connected behind it.
         case port(String)
     }
 
-    /// The Wi-Fi devices and ports with a speed now, fastest first (download and upload together).
-    public func topUsers(now: Date) -> [(user: User, speed: Speed)] {
+    /// The Wi-Fi devices on the main networks and the ports with a speed now, fastest first (download and upload
+    /// together).
+    ///
+    /// - Parameter guest: the device alone on the guest Wi-Fi, if there is one (`DeviceList.aloneOnGuestWiFi`): it's
+    ///   listed too, with the guest Wi-Fi's speed.
+    public func topUsers(now: Date, aloneOnGuestWiFi guest: String? = nil) -> [(user: User, speed: Speed)] {
         var users: [(user: User, speed: Speed)] = []
         for (mac, station) in stations {
             if let speed = station.traffic.currentSpeed(now: now) { users.append((.wifi(mac: mac), speed)) }
         }
+        if let guest, let speed = guestSpeed(now: now) { users.append((.guest(mac: guest.uppercased()), speed)) }
         for (name, port) in ports {
             if let speed = port.traffic.currentSpeed(now: now) { users.append((.port(name), speed)) }
         }
@@ -215,20 +236,25 @@ extension LiveSnapshot {
         return macs.filter { connected.contains($0) }
     }
 
-    /// The speeds now of the devices the router measures one by one (01 › Devices, 04 › What each view uses): those on
-    /// the main Wi-Fi networks (S7), and wired devices alone on their port (S5). By MAC address, in upper case.
+    /// The speeds now of the devices whose traffic the router measures (01 › Devices, 04 › What each view uses): those
+    /// on the main Wi-Fi networks (S7), wired devices alone on their port (S5), and the device alone on the guest Wi-Fi
+    /// (S3). By MAC address, in upper case.
     public func speeds(of devices: [DeviceSummary], now: Date) -> [String: Speed] {
         let connected = Set(devices.filter(\.isConnected).compactMap { $0.mac?.uppercased() })
+        let guest = DeviceList.aloneOnGuestWiFi(devices)
         var speeds: [String: Speed] = [:]
         for device in devices where device.isConnected {
             guard let mac = device.mac?.uppercased() else { continue }
             switch device.connection {
             case .wifi(_, guest: false):
                 speeds[mac] = station(mac)?.traffic.currentSpeed(now: now)
+            case .wifi(_, guest: true):
+                guard mac == guest else { continue }
+                speeds[mac] = guestSpeed(now: now)
             case .ethernet(let port):
                 guard self.devices(behind: port, connected: connected) == [mac] else { continue }
                 speeds[mac] = ports[port.uppercased()]?.traffic.currentSpeed(now: now)
-            case .wifi(_, guest: true), .other, nil:
+            case .other, nil:
                 continue
             }
         }

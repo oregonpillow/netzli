@@ -56,6 +56,7 @@ struct StoreTests {
         #expect(router.devices.all.count == 18)
         #expect(router.devices.thisDevice == DemoHousehold.thisDevice)
         #expect(router.devices.blocked.contains("02:00:00:00:00:02"), "the Nintendo Switch is blocked all week")
+        #expect(router.devices.aloneOnGuestWiFi == "02:00:00:00:00:0F", "the visitor's phone")
         #expect(router.devices.newSinceLastLook == DemoHousehold.newDevices)
         #expect(router.wifi.homeCards.count == 1, "both bands share their name and password")
         #expect(router.more.vpnStatus.count == 2)

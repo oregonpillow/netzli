@@ -62,13 +62,15 @@ struct DeviceView: View {
         .watchLive(topics)
     }
 
-    /// What *Now* shows (04 › What each view uses): the device, and for a wired one the port's devices, to tell
-    /// whether it's alone there.
+    /// What *Now* shows (04 › What each view uses): the device; for a wired one, the port's devices, to tell whether
+    /// it's alone there; for one alone on the guest Wi-Fi, the guest Wi-Fi's traffic.
     private var topics: Set<LiveTopic> {
         guard let device = devices.device(mac), device.isConnected, let connection = device.connection else {
             return []
         }
         switch connection {
+        case .wifi(_, guest: true) where devices.aloneOnGuestWiFi == mac.uppercased():
+            return [.device(mac: mac, connection: connection), .guestNetwork]
         case .wifi: return [.device(mac: mac, connection: connection)]
         case .ethernet: return [.device(mac: mac, connection: connection), .ports]
         case .other: return []
@@ -130,8 +132,9 @@ private struct Header: View {
 }
 
 /// A connected device now (01 › Devices, *Now*). On Wi-Fi: its speed with the router's last ~25 minutes, extended
-/// live, and its signal; the link's rates from its access point (S7), not on the guest Wi-Fi (04 › Guest Wi-Fi).
-/// Wired: its port, and the port's traffic if it's alone there.
+/// live, and its signal; the link's rates from its access point (S7), not on the guest Wi-Fi (04 › Guest Wi-Fi), where
+/// the router keeps no speeds, so a device alone there has the guest Wi-Fi's. Wired: its port, and the port's traffic
+/// if it's alone there.
 private struct NowSection: View {
     var device: DeviceSummary
     @Environment(LiveStore.self) private var live
@@ -145,10 +148,16 @@ private struct NowSection: View {
         case .wifi(_, let guest):
             let watched = snapshot.device(mac)
             let station = guest ? nil : snapshot.station(mac)
-            // 08 › H11: the router keeps no history for guest devices.
-            let noHistory = guest && snapshot.hasNoSamples(mac)
+            // 08 › H11: the router keeps no history for guest devices; a router that does is used first.
+            let hasLog = watched?.traffic.isEmpty == false && !snapshot.hasNoSamples(mac)
+            let alone = guest && !hasLog && devices.aloneOnGuestWiFi == mac.uppercased()
+            let noSpeeds = guest && !alone && snapshot.hasNoSamples(mac)
             Section {
-                if !noHistory {
+                if alone {
+                    SpeedFigures(speed: snapshot.guestSpeed(now: now))
+                        .accessibilityIdentifier("deviceSpeed")
+                    SpeedChart(points: snapshot.guestSpeeds(now: now, step: snapshot.pace.networksInterval))
+                } else if !noSpeeds {
                     SpeedFigures(speed: watched?.traffic.currentSpeed(now: now))
                         .accessibilityIdentifier("deviceSpeed")
                     SpeedChart(points: watched?.traffic.speeds() ?? [])
@@ -169,7 +178,10 @@ private struct NowSection: View {
             } header: {
                 Text("Now")
             } footer: {
-                if noHistory {
+                if alone {
+                    let seconds = Int(snapshot.pace.networksInterval.rounded())
+                    Text("The guest Wi-Fi's traffic, from the router, every \(seconds) s. It's the only device there.")
+                } else if noSpeeds {
                     Text("The router keeps no speeds for this device on the guest Wi-Fi.")
                 } else if guest {
                     Text("From the router, every 15 s.")
@@ -414,6 +426,14 @@ private struct NetworkSection: View {
     DemoPreview {
         NavigationStack {
             DeviceView(mac: "02:00:00:00:00:06")
+        }
+    }
+}
+
+#Preview("Alone on the guest Wi-Fi") {
+    DemoPreview {
+        NavigationStack {
+            DeviceView(mac: "02:00:00:00:00:0F")
         }
     }
 }
