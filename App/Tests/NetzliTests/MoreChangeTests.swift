@@ -39,6 +39,40 @@ struct MoreChangeTests {
         #expect(LightRow.words(100) == Words.percent(1))
     }
 
+    // MARK: - Internet blocking
+
+    @Test(
+        "Add a device: the devices that aren't listed; saving all week as it starts blocks it always, then it's in On")
+    func addBlockedDevice() async throws {
+        let home = try await ChangeTests.Household()
+        let devices = home.router.devices
+        await devices.loadAllTimeLimits()
+        func listed() -> [DeviceBlocking] {
+            DeviceBlocking.list(
+                devices: devices.all, schedules: devices.schedules.value ?? [],
+                limits: devices.allTimeLimits.value ?? [:])
+        }
+        let before = Set(listed().map(\.mac))
+        let candidates = AddBlockedDeviceSheet.candidates(devices.all, listed: before, search: "")
+        #expect(!before.isEmpty && !candidates.isEmpty)
+        #expect(candidates.allSatisfy { !before.contains($0.mac ?? "") })
+        #expect(candidates.first?.isConnected == true && candidates.last?.isConnected == false, "connected first")
+        let pi = "02:00:00:00:00:0E"
+        #expect(AddBlockedDeviceSheet.candidates(devices.all, listed: before, search: "raspberry").map(\.mac) == [pi])
+
+        let (question, outcome) = await home.perform(DeviceScheduleEditor.change(mac: pi, grid: WeekGrid(.allWeek)))
+        #expect(question == nil)
+        #expect(outcome.result != nil)
+        let added = try #require(listed().first { $0.mac == pi })
+        #expect(added.isOn && added.isBlockedNow)
+        #expect(added.lines == [Words.blockedTimes(.allWeek)])
+        #expect(devices.blocked.contains(pi))
+        #expect(
+            !AddBlockedDeviceSheet.candidates(devices.all, listed: Set(listed().map(\.mac)), search: "").contains {
+                $0.mac == pi
+            })
+    }
+
     // MARK: - Remote access
 
     @Test("The VPN server: off asks first, with the warning when this iPhone may be using the VPN; on doesn't ask")

@@ -7,7 +7,6 @@ import SwiftUI
 struct BlockingSection: View {
     let mac: String
     @Environment(DevicesStore.self) private var devices
-    @Environment(ChangeCoordinator.self) private var changes
     @Environment(\.isOffline) private var isOffline
     @State private var editsSchedule = false
 
@@ -33,7 +32,7 @@ struct BlockingSection: View {
                     .disabled(isOffline)
                     .accessibilityIdentifier("schedule")
                     .sheet(isPresented: $editsSchedule) {
-                        scheduleEditor(own: own, isOn: schedule?.isEnabled == true)
+                        DeviceScheduleEditor(mac: mac, title: Text("Schedule"))
                     }
                     // *Block internet*'s schedule shows its state only with an override, e.g. one of pyinternetbox's.
                     if let schedule, schedule.isEnabled, own != nil || schedule.override != .none {
@@ -75,25 +74,41 @@ struct BlockingSection: View {
             )
         }
     }
+}
 
-    /// The editor for the device's own schedule, or for a new one, from all week, which is what "Always" means; the new
-    /// one replaces *Block internet*'s. Saving turns it on (`scheduler.set_device_schedule`), and so *Block internet*.
-    private func scheduleEditor(own: Schedule?, isOn: Bool) -> some View {
+/// The editor for a device's own schedule, or for a new one, from all week, which is what "Always" means; the new one
+/// replaces *Block internet*'s. Saving turns it on (`scheduler.set_device_schedule`), and so *Block internet*. From the
+/// device's screen, and from *Add a device* in Internet blocking.
+struct DeviceScheduleEditor: View {
+    let mac: String
+    var title: Text
+    /// A device that isn't in Internet blocking yet: saving all week as it is blocks it always.
+    var isNew = false
+    @Environment(DevicesStore.self) private var devices
+    @Environment(ChangeCoordinator.self) private var changes
+
+    var body: some View {
+        let schedule = devices.schedule(for: mac)
+        let own = schedule.flatMap { $0.blocksAllWeek ? nil : $0 }
+        let isOn = schedule?.isEnabled == true
         let mac = mac
         let changes = changes
-        return ScheduleEditor(
-            title: "Schedule",
+        ScheduleEditor(
+            title: title,
             initial: own.map { WeekGrid(periods: $0.periods) } ?? WeekGrid(.allWeek),
             note: isOn ? nil : String(localized: "Block internet is off now. Saving turns it on."),
-            savesUnchanged: own != nil && !isOn
+            savesUnchanged: isNew || (own != nil && !isOn)
         ) { grid in
-            let periods = grid.periods
-            let change = Change(
-                "scheduler.set_device_schedule", arguments: ["mac": .string(mac), "enable": true],
-                key: "schedule:\(mac)"
-            ) { try await $0.scheduler.setDeviceSchedule(mac: mac, blockedPeriods: periods, enable: true) }
-            return await changes.perform(change).result != nil
+            await changes.perform(Self.change(mac: mac, grid: grid)).result != nil
         }
+    }
+
+    /// `scheduler.set_device_schedule`, with the schedule on.
+    static func change(mac: String, grid: WeekGrid) -> Change<RouterAnswer> {
+        let periods = grid.periods
+        return Change(
+            "scheduler.set_device_schedule", arguments: ["mac": .string(mac), "enable": true], key: "schedule:\(mac)"
+        ) { try await $0.scheduler.setDeviceSchedule(mac: mac, blockedPeriods: periods, enable: true) }
     }
 }
 

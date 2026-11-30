@@ -2,9 +2,11 @@ import InternetBoxKit
 import SwiftUI
 
 /// More › Internet blocking (01): the devices with blocking set up, always, on a schedule or after a daily time limit,
-/// in *On* and *Off*, with a *Blocked* badge while it's blocked now. *Add a device* comes with P3.4.
+/// in *On* and *Off*, with a *Blocked* badge while it's blocked now, and *Add a device*.
 struct BlockingView: View {
     @Environment(DevicesStore.self) private var devices
+    @Environment(\.isOffline) private var isOffline
+    @State private var adds = false
 
     var body: some View {
         let all = DeviceBlocking.list(
@@ -32,19 +34,36 @@ struct BlockingView: View {
         }
         .overlay {
             if all.isEmpty, !devices.allTimeLimits.isPlaceholder, devices.schedules.value != nil {
-                ContentUnavailableView(
-                    "No device is blocked", systemImage: "hand.raised",
-                    description: Text(
-                        "Block a device's internet on its screen in Devices: always, at set times or after a daily time limit."
-                    ))
+                ContentUnavailableView {
+                    Label("No device is blocked", systemImage: "hand.raised")
+                } description: {
+                    Text(
+                        "Add a device to block its internet always or at set times. Its screen in Devices also has a daily time limit."
+                    )
+                } actions: {
+                    Button("Add a device") { adds = true }
+                        .disabled(isOffline)
+                }
             }
         }
         .navigationTitle("Internet blocking")
+        .toolbar {
+            if !devices.schedules.isHidden {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Add a device", systemImage: "plus") { adds = true }
+                        .disabled(isOffline || devices.schedules.value == nil)
+                        .accessibilityIdentifier("addBlockedDevice")
+                }
+            }
+        }
         .refreshable {
             await devices.refresh()
             await devices.loadAllTimeLimits()
         }
         .task { await devices.loadAllTimeLimits() }
+        .sheet(isPresented: $adds) {
+            AddBlockedDeviceSheet(listed: Set(all.map(\.mac)))
+        }
     }
 
     @ViewBuilder
@@ -58,6 +77,93 @@ struct BlockingView: View {
                 }
                 .loadState(devices.schedules)
             }
+        }
+    }
+}
+
+/// *Add a device* (01 › More, *Internet blocking*): a device that isn't in the list, then the schedule editor, which
+/// starts from all week, as *Block internet* does. Saving turns *Block internet* on, also for all week unchanged.
+struct AddBlockedDeviceSheet: View {
+    /// The MAC addresses of the devices in the list already.
+    var listed: Set<String>
+    @Environment(DevicesStore.self) private var devices
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @State private var picked: DeviceSummary?
+
+    var body: some View {
+        if let picked, let mac = picked.mac {
+            DeviceScheduleEditor(mac: mac, title: Text(verbatim: DeviceRow.name(picked)), isNew: true)
+        } else {
+            NavigationStack {
+                picker
+                    .navigationTitle("Add a device")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }
+                        }
+                    }
+            }
+        }
+    }
+
+    /// The devices that aren't in the list, and match the search: connected ones by name, then offline ones by when
+    /// they were last seen.
+    static func candidates(_ devices: [DeviceSummary], listed: Set<String>, search: String) -> [DeviceSummary] {
+        DeviceList.sorted(DeviceList.filtered(devices, filter: .all, search: search, blocked: []), by: .name)
+            .filter { $0.mac.map { !listed.contains($0) } ?? false }
+    }
+
+    private var picker: some View {
+        let shown = Self.candidates(devices.all, listed: listed, search: search)
+        let connected = shown.filter(\.isConnected)
+        let offline = shown.filter { !$0.isConnected }
+        return List {
+            if devices.list.isPlaceholder {
+                Section {
+                    ForEach(0..<6, id: \.self) { _ in
+                        DeviceRow(device: nil, badges: [])
+                    }
+                }
+                .redacted(reason: .placeholder)
+            }
+            if !connected.isEmpty {
+                Section("Connected") {
+                    ForEach(connected, id: \.mac) { device in
+                        row(device)
+                    }
+                }
+            }
+            if !offline.isEmpty {
+                Section("Offline") {
+                    ForEach(offline, id: \.mac) { device in
+                        row(device)
+                    }
+                }
+            }
+            CouldntUpdate(loaded: devices.list) { await devices.refresh() }
+        }
+        .overlay {
+            if shown.isEmpty, devices.list.value != nil {
+                if search.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ContentUnavailableView(
+                        "No other devices", systemImage: "laptopcomputer.and.iphone",
+                        description: Text("Every device is in Internet blocking already."))
+                } else {
+                    ContentUnavailableView.search(text: search)
+                }
+            }
+        }
+        .searchable(
+            text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name, IP or MAC address")
+    }
+
+    private func row(_ device: DeviceSummary) -> some View {
+        OpeningRow {
+            picked = device
+        } label: {
+            DeviceRow(device: device, badges: device.mac == devices.thisDevice ? [.thisDevice] : [])
         }
     }
 }
@@ -175,5 +281,11 @@ private struct BlockingRow: View {
             BlockingView()
                 .withRoutes()
         }
+    }
+}
+
+#Preview("Add a device") {
+    DemoPreview {
+        AddBlockedDeviceSheet(listed: [])
     }
 }

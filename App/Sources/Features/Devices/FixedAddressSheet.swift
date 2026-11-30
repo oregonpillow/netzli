@@ -33,7 +33,7 @@ struct FixedAddressRows: View {
                                 choosing = true
                             } else {
                                 Task {
-                                    await delete(mac: mac, pool: pool)
+                                    await changes.perform(Self.delete(mac: mac, pool: pool))
                                     asked = nil
                                 }
                             }
@@ -60,12 +60,12 @@ struct FixedAddressRows: View {
         }
     }
 
-    private func delete(mac: String, pool: InternetBox.DHCP.Pool) async {
-        await changes.perform(
-            Change(
-                "dhcp.delete_static_lease", arguments: ["mac": .string(mac), "pool": .string(pool.rawValue)],
-                key: "fixedIP:\(mac)"
-            ) { try await $0.dhcp.deleteStaticLease(mac: mac, pool: pool) })
+    /// `dhcp.delete_static_lease`, without asking: here, and in More › Network.
+    static func delete(mac: String, pool: InternetBox.DHCP.Pool) -> Change<RouterAnswer> {
+        Change(
+            "dhcp.delete_static_lease", arguments: ["mac": .string(mac), "pool": .string(pool.rawValue)],
+            key: "fixedIP:\(mac)"
+        ) { try await $0.dhcp.deleteStaticLease(mac: mac, pool: pool) }
     }
 }
 

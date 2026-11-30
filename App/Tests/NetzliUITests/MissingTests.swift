@@ -42,7 +42,7 @@ final class MissingTests: XCTestCase {
         XCTAssertFalse(app.element(containing: "Couldn't").exists)
     }
 
-    /// Empty lists say what's normal.
+    /// Empty lists say what's normal, and offer the next step.
     @MainActor
     func testEmptyLists() {
         let blocking = XCUIApplication.netzli(
@@ -50,11 +50,15 @@ final class MissingTests: XCTestCase {
             "ToD:listMST")
         blocking.launch()
         expect("No device is blocked", in: blocking)
+        XCTAssertEqual(
+            blocking.buttons.matching(NSPredicate(format: "label == %@", "Add a device")).count, 2,
+            "in the toolbar, and under the text")
 
         let remoteAccess = XCUIApplication.netzli(
             "-reset", "-demo", "-open", "remoteAccess", "-demoEmpty", "Client:_get")
         remoteAccess.launch()
         expect("No VPN devices yet.", in: remoteAccess)
+        XCTAssertTrue(remoteAccess.buttons["addVPNDevice"].exists)
 
         let devices = XCUIApplication.netzli("-reset", "-demo", "-tab", "devices", "-demoEmpty", "Devices:get")
         devices.launch()

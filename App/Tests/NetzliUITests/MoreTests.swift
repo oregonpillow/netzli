@@ -116,6 +116,46 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(app.buttons["startSpeedTest"].waitForExistence(timeout: 5))
     }
 
+    /// More › Network: a swipe deletes a fixed IP address, without asking.
+    @MainActor
+    func testDeleteFixedIP() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "network")
+        app.launch()
+        let pi = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Raspberry Pi")).firstMatch
+        app.scroll(to: pi)
+        XCTAssertTrue(pi.label.contains("192.168.0.53"), pi.label)
+        pi.swipeLeft()
+        let delete = app.buttons["Delete"]
+        if delete.waitForExistence(timeout: 3) { delete.tap() }
+        XCTAssertFalse(app.buttons["confirmChange"].waitForExistence(timeout: 2), "it doesn't ask")
+        XCTAssertTrue(app.element(containing: "192.168.0.53").waitForNonExistence(timeout: 10))
+    }
+
+    /// Internet blocking › *Add a device*: a device that isn't listed, then the schedule editor with its name. Saving
+    /// all week, as it starts, blocks it always.
+    @MainActor
+    func testAddBlockedDevice() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "blocking")
+        app.launch()
+        let add = app.buttons["addBlockedDevice"]
+        expectEnabled(add)
+        add.tap()
+        XCTAssertTrue(app.navigationBars["Add a device"].waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Raspberry")
+        screenshot("Add a device", of: app)
+        app.button(containing: "Raspberry Pi").tap()
+
+        let editor = app.navigationBars["Raspberry Pi"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        expect("Block internet is off now. Saving turns it on.", in: app)
+        editor.buttons["Save"].tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 10))
+        expect("Raspberry Pi", in: app, scrolling: true)
+    }
+
     /// The VPN's switch: off asks first, on doesn't. A VPN device's screen: *Can reach devices at home*, and *Delete VPN
     /// device*, which asks first and goes back to the list. The list's swipe asks too, and *Cancel* keeps the device.
     @MainActor

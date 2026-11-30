@@ -233,6 +233,12 @@
     "Add a VPN device" : {
 
     },
+    "Add a device" : {
+
+    },
+    "Add a device to block its internet always or at set times. Its screen in Devices also has a daily time limit." : {
+
+    },
     "Add a router" : {
 
     },
@@ -322,9 +328,6 @@
 
     },
     "Bands" : {
-
-    },
-    "Block a device's internet on its screen in Devices: always, at set times or after a daily time limit." : {
 
     },
     "Block internet" : {
@@ -661,6 +664,9 @@
 
     },
     "Every day" : {
+
+    },
+    "Every device is in Internet blocking already." : {
 
     },
     "Every night" : {
@@ -1157,6 +1163,9 @@
 
     },
     "No limit" : {
+
+    },
+    "No other devices" : {
 
     },
     "No readings yet." : {
