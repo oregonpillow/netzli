@@ -12,8 +12,10 @@ public actor LiveEngine {
         case internet
         /// S1 every 30 s, for Home.
         case internetHistory
-        /// S3 and S4.
+        /// S3 of the main access points, and S4.
         case networks
+        /// S3 of the guest access points.
+        case guestNetworks
         /// S7.
         case stations
         /// S6 once: then S7 adds the device's samples.
@@ -44,7 +46,7 @@ public actor LiveEngine {
             case .events: .events
             case .temperatures: .temperatures
             case .fibre: .fibre
-            case .networks, .stations, .deviceHistory, .portLinks, .radios: nil
+            case .networks, .guestNetworks, .stations, .deviceHistory, .portLinks, .radios: nil
             }
         }
     }
@@ -190,7 +192,9 @@ public actor LiveEngine {
             case .internetHistory:
                 if !topics.contains(.internet) { jobs.insert(.internetHistory) }
             case .networks:
-                jobs.insert(.networks)
+                jobs.formUnion([.networks, .guestNetworks])
+            case .guestNetwork:
+                jobs.insert(.guestNetworks)
             case .wifiDevices:
                 jobs.insert(.stations)
             case .ports:
@@ -324,7 +328,7 @@ public actor LiveEngine {
     /// counters without history.
     func wait(after job: Job, reads: Int) -> Double? {
         guard let interval = interval(job) else { return nil }
-        guard reads == 1, job == .networks || job == .stations else { return interval }
+        guard reads == 1, [.networks, .guestNetworks, .stations].contains(job) else { return interval }
         return min(Self.firstPair, interval)
     }
 
@@ -335,7 +339,7 @@ public actor LiveEngine {
         case .deviceHistory, .events: return nil
         case .internetHistory: return 30
         case .internet: return pace.internetInterval
-        case .networks: return pace.networksInterval
+        case .networks, .guestNetworks: return pace.networksInterval
         case .stations: return pace.stationsInterval
         case .guestDeviceHistory, .portHistory: return 15
         case .portLinks: return 60
@@ -355,7 +359,9 @@ public actor LiveEngine {
             guard capabilities.line.interface != nil else { throw Done() }
             try await readInternetHistory()
         case .networks:
-            try await readNetworks(&progress)
+            try await readNetworks(guest: false, &progress)
+        case .guestNetworks:
+            try await readNetworks(guest: true, &progress)
         case .stations:
             try await readStations(&progress)
         case .deviceHistory(let mac):
@@ -421,16 +427,17 @@ public actor LiveEngine {
         update { $0.internet.addHistory(samples.map { .init($0, source: .internet, offset: offset) }) }
     }
 
-    /// S3 for each access point, and S4.
-    private func readNetworks(_ progress: inout Progress) async throws {
-        let names = (capabilities.accessPoints.map(\.name) + ["bridge"])
+    /// S3 for each main access point, and S4; or S3 for each guest access point.
+    private func readNetworks(guest: Bool, _ progress: inout Progress) async throws {
+        let accessPoints = capabilities.accessPoints.filter { $0.isGuest == guest }.map(\.name)
+        let names = (guest ? accessPoints : accessPoints + ["bridge"])
             .filter { !snapshot.unavailable.contains(.interface($0)) }
         guard !names.isEmpty else { throw Done() }
         let box = box
         let results = await readEach(names) { name in
             NetDevStats(json: try await box.sysbus.netDevStats(interface: name).body)
         }
-        let interval = interval(.networks) ?? 5
+        let interval = interval(guest ? .guestNetworks : .networks) ?? 5
         try gather(results, source: LiveSource.interface, progress: &progress) { snapshot, name, stats, at, startsRun in
             let source: CounterSource = name == "bridge" ? .bridge : .accessPoint
             guard let counters = source.counters(stats) else { return }
@@ -713,6 +720,7 @@ extension LiveEngine.Job {
         case .internet: "internet"
         case .internetHistory: "internet history"
         case .networks: "networks"
+        case .guestNetworks: "guest networks"
         case .stations: "Wi-Fi devices"
         case .deviceHistory: "a device's history"
         case .guestDeviceHistory: "a guest device's history"

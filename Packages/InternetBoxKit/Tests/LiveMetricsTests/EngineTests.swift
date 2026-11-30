@@ -96,8 +96,9 @@ struct EngineTests {
         let setup = await Setup()
         let first = await setup.watch([.internet, .networks, .wifiDevices, .health])
         let second = await setup.watch([.ports, .radios, .fibre, .internet])
-        // Internet, networks, Wi-Fi devices, temperatures, ports, ETH3's and ETH4's history, radios, fibre.
-        await setup.settle(sleeping: 9)
+        // Internet, networks, guest networks, Wi-Fi devices, temperatures, ports, ETH3's and ETH4's history, radios,
+        // fibre.
+        await setup.settle(sleeping: 10)
         #expect(await eventually { await setup.router.isPolling })
         first.cancel()
         // The second subscriber still watches the internet.
@@ -128,7 +129,7 @@ struct EngineTests {
             for await _ in stream { count += 1 }
             return count
         }
-        await setup.settle(sleeping: 3)
+        await setup.settle(sleeping: 4)
         #expect(await eventually { await setup.router.isPolling })
 
         await setup.engine.stop()
@@ -185,8 +186,9 @@ struct EngineTests {
         let setup = await Setup()
         await setup.router.fail("NeMo/Intf/wlguest2:getNetDevStats", with: .notAvailable("HTTP 404"))
         let watcher = await setup.watch([.networks])
-        await setup.settle(sleeping: 1)
+        await setup.settle(sleeping: 2)
         #expect(await setup.engine.snapshot.unavailable == [.interface("wlguest2")])
+        // The guest access points' job has nothing left to read: it ends.
         await setup.advance(5, thenSleeping: 1)
         #expect(await setup.count("NeMo/Intf/wl0:getNetDevStats") == 2)
         #expect(await setup.count("NeMo/Intf/bridge:getNetDevStats") == 2)
@@ -262,18 +264,19 @@ struct EngineTests {
     func firstSpeeds() async throws {
         let setup = await Setup()
         let watcher = await setup.watch([.internet, .networks, .wifiDevices])
-        await setup.settle(sleeping: 3)
-        #expect(setup.clock.deadlines == [2, 2, 2])
-        await setup.advance(2, thenSleeping: 3)
-        #expect(setup.clock.deadlines == [4, 7, 7])
+        await setup.settle(sleeping: 4)
+        #expect(setup.clock.deadlines == [2, 2, 2, 2])
+        await setup.advance(2, thenSleeping: 4)
+        #expect(setup.clock.deadlines == [4, 7, 7, 7])
         #expect(await setup.count("NeMo/Intf/wl0:getNetDevStats") == 2)
+        #expect(await setup.count("NeMo/Intf/wlguest2:getNetDevStats") == 2)
         #expect(await setup.count("NeMo/Intf/wl0:getStationStats") == 2)
         let snapshot = await setup.engine.snapshot
         let now = Self.date(2)
         #expect(snapshot.interfaces["wl0"]?.currentSpeed(now: now) == Speed(down: 50_000_000, up: 5_000_000))
         #expect(snapshot.station(Self.phone)?.traffic.currentSpeed(now: now) == Speed(down: 40_000_000, up: 4_000_000))
-        await setup.advance(5, thenSleeping: 3)
-        #expect(setup.clock.deadlines == [9, 12, 12])
+        await setup.advance(5, thenSleeping: 4)
+        #expect(setup.clock.deadlines == [9, 12, 12, 12])
         watcher.cancel()
     }
 
@@ -315,17 +318,17 @@ struct EngineTests {
     func ports() async throws {
         let setup = await Setup()
         let watcher = await setup.watch([.ports, .networks])
-        // S14, S3, then ETH3's and ETH4's history.
-        await setup.settle(sleeping: 4)
+        // S14, S3 of the main and of the guest access points, then ETH3's and ETH4's history.
+        await setup.settle(sleeping: 5)
         #expect(await setup.count("Devices.Device.ETH0:getEventLog") == 0)
         var snapshot = await setup.engine.snapshot
         #expect(snapshot.ports["ETH3"]?.status?.macs == ["AA:BB:CC:DD:EE:10"])
         #expect(snapshot.ports["ETH4"]?.status?.macs.count == 3)
         #expect(snapshot.ports["ETH3"]?.traffic.points.count == 72)
 
-        await setup.advance(5, thenSleeping: 4)
-        await setup.advance(5, thenSleeping: 4)
-        await setup.advance(5, thenSleeping: 4)
+        await setup.advance(5, thenSleeping: 5)
+        await setup.advance(5, thenSleeping: 5)
+        await setup.advance(5, thenSleeping: 5)
         #expect(await setup.count("Devices.Device.ETH3:getEventLog") == 2)
         snapshot = await setup.engine.snapshot
         // Read again, the log continues its run.
@@ -383,6 +386,45 @@ struct EngineTests {
         #expect(await setup.engine.runningJobs == [.portHistory("ETH3")])
         #expect(await setup.engine.snapshot.ports["ETH3"]?.traffic.points.count == 72)
         watcher.cancel()
+    }
+
+    @Test("The guest network: only its access points' counters, at the pace, one read for every screen")
+    func guestNetwork() async throws {
+        let setup = await Setup()
+        // The screen of a device alone on the guest Wi-Fi.
+        let device = await setup.watch([
+            .device(mac: Self.visitor, connection: .wifi(band: nil, guest: true)), .guestNetwork,
+        ])
+        await setup.settle(sleeping: 2)
+        #expect(await setup.engine.runningJobs == [.guestDeviceHistory(Self.visitor), .guestNetworks])
+        #expect(await setup.count("NeMo/Intf/wlguest2:getNetDevStats") == 1)
+        #expect(await setup.router.keys.allSatisfy { !$0.contains("wl0") && !$0.contains("bridge") })
+        // Read again after 2 s, so that a speed comes soon, then at the pace.
+        await setup.advance(2, thenSleeping: 2)
+        #expect(setup.clock.deadlines == [7, 15])
+        var snapshot = await setup.engine.snapshot
+        let speed = Speed(down: 1_000_000, up: 100_000)
+        #expect(snapshot.guestSpeed(now: Self.date(2)) == speed)
+        // From its first samples to now.
+        #expect(snapshot.guestSpeeds(now: Self.date(2), step: 5).map(\.date) == [Self.date(0), Self.date(2)])
+        #expect(snapshot.guestSpeeds(now: Self.date(2), step: 5).allSatisfy { $0.value == speed })
+
+        // Live reads every access point: one read of the guest ones serves both screens.
+        let live = await setup.watch([.networks])
+        await setup.settle(sleeping: 3)
+        await setup.advance(5, thenSleeping: 3)
+        #expect(await setup.count("NeMo/Intf/wlguest2:getNetDevStats") == 3)
+        #expect(await setup.count("NeMo/Intf/wl0:getNetDevStats") == 2)
+        live.cancel()
+        #expect(await eventually { await setup.engine.runningJobs.count == 2 })
+        snapshot = await setup.engine.snapshot
+        #expect(snapshot.guestSpeed(now: Self.date(7)) == speed)
+        // In Top devices only when the app says who's alone on the guest Wi-Fi.
+        #expect(snapshot.topUsers(now: Self.date(7)).isEmpty)
+        #expect(
+            snapshot.topUsers(now: Self.date(7), aloneOnGuestWiFi: Self.visitor.lowercased()).map(\.user)
+                == [.guest(mac: Self.visitor)])
+        device.cancel()
     }
 }
 

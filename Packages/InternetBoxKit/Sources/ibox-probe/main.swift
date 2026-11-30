@@ -38,7 +38,8 @@ let usage = """
           the home network's bridge, and the router's load and processor (04, 08 › H5 and H9). Then the requests it
           made, and the load, processor and memory over the run. By default it watches what Live › Now does:
           internet, networks, wifi-devices, ports, health and radios; --topics chooses from those and
-          internet-history and fibre. --devices adds the 5 busiest devices and ports. Ctrl-C ends it early.
+          internet-history, guest-network and fibre. --devices adds the 5 busiest devices and ports. Ctrl-C ends it
+          early.
 
     Environment: IB_PASSWORD; IB_HOSTNAME (default https://internetbox.swisscom.ch); IB_USERNAME (default admin).
     """
@@ -400,7 +401,8 @@ func events(_ arguments: CommandLineArguments) async throws {
 /// The topics `live` can watch, by their names on the command line.
 let liveTopics: KeyValuePairs<String, LiveTopic> = [
     "internet": .internet, "internet-history": .internetHistory, "networks": .networks,
-    "wifi-devices": .wifiDevices, "ports": .ports, "health": .health, "radios": .radios, "fibre": .fibre,
+    "guest-network": .guestNetwork, "wifi-devices": .wifiDevices, "ports": .ports, "health": .health,
+    "radios": .radios, "fibre": .fibre,
 ]
 
 /// What Live › Now watches, with the Wi-Fi radios of Advanced mode (01 › Live).
@@ -543,6 +545,8 @@ func live(_ arguments: CommandLineArguments) async throws {
                 case .wifi(let mac):
                     let station = snapshot.stations[mac]
                     print("      \(mac) on \(station?.accessPoint ?? "?"): \(speedText(speed))")
+                case .guest(let mac):
+                    print("      \(mac) alone on the guest Wi-Fi: \(speedText(speed))")
                 case .port(let name):
                     let devices = snapshot.ports[name]?.status?.macs.count ?? 0
                     print("      \(name), \(devices) devices: \(speedText(speed))")
