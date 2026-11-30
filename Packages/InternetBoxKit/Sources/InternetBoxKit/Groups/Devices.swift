@@ -153,7 +153,7 @@ extension InternetBox {
                     ]))
         }
 
-        /// Blocks a device's internet access, like the web UI's "Internet access blocked" switch.
+        /// Blocks a device's internet access, like the web UI's "Internet block" switch.
         ///
         /// This turns the device's parental controls on. A device without an access schedule gets one that blocks it
         /// all week. A device with a schedule (`Scheduler.setDeviceSchedule`) is only blocked when that schedule says
@@ -170,7 +170,7 @@ extension InternetBox {
             try await setParentalControls(mac: mac, enable: true)
         }
 
-        /// Restores a device's internet access, like turning off the web UI's "Internet access blocked" switch.
+        /// Restores a device's internet access, like turning off the web UI's "Internet block" switch.
         ///
         /// This turns off the device's access schedule and daily time limit. Both are kept, so `block(mac:)` brings
         /// them back.
