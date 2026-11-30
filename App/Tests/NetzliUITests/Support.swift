@@ -84,6 +84,15 @@ extension XCUIElement {
         let current = (value as? String) ?? ""
         typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
     }
+
+    /// Taps one of this alert's buttons until the alert closes. Some simulators hide the keyboard while a test types,
+    /// and show it again a moment later, which moves the alert: a tap then can miss its button.
+    func tapButton(_ label: String) {
+        for _ in 0..<3 where exists {
+            buttons[label].tap()
+            _ = waitForNonExistence(timeout: 2)
+        }
+    }
 }
 
 extension XCTestCase {

@@ -142,7 +142,7 @@ final class DeviceTests: XCTestCase {
         let alert = app.alerts["Rename device"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.textFields.firstMatch.replaceText(with: "Pi-hole")
-        alert.buttons["Rename"].tap()
+        alert.tapButton("Rename")
         XCTAssertTrue(app.navigationBars["Pi-hole"].waitForExistence(timeout: 10))
 
         app.buttons["deviceType"].tap()
