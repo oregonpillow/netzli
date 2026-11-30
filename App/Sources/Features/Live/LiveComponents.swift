@@ -8,14 +8,13 @@ struct SpeedFigures: View {
     var speed: Speed?
 
     var body: some View {
-        // Side by side when they fit, e.g. not with large text.
+        // Side by side when they fit, if need be a size smaller, e.g. on a 375-point iPhone, but not with large text.
+        // Each figure is as wide as the widest speed, so this doesn't change with the speed.
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 20) {
-                figures
-                Spacer(minLength: 0)
-            }
+            sideBySide(.largeTitle)
+            sideBySide(.title)
             VStack(alignment: .leading, spacing: 4) {
-                figures
+                figures(.largeTitle)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -23,32 +22,60 @@ struct SpeedFigures: View {
         .accessibilityLabel(speed.map(Words.spokenSpeeds) ?? String(localized: "No speed yet"))
     }
 
+    private func sideBySide(_ font: Font) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            figures(font)
+            Spacer(minLength: 0)
+        }
+    }
+
     @ViewBuilder
-    private var figures: some View {
-        Figure(symbol: "arrow.down", bitsPerSecond: speed?.down, color: SpeedChart.downloadColor)
-        Figure(symbol: "arrow.up", bitsPerSecond: speed?.up, color: SpeedChart.uploadColor)
+    private func figures(_ font: Font) -> some View {
+        Figure(symbol: "arrow.down", bitsPerSecond: speed?.down, color: SpeedChart.downloadColor, font: font)
+        Figure(symbol: "arrow.up", bitsPerSecond: speed?.up, color: SpeedChart.uploadColor, font: font)
     }
 
     private struct Figure: View {
         var symbol: String
         var bitsPerSecond: Double?
         var color: Color
+        /// The number's: `.largeTitle`, or `.title` where that doesn't fit.
+        var font: Font
 
         var body: some View {
             let rate = bitsPerSecond.map { BitRate(bitsPerSecond: $0) }
+            ZStack(alignment: .leading) {
+                figure(Self.widestNumber, units: [.kbps, .mbps, .gbps])
+                    .hidden()
+                figure(rate?.number() ?? "–", units: [rate?.unit ?? .mbps])
+            }
+            .lineLimit(1)
+            .fixedSize()
+        }
+
+        /// The figure, with the widest of `units`.
+        private func figure(_ number: String, units: [BitRate.Unit]) -> some View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Image(systemName: symbol)
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(color)
-                Text(rate?.number() ?? "–")
-                    .font(.largeTitle.weight(.semibold).monospacedDigit())
+                Text(number)
+                    .font(font.weight(.semibold).monospacedDigit())
                     .contentTransition(.numericText())
-                Text(rate.map { Words.unit($0.unit) } ?? Words.unit(.mbps))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                ZStack(alignment: .leading) {
+                    ForEach(units, id: \.self) { unit in
+                        Text(Words.unit(unit))
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
-            .lineLimit(1)
-            .fixedSize()
+        }
+
+        /// As wide as any speed's number: three significant digits and a decimal separator (`BitRate`), as all digits
+        /// have the same width.
+        static var widestNumber: String {
+            88.8.formatted(.number.precision(.significantDigits(1...3)))
         }
     }
 }
