@@ -1,11 +1,27 @@
 import InternetBoxKit
 import SwiftUI
 
-/// The Wi-Fi tab (01 › Wi-Fi): Wi-Fi on or off, the home and guest networks, and the Wi-Fi schedule. The other
-/// switches and *Edit* come with P3.
+/// The Wi-Fi tab (01 › Wi-Fi): Wi-Fi on or off, the home and guest networks with *Share* and *Edit*, the guest Wi-Fi's
+/// switch, and the Wi-Fi schedule.
 struct WiFiView: View {
+    /// What the tab edits in a sheet. It's shown from here, so that it stays while the networks' cards change, e.g.
+    /// when two bands get the same name and password, and become one card.
+    enum Editor: Identifiable {
+        case network(NetworkTarget)
+        /// The Wi-Fi schedule, as it was when the editor opened: nil for a new one.
+        case schedule(Schedule?)
+
+        var id: String {
+            switch self {
+            case .network(let target): "network-\(target.id)"
+            case .schedule: "schedule"
+            }
+        }
+    }
+
     @Environment(RouterStore.self) private var router
     @Environment(WiFiStore.self) private var wifi
+    @State private var editor: Editor?
 
     var body: some View {
         List {
@@ -28,16 +44,26 @@ struct WiFiView: View {
                 }
             }
             ForEach(Array(wifi.homeCards.enumerated()), id: \.offset) { _, card in
-                NetworkSection(card: card, isGuest: false)
+                NetworkSection(card: card, isGuest: false, edit: edit)
             }
             if wifi.summary.isPlaceholder {
-                NetworkSection(card: [], isGuest: false)
+                NetworkSection(card: [], isGuest: false, edit: edit)
             }
-            GuestSection()
-            ScheduleSection()
+            GuestSection(edit: edit)
+            WiFiScheduleSection { editor = .schedule($0) }
         }
         .navigationTitle("Wi-Fi")
         .refreshable { await router.refresh() }
+        .sheet(item: $editor) { editor in
+            switch editor {
+            case .network(let target): NetworkEditor(target: target)
+            case .schedule(let schedule): WiFiScheduleEditor(schedule: schedule)
+            }
+        }
+    }
+
+    private func edit(_ target: NetworkTarget) {
+        editor = .network(target)
     }
 }
 
@@ -76,15 +102,16 @@ private struct WiFiSwitch: View {
     }
 }
 
-/// A home or guest network's card: name, password, bands and devices, and *Share*.
+/// A home or guest network's card: name, password, bands and devices, *Share* and *Edit*.
 private struct NetworkSection: View {
     var card: [WiFiNetwork]
     var isGuest: Bool
+    var edit: (NetworkTarget) -> Void
     @Environment(WiFiStore.self) private var wifi
 
     var body: some View {
         Section {
-            NetworkRows(card: card)
+            NetworkRows(card: card, edit: edit)
                 .loadState(wifi.summary)
         } header: {
             Text(title)
@@ -99,9 +126,13 @@ private struct NetworkSection: View {
     }
 }
 
-/// The rows of a network's card.
+/// The rows of a network's card. *Edit* is there for cards that `wifi.set_network` can change alone (`NetworkTarget`).
 private struct NetworkRows: View {
     var card: [WiFiNetwork]
+    var edit: (NetworkTarget) -> Void
+    @Environment(WiFiStore.self) private var wifi
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
 
     var body: some View {
         let first = card.first
@@ -120,6 +151,22 @@ private struct NetworkRows: View {
             LabeledContent("Devices", value: Words.inflected("^[\(devices) device](inflect: true) connected"))
         }
         ShareWiFiButton(card: card, title: "Share")
+        if let target = NetworkTarget(card: card, in: wifi.summary.value) {
+            let phase = changes.phase(of: target.function)
+            Button {
+                edit(target)
+            } label: {
+                Label {
+                    VStack(alignment: .leading) {
+                        ChangeLabel("Edit", phase: phase)
+                    }
+                } icon: {
+                    Image(systemName: "pencil")
+                }
+            }
+            .disabled(phase != nil || isOffline || !target.knowsPassword)
+            .accessibilityIdentifier(target.isGuest ? "editGuestNetwork" : "editNetwork")
+        }
     }
 
     private var bands: String {
@@ -187,26 +234,21 @@ struct PasswordRow: View {
     }
 }
 
-/// The guest network: on or off, how long it stays on, and its card.
+/// The guest network: its switch, how long it stays on, and its card.
 private struct GuestSection: View {
+    var edit: (NetworkTarget) -> Void
     @Environment(WiFiStore.self) private var wifi
 
     var body: some View {
         if !wifi.guest.isHidden {
             Section {
                 LoadedRows(wifi.guest, retry: { await wifi.refresh() }) {
-                    LabeledContent("Guest Wi-Fi", value: Words.onOff(wifi.isGuestOn ?? false))
-                        .accessibilityIdentifier("guestState")
+                    GuestSwitch()
                     if wifi.isGuestOn == true {
-                        // The router gives the timer's length, not the time left (03 › Quirks to keep).
                         let hours = wifi.guestTimer.value ?? wifi.guest.value?.activationTimeoutHours ?? 0
-                        LabeledContent(
-                            "Turns off",
-                            value: hours > 0
-                                ? Words.inflected("^[After \(hours) hour](inflect: true)")
-                                : String(localized: "Stays on"))
+                        LabeledContent("Turns off", value: Words.guestTimer(hours: hours))
                         ForEach(Array(wifi.guestCards.enumerated()), id: \.offset) { _, card in
-                            NetworkRows(card: card)
+                            NetworkRows(card: card, edit: edit)
                         }
                     }
                 }
@@ -214,34 +256,6 @@ private struct GuestSection: View {
                 Text("Guest network")
             } footer: {
                 Text("For visitors: they get the internet, but not your devices at home.")
-            }
-        }
-    }
-}
-
-/// The Wi-Fi schedule: when Wi-Fi is off, e.g. at night.
-private struct ScheduleSection: View {
-    @Environment(WiFiStore.self) private var wifi
-
-    var body: some View {
-        if !wifi.schedule.isHidden {
-            Section {
-                LoadedRows(wifi.schedule, retry: { await wifi.refresh() }) {
-                    if let schedule = wifi.schedule.value ?? nil {
-                        LabeledContent {
-                            Text(Words.onOff(schedule.isEnabled))
-                        } label: {
-                            Text("Wi-Fi schedule")
-                            Text("Off \(Words.schedule(schedule.summary))")
-                        }
-                    } else {
-                        LabeledContent("Wi-Fi schedule", value: String(localized: "None"))
-                    }
-                }
-            } header: {
-                Text("Schedule")
-            } footer: {
-                Text("A schedule turns Wi-Fi off at set times, e.g. at night.")
             }
         }
     }

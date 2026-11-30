@@ -374,6 +374,58 @@ enum Words {
         }
     }
 
+    // MARK: - Wi-Fi
+
+    /// A rule of the checklist for a new Wi-Fi password (01 › Wi-Fi, *Edit network*).
+    static func passwordRule(_ rule: WiFiPasswordRule) -> String {
+        switch rule {
+        case .length: String(localized: "12 to 63 characters")
+        case .lowercase: String(localized: "A lower-case letter")
+        case .uppercase: String(localized: "An upper-case letter")
+        case .digit: String(localized: "A digit")
+        case .symbol: String(localized: "A symbol, such as - or !")
+        case .plainCharacters: String(localized: "No accents or emoji")
+        }
+    }
+
+    /// What's wrong with a network's new name, or with its name and password together (01 › Wi-Fi, *Edit network*).
+    static func networkNameProblem(_ problem: NetworkEdit.NameProblem, isGuest: Bool) -> String {
+        switch problem {
+        case .rule(.characters):
+            String(localized: "Use 2 to 32 letters, digits, spaces or symbols, without accents or emoji.")
+        case .rule(.spaceAtEnd):
+            String(localized: "The name can't start or end with a space.")
+        case .otherNetwork:
+            isGuest
+                ? String(localized: "The home network has this name. Choose another one.")
+                : String(localized: "The guest network has this name. Choose another one.")
+        case .otherBand(let band?):
+            String(
+                localized:
+                    "The \(Words.band(band)) network has this name with another password. Use the same password, or another name."
+            )
+        case .otherBand(nil):
+            String(
+                localized:
+                    "Another band has this name with another password. Use the same password, or another name.")
+        }
+    }
+
+    /// Why a new Wi-Fi password can't be saved, besides the checklist's rules: the other network has it.
+    static func networkPasswordTaken(isGuest: Bool) -> String {
+        isGuest
+            ? String(localized: "The home network has this password. Choose another one.")
+            : String(localized: "The guest network has this password. Choose another one.")
+    }
+
+    /// When the guest Wi-Fi turns off by itself: "After 4 hours", "After 1 day", or "Stays on". The router gives the
+    /// timer's length, not the time left (03 › Quirks to keep).
+    static func guestTimer(hours: Int) -> String {
+        guard hours > 0 else { return String(localized: "Stays on") }
+        guard hours % 24 != 0 else { return inflected("^[After \(hours / 24) day](inflect: true)") }
+        return inflected("^[After \(hours) hour](inflect: true)")
+    }
+
     // MARK: - The router
 
     /// Why the router started: "After a power cut", "Restarted from WebUI", …
