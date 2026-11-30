@@ -1,7 +1,7 @@
 import Foundation
 
 extension InternetBox {
-    /// The WireGuard VPN server and its clients (wireguard.py).
+    /// The WireGuard VPN server and its clients (wireguard.py). The app calls the clients "VPN devices".
     public struct WireGuard: Sendable {
         let connection: any RouterConnection
 
@@ -29,6 +29,216 @@ extension InternetBox {
         /// (wireguard.py: client_status)
         public func clientStatus(alias: String) async throws -> RouterAnswer {
             try await connection.call(.sysbus("WireGuard/Server/default/Client/\(alias)/InfoStats:_get"))
+        }
+
+        /// Turns the VPN server on or off, like the WireGuard switch in the web UI's VPN settings.
+        ///
+        /// While it's on, the router accepts WireGuard connections from the internet on port 51820 (`ListenPort` in
+        /// `serverStatus()`). Turning it off disconnects the VPN devices. Like the web UI, turning it on creates the
+        /// server first if the router doesn't have one yet.
+        ///
+        /// Throws `invalidInput` if WireGuard is turned off on the router as a whole. (wireguard.py:
+        /// set_server_enabled)
+        @discardableResult
+        public func setServerEnabled(_ enable: Bool) async throws -> RouterAnswer {
+            try await checkAvailable()
+            if enable {
+                try await ensureServer()
+            }
+            return try await connection.call(
+                .sysbus("WireGuard/Server/default:_set", ["parameters": ["Enable": .bool(enable)]]))
+        }
+
+        /// Adds a VPN device and gets its configuration, like adding a WireGuard account in the web UI.
+        ///
+        /// The configuration goes into the WireGuard app on the phone or computer, as a file or a QR code. **It's a
+        /// secret** (`secretResult` in the catalog): it holds the device's private key, which the router doesn't keep.
+        /// Never log or store it. The device can only connect while the server is on (`setServerEnabled(_:)`): unlike
+        /// the web UI, this doesn't turn the server on, but like the web UI it creates the server if the router has
+        /// none yet.
+        ///
+        /// - Parameters:
+        ///   - name: 3 to 16 letters, digits, - or _, starting with a letter, e.g. "phone".
+        ///   - endpoint: where the device finds the router: its public IP address, or a DynDNS host name pointing to
+        ///     it (`DynDNS.hosts()`). nil: the current public IPv4 address, which may change.
+        ///   - intranetAccess: whether the device may reach the devices at home, not only the internet.
+        /// - Returns: the router's answer, with the configuration as "status", e.g. `{"status": "[Interface]\n…"}`.
+        ///
+        /// Throws `invalidInput` if the name is wrong or taken, there's no endpoint, or the router doesn't return the
+        /// configuration. A VPN device added before the error is deleted again. (wireguard.py: add_client)
+        public func addClient(
+            name: String, endpoint: String? = nil, intranetAccess: Bool = true
+        ) async throws
+            -> RouterAnswer
+        {
+            guard Self.isClientName(name) else {
+                throw RouterError.invalidInput(
+                    "The VPN device's name must be 3 to 16 letters, digits, - or _, starting with a letter, not “\(name)”."
+                )
+            }
+            if let endpoint, !Self.isEndpoint(endpoint) {
+                throw RouterError.invalidInput(
+                    "Where the VPN device finds the router must be an IPv4 address or a host name such as “myhome.ddns.net”, not “\(endpoint)”."
+                )
+            }
+            try await checkAvailable()
+            if try await clientsByName()[name] != nil {
+                throw RouterError.invalidInput("There's already a VPN device named “\(name)”.")
+            }
+            let nmc = NMC(connection: connection)
+            let lanIP = try await nmc.lanIP().data?["Address"]?.stringValue
+            let chosen: String
+            if let endpoint {
+                chosen = endpoint
+            } else {
+                let address = try await nmc.wanStatus(details: true).data?["IPAddress"]?.stringValue
+                guard let address, !address.isEmpty, address != "0.0.0.0" else {
+                    throw RouterError.invalidInput(
+                        "The router has no public IPv4 address. Give where the VPN device finds it, e.g. a DynDNS host name."
+                    )
+                }
+                chosen = address
+            }
+            try await ensureServer()
+            // The web UI keeps the endpoint and the router's LAN address in ExtraData, and warns when the endpoint
+            // changes.
+            _ = try await connection.call(
+                .sysbus(
+                    "WireGuard/Server/default/Client:_add",
+                    ["parameters": ["Alias": .string(name), "ExtraData": .string("\(chosen);\(lanIP ?? "")")]]))
+            let answer: RouterAnswer
+            let configuration: String
+            do {
+                _ = try await connection.call(
+                    .sysbus(
+                        "WireGuard/Server/default/Client/\(name):_set",
+                        ["parameters": ["Enable": true, "IntranetAccess": .bool(intranetAccess)]]))
+                answer = try await connection.call(
+                    .sysbus("WireGuard/Server/default/Client/\(name):GeneratePrivateKeyAndGetQRConfig"))
+                guard let text = answer.status?.stringValue, text.contains("[Interface]") else {
+                    throw RouterError.invalidInput("The router didn't return the VPN device's configuration.")
+                }
+                configuration = text
+            } catch {
+                _ = try? await connection.call(.sysbus("WireGuard/Server/default/Client/\(name):_del"))
+                throw error
+            }
+            // The router writes its public IPv4 address as the endpoint; the web UI puts the chosen one in its place.
+            var replaced = configuration
+            if let match = configuration.firstMatch(of: /Endpoint = \d+\.\d+\.\d+\.\d+/.asciiOnlyDigits()) {
+                replaced.replaceSubrange(match.range, with: "Endpoint = \(chosen)")
+            }
+            var json = answer.json.objectValue ?? [:]
+            json["status"] = .string(replaced)
+            return RouterAnswer(json: .object(json))
+        }
+
+        /// Turns a VPN device on or off, or changes whether it may reach the devices at home.
+        ///
+        /// - Parameters:
+        ///   - name: the VPN device's name (`Alias` in `clients()`).
+        ///   - enabled: false stops the device from connecting. nil: unchanged.
+        ///   - intranetAccess: whether the device may reach the devices at home, not only the internet. nil: unchanged.
+        ///
+        /// Throws `invalidInput` if there's nothing to change, or no VPN device of that name.
+        /// (wireguard.py: set_client)
+        @discardableResult
+        public func setClient(
+            name: String, enabled: Bool? = nil, intranetAccess: Bool? = nil
+        ) async throws
+            -> RouterAnswer
+        {
+            var changes: [String: JSONValue] = [:]
+            if let enabled { changes["Enable"] = .bool(enabled) }
+            if let intranetAccess { changes["IntranetAccess"] = .bool(intranetAccess) }
+            if changes.isEmpty {
+                throw RouterError.invalidInput(
+                    "Nothing to change: give whether it's on or whether it may reach devices at home.")
+            }
+            _ = try await client(named: name)
+            return try await connection.call(
+                .sysbus("WireGuard/Server/default/Client/\(name):_set", ["parameters": .object(changes)]))
+        }
+
+        /// Deletes a VPN device. Its configuration stops working.
+        ///
+        /// - Parameter name: the VPN device's name (`Alias` in `clients()`).
+        ///
+        /// Throws `invalidInput` if there's no VPN device of that name. (wireguard.py: delete_client)
+        @discardableResult
+        public func deleteClient(name: String) async throws -> RouterAnswer {
+            _ = try await client(named: name)
+            return try await connection.call(.sysbus("WireGuard/Server/default/Client/\(name):_del"))
+        }
+
+        /// The clients by name. (wireguard.py: _clients)
+        func clientsByName() async throws -> [String: JSONValue] {
+            let found = try await clients().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
+            var clients: [String: JSONValue] = [:]
+            for key in found.keys.sorted() {
+                guard let client = found[key], let alias = client["Alias"], alias.isTruthy, let name = alias.stringValue
+                else { continue }
+                clients[name] = client
+            }
+            return clients
+        }
+
+        /// (wireguard.py: _client)
+        func client(named name: String) async throws -> JSONValue {
+            let clients = try await clientsByName()
+            guard let client = clients[name] else {
+                let names = clients.keys.sorted().map { "“\($0)”" }.joined(separator: ", ")
+                throw RouterError.invalidInput(
+                    "There's no VPN device named “\(name)”. The VPN devices are: \(names.isEmpty ? "none" : names).")
+            }
+            return client
+        }
+
+        /// (wireguard.py: _server_names)
+        func serverNames() async throws -> [String] {
+            let servers = try await serverStatus().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
+            return servers.keys.sorted().compactMap { key in
+                guard let alias = servers[key]?["Alias"], alias.isTruthy else { return nil }
+                return alias.stringValue
+            }
+        }
+
+        /// Creates the VPN server if the router has none yet, like the web UI the first time the VPN is used.
+        ///
+        /// The router allows only one server and names it itself: it refuses a second one ("duplicate keys"), with or
+        /// without a name, port or subnet. The other functions use the server named "default", the name the Internet
+        /// Box 4 gives it. (wireguard.py: _ensure_server)
+        func ensureServer() async throws {
+            var names = try await serverNames()
+            if names.isEmpty {
+                _ = try await connection.call(.sysbus("WireGuard/Server:_add"))
+                names = try await serverNames()
+            }
+            if !names.contains("default") {
+                let found = names.map { "“\($0)”" }.joined(separator: ", ")
+                throw RouterError.invalidInput(
+                    "Netzli uses the VPN server named “default”, but the router's servers are: \(found.isEmpty ? "none" : found)."
+                )
+            }
+        }
+
+        /// Throws `invalidInput` if WireGuard is turned off on this router: the web UI then doesn't offer it.
+        /// (wireguard.py: _check_available)
+        func checkAvailable() async throws {
+            let status = try await appStatus().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
+            if !status.values.contains(where: { $0["Enable"]?.isTruthy == true }) {
+                throw RouterError.invalidInput("WireGuard is turned off on this router, so it has no VPN.")
+            }
+        }
+
+        /// Whether `name` can name a VPN device: 3 to 16 letters, digits, - or _, starting with a letter.
+        public static func isClientName(_ name: String) -> Bool {
+            name.wholeMatch(of: /[a-zA-Z][a-zA-Z0-9_-]{2,15}/) != nil
+        }
+
+        /// Whether `endpoint` can be where a VPN device finds the router: an IPv4 address or a host name.
+        public static func isEndpoint(_ endpoint: String) -> Bool {
+            endpoint.wholeMatch(of: /[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?/) != nil
         }
     }
 }

@@ -67,5 +67,157 @@ extension InternetBox {
         public func memoryStatus() async throws -> RouterAnswer {
             try await connection.call(.sysbus("DeviceInfo/MemoryStatus:get"))
         }
+
+        /// Renames a device, as shown in the web UI and in `get()`. The new name shows up within a second or so.
+        ///
+        /// - Parameters:
+        ///   - key: the device's key: the MAC address for network devices (`Key` in `get()`).
+        ///   - name: the new name.
+        ///
+        /// (devices.py: rename)
+        @discardableResult
+        public func rename(key: String, name: String) async throws -> RouterAnswer {
+            try await connection.call(
+                .ws("Devices.Device.\(Self.deviceKey(key))", "set", ["parameters": ["Name": .string(name)]]))
+        }
+
+        /// Sets a device's type, which picks its icon, like the device settings in the web UI. Like the web UI, it sets
+        /// `DeviceType` instead of calling `setType`.
+        ///
+        /// - Parameters:
+        ///   - key: the device's key: the MAC address for network devices (`Key` in `get()`).
+        ///   - deviceType: one of the types the web UI offers (`deviceTypes`), e.g. "computer", "laptop",
+        ///     "smartphone", "tablette" (a tablet), "tv", "printer", "gameconsole", "camera", "ha-switch" (a smart
+        ///     plug), "bulb", "speaker" or "miscellaneous". Throws `invalidInput` for another one.
+        ///
+        /// (devices.py: set_type)
+        @discardableResult
+        public func setType(key: String, deviceType: String) async throws -> RouterAnswer {
+            guard Self.deviceTypes.contains(deviceType) else {
+                throw RouterError.invalidInput(
+                    "“\(deviceType)” isn't one of the router's device types: \(Self.deviceTypes.joined(separator: ", "))."
+                )
+            }
+            return try await connection.call(
+                .ws("Devices.Device.\(Self.deviceKey(key))", "set", ["parameters": ["DeviceType": .string(deviceType)]])
+            )
+        }
+
+        /// Removes a device that isn't connected from the device list, like the delete button in the web UI.
+        ///
+        /// As in the web UI, this also deletes the device's fixed IP address, internet access schedule and daily time
+        /// limit. If the device connects again, it shows up as a new device.
+        ///
+        /// - Parameter mac: the device's MAC address. Throws `invalidInput` if the device is connected: it would come
+        ///   back straight away, without its settings.
+        ///
+        /// (devices.py: remove)
+        @discardableResult
+        public func remove(mac: String) async throws -> RouterAnswer {
+            let mac = try MACAddress.normalized(mac)
+            let device = try await connection.call(.ws("Devices.Device.\(mac)", "get"))
+            if device.status?["Active"]?.isTruthy == true {
+                throw RouterError.invalidInput(
+                    "\(mac) is connected. Only devices that aren't connected can be removed: a connected one would come back straight away."
+                )
+            }
+            // The reservation goes first: deleting it after the device brings the device back.
+            let dhcp = DHCP(connection: connection)
+            guard let leases = try await dhcp.staticLeases().status?.arrayValue else {
+                throw RouterError.unexpectedAnswer("dhcp.static_leases: no list of fixed IP addresses.")
+            }
+            if leases.contains(where: { $0["MACAddress"]?.stringValue?.uppercased() == mac }) {
+                try await dhcp.deleteStaticLease(mac: mac)
+            }
+            try await Scheduler(connection: connection).removeDeviceSchedule(mac: mac)
+            let mst = MST(connection: connection)
+            if try await mst.hasTimeLimit(mac: mac) {
+                try await mst.delete(mac: mac)
+            }
+            return try await connection.call(.ws("Devices", "destroyDevice", ["key": .string(mac)]))
+        }
+
+        /// Wakes a device up with Wake-on-LAN. The device must support it and have it turned on.
+        ///
+        /// - Parameter mac: the device's MAC address.
+        ///
+        /// (devices.py: wake_on_lan)
+        @discardableResult
+        public func wakeOnLAN(mac: String) async throws -> RouterAnswer {
+            try await connection.call(
+                .sysbus(
+                    "WOL:sendWakeOnLan",
+                    [
+                        "hostID": .string(MACAddress.normalized(mac)), "broadcast": true, "retries": 3,
+                        "interval": 60_000,
+                    ]))
+        }
+
+        /// Blocks a device's internet access, like the web UI's "Internet access blocked" switch.
+        ///
+        /// This turns the device's parental controls on. A device without an access schedule gets one that blocks it
+        /// all week. A device with a schedule (`Scheduler.setDeviceSchedule`) is only blocked when that schedule says
+        /// so, and an override that allows access now (`Scheduler.overrideDeviceSchedule`) ends. Its daily time limit
+        /// (`MST.set`) is turned on too, and created without a limit (1440 minutes a day) if it has none.
+        ///
+        /// - Parameter mac: the device's MAC address.
+        /// - Returns: the device's schedule, as from `Scheduler.deviceSchedule(mac:)`. "value" is "Disable" while it's
+        ///   blocked.
+        ///
+        /// (devices.py: block)
+        @discardableResult
+        public func block(mac: String) async throws -> RouterAnswer {
+            try await setParentalControls(mac: mac, enable: true)
+        }
+
+        /// Restores a device's internet access, like turning off the web UI's "Internet access blocked" switch.
+        ///
+        /// This turns off the device's access schedule and daily time limit. Both are kept, so `block(mac:)` brings
+        /// them back.
+        ///
+        /// - Parameter mac: the device's MAC address.
+        /// - Returns: the device's schedule, as from `Scheduler.deviceSchedule(mac:)` (`{"status": false}` if it has
+        ///   none).
+        ///
+        /// (devices.py: unblock)
+        @discardableResult
+        public func unblock(mac: String) async throws -> RouterAnswer {
+            try await setParentalControls(mac: mac, enable: false)
+        }
+
+        /// (devices.py: _set_parental_controls)
+        func setParentalControls(mac: String, enable: Bool) async throws -> RouterAnswer {
+            let mac = try MACAddress.normalized(mac)
+            let scheduler = Scheduler(connection: connection)
+            let mst = MST(connection: connection)
+            let schedule = try await scheduler.deviceSchedule(mac: mac)
+            if schedule.status?.isTruthy == true {
+                let info = Scheduler.scheduleInfo(schedule)
+                // An override that allows access (`Scheduler.overrideDeviceSchedule`) would keep the device unblocked.
+                let allowedByOverride =
+                    info["override"] == "Enable"
+                    || (info["temporaryOverride"]?.isTruthy == true && info["value"] == "Enable")
+                if enable && allowedByOverride {
+                    try await scheduler.setOverride(mac: mac, access: .schedule)
+                }
+                try await scheduler.enableDeviceSchedule(mac: mac, enable: enable)
+            } else if enable {
+                try await scheduler.setDeviceSchedule(
+                    mac: mac, blockedPeriods: [Schedule.Period(begin: 0, end: WeekTime.week)])
+            }
+            // Unblocking leaves devices without a time limit alone instead of creating a disabled one.
+            if enable {
+                try await mst.set(mac: mac, enable: true)
+            } else if try await mst.hasTimeLimit(mac: mac) {
+                try await mst.set(mac: mac, enable: false)
+            }
+            return try await scheduler.deviceSchedule(mac: mac)
+        }
+
+        /// A device's key: network devices are keyed by their MAC address in upper case; other keys, e.g. "ETH4", stay
+        /// as they are. (devices.py: _device_key)
+        static func deviceKey(_ key: String) -> String {
+            (try? MACAddress.normalized(key)) ?? key
+        }
     }
 }

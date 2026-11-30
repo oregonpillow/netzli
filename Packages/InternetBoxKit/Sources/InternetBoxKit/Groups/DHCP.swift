@@ -30,5 +30,40 @@ extension InternetBox {
         public func staticLeases(pool: Pool = .default) async throws -> RouterAnswer {
             try await connection.call(.sysbus("DHCPv4/Server/Pool/\(pool.rawValue):getStaticLeases"))
         }
+
+        /// Reserves an IP address for a device (a static DHCP lease).
+        ///
+        /// The device gets the address the next time it renews its lease, e.g. when it reconnects. In the guest pool,
+        /// the router refuses an address outside its network (10.128.0.0/16) and the router's own. A reservation for a
+        /// device the router doesn't know yet adds the device to the device list (`Devices.get`).
+        ///
+        /// - Parameters:
+        ///   - mac: the device's MAC address, e.g. "AA:BB:CC:DD:EE:FF".
+        ///   - ip: an IPv4 address in the pool's network, e.g. "192.168.1.20", or "10.128.0.20" for the guest Wi-Fi.
+        ///   - pool: the home network (`default`) or the guest Wi-Fi.
+        ///
+        /// (dhcp.py: add_static_lease)
+        @discardableResult
+        public func addStaticLease(mac: String, ip: String, pool: Pool = .default) async throws -> RouterAnswer {
+            let mac = try MACAddress.normalized(mac)
+            return try await connection.call(
+                .sysbus(
+                    "DHCPv4/Server/Pool/\(pool.rawValue):addStaticLease",
+                    ["MACAddress": .string(mac), "IPAddress": .string(ip)]))
+        }
+
+        /// Removes a device's fixed IP address (a static DHCP lease).
+        ///
+        /// - Parameters:
+        ///   - mac: the device's MAC address.
+        ///   - pool: the home network (`default`) or the guest Wi-Fi.
+        ///
+        /// (dhcp.py: delete_static_lease)
+        @discardableResult
+        public func deleteStaticLease(mac: String, pool: Pool = .default) async throws -> RouterAnswer {
+            let mac = try MACAddress.normalized(mac)
+            return try await connection.call(
+                .sysbus("DHCPv4/Server/Pool/\(pool.rawValue):deleteStaticLease", ["MACAddress": .string(mac)]))
+        }
     }
 }
