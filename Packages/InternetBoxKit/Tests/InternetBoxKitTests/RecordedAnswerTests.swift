@@ -317,4 +317,12 @@ struct RecordedAnswerTests {
             #expect(status.color == "PlainWhite")
         }
     }
+
+    @Test("The speed test, idle")
+    func speedTest() async throws {
+        let status = SpeedTestStatus(json: try await Self.box().speedtest.status().body)
+        #expect(status.event == "IDLE")
+        #expect(!status.isRunning)
+        #expect(status.phase == nil)
+    }
 }

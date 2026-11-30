@@ -497,5 +497,18 @@ struct DemoChangesTests {
         #expect(uploaded["event"] == "UPLOAD_DONE" && uploaded["progress"] == 100 && uploaded["time_remaining"] == 0)
         #expect((7_580...7_780).contains(uploaded["average"]?.doubleValue ?? 0))
         #expect(try await status(at: 27)["event"] == "IDLE")
+
+        // Polled every second, as the app does, a test gives its final averages.
+        time.set(Self.tuesday(at: 13))
+        #expect(try await box.speedtest.start().status?["status"] == "SUCCESS")
+        var result = SpeedTestResult()
+        for second in 1...30 {
+            let status = SpeedTestStatus(json: try await status(at: 3600 + TimeInterval(second)))
+            result.note(status)
+        }
+        #expect(result.hasFinalSpeeds)
+        #expect((1.4...1.8).contains(result.pingMs ?? 0))
+        #expect((8_000...8_250).contains(result.downloadMbps ?? 0))
+        #expect((7_580...7_780).contains(result.uploadMbps ?? 0))
     }
 }
