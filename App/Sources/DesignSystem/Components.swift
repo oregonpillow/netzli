@@ -210,8 +210,9 @@ struct SummaryRow<Details: View>: View {
     }
 }
 
-/// A row that opens another tab, e.g. Home's Devices card: it looks like a row that opens a screen.
-struct TabLink<Content: View>: View {
+/// A row that opens another tab or a sheet, e.g. Home's Devices card or a device's schedule: it looks like a row that
+/// opens a screen.
+struct OpeningRow<Content: View>: View {
     var action: () -> Void
     @ViewBuilder var label: Content
 

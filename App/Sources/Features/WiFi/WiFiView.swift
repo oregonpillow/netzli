@@ -62,17 +62,7 @@ private struct WiFiSwitch: View {
                 }
             }
         ) {
-            HStack(spacing: 8) {
-                Text("Wi-Fi")
-                if phase != nil {
-                    ProgressView()
-                }
-            }
-            if let phase, let text = Words.changePhase(phase) {
-                Text(text)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            ChangeLabel("Wi-Fi", phase: phase)
         }
         .disabled(phase != nil || isOffline)
         .accessibilityIdentifier("wifiSwitch")

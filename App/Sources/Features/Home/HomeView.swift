@@ -139,19 +139,19 @@ private struct AlertsSection: View {
                     case .weakFibre:
                         NavigationLink(value: Route.internet) { AlertRow(alert: alert) }
                     case .conflict(let address):
-                        TabLink {
+                        OpeningRow {
                             app.navigator.showDevices(search: address)
                         } label: {
                             AlertRow(alert: alert)
                         }
                     case .blocked:
-                        TabLink {
+                        OpeningRow {
                             app.navigator.showDevices(filter: .blocked)
                         } label: {
                             AlertRow(alert: alert)
                         }
                     case .wifiOff:
-                        TabLink {
+                        OpeningRow {
                             app.navigator.tab = .wifi
                         } label: {
                             AlertRow(alert: alert)
@@ -201,7 +201,7 @@ private struct InternetNow: View {
         let points = series.speeds().filter { $0.date >= start }
         if router.state.allowsReads, !live.snapshot.unavailable.contains(.internetHistory) {
             Section {
-                TabLink {
+                OpeningRow {
                     app.navigator.tab = .live
                 } label: {
                     VStack(alignment: .leading, spacing: 8) {
@@ -230,7 +230,7 @@ private struct DevicesSummary: View {
 
     var body: some View {
         Section {
-            TabLink {
+            OpeningRow {
                 app.navigator.showDevices()
             } label: {
                 SummaryRow(title: "Devices", systemImage: "laptopcomputer.and.iphone") {
@@ -261,7 +261,7 @@ private struct WiFiSummary: View {
 
     var body: some View {
         Section {
-            TabLink {
+            OpeningRow {
                 app.navigator.tab = .wifi
             } label: {
                 SummaryRow(title: "Wi-Fi", systemImage: "wifi") {

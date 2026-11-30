@@ -55,6 +55,37 @@ private struct ChangeHost: ViewModifier {
     }
 }
 
+/// A control's label (01 › Safety): with a spinner while its change waits or runs, and "Waiting…" or "Reconnecting…"
+/// under it while that takes a while.
+struct ChangeLabel: View {
+    var title: Text
+    var phase: ChangeCoordinator.Phase?
+
+    init(_ title: LocalizedStringKey, phase: ChangeCoordinator.Phase?) {
+        self.title = Text(title)
+        self.phase = phase
+    }
+
+    init(verbatim title: String, phase: ChangeCoordinator.Phase?) {
+        self.title = Text(verbatim: title)
+        self.phase = phase
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            title
+            if phase != nil {
+                ProgressView()
+            }
+        }
+        if let phase, let text = Words.changePhase(phase) {
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// The question before a change (01 › Safety): the question, the *This iPhone* warning, what will change, and a red
 /// confirm button.
 struct ChangeQuestionSheet: View {
