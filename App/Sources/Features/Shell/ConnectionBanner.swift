@@ -55,6 +55,14 @@ struct ConnectionBanner: View {
                 } action: {
                     Button("Details") { certificate = CertificateQuestion(details: details) }
                 }
+            case .reconnecting:
+                bar(symbol: nil) {
+                    Text("Reconnecting to \(router.name)…")
+                }
+            case .restarting:
+                bar(symbol: nil) {
+                    Text("Your router is restarting. This takes a few minutes.")
+                }
             case .demo:
                 bar(symbol: "theatermasks") {
                     Text("Demo: these aren't real devices.")

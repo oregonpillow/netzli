@@ -109,7 +109,7 @@ struct LoadedTests {
         let info = DeviceInfo(json: ["SerialNumber": "SN2"])
         let offline: [ConnectionState] = [
             .notAtHome, .wrongPassword, .loginBlocked(until: Self.now), .busy(retryAt: Self.now),
-            .differentRouter(info), .certificateFailed(nil),
+            .differentRouter(info), .certificateFailed(nil), .reconnecting, .restarting,
         ]
         for state in offline {
             #expect(state.isOffline && !state.allowsReads, "\(state)")

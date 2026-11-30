@@ -36,14 +36,25 @@ final class DevicesStore {
         list.start()
         schedules.start()
         async let devices = router.read("devices.summary") { try await $0.devices.summary() }
-        async let schedules = router.read("scheduler.complete_schedules") {
-            Schedule.list(in: try await $0.scheduler.completeSchedules(type: "ToD").body)
-        }
+        async let schedules = readSchedules()
         let results = await (devices, schedules)
         list.apply(results.0)
         self.schedules.apply(results.1)
         if let found = results.0.value {
             router.noteDevices(found, localAddress: router.isDemo ? nil : LocalNetwork.current()?.address)
+        }
+    }
+
+    /// Reads every device's schedule again, e.g. after a change to one.
+    func reloadSchedules() async {
+        schedules.start()
+        schedules.apply(await readSchedules())
+    }
+
+    private func readSchedules() async -> ReadOutcome<[Schedule]> {
+        guard let router else { return .cancelled }
+        return await router.read("scheduler.complete_schedules") {
+            Schedule.list(in: try await $0.scheduler.completeSchedules(type: "ToD").body)
         }
     }
 
@@ -82,6 +93,13 @@ final class DevicesStore {
         return mac
     }
 
+    /// How this iPhone is connected to the router, for the *This iPhone* warning (01 › Safety): nil when it isn't
+    /// connected to the router itself, e.g. away from home through the VPN.
+    var thisDeviceConnection: DeviceConnection? {
+        guard let mac = thisDevice, let device = device(mac), device.isConnected else { return nil }
+        return device.connection
+    }
+
     /// Devices first seen since the list was last shown.
     var newSinceLastLook: Set<String> {
         guard let profile = router?.profile else { return [] }
@@ -102,9 +120,15 @@ final class DevicesStore {
     // MARK: - Time limits
 
     /// A device's time limit and today's use, for its screen: the IDs first, then its own (`mst.get`, `mst.config`,
-    /// `mst.stats`).
+    /// `mst.stats`). Family's list gets it too, once it's loaded.
     func loadTimeLimit(for mac: String) async {
         guard let router, let id = try? InternetBox.MST.id(mac: mac) else { return }
+        defer {
+            // Into Family's list as `loadAllTimeLimits()` makes it: by upper-case MAC, only devices with a limit.
+            if allTimeLimits.value != nil, let loaded = timeLimits[mac]?.value {
+                allTimeLimits.value?[mac.uppercased()] = loaded.limit == nil ? nil : loaded
+            }
+        }
         var loaded = timeLimits[mac] ?? Loaded()
         loaded.start()
         timeLimits[mac] = loaded

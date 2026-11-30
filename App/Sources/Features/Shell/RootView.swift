@@ -91,11 +91,13 @@ struct MainView: View {
                 }
             }
         }
+        .changeHost()
         .environment(router)
         .environment(router.devices)
         .environment(router.wifi)
         .environment(router.more)
         .environment(router.live)
+        .environment(router.changes)
         .environment(\.isOffline, router.state.isOffline)
         .task { await router.refresh() }
     }

@@ -34,6 +34,8 @@ final class RouterStore {
     let wifi: WiFiStore
     let more: MoreStore
     let live: LiveStore
+    /// Runs every change on this router (01 › Safety).
+    let changes: ChangeCoordinator
 
     @ObservationIgnored private(set) var link: RouterLink
     @ObservationIgnored private weak var app: AppModel?
@@ -61,10 +63,12 @@ final class RouterStore {
         wifi = WiFiStore(snapshot: snapshot)
         more = MoreStore(snapshot: snapshot)
         live = LiveStore(pace: app?.livePace ?? .normal)
+        changes = ChangeCoordinator()
         devices.router = self
         wifi.router = self
         more.router = self
         live.router = self
+        changes.router = self
         if profile.passwordNeeded { state = .wrongPassword }
     }
 
@@ -90,6 +94,8 @@ final class RouterStore {
     }
 
     private func performRefresh() async {
+        // A change waits for the router, and reads everything again once it answers.
+        guard !state.expectsDisconnection else { return }
         retryTask?.cancel()
         if !isDemo {
             if case .loginBlocked(let until) = state, until > .now { return }
@@ -137,7 +143,10 @@ final class RouterStore {
             info.apply(.value(found))
             return true
         }
-        switch await atAddress {
+        let found = await atAddress
+        // A change cut the connection on purpose meanwhile: it waits for the router itself.
+        guard !state.expectsDisconnection else { return false }
+        switch found {
         case .internetBox(let found):
             guard found.serialNumber == profile.serialNumber else {
                 await foundOtherRouter(found)
@@ -283,9 +292,10 @@ final class RouterStore {
         }
     }
 
-    /// The connection as a whole failed: the banner says why (01 › *Connection states*).
+    /// The connection as a whole failed: the banner says why (01 › *Connection states*). Not while a change cut the
+    /// connection on purpose: it waits for the router itself.
     func connectionFailed(_ error: RouterError) {
-        guard !isDemo else { return }
+        guard !isDemo, !state.expectsDisconnection else { return }
         switch error {
         case .wrongPassword:
             state = .wrongPassword
@@ -317,7 +327,9 @@ final class RouterStore {
         guard presenceTask == nil else { return }
         presenceTask = Task {
             defer { presenceTask = nil }
-            switch await link.probe(link.address) {
+            let found = await link.probe(link.address)
+            guard !Task.isCancelled, !state.expectsDisconnection else { return }
+            switch found {
             case .internetBox(let found) where found.serialNumber == profile.serialNumber:
                 busyTries += 1
                 let wait = min(Self.longestBackoff, 5 * pow(2, Double(busyTries - 1)))
@@ -340,6 +352,37 @@ final class RouterStore {
             guard !Task.isCancelled else { return }
             await refresh()
         }
+    }
+
+    // MARK: - Changes
+
+    /// A change cuts this iPhone off, as its question said (01 › Safety): until `endExpectedDisconnection(reached:)`,
+    /// the banner says so, nothing is read, and a lost connection isn't a problem.
+    func expectDisconnection(restart: Bool) {
+        retryTask?.cancel()
+        presenceTask?.cancel()
+        presenceTask = nil
+        state = restart ? .restarting : .reconnecting
+    }
+
+    /// The wait for the router is over: it answers again, or it didn't in time, and the banner says why. Live carries
+    /// on by itself: it opens a new event channel when the old one is gone (04 › The engine).
+    func endExpectedDisconnection(reached: Bool) {
+        guard state.expectsDisconnection else { return }
+        if isDemo {
+            state = .demo
+        } else if reached {
+            state = .connected
+        } else {
+            state = .connecting
+            checkWhyUnreachable()
+        }
+    }
+
+    /// Whether this router answers at the connection's address, without the password (02 › Discovery).
+    func answersAgain() async -> Bool {
+        guard case .internetBox(let found) = await link.probe(link.address) else { return false }
+        return found.serialNumber == profile.serialNumber
     }
 
     // MARK: - The user's answers

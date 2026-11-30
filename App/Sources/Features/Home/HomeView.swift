@@ -77,7 +77,7 @@ private struct StatusSection: View {
         @MainActor
         init(_ router: RouterStore) {
             switch router.state {
-            case .notAtHome, .busy:
+            case .notAtHome, .busy, .reconnecting, .restarting:
                 self.init(title: "Can't reach your router", symbol: "wifi.slash", level: .unknown)
                 isUnreachable = true
             default:
