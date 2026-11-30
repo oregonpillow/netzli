@@ -188,6 +188,38 @@ public struct StaticLease: Sendable, Hashable, Codable {
     }
 }
 
+/// Why an address can't be a device's fixed IP address, checked before it's sent (01 › Devices). The router refuses an
+/// address outside the guest Wi-Fi's network and the router's own (dhcp.py: add_static_lease); the app takes the home
+/// network to be the same, and leaves out the addresses no device can have, and the ones of other devices (08).
+public enum FixedAddressProblem: Sendable, Hashable {
+    /// Not an IPv4 address, e.g. "192.168.1".
+    case notAnAddress
+    /// Outside the network, e.g. 192.168.1.60 on 192.168.0.0/24.
+    case outsideNetwork
+    /// The network's own address or its broadcast address, e.g. 192.168.0.0 or 192.168.0.255.
+    case networkAddress
+    /// The router's own address on the network.
+    case routerAddress
+    /// Another device's fixed IP address: that device's MAC address.
+    case taken(by: String)
+
+    /// The problem with `ip` as the fixed IP address of the device `mac` on `network`, whose fixed addresses are
+    /// `leases`; nil if there's none.
+    public static func check(
+        _ ip: String, mac: String, network: LocalNetwork, leases: [StaticLease]
+    ) -> FixedAddressProblem? {
+        guard let address = IPv4Address(ip.trimmingCharacters(in: .whitespaces)) else { return .notAnAddress }
+        guard network.contains(address) else { return .outsideNetwork }
+        if address == network.networkAddress || address == network.broadcastAddress { return .networkAddress }
+        if address == network.address { return .routerAddress }
+        let mac = mac.uppercased()
+        if let other = leases.first(where: { IPv4Address($0.ipAddress) == address && $0.mac.uppercased() != mac }) {
+            return .taken(by: other.mac)
+        }
+        return nil
+    }
+}
+
 /// The session's user, from `httpService.currentUser()`.
 public struct CurrentUser: Sendable, Hashable, Codable {
     /// e.g. "admin".

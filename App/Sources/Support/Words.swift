@@ -222,6 +222,11 @@ enum Words {
         calendar.shortWeekdaySymbols[day.calendarWeekday - 1]
     }
 
+    /// "Monday", in the user's language.
+    static func dayName(_ day: Weekday, calendar: Calendar = .current) -> String {
+        calendar.weekdaySymbols[day.calendarWeekday - 1]
+    }
+
     /// "Tue 14:02", or "14:02" today; within 6 days before or after `now`, else with the date.
     static func dayAndTime(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return date.formatted(date: .omitted, time: .shortened) }
@@ -282,6 +287,14 @@ enum Words {
         }
     }
 
+    /// When a device's schedule blocks, on its own (01 › Devices, *Internet blocking*): "Sun–Thu, 21:00–07:00",
+    /// "Every night, 21:00–07:00", or "Always" for all week, as *Block internet* blocks without a schedule of its own.
+    static func blockedTimes(_ summary: ScheduleSummary, calendar: Calendar = .current) -> String {
+        guard summary != .allWeek else { return String(localized: "Always") }
+        let words = schedule(summary, calendar: calendar)
+        return words.prefix(1).localizedUppercase + words.dropFirst()
+    }
+
     static func part(of part: ScheduleSummary.Part, calendar: Calendar) -> String {
         let start = time(minutes: part.start, calendar: calendar)
         let end = time(minutes: part.end, calendar: calendar)
@@ -324,6 +337,43 @@ enum Words {
         return String(localized: "\(minutes(consumed)) used today, \(minutes(left)) left")
     }
 
+    /// A day's time limit, for picking one: "1 hr, 30 min", or "No limit" for the whole day.
+    static func dailyLimit(_ limit: Int) -> String {
+        limit >= TimeLimit.wholeDay ? String(localized: "No limit") : minutes(limit)
+    }
+
+    // MARK: - Fixed IP addresses
+
+    /// A network with its prefix, e.g. "192.168.1.0/24".
+    static func network(_ network: LocalNetwork) -> String {
+        "\(network.networkAddress)/\(network.prefixLength)"
+    }
+
+    /// Why an address can't be a device's fixed IP address (01 › Devices). `name` gives the name of the device with
+    /// this MAC address, if it's known.
+    static func fixedAddressProblem(
+        _ problem: FixedAddressProblem, network: LocalNetwork, isGuest: Bool, name: (String) -> String?
+    ) -> String {
+        switch problem {
+        case .notAnAddress:
+            let example = IPv4Address(network.networkAddress.value + 20)
+            return String(localized: "Enter an address like \(example.description).")
+        case .outsideNetwork:
+            return isGuest
+                ? String(localized: "That address isn't on the guest network, \(Self.network(network)).")
+                : String(localized: "That address isn't on the home network, \(Self.network(network)).")
+        case .networkAddress:
+            return String(localized: "No device can have that address.")
+        case .routerAddress:
+            return String(localized: "That's the router's own address.")
+        case .taken(let mac):
+            guard let name = name(mac) else {
+                return String(localized: "That's already another device's fixed IP address.")
+            }
+            return String(localized: "That's already the fixed IP address of \(name).")
+        }
+    }
+
     // MARK: - The router
 
     /// Why the router started: "After a power cut", "Restarted from WebUI", …
@@ -364,7 +414,7 @@ enum Words {
         }
     }
 
-    /// What a device's schedule does now (01 › Devices, *Internet access*): "Blocked now, until 07:00", "Allowed
+    /// What a device's schedule does now (01 › Devices, *Internet blocking*): "Blocked now, until 07:00", "Allowed
     /// now", or an override's words.
     static func scheduleNow(_ schedule: Schedule, now: Date = .now, calendar: Calendar = .current) -> String {
         switch schedule.override {

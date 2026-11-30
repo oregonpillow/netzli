@@ -72,7 +72,7 @@ struct HomeAlertTests {
     }
 }
 
-/// The app's words for schedules (01 › Devices, *Internet access*).
+/// The app's words for schedules (01 › Devices, *Internet blocking*).
 @Suite("Words")
 struct WordsTests {
     static let calendar = TestDates.calendar
@@ -114,6 +114,19 @@ struct WordsTests {
         #expect(Words.scheduleNow(off, now: TestDates.tuesday(at: 12), calendar: Self.calendar) == "Allowed now")
     }
 
+    @Test("When a schedule blocks, on its own: its times, with a capital, or Always for all week")
+    func blockedTimes() {
+        let nightly = Self.nightly(value: nil).summary
+        let words = Words.schedule(nightly, calendar: Self.calendar)
+        #expect(words.hasPrefix("every night, "))
+        #expect(Words.blockedTimes(nightly, calendar: Self.calendar) == "E" + words.dropFirst())
+        let schoolNights = Schedule(id: nil, isEnabled: true, periods: WeekGrid(.schoolNights).periods).summary
+        let school = Words.blockedTimes(schoolNights, calendar: Self.calendar)
+        #expect(school.hasPrefix("Sun–Thu, ") && school == Words.schedule(schoolNights, calendar: Self.calendar))
+        #expect(Words.blockedTimes(.allWeek) == "Always")
+        #expect(Words.blockedTimes(.nothing) == "Never")
+    }
+
     @Test("Overrides say until when they last")
     func overrides() {
         let now = TestDates.tuesday(at: 12)
@@ -136,20 +149,28 @@ struct WordsTests {
     }
 }
 
-/// More › Family (01): devices with a schedule or a daily time limit.
-@Suite("Family")
-struct FamilyTests {
-    static func limit(_ mac: String, minutes: Int) -> DeviceTimeLimit {
+/// More › Internet blocking (01): devices with a schedule or a daily time limit, in *On* and *Off*.
+@Suite("Internet blocking")
+struct BlockingTests {
+    static func limit(_ mac: String, minutes: Int, isOn: Bool = true, left: Int? = nil) -> DeviceTimeLimit {
         let days = Weekday.allCases.map { ($0.routerKey, JSONValue.int(Int64(minutes))) }
         return DeviceTimeLimit(
             limit: TimeLimit(json: [
-                "enable": true, "subject": .string("MAC:\(mac)"),
+                "enable": .bool(isOn), "subject": .string("MAC:\(mac)"),
                 "allowedTime": .object(Dictionary(uniqueKeysWithValues: days)),
-            ]))
+            ]),
+            use: left.map { left in
+                TimeLimitUse(json: [
+                    "enable": .bool(isOn), "consumed": .int(Int64(minutes - left)), "left": .int(Int64(left)),
+                ])
+            })
     }
 
+    static let allWeek = [Schedule.Period(begin: 0, end: WeekTime.week)]
+    static let nights = WeekGrid(.everyNight).periods
+
     @Test("Devices with blocked times or a limit below a day, by name")
-    func members() {
+    func list() {
         let blocking = Schedule(
             id: "02:00:00:00:00:0a", isEnabled: true, periods: [Schedule.Period(begin: 0, end: 3600)])
         let empty = Schedule(id: "02:00:00:00:00:0B", isEnabled: true, periods: [])
@@ -162,25 +183,89 @@ struct FamilyTests {
             "02:00:00:00:00:0D": Self.limit("02:00:00:00:00:0D", minutes: 120),
             "02:00:00:00:00:0E": Self.limit("02:00:00:00:00:0E", minutes: TimeLimit.wholeDay),
         ]
-        let members = FamilyMember.list(devices: devices, schedules: [blocking, empty], limits: limits)
-        #expect(members.map(\.mac) == ["02:00:00:00:00:0D", "02:00:00:00:00:0C", "02:00:00:00:00:0A"])
-        #expect(members.map(\.name) == ["02:00:00:00:00:0D", "anna's laptop", "Zoe's phone"])
-        #expect(members[2].schedule == blocking, "MAC addresses in any case")
-        #expect(members[1].limit?.limit?.hasLimit == true)
+        let list = DeviceBlocking.list(devices: devices, schedules: [blocking, empty], limits: limits)
+        #expect(list.map(\.mac) == ["02:00:00:00:00:0D", "02:00:00:00:00:0C", "02:00:00:00:00:0A"])
+        #expect(list.map(\.name) == ["02:00:00:00:00:0D", "anna's laptop", "Zoe's phone"])
+        #expect(list[2].schedule == blocking, "MAC addresses in any case")
+        #expect(list[1].limit?.limit?.hasLimit == true)
     }
 
     @Test("Block internet counts only while it's on, other schedules also when they're off")
     func blockInternetOff() {
-        let allWeek = [Schedule.Period(begin: 0, end: WeekTime.week)]
-        let unblocked = Schedule(id: "02:00:00:00:00:0A", isEnabled: false, periods: allWeek)
-        let blocked = Schedule(id: "02:00:00:00:00:0B", isEnabled: true, periods: allWeek)
+        let unblocked = Schedule(id: "02:00:00:00:00:0A", isEnabled: false, periods: Self.allWeek)
+        let blocked = Schedule(id: "02:00:00:00:00:0B", isEnabled: true, periods: Self.allWeek)
         let paused = Schedule(
             id: "02:00:00:00:00:0C", isEnabled: false, periods: [Schedule.Period(begin: 0, end: 3600)])
-        let limited = Schedule(id: "02:00:00:00:00:0D", isEnabled: false, periods: allWeek)
+        let limited = Schedule(id: "02:00:00:00:00:0D", isEnabled: false, periods: Self.allWeek)
         let limits = ["02:00:00:00:00:0D": Self.limit("02:00:00:00:00:0D", minutes: 60)]
-        let members = FamilyMember.list(
+        let list = DeviceBlocking.list(
             devices: [], schedules: [unblocked, blocked, paused, limited], limits: limits)
-        #expect(members.map(\.mac) == ["02:00:00:00:00:0B", "02:00:00:00:00:0C", "02:00:00:00:00:0D"])
-        #expect(members[2].schedule == nil, "its time limit only")
+        #expect(list.map(\.mac) == ["02:00:00:00:00:0B", "02:00:00:00:00:0C", "02:00:00:00:00:0D"])
+        #expect(list[2].schedule == nil, "its time limit only")
+    }
+
+    @Test("On while its schedule or its time limit is on; blocked now by its schedule or a used-up time limit")
+    func onAndBlocked() {
+        let mac = "02:00:00:00:00:0A"
+        let blocking = Schedule(id: mac, isEnabled: true, periods: Self.nights, value: "Disable")
+        let allowing = Schedule(id: mac, isEnabled: true, periods: Self.nights, value: "Enable")
+        let off = Schedule(id: mac, isEnabled: false, periods: Self.nights, value: "Enable")
+        let cases: [(DeviceBlocking, isOn: Bool, isBlocked: Bool)] = [
+            (DeviceBlocking(mac: mac, schedule: blocking), true, true),
+            (DeviceBlocking(mac: mac, schedule: allowing), true, false),
+            (DeviceBlocking(mac: mac, schedule: off), false, false),
+            (DeviceBlocking(mac: mac, schedule: off, limit: Self.limit(mac, minutes: 60, left: 0)), true, true),
+            (DeviceBlocking(mac: mac, limit: Self.limit(mac, minutes: 60, left: 15)), true, false),
+            (DeviceBlocking(mac: mac, schedule: off, limit: Self.limit(mac, minutes: 60, isOn: false)), false, false),
+        ]
+        for (blocking, isOn, isBlocked) in cases {
+            #expect(blocking.isOn == isOn)
+            #expect(blocking.isBlockedNow == isBlocked)
+        }
+    }
+
+    @Test("A row says when it blocks, an override and the time limit: in On what's on, in Off what's kept")
+    func lines() {
+        let mac = "02:00:00:00:00:0A"
+        let always = Schedule(id: mac, isEnabled: true, periods: Self.allWeek, value: "Disable")
+        #expect(DeviceBlocking(mac: mac, schedule: always).lines == ["Always"])
+        let allowed = Schedule(
+            id: mac, isEnabled: true, periods: Self.allWeek, value: "Enable", overrideState: "Enable")
+        #expect(
+            DeviceBlocking(mac: mac, schedule: allowed).lines == [
+                "Always", "Allowed until you choose Follow the schedule",
+            ])
+
+        let nights = Schedule(id: mac, isEnabled: true, periods: Self.nights, value: "Enable")
+        let times = Words.blockedTimes(nights.summary)
+        #expect(times.hasPrefix("Every night"))
+        let hour = Self.limit(mac, minutes: 60, left: 15)
+        let limitWords = "Time limit: \(Words.timeLimit(.everyDay(minutes: 60)))"
+        let use = Words.timeUse(hour.use!)!
+        #expect(DeviceBlocking(mac: mac, schedule: nights, limit: hour).lines == [times, limitWords, use])
+
+        var limitOff = hour
+        limitOff.limit?.isEnabled = false
+        #expect(DeviceBlocking(mac: mac, schedule: nights, limit: limitOff).lines == [times], "On: what's on")
+        var scheduleOff = nights
+        scheduleOff.isEnabled = false
+        #expect(DeviceBlocking(mac: mac, schedule: scheduleOff, limit: hour).lines == [limitWords, use])
+        #expect(
+            DeviceBlocking(mac: mac, schedule: scheduleOff, limit: limitOff).lines == [times, limitWords],
+            "Off: what's kept, without today's use")
+    }
+
+    @Test("The device screen's footer: what Block internet blocks, and that it turns a time limit on and off")
+    func footer() {
+        let hour = Self.limit("02:00:00:00:00:0A", minutes: 60).limit
+        let none = Self.limit("02:00:00:00:00:0A", minutes: TimeLimit.wholeDay).limit
+        let always = "Blocks this device's internet until you turn this off."
+        let times = "Blocks this device's internet at the schedule's times."
+        let limit = " It also turns the daily time limit on and off."
+        #expect(BlockingSection.footer(ownSchedule: false, timeLimit: nil) == always)
+        #expect(BlockingSection.footer(ownSchedule: false, timeLimit: none) == always, "1440 minutes is no limit")
+        #expect(BlockingSection.footer(ownSchedule: false, timeLimit: hour) == always + limit)
+        #expect(BlockingSection.footer(ownSchedule: true, timeLimit: nil) == times)
+        #expect(BlockingSection.footer(ownSchedule: true, timeLimit: hour) == times + limit)
     }
 }

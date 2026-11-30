@@ -2,19 +2,24 @@ import InternetBoxKit
 import LiveMetrics
 import SwiftUI
 
-/// A device's screen (01 › Devices, *Device*), reading: how it's connected, its speed now and data used, its internet
-/// access and its addresses. The switches and actions come with P3.
+/// A device's screen (01 › Devices, *Device*): how it's connected, its speed now and data used, its internet blocking
+/// and its addresses, with the controls for them, and *Wake up* and *Forget device* while it's offline.
 struct DeviceView: View {
+    /// Upper case, like the router's lists and the changes' read-back.
     let mac: String
     @Environment(RouterStore.self) private var router
     @Environment(DevicesStore.self) private var devices
     @Environment(\.isOffline) private var isOffline
 
+    init(mac: String) {
+        self.mac = mac.uppercased()
+    }
+
     var body: some View {
         Group {
             if let device = devices.device(mac) {
                 List {
-                    Header(device: device, isThisDevice: devices.thisDevice == mac)
+                    Header(device: device, isThisDevice: devices.thisDevice?.uppercased() == mac)
                         .loadState(devices.list)
                     if device.isConnected {
                         NowSection(device: device)
@@ -23,9 +28,12 @@ struct DeviceView: View {
                         UsageSection(usage: usage)
                             .loadState(devices.list)
                     }
-                    AccessSection(mac: mac)
+                    BlockingSection(mac: mac)
                     NetworkSection(device: device)
                         .loadState(devices.list)
+                    if !device.isConnected {
+                        ActionsSection(device: device)
+                    }
                 }
             } else if devices.list.didFail, devices.list.value == nil, !isOffline {
                 ContentUnavailableView {
@@ -84,34 +92,98 @@ struct DeviceView: View {
     }
 }
 
-/// Icon, name, type, and "Connected via Wi-Fi 5 GHz for 8 h" or "Offline since Tue 14:02".
+/// Icon, name, type, and "Connected via Wi-Fi 5 GHz for 8 h" or "Offline since Tue 14:02". The name renames the device
+/// (`devices.rename`); the icon and the type open the icon picker (`devices.set_type`).
 private struct Header: View {
     var device: DeviceSummary
     var isThisDevice: Bool
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    @State private var renaming = false
+    @State private var newName = ""
+    @State private var picking = false
 
     var body: some View {
+        let mac = device.mac?.uppercased() ?? ""
+        let typeChange = changes.phase(of: "type:\(mac)")
+        let nameChange = changes.phase(of: "name:\(mac)")
         Section {
             HStack(spacing: 16) {
-                Image(systemName: DeviceIcons.symbol(for: device.type))
-                    .font(.largeTitle)
-                    .foregroundStyle(device.isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .frame(width: 56)
-                    .accessibilityHidden(true)
+                Button {
+                    picking = true
+                } label: {
+                    Image(systemName: DeviceIcons.symbol(for: device.type))
+                        .font(.largeTitle)
+                        .foregroundStyle(device.isConnected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .frame(width: 56)
+                        .opacity(typeChange == nil ? 1 : 0.3)
+                        .overlay {
+                            if typeChange != nil {
+                                ProgressView()
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .disabled(typeChange != nil || isOffline)
+                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(DeviceRow.name(device))
-                        .font(.title3.weight(.semibold))
-                    Text(DeviceIcons.entry(for: device.type).name)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Button {
+                        newName = device.name ?? ""
+                        renaming = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(DeviceRow.name(device))
+                                .font(.title3.weight(.semibold))
+                                .multilineTextAlignment(.leading)
+                            if nameChange != nil {
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(nameChange != nil || isOffline)
+                    .accessibilityHint("Renames the device")
+                    .accessibilityIdentifier("deviceName")
+                    Button {
+                        picking = true
+                    } label: {
+                        Text(DeviceIcons.entry(for: device.type).name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(typeChange != nil || isOffline)
+                    .accessibilityHint("Chooses its icon")
+                    .accessibilityIdentifier("deviceType")
                     if isThisDevice {
                         Badge("This iPhone")
                     }
                 }
             }
+            .alert("Rename device", isPresented: $renaming) {
+                TextField("Name", text: $newName)
+                Button("Cancel", role: .cancel) {}
+                Button("Rename") { rename(mac: mac, to: newName) }
+            }
+            .sheet(isPresented: $picking) {
+                DeviceTypePicker(mac: mac, current: device.type)
+            }
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 Text(Self.state(of: device, now: context.date))
                     .accessibilityIdentifier("deviceState")
             }
+        }
+    }
+
+    private func rename(mac: String, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name != device.name else { return }
+        let changes = changes
+        Task {
+            await changes.perform(
+                Change("devices.rename", arguments: ["key": .string(mac), "name": .string(name)], key: "name:\(mac)") {
+                    try await $0.devices.rename(key: mac, name: name)
+                })
         }
     }
 
@@ -291,103 +363,9 @@ private struct UsageSection: View {
     }
 }
 
-/// Internet access (01 › Devices): *Block internet* for a device without a schedule of its own, *Parental controls*
-/// with one; and the daily time limit.
-private struct AccessSection: View {
-    let mac: String
-    @Environment(DevicesStore.self) private var devices
-
-    var body: some View {
-        if !devices.schedules.isHidden || devices.timeLimits[mac]?.isHidden == false {
-            let schedule = devices.schedule(for: mac)
-            Section {
-                LoadedRows(devices.schedules, retry: { await devices.refresh() }) {
-                    ScheduleRows(schedule: schedule)
-                }
-                TimeLimitRows(mac: mac)
-            } header: {
-                Text("Internet access")
-            } footer: {
-                if !devices.schedules.isHidden, schedule == nil || schedule?.blocksAllWeek == true {
-                    Text("Block internet blocks this device's internet until you turn it off.")
-                }
-            }
-        }
-    }
-}
-
-private struct ScheduleRows: View {
-    var schedule: Schedule?
-
-    var body: some View {
-        if let schedule, !schedule.blocksAllWeek {
-            LabeledContent {
-                Text(Words.onOff(schedule.isEnabled))
-            } label: {
-                Text("Parental controls")
-                Text("Blocked \(Words.schedule(schedule.summary))")
-            }
-            if schedule.isEnabled {
-                ScheduleNow(schedule: schedule)
-            }
-        } else {
-            LabeledContent("Block internet", value: Words.onOff(schedule?.isEnabled ?? false))
-                .accessibilityIdentifier("blockInternet")
-            if let schedule, schedule.isEnabled, schedule.override != .none {
-                ScheduleNow(schedule: schedule)
-            }
-        }
-    }
-}
-
-/// "Blocked now, until 07:00", kept current.
-private struct ScheduleNow: View {
-    var schedule: Schedule
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            Text(Words.scheduleNow(schedule, now: context.date))
-                .foregroundStyle(schedule.isBlockingNow ? Color.orange : Color.secondary)
-                .accessibilityIdentifier("scheduleNow")
-        }
-    }
-}
-
-/// The daily time limit and today's use (`mst.config`, `mst.stats`).
-private struct TimeLimitRows: View {
-    let mac: String
-    @Environment(DevicesStore.self) private var devices
-
-    var body: some View {
-        if let loaded = devices.timeLimits[mac] {
-            LoadedRows(loaded, retry: reload) {
-                let limit = loaded.value?.limit
-                LabeledContent("Daily time limit") {
-                    Text(
-                        limit.map { $0.isEnabled ? Words.timeLimit($0.summary) : Words.onOff(false) }
-                            ?? Words.timeLimit(.noLimit)
-                    )
-                    .multilineTextAlignment(.trailing)
-                }
-                if let limit, limit.isEnabled, limit.hasLimit, let use = loaded.value?.use,
-                    let words = Words.timeUse(use)
-                {
-                    Text(words)
-                        .foregroundStyle(use.isUsedUp ? Color.orange : Color.secondary)
-                }
-            }
-        }
-    }
-
-    private func reload() async {
-        await devices.loadTimeLimit(for: mac)
-    }
-}
-
 /// IPv4 and IPv6 addresses, MAC address, manufacturer, and the fixed IP address.
 private struct NetworkSection: View {
     var device: DeviceSummary
-    @Environment(DevicesStore.self) private var devices
 
     var body: some View {
         Section("Network") {
@@ -403,22 +381,70 @@ private struct NetworkSection: View {
             if let manufacturer = device.manufacturer {
                 LabeledContent("Manufacturer", value: manufacturer)
             }
-            if let mac = device.mac, !devices.homeLeases.isHidden,
-                devices.homeLeases.value != nil || devices.homeLeases.isPlaceholder
-            {
-                Group {
-                    if let fixed = devices.fixedAddress(of: mac)?.ipAddress {
-                        CopyableRow(title: "Fixed IP address", value: fixed)
-                    } else {
-                        LabeledContent("Fixed IP address", value: String(localized: "None"))
-                    }
-                }
-                .loadState(devices.homeLeases)
-            }
             if let first = device.firstSeenDate {
                 LabeledContent("First seen", value: first.formatted(date: .abbreviated, time: .shortened))
             }
+            FixedAddressRows(device: device)
         }
+    }
+}
+
+/// *Wake up* (Wake-on-LAN) and *Forget device*, for a device that's offline (01 › Devices). Forgetting asks first: it
+/// deletes the device's fixed IP address, schedule and time limit too.
+private struct ActionsSection: View {
+    var device: DeviceSummary
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    @Environment(\.dismiss) private var dismiss
+    @State private var woke = false
+
+    var body: some View {
+        let mac = device.mac?.uppercased() ?? ""
+        let waking = changes.phase(of: "wake:\(mac)")
+        let forgetting = changes.phase(of: "forget:\(mac)")
+        Section {
+            Button {
+                Task { await wake(mac) }
+            } label: {
+                ChangeLabel("Wake up", phase: waking)
+            }
+            .disabled(waking != nil || isOffline)
+            .accessibilityIdentifier("wakeUp")
+            Button(role: .destructive) {
+                Task { await forget(mac) }
+            } label: {
+                ChangeLabel("Forget device", phase: forgetting)
+            }
+            .disabled(forgetting != nil || isOffline)
+            .accessibilityIdentifier("forgetDevice")
+        } footer: {
+            if woke {
+                Text("Sent. The device shows as connected once it's awake.")
+            } else {
+                Text("Wake up works for devices that have Wake-on-LAN turned on.")
+            }
+        }
+    }
+
+    private func wake(_ mac: String) async {
+        let outcome = await changes.perform(
+            Change("devices.wake_on_lan", arguments: ["mac": .string(mac)], key: "wake:\(mac)") {
+                try await $0.devices.wakeOnLAN(mac: mac)
+            })
+        woke = outcome.result != nil
+    }
+
+    private func forget(_ mac: String) async {
+        let outcome = await changes.perform(
+            Change(
+                "devices.remove", arguments: ["mac": .string(mac)], key: "forget:\(mac)",
+                question: String(
+                    localized:
+                        "Forget “\(DeviceRow.name(device))”? Its fixed IP address, schedule and daily time limit are deleted too. If it connects again, it shows up as a new device."
+                ),
+                confirm: String(localized: "Forget")
+            ) { try await $0.devices.remove(mac: mac) })
+        if outcome.result != nil { dismiss() }
     }
 }
 
@@ -434,6 +460,22 @@ private struct NetworkSection: View {
     DemoPreview {
         NavigationStack {
             DeviceView(mac: "02:00:00:00:00:0F")
+        }
+    }
+}
+
+#Preview("Offline") {
+    DemoPreview {
+        NavigationStack {
+            DeviceView(mac: "02:00:00:00:00:05")
+        }
+    }
+}
+
+#Preview("Block internet, with an override") {
+    DemoPreview {
+        NavigationStack {
+            DeviceView(mac: "02:00:00:00:00:04")
         }
     }
 }

@@ -31,7 +31,7 @@ Python: `internetbox_client/resources/devices.py`
 
 | Function | Action | Tier | Screen | Auth | Endpoints | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `block(mac: str)` | **write** | Everyday | Device | yes | see source | The "Block internet" or "Parental controls" switch (01). Port the logic in devices.py: a device without a schedule gets one that blocks all week; one with a schedule follows it again. Its time limit is turned on too, and created without a limit (1440 minutes a day) if it has none. Read back: the schedule it returns, then `mst.get` and `mst.config(id)` for the time limit it turned on. |
+| `block(mac: str)` | **write** | Everyday | Device | yes | see source | The "Block internet" switch (01). Port the logic in devices.py: a device without a schedule gets one that blocks all week; one with a schedule follows it again. Its time limit is turned on too, and created without a limit (1440 minutes a day) if it has none. Read back: the schedule it returns, then `mst.get` and `mst.config(id)` for the time limit it turned on. |
 | `get(expression: str \| None = None, flags: str \| None = None)` | read | Internal | — | yes | `Devices:get` | 130 KB for 25 devices. Source of the Bandwidth usage totals (day/week/month). Use filtered expressions. |
 | `info()` | read | Everyday | Home, Router | no | `/sysbus/DeviceInfo:get` | No password needed. Model, firmware, serial number, uptime. |
 | `memory_status()` | read | Internal | Router health | yes | `/sysbus/DeviceInfo/MemoryStatus:get` | Live RAM comes from the sysinfo event instead (see 04). |
@@ -233,7 +233,7 @@ Python: `internetbox_client/resources/scheduler.py`
 
 | Function | Action | Tier | Screen | Auth | Endpoints | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `complete_schedules(schedule_type: str = WLAN)` | read | Internal | Devices, Family, Home | yes | `/sysbus/Scheduler:getCompleteSchedules` | type "ToD": every device's schedule in one call: on or off ("enable"), blocked now ("value": "Disable"), overrides. The source of "blocked" in the device list (01). |
+| `complete_schedules(schedule_type: str = WLAN)` | read | Internal | Devices, Internet blocking, Home | yes | `/sysbus/Scheduler:getCompleteSchedules` | type "ToD": every device's schedule in one call: on or off ("enable"), blocked now ("value": "Disable"), overrides. The source of "blocked" in the device list (01). |
 | `device_schedule(mac: str)` | read | Everyday | Device > Schedule | yes | `/sysbus/Scheduler:getSchedule` |  |
 | `enable_device_schedule(mac: str, enable: bool = True)` | **write** | Everyday | Device > Schedule | yes | `/sysbus/Scheduler:enableSchedule` | Read back: `scheduler.device_schedule(mac)`. |
 | `enable_wifi_schedule(enable: bool = True)` | **disruptive** | Everyday | Wi-Fi > Schedule | yes | see source | **Ask first** (see below). Read back: `scheduler.wifi_schedule`. |
@@ -260,10 +260,10 @@ Python: `internetbox_client/resources/mst.py`
 | --- | --- | --- | --- | --- | --- | --- |
 | `config(id: str)` | read | Internal | Device > Time limit | yes | `/sysbus/ToD:getMST` |  |
 | `delete(mac: str)` | **write** | Everyday | Device > Time limit | yes | `/sysbus/ToD:deleteMST` | Read back: `mst.get`, without the device's ID (`mst.config` would answer 404). |
-| `get()` | read | Internal | Family | yes | `/sysbus/ToD:listMST` | Only the IDs of the time limits: the lower-case MAC without separators. mst.config and mst.stats give each one's details; for an ID that isn't listed they answer 404. |
+| `get()` | read | Internal | Internet blocking | yes | `/sysbus/ToD:listMST` | Only the IDs of the time limits: the lower-case MAC without separators. mst.config and mst.stats give each one's details; for an ID that isn't listed they answer 404. |
 | `set(mac: str, enable: bool = True, minutes_per_day: int \| None = None, allowed_time: dict \| None = None)` | **write** | Everyday | Device > Time limit | yes | `/sysbus/ToD:setMST` | Minutes for every day, or for each day of the week. 1440 minutes every day means no limit: show it so. Read back: `mst.config(id)`. |
 | `stats(id: str)` | read | Everyday | Device > Time limit | yes | `/sysbus/ToD:statsMST` | Today's use: "consumed" and "left", in minutes. |
-| `status()` | read | Internal | Family | yes | `/sysbus/ToD/MaxSurfTime:get` |  |
+| `status()` | read | Internal | Internet blocking | yes | `/sysbus/ToD/MaxSurfTime:get` |  |
 
 ## `speedtest`
 

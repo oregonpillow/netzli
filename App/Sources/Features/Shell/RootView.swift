@@ -116,7 +116,7 @@ extension View {
                     case .port(let name): PortView(name: name)
                     case .routerHealth: RouterHealthView()
                     case .internet: InternetView()
-                    case .family: FamilyView()
+                    case .blocking: BlockingView()
                     case .remoteAccess: RemoteAccessView()
                     case .network: NetworkView()
                     case .router: RouterView()

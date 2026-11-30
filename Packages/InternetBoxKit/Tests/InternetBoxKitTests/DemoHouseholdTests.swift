@@ -80,10 +80,13 @@ struct DemoHouseholdTests {
         let (box, _) = try Self.box(now: Self.tuesday(at: hour, minute: 30))
         let schedules = Schedule.list(in: try await box.scheduler.completeSchedules(type: "ToD").body)
         let byID = Dictionary(uniqueKeysWithValues: schedules.compactMap { s in s.id.map { ($0, s) } })
-        #expect(byID.count == 4)
+        #expect(byID.count == 5)
         #expect(byID["02:00:00:00:00:02"]?.isBlockingNow == true, "the Switch is blocked all week")
         #expect(byID["02:00:00:00:00:04"]?.override == .allow)
         #expect(byID["02:00:00:00:00:04"]?.isBlockingNow == false)
+        let laptop = byID["02:00:00:00:00:05"]
+        #expect(laptop?.isEnabled == false && laptop?.isBlockingNow == false, "Lena's laptop: school nights, off")
+        #expect(laptop?.periods == WeekGrid(.schoolNights).periods)
         #expect(byID["02:00:00:00:00:06"]?.isBlockingNow == lenaBlocked)
         #expect(
             byID["02:00:00:00:00:06"]?.summary

@@ -783,7 +783,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .internal,
-            screen: "Devices, Family, Home"
+            screen: "Devices, Internet blocking, Home"
         ),
         CatalogFunction(
             name: "scheduler.device_schedule",
@@ -912,7 +912,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .internal,
-            screen: "Family"
+            screen: "Internet blocking"
         ),
         CatalogFunction(
             name: "mst.set",
@@ -940,7 +940,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .internal,
-            screen: "Family"
+            screen: "Internet blocking"
         ),
         CatalogFunction(
             name: "speedtest.start",

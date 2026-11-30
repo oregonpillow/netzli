@@ -6,7 +6,7 @@ import Foundation
 /// - `-reset`: start afresh, without saved routers, passwords or settings.
 /// - `-advanced`: Advanced mode on.
 /// - `-tab <home|live|devices|wifi|more>`, `-open <screen>`: a tab, or a screen of More (`Route`'s names, e.g.
-///   `internet`, `family`, `remoteAccess`, `network`, `router`, `settings`), of Live (`routerHealth`, `ports`,
+///   `internet`, `blocking`, `remoteAccess`, `network`, `router`, `settings`), of Live (`routerHealth`, `ports`,
 ///   `port:<name>`), or a device (`device:<MAC>`).
 /// - `-demoFail <call>`, `-demoMissing <call>`, `-demoEmpty <call>`: the demo's calls whose path contains `<call>`
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
@@ -60,7 +60,7 @@ extension Navigator {
         let route: Route? =
             switch screen {
             case "internet": .internet
-            case "family": .family
+            case "blocking": .blocking
             case "remoteAccess": .remoteAccess
             case "network": .network
             case "router": .router

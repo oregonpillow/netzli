@@ -82,11 +82,16 @@ final class MoreStore {
     /// More › Network: the router's address, the range it gives out, and the fixed addresses.
     func loadNetwork() async {
         guard let router else { return }
-        lan.start()
-        async let lan = router.read("nmc.lan_ip") { LANAddress(json: try await $0.nmc.lanIP().body) }
+        async let lan: Void = loadLAN()
         async let leases: Void = router.devices.loadFixedAddresses()
-        let (found, _) = await (lan, leases)
-        self.lan.apply(found)
+        _ = await (lan, leases)
+    }
+
+    /// The router's address on the home network and the range it gives out, e.g. to check a fixed IP address against.
+    func loadLAN() async {
+        guard let router else { return }
+        lan.start()
+        lan.apply(await router.read("nmc.lan_ip") { LANAddress(json: try await $0.nmc.lanIP().body) })
     }
 
     /// More › Router: model, firmware, starts, lights and temperatures.

@@ -93,8 +93,8 @@ final class RouterTests: XCTestCase {
 
         app.showTab("More")
         var screens: [(row: String, shows: String)] = [
-            ("Internet", "Public IPv4 address"), ("Family", "Family"), ("Network", "Router's address"),
-            ("Router", "Firmware"), ("Settings", "Advanced mode"),
+            ("Internet", "Public IPv4 address"), ("Internet blocking", "Internet blocking"),
+            ("Network", "Router's address"), ("Router", "Firmware"), ("Settings", "Advanced mode"),
         ]
         if app.buttons["Remote access"].waitForExistence(timeout: 5) {
             screens.insert(("Remote access", "VPN"), at: 2)

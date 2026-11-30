@@ -92,7 +92,7 @@ final class WaitLog {
 @MainActor
 @Suite("Changes")
 struct ChangeTests {
-    /// The demo's household behind a `TestConnection`, read once, with a coordinator whose waits take no time.
+    /// The demo's household behind a `TestConnection` at `now`, read once, with a coordinator whose waits take no time.
     @MainActor
     struct Household {
         let router: RouterStore
@@ -102,8 +102,8 @@ struct ChangeTests {
 
         var changes: ChangeCoordinator { router.changes }
 
-        init() async throws {
-            demo = try DemoRouter.household()
+        init(now: Date = .now) async throws {
+            demo = try DemoRouter.household(now: now)
             connection = TestConnection(demo)
             let router = RouterStore(profile: AppModel.demoProfile(), link: .demo(connection))
             await router.refresh()
@@ -462,7 +462,7 @@ struct ChangeTests {
 
     // MARK: - Reading back
 
-    @Test("A time limit's change reaches the device's screen and Family's list, which has only devices with a limit")
+    @Test("A time limit's change reaches the device's screen and Internet blocking's list of devices with a limit")
     func timeLimitReadBack() async throws {
         let home = try await Household()
         let devices = home.router.devices

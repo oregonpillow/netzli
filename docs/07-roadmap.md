@@ -87,9 +87,9 @@ A useful app that changes nothing on the router.
 - [x] **P1.3 App shell**: the five tabs, the connection banner and its states (01 › *Connection states*), refresh on foreground and logout in the background, the `.advanced()` modifier, Settings (Routers, Advanced mode, App lock, Demo mode, About). *Live updates* comes in P2, and until then the Live tab is a placeholder.
 - [x] **P1.4 This iPhone** (02 › *This iPhone*).
 - [x] **P1.5 Home** (01 › *Home*): status line, devices with "new since you last looked", Wi-Fi (reading), router health from `temperature.sensor`, `mitigation.status` and `devices.memory_status`, alerts, *Share Wi-Fi*. *Internet now* and the CPU come in P2.
-- [x] **P1.6 Devices**: the list with search, filters, sorting, "New" badges and "blocked" (01 › *Devices*); the device screen's reading parts: connection, addresses, internet access (which switch, its state, the schedule and time limit summaries). Usage (S13) and the *Activity* sort, which needs live speeds, come in P2.
+- [x] **P1.6 Devices**: the list with search, filters, sorting, "New" badges and "blocked" (01 › *Devices*); the device screen's reading parts: connection, addresses, internet blocking (its switch and state, the schedule and time limit summaries). Usage (S13) and the *Activity* sort, which needs live speeds, come in P2.
 - [x] **P1.7 Wi-Fi** (reading): the network cards, passwords behind Face ID, *Share Wi-Fi* with the QR code, the Wi-Fi schedule summary.
-- [x] **P1.8 More** (reading): Internet with the fibre signal, Family, Remote access, Network, Router.
+- [x] **P1.8 More** (reading): Internet with the fibre signal, Internet blocking, Remote access, Network, Router.
 - [x] **P1.9 Demo household** (01 › *Demo mode*), built on the fixtures. Its traffic simulation can wait for P2.
 - [x] **P1.10 Port** the read functions of these screens (05).
 - [x] **P1.11 Tests**:
@@ -131,9 +131,9 @@ Live traffic and health, as in 04.
 Every change in the Everyday tier, made safely.
 
 - [x] **P3.1 `ChangeCoordinator`** (02 › *The app*): questions from `FunctionCatalog`, the *This iPhone* warning, one change at a time, expected disconnections with reconnecting, read-back, errors in plain words.
-- [ ] **P3.2 Devices**: rename, icon, *Block internet* and *Parental controls* with the *Right now* choices (01 › *Devices*), the schedule editor (presets; periods across Sunday midnight), daily time limit, fixed IP, Wake-on-LAN, forget.
+- [x] **P3.2 Devices**: rename, icon, *Block internet* with its schedule and the *Right now* choices (01 › *Devices*), the schedule editor (presets; periods across Sunday midnight), daily time limit, fixed IP, Wake-on-LAN, forget. *2026-11-30: *Right now* is one button, for the opposite of what the schedule does now, and a fixed IP isn't edited in place. As the owner asked, the switch is *Block internet* with or without a schedule of its own, and Family is *Internet blocking* (01, 08).*
 - [ ] **P3.3 Wi-Fi**: on and off, editing networks with the live password checklist, guest Wi-Fi on for a time and off, guest settings, the Wi-Fi schedule (the week editor; on, off, delete), *Share new Wi-Fi* after a change.
-- [ ] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Family (*Add a device*).
+- [ ] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Internet blocking (*Add a device*).
 - [x] **P3.5 Port** the Everyday functions that change something (05: tier Everyday, action write or disruptive).
 - [x] **P3.6 Demo**: changes apply in memory, so read-back shows them.
 - [ ] **P3.7 E2E tests** for the changes (02 › *Testing*), each restoring what it changed. The agent writes them and runs them against `DemoRouter`; **[owner]** runs them on the router, and answers H4 (08) on the way.
@@ -141,7 +141,7 @@ Every change in the Everyday tier, made safely.
 **Done when**
 
 - Every Everyday function of 05 can be used from its screen.
-- Every disruptive change asks first; unit tests cover the four cases of 01 › *Safety* where the *This iPhone* warning shows. *2026-11-30: the four cases are in `ChangeTests`; the Wi-Fi switch asks through `ChangeCoordinator`, and the other screens' changes come with P3.2 to P3.4.*
+- Every disruptive change asks first; unit tests cover the four cases of 01 › *Safety* where the *This iPhone* warning shows. *2026-11-30: the four cases are in `ChangeTests`; the Wi-Fi switch and the device screen ask through `ChangeCoordinator`, and the other screens' changes come with P3.3 and P3.4.*
 - **[owner]** The E2E tests pass on the Internet Box 4, with `IB_E2E_WRITES=1` and with `IB_E2E_DISRUPTIVE=1`.
 - **[owner]** Changing the Wi-Fi password from an iPhone on that Wi-Fi: the app shows "Reconnecting…", offers *Share new Wi-Fi*, and shows the new settings once the iPhone has joined again.
 
@@ -166,7 +166,7 @@ The handful of Advanced settings (D3), behind Advanced mode. Nothing that 05 lea
 From a working app to the App Store.
 
 - [x] **P5.1 Name and identifiers** (08 › Q1, Q2) **[owner]**: *Netzli* is held in App Store Connect, the bundle ID is chosen, and the agent replaces the placeholders. *2026-11-29: the owner registered `io.github.oregonpillow.netzli` and created the app record; the project uses it.*
-- [ ] **P5.2 Accessibility** (01 › *Accessibility and languages*): VoiceOver on every screen, the largest Dynamic Type sizes, chart summaries, Reduce Motion. While a section loads, its placeholder's sample values, e.g. the public IP address "203.0.113.1" on Home, reach VoiceOver: `.redacted` hides them only from the eye (seen in P1's UI tests).
+- [ ] **P5.2 Accessibility** (01 › *Accessibility and languages*): VoiceOver on every screen, the largest Dynamic Type sizes, chart summaries, Reduce Motion. While a section loads, its placeholder's sample values, e.g. the public IP address "203.0.113.1" on Home, reach VoiceOver: `.redacted` hides them only from the eye (seen in P1's UI tests). The schedule editor's week grid (P3.2) has an element for each hour, untried with VoiceOver on an iPhone, and its hour labels only shrink at the largest sizes.
 - [ ] **P5.3 Speed**: from a cold start to Home with cached data in under 1 second on a recent iPhone **[owner]**; memory stays flat with Live open for 30 minutes.
 - [ ] **P5.4 Privacy** (02 › *Security and privacy*): the privacy manifest, the Info.plist texts, "Data Not Collected", a privacy policy page and a support link.
 - [ ] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved. *2026-11-29: the owner's icon is in the app (08, decided on 2026-11-29).*

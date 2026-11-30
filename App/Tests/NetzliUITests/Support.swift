@@ -77,6 +77,13 @@ extension XCUIElement {
             coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         }
     }
+
+    /// Replaces a text field's text with `text`.
+    func replaceText(with text: String) {
+        tap()
+        let current = (value as? String) ?? ""
+        typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
+    }
 }
 
 extension XCTestCase {
@@ -109,6 +116,18 @@ extension XCTestCase {
         XCTAssertEqual(
             XCTWaiter().wait(for: [found], timeout: timeout), .completed,
             "\(element.identifier) is “\(String(describing: element.value))”, not “\(value)”", file: file, line: line)
+    }
+
+    /// Waits until `element`'s label is `label`, e.g. a button that changes what it does.
+    @MainActor
+    func expect(
+        _ element: XCUIElement, label: String, timeout: TimeInterval = 10, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: element)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [found], timeout: timeout), .completed,
+            "\(element.identifier) says “\(element.label)”, not “\(label)”", file: file, line: line)
     }
 
     /// Answers the system's question for Face ID or the passcode (01 › Secrets) if it comes. The simulator asks for

@@ -281,4 +281,34 @@ struct ModelTests {
         #expect(try InternetBox.LED.Light(checking: "WIRELESS") == .wireless)
         #expect(throws: RouterError.self) { try InternetBox.LED.Light(checking: "power") }
     }
+
+    @Test("Fixed IP addresses are checked before they're sent (01 › Devices)")
+    func fixedAddresses() throws {
+        let home = try #require(
+            LANAddress(json: ["Address": "192.168.0.254", "Netmask": "255.255.255.0"]).network)
+        let leases = [StaticLease(mac: "02:00:00:00:00:0D", ipAddress: "192.168.0.31")]
+        func check(_ ip: String, mac: String = "02:00:00:00:00:0e") -> FixedAddressProblem? {
+            FixedAddressProblem.check(ip, mac: mac, network: home, leases: leases)
+        }
+        #expect(check("192.168.0.20") == nil)
+        #expect(check(" 192.168.0.20 ") == nil)
+        #expect(check("192.168.0.31", mac: "02:00:00:00:00:0d") == nil, "the device's own")
+        #expect(check("192.168.0.31") == .taken(by: "02:00:00:00:00:0D"))
+        #expect(check("192.168.0.254") == .routerAddress)
+        #expect(check("192.168.0.0") == .networkAddress)
+        #expect(check("192.168.0.255") == .networkAddress)
+        #expect(check("192.168.1.60") == .outsideNetwork)
+        #expect(check("192.168.0") == .notAnAddress)
+        #expect(check("192.168.0.300") == .notAnAddress)
+        #expect(check("") == .notAnAddress)
+
+        let guest = GuestNetwork(json: [:]).network
+        #expect(FixedAddressProblem.check("10.128.4.20", mac: "02:00:00:00:00:0F", network: guest, leases: []) == nil)
+        #expect(
+            FixedAddressProblem.check("10.128.0.1", mac: "02:00:00:00:00:0F", network: guest, leases: [])
+                == .routerAddress)
+        #expect(
+            FixedAddressProblem.check("192.168.0.20", mac: "02:00:00:00:00:0F", network: guest, leases: [])
+                == .outsideNetwork)
+    }
 }

@@ -17,6 +17,7 @@ pyinternetbox (`../pyinternetbox`, or https://github.com/oregonpillow/pyinternet
 - `utils/APIClient.py` is the session: login, a new login after HTTP 401, logout, file transfers. `utils/confirmations.py` holds the questions to ask before a disruptive change (05 shows them, in the app's wording where it differs). `utils/helpers.py` hides secrets and normalizes MAC addresses. `internetbox_client/mcp_server/server.py` combines functions into overviews (`router_overview`, `firewall_overview`, ...) and has the speed test's polling loop; those are good models for screens.
 - **Port only the functions [docs/05-feature-catalog.md](docs/05-feature-catalog.md) puts in the app** (Everyday, Advanced or Internal). The others are left out on purpose (00 › D3). To add one, move it in the generator's map first (05 › *Keeping this up to date*).
 - `docs/API_MAP.md` lists every endpoint the router has. Don't call endpoints, or send parameters, that pyinternetbox doesn't: they go into pyinternetbox first, with its tests, so both projects stay in step. pyinternetbox is the owner's project: propose the change, don't make it.
+- Proposals for pyinternetbox, and anything else you notice about it, go into `../pyinternetbox/TODO.md`, the owner's list for later. Don't commit that file, and don't change anything else in pyinternetbox.
 
 ## Rules
 
