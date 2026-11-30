@@ -87,7 +87,7 @@ struct ChangeLabel: View {
 }
 
 /// The question before a change (01 › Safety): the question, the *This iPhone* warning, what will change, and a red
-/// confirm button.
+/// confirm button, pinned below them so that it shows at the sheet's half height too, however long they are.
 struct ChangeQuestionSheet: View {
     var question: ChangeQuestion
     var answer: (Bool) -> Void
@@ -111,11 +111,19 @@ struct ChangeQuestionSheet: View {
                         }
                     }
                 }
-                Section {
-                    Button(question.confirm, role: .destructive) { answer(true) }
+            }
+            .bottomBar {
+                Button(role: .destructive) {
+                    answer(true)
+                } label: {
+                    Text(question.confirm)
                         .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("confirmChange")
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .controlSize(.large)
+                .accessibilityIdentifier("confirmChange")
+                .padding()
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -124,6 +132,19 @@ struct ChangeQuestionSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+extension View {
+    /// Content pinned below a list, e.g. a sheet's main button: the list scrolls under it, behind the system's soft
+    /// edge (iOS 26), or a bar (iOS 18).
+    @ViewBuilder
+    fileprivate func bottomBar(@ViewBuilder _ content: () -> some View) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .bottom, content: content)
+        } else {
+            safeAreaInset(edge: .bottom) { content().background(.bar) }
+        }
     }
 }
 

@@ -160,11 +160,15 @@ struct ChangeTests {
 
     @Test("The This iPhone warning: Wi-Fi off or its schedule on, while this iPhone is on Wi-Fi")
     func wifiOff() {
-        #expect(CutOff.wifi.cutsOff(.wifi(band: .fiveGHz, guest: false)))
-        #expect(CutOff.wifi.cutsOff(.wifi(band: .twoPointFourGHz, guest: true)))
-        #expect(CutOff.wifi.cutsOff(.wifi(band: nil, guest: false)))
-        #expect(!CutOff.wifi.cutsOff(.ethernet(port: "ETH1")))
-        #expect(!CutOff.wifi.cutsOff(nil), "not connected to the router itself, e.g. through the VPN")
+        for cutOff in [CutOff.wifi, .wifiSchedule(offNow: true), .wifiSchedule(offNow: false)] {
+            #expect(cutOff.cutsOff(.wifi(band: .fiveGHz, guest: false)))
+            #expect(cutOff.cutsOff(.wifi(band: .twoPointFourGHz, guest: true)))
+            #expect(cutOff.cutsOff(.wifi(band: nil, guest: false)))
+            #expect(!cutOff.cutsOff(.ethernet(port: "ETH1")))
+            #expect(!cutOff.cutsOff(nil), "not connected to the router itself, e.g. through the VPN")
+        }
+        #expect(CutOff.wifi.isImmediate && CutOff.wifiSchedule(offNow: true).isImmediate)
+        #expect(!CutOff.wifiSchedule(offNow: false).isImmediate, "Wi-Fi goes off later, by the schedule")
     }
 
     @Test("The This iPhone warning: a new name, password or channel on this iPhone's network and band")
@@ -180,6 +184,9 @@ struct ChangeTests {
         for band in WiFiBand.allCases {
             #expect(CutOff.allHomeWiFi.cutsOff(.wifi(band: band, guest: false)))
         }
+        #expect(CutOff.homeWiFi(band: nil) == .allHomeWiFi)
+        #expect(CutOff.homeWiFi(band: .fiveGHz) == fiveGHz)
+        #expect(CutOff.homeWiFi(band: .twoPointFourGHz) == .homeWiFi(bands: [.twoPointFourGHz]))
     }
 
     @Test("The This iPhone warning: the guest Wi-Fi off or changed, while this iPhone is on it")

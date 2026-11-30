@@ -113,7 +113,9 @@ final class ChangeCoordinator {
         running = Running(key: change.key, phase: .sending)
         defer { running = nil }
         Self.logger.notice("Change: \(change.function, privacy: .public)")
-        return await make(change, on: router, expectsDrop: cutsOffThisIPhone, secretResult: function?.secretResult)
+        return await make(
+            change, on: router, expectsDrop: cutsOffThisIPhone && change.cutsOff.isImmediate,
+            secretResult: function?.secretResult)
     }
 
     private func make<Result: Sendable>(
