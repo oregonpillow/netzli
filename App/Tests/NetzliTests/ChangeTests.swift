@@ -92,7 +92,7 @@ final class WaitLog {
 @MainActor
 @Suite("Changes")
 struct ChangeTests {
-    /// The demo's household behind a `TestConnection`, read once, with a coordinator whose waits take no time.
+    /// The demo's household behind a `TestConnection` at `now`, read once, with a coordinator whose waits take no time.
     @MainActor
     struct Household {
         let router: RouterStore
@@ -102,8 +102,8 @@ struct ChangeTests {
 
         var changes: ChangeCoordinator { router.changes }
 
-        init() async throws {
-            demo = try DemoRouter.household()
+        init(now: Date = .now) async throws {
+            demo = try DemoRouter.household(now: now)
             connection = TestConnection(demo)
             let router = RouterStore(profile: AppModel.demoProfile(), link: .demo(connection))
             await router.refresh()
