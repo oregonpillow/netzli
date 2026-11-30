@@ -56,8 +56,9 @@ final class DemoTests: XCTestCase {
 
         app.showTab("More")
         let screens: [(row: String, shows: String)] = [
-            ("Internet", "203.0.113.1"), ("Internet blocking", "Noah's iPad"), ("Remote access", "Thomas-Laptop"),
-            ("Network", "192.168.0.254"), ("Router", "15.21.36"), ("Settings", "Advanced mode"),
+            ("Internet", "203.0.113.1"), ("Speed test", "Start test"), ("Internet blocking", "Noah's iPad"),
+            ("Remote access", "Thomas-Laptop"), ("Network", "192.168.0.254"), ("Router", "15.21.36"),
+            ("Settings", "Advanced mode"),
         ]
         for screen in screens {
             app.open(screen.row)

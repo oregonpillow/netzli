@@ -20,6 +20,7 @@
                     .environment(router.devices)
                     .environment(router.wifi)
                     .environment(router.more)
+                    .environment(router.speedTest)
                     .environment(router.live)
                     .environment(router.changes)
                     .environment(\.advancedMode, app.advancedMode)

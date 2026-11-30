@@ -130,6 +130,17 @@ extension XCTestCase {
             "\(element.identifier) says “\(element.label)”, not “\(label)”", file: file, line: line)
     }
 
+    /// Waits until `element` can be used, e.g. a button that waits for the router's settings.
+    @MainActor
+    func expectEnabled(
+        _ element: XCUIElement, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: element)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [enabled], timeout: timeout), .completed, "\(element.identifier) stays off",
+            file: file, line: line)
+    }
+
     /// Answers the system's question for Face ID or the passcode (01 › Secrets) if it comes. The simulator asks for
     /// its passcode, and takes any.
     @MainActor

@@ -26,7 +26,7 @@ final class Navigator {
         case .device:
             tab = .devices
             devicesPath = [route]
-        case .internet, .blocking, .remoteAccess, .network, .router, .settings, .routers, .about:
+        case .internet, .speedTest, .blocking, .remoteAccess, .network, .router, .settings, .routers, .about:
             tab = .more
             morePath = [route]
         case .band, .ports, .port, .routerHealth:
@@ -66,6 +66,7 @@ enum Route: Hashable {
     /// The router's load, processor, memory and temperatures, as gathered while the app is open (01 › Live).
     case routerHealth
     case internet
+    case speedTest
     case blocking
     case remoteAccess
     case network

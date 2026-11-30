@@ -41,6 +41,8 @@ struct LaunchOptionsTests {
 
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "remoteAccess"]))
         #expect(navigator.tab == .more && navigator.morePath == [.remoteAccess])
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "speedTest"]))
+        #expect(navigator.tab == .more && navigator.morePath == [.speedTest])
 
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "device:02:00:00:00:00:06"]))
         #expect(navigator.tab == .devices && navigator.devicesPath == [.device("02:00:00:00:00:06")])

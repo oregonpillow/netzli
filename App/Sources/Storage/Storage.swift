@@ -3,9 +3,9 @@ import InternetBoxKit
 import LiveMetrics
 import os
 
-/// Everything the app keeps (02 › The app): the router profiles and a snapshot for each router as JSON files in
-/// Application Support, the passwords in the Keychain, and the settings in UserDefaults. One type, so moving the data,
-/// e.g. into an App Group, is one change.
+/// Everything the app keeps (02 › The app): the router profiles, and a snapshot and the speed test results for each
+/// router as JSON files in Application Support, the passwords in the Keychain, and the settings in UserDefaults. One
+/// type, so moving the data, e.g. into an App Group, is one change.
 @MainActor
 final class Storage {
     private static let logger = Logger(subsystem: "netzli", category: "storage")
@@ -69,6 +69,25 @@ final class Storage {
 
     func deleteSnapshot(serialNumber: String) {
         try? FileManager.default.removeItem(at: snapshotURL(serialNumber))
+    }
+
+    // MARK: - Speed test results
+
+    private func speedTestsURL(_ serialNumber: String) -> URL {
+        directory.appending(path: "speedtests-\(Self.fileName(serialNumber)).json")
+    }
+
+    /// The router's speed test results, the newest first (01 › More, *Speed test*).
+    func loadSpeedTests(serialNumber: String) -> [SpeedTestResult] {
+        read(speedTestsURL(serialNumber)) ?? []
+    }
+
+    func saveSpeedTests(_ results: [SpeedTestResult], serialNumber: String) {
+        write(results, to: speedTestsURL(serialNumber))
+    }
+
+    func deleteSpeedTests(serialNumber: String) {
+        try? FileManager.default.removeItem(at: speedTestsURL(serialNumber))
     }
 
     // MARK: - Passwords

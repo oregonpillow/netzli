@@ -212,6 +212,9 @@
     "About" : {
 
     },
+    "About %lld s left" : {
+
+    },
     "About Netzli" : {
 
     },
@@ -494,6 +497,15 @@
 
     },
     "Delete" : {
+
+    },
+    "Delete all" : {
+
+    },
+    "Delete all results" : {
+
+    },
+    "Delete all results?" : {
 
     },
     "Delete schedule" : {
@@ -813,10 +825,19 @@
     "It restarted by itself" : {
 
     },
+    "It takes about a minute and uses the whole connection, so everyone's internet slows down meanwhile." : {
+
+    },
+    "Its answer: %@" : {
+
+    },
     "Its name doesn't show: devices have to enter it to join." : {
 
     },
     "Its port's traffic, from the router, every 15 s." : {
+
+    },
+    "Kept on this iPhone: the router doesn't keep them." : {
 
     },
     "Key (SHA-256)" : {
@@ -844,6 +865,12 @@
 
     },
     "Last start" : {
+
+    },
+    "Last test: %@" : {
+
+    },
+    "Last test: %@. The speeds are the last ones measured during the test: Netzli didn't see its final averages." : {
 
     },
     "Last week" : {
@@ -915,6 +942,18 @@
     "Mbit/s" : {
 
     },
+    "Measured until then: %@" : {
+
+    },
+    "Measuring the download…" : {
+
+    },
+    "Measuring the ping…" : {
+
+    },
+    "Measuring the upload…" : {
+
+    },
     "Media player" : {
 
     },
@@ -980,6 +1019,9 @@
 
     },
     "Netzli collects no data. Everything stays between this iPhone and your router: no servers, no analytics." : {
+
+    },
+    "Netzli couldn't read how the speed test is going." : {
 
     },
     "Netzli doesn't understand the router's answer." : {
@@ -1093,6 +1135,9 @@
     "None" : {
 
     },
+    "None yet" : {
+
+    },
     "Normal" : {
 
     },
@@ -1169,6 +1214,9 @@
 
     },
     "Period" : {
+
+    },
+    "Ping" : {
 
     },
     "Point the other phone's camera at the code to join." : {
@@ -1259,6 +1307,9 @@
 
     },
     "Restore" : {
+
+    },
+    "Results" : {
 
     },
     "Robot vacuum" : {
@@ -1415,10 +1466,19 @@
     "Speed over time" : {
 
     },
+    "Speed test" : {
+
+    },
     "Square" : {
 
     },
     "Start" : {
+
+    },
+    "Start test" : {
+
+    },
+    "Starting…" : {
 
     },
     "Starts" : {
@@ -1465,6 +1525,9 @@
       }
     },
     "Temperatures" : {
+
+    },
+    "Testing…" : {
 
     },
     "That address isn't on the guest network, %@." : {
@@ -1548,6 +1611,9 @@
     "The router didn't say its serial number, so Netzli can't remember it." : {
 
     },
+    "The router didn't start the speed test." : {
+
+    },
     "The router doesn't allow this change." : {
 
     },
@@ -1596,6 +1662,18 @@
     "The router's web page" : {
 
     },
+    "The speed test didn't finish within %@." : {
+
+    },
+    "The speed test didn't start: the router's speed test stays idle." : {
+
+    },
+    "The speed test ended without a result." : {
+
+    },
+    "They're kept only on this iPhone." : {
+
+    },
     "This device isn't there" : {
 
     },
@@ -1621,6 +1699,9 @@
 
     },
     "This router can't make this change." : {
+
+    },
+    "This router has no speed test." : {
 
     },
     "This router's certificate can't be checked." : {
@@ -1881,6 +1962,9 @@
     "all week" : {
 
     },
+    "download %@" : {
+
+    },
     "every day" : {
 
     },
@@ -1896,10 +1980,16 @@
     "never" : {
 
     },
+    "ping %@" : {
+
+    },
     "pyinternetbox" : {
 
     },
     "pyinternetbox's exporter" : {
+
+    },
+    "upload %@" : {
 
     },
     "↓ %@ · ↑ %@" : {
@@ -1908,6 +1998,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "↓ %1$@ · ↑ %2$@"
+          }
+        }
+      }
+    },
+    "↓ %@ ↑ %@ · Ping %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "↓ %1$@ ↑ %2$@ · Ping %3$@"
           }
         }
       }
