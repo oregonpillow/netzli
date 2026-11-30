@@ -118,6 +118,8 @@ final class DemoTests: XCTestCase {
         let speed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label BEGINSWITH 'Download'"), object: internet)
         wait(for: [speed], timeout: 10)
+        // Side by side at the default text size, whatever the speeds: the row is one line high, not two.
+        XCTAssertLessThan(internet.frame.height, 100, "\(internet.frame)")
         screenshot("Live", of: app)
 
         app.open("Wi-Fi 5 GHz")

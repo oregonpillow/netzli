@@ -68,7 +68,7 @@ A segmented control at the top: **Now** and **Usage**. What data exists, how oft
 
 ### Now
 
-- **Internet**: large ↓ and ↑ figures (the average of the last few seconds), and a chart with the last ~16 minutes from the router, extended live while the screen is open. "Live · every 2 s".
+- **Internet**: large ↓ and ↑ figures (the average of the last few seconds), and a chart with the last ~16 minutes from the router, extended live while the screen is open. "Live · every 2 s". The figures are side by side; a size smaller where they don't fit, e.g. on a 375-point iPhone, and one above the other with large text. Each takes the room of the widest speed ("88.8 Mbit/s"), so they don't move or stack as the speeds change.
 - **Breakdown**: a stacked chart and a list: *Wired*, *Wi-Fi 2.4 GHz*, *Wi-Fi 5 GHz*, *Wi-Fi 6 GHz* (when there is one) and *Guest*, each with its current ↓/↑. Filter chips: **All · Wired · Wi-Fi · 2.4 · 5 · 6 · Guest**, for the parts the router has, with a chip for each band only when there's more than one; they filter the breakdown's chart and list. "Wired" includes traffic inside the home, e.g. from a NAS to a TV, so the breakdown can add up to more than the internet figure: say so in a footnote.
 - **Top devices**: the 10 busiest, sorted by current speed.
   - Wi-Fi devices: speed every few seconds. Guest Wi-Fi devices aren't listed in v1: the router's live data for each device can't be read on the guest network yet (04 › *Guest Wi-Fi*). The *Guest* row of the breakdown has their total. Except a device alone on the guest Wi-Fi: that total is its traffic, so it's listed with it, with "Guest Wi-Fi" under its name.
