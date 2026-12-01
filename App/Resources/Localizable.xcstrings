@@ -414,6 +414,9 @@
     "Chandelier" : {
 
     },
+    "Changes it" : {
+
+    },
     "Channel %lld" : {
 
     },
@@ -729,7 +732,7 @@
     "Forget device" : {
 
     },
-    "Forget “%@”? Its fixed IP address, schedule and daily time limit are deleted too. If it connects again, it shows up as a new device." : {
+    "Forget “%@”? Its fixed IP addresses, schedule and daily time limit are deleted too. If it connects again, it shows up as a new device." : {
 
     },
     "From the router, every 15 s." : {
