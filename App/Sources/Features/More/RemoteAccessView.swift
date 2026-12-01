@@ -1,18 +1,19 @@
 import InternetBoxKit
 import SwiftUI
 
-/// More › Remote access (01): the VPN server, its devices and their connections, and the DynDNS names. Adding and
-/// changing them come with P3.
+/// More › Remote access (01): the VPN server's switch, its devices and their connections, *Add a VPN device*, and the
+/// DynDNS names.
 struct RemoteAccessView: View {
     @Environment(MoreStore.self) private var more
+    @Environment(\.isOffline) private var isOffline
+    @State private var adds = false
 
     var body: some View {
         List {
             if !more.vpnServer.isHidden {
                 Section {
                     LoadedRows(more.vpnServer, retry: { await more.loadRemoteAccess() }) {
-                        LabeledContent("VPN", value: Words.onOff(more.vpnServer.value?.isEnabled ?? false))
-                            .accessibilityIdentifier("vpnState")
+                        VPNServerSwitch()
                     }
                 } footer: {
                     Text("Use your home network from anywhere, and reach your devices at home.")
@@ -23,7 +24,15 @@ struct RemoteAccessView: View {
                     LoadedRows(more.vpnClients, retry: { await more.loadRemoteAccess() }) {
                         if let clients = more.vpnClients.value {
                             ForEach(clients) { client in
-                                VPNClientRow(client: client, status: more.vpnStatus[client.alias])
+                                NavigationLink(value: Route.vpnClient(client.alias)) {
+                                    VPNClientRow(client: client, status: more.vpnStatus[client.alias])
+                                }
+                                .swipeActions {
+                                    DeleteVPNClientButton(name: client.alias)
+                                }
+                                .contextMenu {
+                                    DeleteVPNClientButton(name: client.alias)
+                                }
                             }
                             if clients.isEmpty {
                                 Text("No VPN devices yet.")
@@ -32,6 +41,11 @@ struct RemoteAccessView: View {
                         } else {
                             VPNClientRow(client: nil, status: nil)
                         }
+                    }
+                    if more.vpnClients.value != nil {
+                        Button("Add a VPN device", systemImage: "plus") { adds = true }
+                            .disabled(isOffline)
+                            .accessibilityIdentifier("addVPNDevice")
                     }
                 }
             }
@@ -58,11 +72,50 @@ struct RemoteAccessView: View {
         .navigationTitle("Remote access")
         .refreshable { await more.loadRemoteAccess() }
         .task { await more.loadRemoteAccess() }
+        .sheet(isPresented: $adds) {
+            AddVPNDeviceSheet()
+        }
+    }
+}
+
+/// The VPN server's switch. Turning it off asks first, as the VPN devices lose their connection, with the *This
+/// iPhone* warning when this iPhone isn't on the home network itself: it may be one of them (`CutOff.vpn`).
+struct VPNServerSwitch: View {
+    @Environment(MoreStore.self) private var more
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    /// Where it was switched to, until the router's answer is read back.
+    @State private var asked: Bool?
+
+    var body: some View {
+        let phase = changes.phase(of: "wireguard.set_server_enabled")
+        Toggle(
+            isOn: Binding {
+                asked ?? (more.vpnServer.value?.isEnabled ?? false)
+            } set: { on in
+                asked = on
+                Task {
+                    await changes.perform(Self.change(on))
+                    asked = nil
+                }
+            }
+        ) {
+            ChangeLabel("VPN", phase: phase)
+        }
+        .disabled(phase != nil || isOffline || more.vpnServer.value == nil)
+        .accessibilityIdentifier("vpnSwitch")
+    }
+
+    /// `wireguard.set_server_enabled`.
+    static func change(_ on: Bool) -> Change<RouterAnswer> {
+        Change("wireguard.set_server_enabled", arguments: ["enable": .bool(on)], cutsOff: on ? .nothing : .vpn) {
+            try await $0.wireguard.setServerEnabled(on)
+        }
     }
 }
 
 /// A VPN device: its name, whether it's connected, and its data.
-private struct VPNClientRow: View {
+struct VPNClientRow: View {
     var client: WireGuardClient?
     var status: WireGuardClientStatus?
 
@@ -79,7 +132,7 @@ private struct VPNClientRow: View {
             }
             Group {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
-                    Text(state(now: context.date))
+                    Text(Self.state(of: client, status: status, now: context.date))
                 }
                 if let status, let sent = status.sentBytes, let received = status.receivedBytes, sent + received > 0 {
                     // WireGuard counts as the router sees it: what it sent, the device downloaded.
@@ -96,7 +149,8 @@ private struct VPNClientRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func state(now: Date) -> String {
+    /// "Connected for 3 hours", "Last connected 2 days ago" or "Never connected".
+    static func state(of client: WireGuardClient?, status: WireGuardClientStatus?, now: Date) -> String {
         guard let status else { return client == nil ? "Connected for 3 hours" : String(localized: "Not connected") }
         if status.isConnected {
             guard let duration = status.connectionDuration else { return String(localized: "Connected") }
@@ -107,10 +161,172 @@ private struct VPNClientRow: View {
     }
 }
 
+/// A VPN device's screen (01 › More, *Remote access*): its connection, whether it can connect and reach the devices at
+/// home, and *Delete*.
+struct VPNClientView: View {
+    var name: String
+    @Environment(MoreStore.self) private var more
+
+    var body: some View {
+        let client = more.vpnClients.value?.first { $0.alias == name }
+        let status = more.vpnStatus[name]
+        List {
+            // Its shape while the list loads, or why it isn't there (01 › *When something's missing*).
+            if client != nil || more.vpnClients.value == nil {
+                Section {
+                    LoadedRows(more.vpnClients, retry: { await more.loadRemoteAccess() }) {
+                        TimelineView(.periodic(from: .now, by: 60)) { context in
+                            LabeledContent(
+                                "Connection", value: VPNClientRow.state(of: client, status: status, now: context.date))
+                        }
+                        if let status, let sent = status.sentBytes, let received = status.receivedBytes,
+                            sent + received > 0
+                        {
+                            LabeledContent("Downloaded", value: Words.bytes(sent))
+                            LabeledContent("Uploaded", value: Words.bytes(received))
+                        }
+                    }
+                }
+            }
+            if let client {
+                Section {
+                    VPNClientSwitch(client: client, setting: .canConnect)
+                    VPNClientSwitch(client: client, setting: .reachesHome)
+                } footer: {
+                    Text("Without the devices at home, it uses only the internet, through your home.")
+                }
+                Section {
+                    DeleteVPNClientButton(name: name, isScreen: true)
+                } footer: {
+                    Text("Its configuration stops working.")
+                }
+            }
+        }
+        .overlay {
+            if client == nil, more.vpnClients.value != nil {
+                ContentUnavailableView(
+                    "No VPN device named “\(name)”", systemImage: "lock.shield",
+                    description: Text("It may have been deleted."))
+            }
+        }
+        .navigationTitle(name)
+        .refreshable { await more.loadRemoteAccess() }
+        .task {
+            if more.vpnClients.value == nil { await more.loadRemoteAccess() }
+        }
+    }
+}
+
+/// A VPN device's switch: whether it can connect, or whether it may reach the devices at home (`wireguard.set_client`).
+struct VPNClientSwitch: View {
+    enum Setting {
+        case canConnect
+        case reachesHome
+    }
+
+    var client: WireGuardClient
+    var setting: Setting
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    /// Where it was switched to, until the router's answer is read back.
+    @State private var asked: Bool?
+
+    var body: some View {
+        let phase = changes.phase(of: Self.key(client.alias, setting))
+        Toggle(
+            isOn: Binding {
+                asked ?? (setting == .canConnect ? client.isEnabled : client.intranetAccess)
+            } set: { on in
+                asked = on
+                Task {
+                    await changes.perform(Self.change(client.alias, setting, on))
+                    asked = nil
+                }
+            }
+        ) {
+            switch setting {
+            case .canConnect: ChangeLabel("Can connect", phase: phase)
+            case .reachesHome: ChangeLabel("Can reach devices at home", phase: phase)
+            }
+        }
+        .disabled(phase != nil || isOffline)
+        .accessibilityIdentifier(setting == .canConnect ? "vpnClientOn" : "vpnClientReachesHome")
+    }
+
+    static func key(_ name: String, _ setting: Setting) -> String {
+        "vpnClient:\(name):\(setting == .canConnect ? "on" : "home")"
+    }
+
+    /// `wireguard.set_client`, with only the setting that changes.
+    static func change(_ name: String, _ setting: Setting, _ on: Bool) -> Change<RouterAnswer> {
+        switch setting {
+        case .canConnect:
+            Change(
+                "wireguard.set_client", arguments: ["name": .string(name), "enabled": .bool(on)],
+                key: key(name, setting)
+            ) { try await $0.wireguard.setClient(name: name, enabled: on) }
+        case .reachesHome:
+            Change(
+                "wireguard.set_client", arguments: ["name": .string(name), "intranet_access": .bool(on)],
+                key: key(name, setting)
+            ) { try await $0.wireguard.setClient(name: name, intranetAccess: on) }
+        }
+    }
+}
+
+/// *Delete* for a VPN device, which asks first (01 › Safety): in its row's swipe actions and menu, and on its screen,
+/// which then closes.
+struct DeleteVPNClientButton: View {
+    var name: String
+    var isScreen = false
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let phase = changes.phase(of: Self.change(name).key)
+        let button = Button(role: .destructive) {
+            Task {
+                let deleted = await changes.perform(Self.change(name)).result != nil
+                if deleted, isScreen { dismiss() }
+            }
+        } label: {
+            if isScreen {
+                ChangeLabel("Delete VPN device", phase: phase)
+            } else {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .disabled(phase != nil || isOffline)
+        if isScreen {
+            button.accessibilityIdentifier("deleteVPNDevice")
+        } else {
+            button
+        }
+    }
+
+    /// `wireguard.delete_client`.
+    static func change(_ name: String) -> Change<RouterAnswer> {
+        Change(
+            "wireguard.delete_client", arguments: ["name": .string(name)], key: "deleteVPNClient:\(name)",
+            question: String(localized: "Delete “\(name)”? Its configuration stops working."),
+            confirm: String(localized: "Delete")
+        ) { try await $0.wireguard.deleteClient(name: name) }
+    }
+}
+
 #Preview {
     DemoPreview {
         NavigationStack {
             RemoteAccessView()
+        }
+    }
+}
+
+#Preview("VPN device") {
+    DemoPreview {
+        NavigationStack {
+            VPNClientView(name: "Anna-iPhone")
         }
     }
 }

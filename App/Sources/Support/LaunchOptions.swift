@@ -6,8 +6,8 @@ import Foundation
 /// - `-reset`: start afresh, without saved routers, passwords or settings.
 /// - `-advanced`: Advanced mode on.
 /// - `-tab <home|live|devices|wifi|more>`, `-open <screen>`: a tab, or a screen of More (`Route`'s names, e.g.
-///   `internet`, `blocking`, `remoteAccess`, `network`, `router`, `settings`), of Live (`routerHealth`, `ports`,
-///   `port:<name>`), or a device (`device:<MAC>`).
+///   `internet`, `speedTest`, `blocking`, `remoteAccess`, `vpnClient:<name>`, `network`, `router`, `settings`), of
+///   Live (`routerHealth`, `ports`, `port:<name>`), or a device (`device:<MAC>`).
 /// - `-demoFail <call>`, `-demoMissing <call>`, `-demoEmpty <call>`: the demo's calls whose path contains `<call>`
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
 /// - `-uiTesting`: started by a UI test. In debug builds, onboarding then fills in the router's password from the
@@ -60,6 +60,7 @@ extension Navigator {
         let route: Route? =
             switch screen {
             case "internet": .internet
+            case "speedTest": .speedTest
             case "blocking": .blocking
             case "remoteAccess": .remoteAccess
             case "network": .network
@@ -74,6 +75,8 @@ extension Navigator {
                     .device(String(screen.dropFirst("device:".count)))
                 } else if screen.hasPrefix("port:") {
                     .port(String(screen.dropFirst("port:".count)))
+                } else if screen.hasPrefix("vpnClient:") {
+                    .vpnClient(String(screen.dropFirst("vpnClient:".count)))
                 } else {
                     nil
                 }

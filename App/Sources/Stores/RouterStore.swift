@@ -4,7 +4,7 @@ import LiveMetrics
 import os
 
 /// The active router (02 › The app): the connection and its state, the profile, the capabilities, and what Home shows.
-/// The other stores (`devices`, `wifi`, `more`, `live`) read through it.
+/// The other stores (`devices`, `wifi`, `more`, `speedTest`, `live`) read through it.
 @MainActor
 @Observable
 final class RouterStore {
@@ -33,6 +33,7 @@ final class RouterStore {
     let devices: DevicesStore
     let wifi: WiFiStore
     let more: MoreStore
+    let speedTest: SpeedTestStore
     let live: LiveStore
     /// Runs every change on this router (01 › Safety).
     let changes: ChangeCoordinator
@@ -62,11 +63,14 @@ final class RouterStore {
         devices = DevicesStore(snapshot: snapshot)
         wifi = WiFiStore(snapshot: snapshot)
         more = MoreStore(snapshot: snapshot)
+        speedTest = SpeedTestStore(
+            results: link.isDemo ? [] : app?.storage.loadSpeedTests(serialNumber: profile.serialNumber) ?? [])
         live = LiveStore(pace: app?.livePace ?? .normal)
         changes = ChangeCoordinator()
         devices.router = self
         wifi.router = self
         more.router = self
+        speedTest.router = self
         live.router = self
         changes.router = self
         if profile.passwordNeeded { state = .wrongPassword }
@@ -454,6 +458,7 @@ final class RouterStore {
         retryTask?.cancel()
         refreshTask?.cancel()
         presenceTask?.cancel()
+        speedTest.stop()
         let link = link
         let live = live
         Task {
@@ -472,6 +477,12 @@ final class RouterStore {
     private func saveSnapshot() {
         guard !isDemo, let storage = app?.storage else { return }
         storage.saveSnapshot(snapshot)
+    }
+
+    /// Keeps the speed test results, but not the demo's.
+    func saveSpeedTests(_ results: [SpeedTestResult]) {
+        guard !isDemo, let storage = app?.storage else { return }
+        storage.saveSpeedTests(results, serialNumber: profile.serialNumber)
     }
 
     /// What's kept for the next launch (02 › The app, *Snapshot cache*).

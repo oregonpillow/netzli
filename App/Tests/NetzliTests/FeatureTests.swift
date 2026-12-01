@@ -256,6 +256,7 @@ struct BlockingTests {
     }
 
     @Test("The device screen's footer: what Block internet blocks, and that it turns a time limit on and off")
+    @MainActor
     func footer() {
         let hour = Self.limit("02:00:00:00:00:0A", minutes: 60).limit
         let none = Self.limit("02:00:00:00:00:0A", minutes: TimeLimit.wholeDay).limit

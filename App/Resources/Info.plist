@@ -10,5 +10,23 @@
 	<string>Face ID shows your Wi-Fi passwords and other secrets, and locks Netzli if you turn on App lock.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Netzli talks to your Internet-Box on your home network, to show what's connected and change its settings.</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.text</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>WireGuard wg-quick configuration file</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.wireguard.config.quick</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<string>conf</string>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

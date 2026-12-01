@@ -54,12 +54,7 @@ struct DeviceChangeTests {
         let devices = home.router.devices
         #expect(await home.changes.perform(Self.access(true, Self.pi)).result != nil)
 
-        let periods = WeekGrid(.schoolNights).periods
-        let set = await home.changes.perform(
-            Change(
-                "scheduler.set_device_schedule", arguments: ["mac": .string(Self.pi), "enable": true],
-                key: "schedule:\(Self.pi)"
-            ) { try await $0.scheduler.setDeviceSchedule(mac: Self.pi, blockedPeriods: periods, enable: true) })
+        let set = await home.changes.perform(DeviceScheduleEditor.change(mac: Self.pi, grid: WeekGrid(.schoolNights)))
         #expect(set.result != nil)
         let schedule = try #require(devices.schedule(for: Self.pi))
         #expect(schedule.isEnabled && !schedule.blocksAllWeek)
@@ -147,11 +142,11 @@ struct DeviceChangeTests {
         #expect(added.result != nil)
         #expect(devices.fixedAddress(of: Self.printer, in: .default)?.ipAddress == "192.168.0.60")
 
-        let deleted = await home.changes.perform(
-            Change(
-                "dhcp.delete_static_lease", arguments: ["mac": .string(Self.printer), "pool": "default"],
-                key: "fixedIP:\(Self.printer)"
-            ) { try await $0.dhcp.deleteStaticLease(mac: Self.printer, pool: .default) })
+        let delete = FixedAddressRows.delete(mac: Self.printer, pool: .default)
+        #expect(delete.arguments == ["mac": .string(Self.printer), "pool": "default"])
+        #expect(delete.key == "fixedIP:\(Self.printer)", "the device's switch shows its progress, also from Network")
+        let (question, deleted) = await home.perform(delete)
+        #expect(question == nil, "it doesn't ask")
         #expect(deleted.result != nil)
         #expect(devices.fixedAddress(of: Self.printer, in: .default) == nil)
 

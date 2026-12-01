@@ -1,8 +1,8 @@
 import InternetBoxKit
 import SwiftUI
 
-/// More › Router (01): model, firmware, uptime, starts and why it last started, the lights and the temperatures.
-/// *Restart* comes with P3, backups (A) with P4.
+/// More › Router (01): model, firmware, uptime, starts and why it last started, *Restart*, the lights and the
+/// temperatures. Backups (A) come with P4.
 struct RouterView: View {
     @Environment(RouterStore.self) private var router
     @Environment(MoreStore.self) private var more
@@ -38,17 +38,49 @@ struct RouterView: View {
                     .loadState(router.bootHistory)
                 }
             }
+            Section {
+                RestartButton()
+            }
             HealthSection()
             if LightRow.shows(more.statusLight) || LightRow.shows(more.wifiLight) {
                 Section("Lights") {
-                    LightRow(title: "Status light", light: more.statusLight)
-                    LightRow(title: "Wi-Fi light", light: more.wifiLight)
+                    LightRow(title: "Status light", light: .status, loaded: more.statusLight)
+                    LightRow(title: "Wi-Fi light", light: .wireless, loaded: more.wifiLight)
                 }
             }
         }
         .navigationTitle("Router")
         .refreshable { await more.loadRouter() }
         .task { await more.loadRouter() }
+    }
+}
+
+/// *Restart router*, on Router and in Home's quick actions (01): it asks first, then the "Restarting…" screen waits
+/// until the router answers again, and everything is read again.
+struct RestartButton: View {
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+
+    var body: some View {
+        let phase = changes.phase(of: Self.change.key)
+        Button {
+            Task { await changes.perform(Self.change) }
+        } label: {
+            Label {
+                VStack(alignment: .leading) {
+                    ChangeLabel("Restart router", phase: phase)
+                }
+            } icon: {
+                Image(systemName: "arrow.clockwise")
+            }
+        }
+        .disabled(phase != nil || isOffline)
+        .accessibilityIdentifier("restart")
+    }
+
+    /// `nmc.reboot`: it cuts every device off for a few minutes, this iPhone too (01 › Safety).
+    static var change: Change<RouterAnswer> {
+        Change("nmc.reboot", cutsOff: .restart) { try await $0.nmc.reboot() }
     }
 }
 
@@ -94,9 +126,17 @@ private struct HealthSection: View {
     }
 }
 
-private struct LightRow: View {
+/// A light's brightness, with a slider in steps of 10 %. The change goes to the router when the slider is let go, or
+/// at once when VoiceOver moves it.
+struct LightRow: View {
     var title: LocalizedStringKey
-    var light: Loaded<LightStatus>
+    var light: InternetBox.LED.Light
+    var loaded: Loaded<LightStatus>
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    /// Where the slider was moved to, until the router's answer is read back.
+    @State private var asked: Double?
+    @State private var isEditing = false
 
     /// Whether there's something to show, or its shape while it loads.
     static func shows(_ light: Loaded<LightStatus>) -> Bool {
@@ -104,16 +144,78 @@ private struct LightRow: View {
     }
 
     var body: some View {
-        if Self.shows(light) {
-            LabeledContent(title) {
-                if let brightness = light.value?.brightness {
-                    Text(brightness > 0 ? Words.percent(Double(brightness) / 100) : Words.onOff(false))
-                } else {
-                    Text(verbatim: "100 %")
+        if Self.shows(loaded) {
+            let phase = changes.phase(of: Self.key(light))
+            VStack(alignment: .leading) {
+                LabeledContent {
+                    Text(Self.words(Int(brightness.rounded())))
+                        .monospacedDigit()
+                } label: {
+                    ChangeLabel(title, phase: phase)
                 }
+                Slider(value: binding, in: 0...100, step: 10) {
+                    Text(title)
+                } minimumValueLabel: {
+                    Image(systemName: "sun.min")
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                } maximumValueLabel: {
+                    Image(systemName: "sun.max")
+                        .imageScale(.large)
+                        .accessibilityHidden(true)
+                } onEditingChanged: { editing in
+                    isEditing = editing
+                    if !editing, let asked { set(asked) }
+                }
+                .disabled(phase != nil || isOffline || loaded.value?.brightness == nil)
+                .accessibilityValue(Self.words(Int(brightness.rounded())))
+                .accessibilityIdentifier("\(light.rawValue)Light")
             }
-            .loadState(light)
+            .loadState(loaded)
         }
+    }
+
+    private var brightness: Double {
+        asked ?? Double(loaded.value?.brightness ?? 100)
+    }
+
+    private var binding: Binding<Double> {
+        Binding {
+            brightness
+        } set: { value in
+            asked = value
+            // VoiceOver moves it without editing.
+            if !isEditing { set(value) }
+        }
+    }
+
+    private func set(_ value: Double) {
+        let brightness = Int(value.rounded())
+        guard brightness != loaded.value?.brightness else {
+            asked = nil
+            return
+        }
+        Task {
+            await changes.perform(Self.change(light, brightness: brightness))
+            asked = nil
+        }
+    }
+
+    /// "Off", or the brightness in percent.
+    static func words(_ brightness: Int) -> String {
+        brightness > 0 ? Words.percent(Double(brightness) / 100) : Words.onOff(false)
+    }
+
+    static func key(_ light: InternetBox.LED.Light) -> String {
+        "led:\(light.rawValue)"
+    }
+
+    /// `led.set`: 0 (off) to 100.
+    static func change(_ light: InternetBox.LED.Light, brightness: Int) -> Change<RouterAnswer> {
+        Change(
+            "led.set", arguments: ["type": .string(light.rawValue), "brightness": JSONValue(brightness)],
+            key: key(light)
+        ) { try await $0.led.set(light, brightness: brightness) }
     }
 }
 

@@ -148,10 +148,11 @@ final class AppModel {
         if router?.profile.serialNumber == serialNumber { router?.rename(name) }
     }
 
-    /// Forgets a router: its profile, password and snapshot.
+    /// Forgets a router: its profile, password, snapshot and speed test results.
     func remove(_ serialNumber: String) {
         storage.deletePassword(serialNumber: serialNumber)
         storage.deleteSnapshot(serialNumber: serialNumber)
+        storage.deleteSpeedTests(serialNumber: serialNumber)
         profiles.removeAll { $0.serialNumber == serialNumber }
         guard serialNumber == activeSerial else {
             saveProfiles()

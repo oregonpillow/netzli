@@ -591,7 +591,7 @@ extension FunctionCatalog {
             requiresPassword: true,
             tier: .everyday,
             screen: "Remote access",
-            question: "Turn off the WireGuard VPN server? Connected VPN clients lose their connection.",
+            question: "Turn off the VPN? VPN devices that are connected lose their connection.",
             askWhen: .whenArgument("enable", is: false),
             readBack: .init("Read back: `wireguard.server_status`.", functions: ["wireguard.server_status"])
         ),
@@ -800,7 +800,7 @@ extension FunctionCatalog {
             action: .write,
             secretResult: false,
             requiresPassword: true,
-            tier: .everyday,
+            tier: .internal,
             screen: "Device > Schedule",
             readBack: .init("Read back: `scheduler.device_schedule(mac)`.", functions: ["scheduler.device_schedule"])
         ),

@@ -52,10 +52,13 @@ struct RootView: View {
     }
 }
 
-/// The five tabs (01 › *Navigation*), with the connection banner at the top of every screen.
+/// The five tabs (01 › *Navigation*), with the connection banner at the top of every screen, and "Restarting…" over
+/// them while the router restarts.
 struct MainView: View {
     @Environment(AppModel.self) private var app
     let router: RouterStore
+    /// *Hide* on "Restarting…": the tabs show, with the banner, until the restart is over.
+    @State private var hidesRestarting = false
 
     var body: some View {
         @Bindable var navigator = app.navigator
@@ -91,15 +94,51 @@ struct MainView: View {
                 }
             }
         }
+        .overlay {
+            if router.state == .restarting, !hidesRestarting {
+                RestartingView { hidesRestarting = true }
+            }
+        }
+        .onChange(of: router.state == .restarting) { _, restarting in
+            if !restarting { hidesRestarting = false }
+        }
         .changeHost()
         .environment(router)
         .environment(router.devices)
         .environment(router.wifi)
         .environment(router.more)
+        .environment(router.speedTest)
         .environment(router.live)
         .environment(router.changes)
         .environment(\.isOffline, router.state.isOffline)
         .task { await router.refresh() }
+    }
+}
+
+/// "Restarting…" (01 › More, *Router*): over the tabs while the router restarts, until it answers again, as after a
+/// restore (P4).
+struct RestartingView: View {
+    var hide: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .controlSize(.large)
+            Text("Restarting…")
+                .font(.title2.weight(.semibold))
+            Text("Your router is restarting. Internet and Wi-Fi are back in about 3 minutes.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            Button("Hide", action: hide)
+                .buttonStyle(.bordered)
+                .padding(.top, 8)
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGroupedBackground))
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityIdentifier("restarting")
     }
 }
 
@@ -116,8 +155,10 @@ extension View {
                     case .port(let name): PortView(name: name)
                     case .routerHealth: RouterHealthView()
                     case .internet: InternetView()
+                    case .speedTest: SpeedTestView()
                     case .blocking: BlockingView()
                     case .remoteAccess: RemoteAccessView()
+                    case .vpnClient(let name): VPNClientView(name: name)
                     case .network: NetworkView()
                     case .router: RouterView()
                     case .settings: SettingsView()
@@ -194,4 +235,8 @@ final class CoverWindow {
         window?.isHidden = true
         window = nil
     }
+}
+
+#Preview("Restarting") {
+    RestartingView {}
 }

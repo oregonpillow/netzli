@@ -12,7 +12,7 @@ struct ScheduleEditor: View {
         case wifi
     }
 
-    var title: LocalizedStringKey
+    var title: Text
     var kind: Kind
     var initial: WeekGrid
     /// A line about what saving does, e.g. that it turns the schedule on.
@@ -28,6 +28,15 @@ struct ScheduleEditor: View {
     init(
         title: LocalizedStringKey, kind: Kind = .internet, initial: WeekGrid, note: String? = nil,
         savesUnchanged: Bool = false, save: @escaping (WeekGrid) async -> Bool
+    ) {
+        self.init(
+            title: Text(title), kind: kind, initial: initial, note: note, savesUnchanged: savesUnchanged, save: save)
+    }
+
+    /// - Parameter title: e.g. a device's name, as `Text(verbatim:)`.
+    init(
+        title: Text, kind: Kind = .internet, initial: WeekGrid, note: String? = nil, savesUnchanged: Bool = false,
+        save: @escaping (WeekGrid) async -> Bool
     ) {
         self.title = title
         self.kind = kind

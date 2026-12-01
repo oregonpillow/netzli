@@ -2,7 +2,8 @@ import InternetBoxKit
 import LiveMetrics
 import SwiftUI
 
-/// Home (01 › Home): is everything OK? The status line, alerts, and the devices, Wi-Fi and router at a glance.
+/// Home (01 › Home): is everything OK? The status line, alerts, the devices, Wi-Fi and router at a glance, and quick
+/// actions.
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(RouterStore.self) private var router
@@ -18,6 +19,7 @@ struct HomeView: View {
             DevicesSummary()
             WiFiSummary()
             RouterSummary()
+            QuickActions()
         }
         .listSectionSpacing(.compact)
         .navigationTitle(router.name)
@@ -254,7 +256,7 @@ private struct DevicesSummary: View {
     }
 }
 
-/// "Wi-Fi on · Guest off", the guest Wi-Fi's switch, and *Share Wi-Fi*.
+/// "Wi-Fi on · Guest off", and the guest Wi-Fi's switch.
 private struct WiFiSummary: View {
     @Environment(AppModel.self) private var app
     @Environment(WiFiStore.self) private var wifi
@@ -276,10 +278,6 @@ private struct WiFiSummary: View {
             if SectionLook(wifi.guest, isOffline: isOffline).showsRows {
                 GuestSwitch()
                     .loadState(wifi.guest)
-            }
-            if !wifi.homeCards.isEmpty {
-                ShareWiFiButton(card: wifi.homeCards.first)
-                    .loadState(wifi.summary)
             }
             CouldntUpdate(loaded: wifi.summary) { await wifi.refresh() }
         }
@@ -324,6 +322,27 @@ private struct RouterSummary: View {
             }
             .loadState(router.info)
             .accessibilityIdentifier("routerSummary")
+        }
+    }
+}
+
+/// *Speed test*, *Share Wi-Fi* and *Restart router* (01 › Home).
+private struct QuickActions: View {
+    @Environment(RouterStore.self) private var router
+    @Environment(WiFiStore.self) private var wifi
+
+    var body: some View {
+        Section("Quick actions") {
+            if router.capabilities?.has("speedtest.status") != false {
+                NavigationLink(value: Route.speedTest) {
+                    Label("Speed test", systemImage: "gauge.with.needle")
+                }
+            }
+            if !wifi.homeCards.isEmpty {
+                ShareWiFiButton(card: wifi.homeCards.first)
+                    .loadState(wifi.summary)
+            }
+            RestartButton()
         }
     }
 }

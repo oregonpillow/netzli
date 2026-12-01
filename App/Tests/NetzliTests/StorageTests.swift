@@ -113,6 +113,35 @@ struct StorageTests {
         #expect(Storage.fileName("SN-0000_01") == "SN-0000_01")
         #expect(Storage.fileName("../a b/c") == "___a_b_c")
     }
+
+    @Test("Speed test results are kept for each router, and go with it")
+    func speedTests() throws {
+        let test = TestStorage()
+        defer { test.remove() }
+        let storage = test.storage
+        let serial = "SN0000000001"
+        let result = SpeedTestResult(
+            date: Date(timeIntervalSince1970: 1_800_000_000.5), pingMs: 1.5, downloadMbps: 940, uploadMbps: 910,
+            finished: [.download, .upload])
+        #expect(storage.loadSpeedTests(serialNumber: serial).isEmpty)
+        storage.saveSpeedTests([result], serialNumber: serial)
+        #expect(storage.loadSpeedTests(serialNumber: serial) == [result], "dates keep their full precision")
+        #expect(storage.loadSpeedTests(serialNumber: "SN0000000002").isEmpty)
+
+        // Nothing answers at this address, and there's no password: the router isn't asked anything.
+        let profile = RouterProfile(serialNumber: serial, name: "Home", address: try RouterAddress("127.0.0.1:1"))
+        storage.saveProfiles(ProfilesFile(activeSerial: serial, profiles: [profile]))
+        let app = AppModel(storage: storage)
+        let router = try #require(app.router)
+        defer { router.stop() }
+        #expect(router.speedTest.results == [result])
+        router.speedTest.delete(result)
+        #expect(storage.loadSpeedTests(serialNumber: serial).isEmpty)
+
+        storage.saveSpeedTests([result], serialNumber: serial)
+        app.remove(serial)
+        #expect(storage.loadSpeedTests(serialNumber: serial).isEmpty)
+    }
 }
 
 /// "New" badges (01 › Devices): devices first seen since the list was last shown.

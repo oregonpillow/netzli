@@ -1,7 +1,7 @@
 import InternetBoxKit
 import SwiftUI
 
-/// The More tab (01 › More). The speed test comes with P3, Security (A) with P4.
+/// The More tab (01 › More). Security (A) comes with P4.
 struct MoreView: View {
     @Environment(RouterStore.self) private var router
 
@@ -10,6 +10,11 @@ struct MoreView: View {
             Section {
                 NavigationLink(value: Route.internet) {
                     Label("Internet", systemImage: "globe")
+                }
+                if router.capabilities?.has("speedtest.status") != false {
+                    NavigationLink(value: Route.speedTest) {
+                        Label("Speed test", systemImage: "gauge.with.needle")
+                    }
                 }
                 NavigationLink(value: Route.blocking) {
                     Label("Internet blocking", systemImage: "hand.raised")

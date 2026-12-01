@@ -170,6 +170,9 @@
     "2.4 GHz" : {
 
     },
+    "3 to 16 letters, digits, - or _, starting with a letter." : {
+
+    },
     "4 hours" : {
 
     },
@@ -194,6 +197,9 @@
     "A digit" : {
 
     },
+    "A host name follows your public IP address when it changes." : {
+
+    },
     "A lower-case letter" : {
 
     },
@@ -212,10 +218,25 @@
     "About" : {
 
     },
+    "About %lld s left" : {
+
+    },
     "About Netzli" : {
 
     },
     "Activity" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add a VPN device" : {
+
+    },
+    "Add a device" : {
+
+    },
+    "Add a device to block its internet always or at set times. Its screen in Devices also has a daily time limit." : {
 
     },
     "Add a router" : {
@@ -309,9 +330,6 @@
     "Bands" : {
 
     },
-    "Block a device's internet on its screen in Devices: always, at set times or after a daily time limit." : {
-
-    },
     "Block internet" : {
 
     },
@@ -364,6 +382,12 @@
 
     },
     "Camera" : {
+
+    },
+    "Can connect" : {
+
+    },
+    "Can reach devices at home" : {
 
     },
     "Can't reach the router. Check that this iPhone is on your home Wi-Fi." : {
@@ -496,6 +520,18 @@
     "Delete" : {
 
     },
+    "Delete VPN device" : {
+
+    },
+    "Delete all" : {
+
+    },
+    "Delete all results" : {
+
+    },
+    "Delete all results?" : {
+
+    },
     "Delete schedule" : {
 
     },
@@ -503,6 +539,9 @@
 
     },
     "Delete this schedule? The device's internet is no longer blocked at its times." : {
+
+    },
+    "Delete “%@”? Its configuration stops working." : {
 
     },
     "Demo" : {
@@ -627,6 +666,9 @@
     "Every day" : {
 
     },
+    "Every device is in Internet blocking already." : {
+
+    },
     "Every night" : {
 
     },
@@ -646,6 +688,9 @@
 
     },
     "Fibre type" : {
+
+    },
+    "Finds your router at" : {
 
     },
     "Firmware" : {
@@ -738,6 +783,9 @@
     "Hidden network" : {
 
     },
+    "Hide" : {
+
+    },
     "Hide password" : {
 
     },
@@ -810,13 +858,31 @@
     "Issued to" : {
 
     },
+    "It may have been deleted." : {
+
+    },
     "It restarted by itself" : {
+
+    },
+    "It takes about a minute and uses the whole connection, so everyone's internet slows down meanwhile." : {
+
+    },
+    "Its answer: %@" : {
+
+    },
+    "Its configuration stops working." : {
 
     },
     "Its name doesn't show: devices have to enter it to join." : {
 
     },
     "Its port's traffic, from the router, every 15 s." : {
+
+    },
+    "Keep it safe. It's shown only now: the router doesn't keep the private key." : {
+
+    },
+    "Kept on this iPhone: the router doesn't keep them." : {
 
     },
     "Key (SHA-256)" : {
@@ -844,6 +910,12 @@
 
     },
     "Last start" : {
+
+    },
+    "Last test: %@" : {
+
+    },
+    "Last test: %@. The speeds are the last ones measured during the test: Netzli didn't see its final averages." : {
 
     },
     "Last week" : {
@@ -915,6 +987,18 @@
     "Mbit/s" : {
 
     },
+    "Measured until then: %@" : {
+
+    },
+    "Measuring the download…" : {
+
+    },
+    "Measuring the ping…" : {
+
+    },
+    "Measuring the upload…" : {
+
+    },
     "Media player" : {
 
     },
@@ -982,6 +1066,9 @@
     "Netzli collects no data. Everything stays between this iPhone and your router: no servers, no analytics." : {
 
     },
+    "Netzli couldn't read how the speed test is going." : {
+
+    },
     "Netzli doesn't understand the router's answer." : {
 
     },
@@ -1036,6 +1123,9 @@
     "No Internet-Box found" : {
 
     },
+    "No VPN device named “%@”" : {
+
+    },
     "No VPN devices yet." : {
 
     },
@@ -1075,6 +1165,9 @@
     "No limit" : {
 
     },
+    "No other devices" : {
+
+    },
     "No readings yet." : {
 
     },
@@ -1091,6 +1184,9 @@
 
     },
     "None" : {
+
+    },
+    "None yet" : {
 
     },
     "Normal" : {
@@ -1171,6 +1267,9 @@
     "Period" : {
 
     },
+    "Ping" : {
+
+    },
     "Point the other phone's camera at the code to join." : {
 
     },
@@ -1207,6 +1306,9 @@
     "Public IP address" : {
 
     },
+    "Public IP address, %@" : {
+
+    },
     "Public IPv4 address" : {
 
     },
@@ -1214,6 +1316,12 @@
 
     },
     "QR code to join %@" : {
+
+    },
+    "QR code with the configuration of “%@”" : {
+
+    },
+    "Quick actions" : {
 
     },
     "Reconnecting to %@…" : {
@@ -1249,6 +1357,9 @@
     "Restart" : {
 
     },
+    "Restart router" : {
+
+    },
     "Restarted" : {
 
     },
@@ -1259,6 +1370,9 @@
 
     },
     "Restore" : {
+
+    },
+    "Results" : {
 
     },
     "Robot vacuum" : {
@@ -1291,6 +1405,9 @@
     "Saved" : {
 
     },
+    "Scan it with the WireGuard app on the other device, or send it to the WireGuard app on this iPhone." : {
+
+    },
     "Schedule" : {
 
     },
@@ -1301,6 +1418,9 @@
 
     },
     "See what's on your home network and what the internet is doing." : {
+
+    },
+    "Send to WireGuard" : {
 
     },
     "Sent to the router" : {
@@ -1341,6 +1461,9 @@
 
     },
     "Show password" : {
+
+    },
+    "Show the VPN device's configuration" : {
 
     },
     "Show the Wi-Fi password" : {
@@ -1415,10 +1538,19 @@
     "Speed over time" : {
 
     },
+    "Speed test" : {
+
+    },
     "Square" : {
 
     },
     "Start" : {
+
+    },
+    "Start test" : {
+
+    },
+    "Starting…" : {
 
     },
     "Starts" : {
@@ -1467,6 +1599,9 @@
     "Temperatures" : {
 
     },
+    "Testing…" : {
+
+    },
     "That address isn't on the guest network, %@." : {
 
     },
@@ -1486,6 +1621,9 @@
 
     },
     "The %@ network has this name with another password. Use the same password, or another name." : {
+
+    },
+    "The VPN is off. This device can connect once it's on." : {
 
     },
     "The Wi-Fi schedule is off now. Saving turns it on." : {
@@ -1548,6 +1686,9 @@
     "The router didn't say its serial number, so Netzli can't remember it." : {
 
     },
+    "The router didn't start the speed test." : {
+
+    },
     "The router doesn't allow this change." : {
 
     },
@@ -1596,6 +1737,21 @@
     "The router's web page" : {
 
     },
+    "The speed test didn't finish within %@." : {
+
+    },
+    "The speed test didn't start: the router's speed test stays idle." : {
+
+    },
+    "The speed test ended without a result." : {
+
+    },
+    "There's already a VPN device named “%@”." : {
+
+    },
+    "They're kept only on this iPhone." : {
+
+    },
     "This device isn't there" : {
 
     },
@@ -1621,6 +1777,9 @@
 
     },
     "This router can't make this change." : {
+
+    },
+    "This router has no speed test." : {
 
     },
     "This router's certificate can't be checked." : {
@@ -1842,6 +2001,9 @@
     "Wired" : {
 
     },
+    "Without the devices at home, it uses only the internet, through your home." : {
+
+    },
     "Yes" : {
 
     },
@@ -1851,7 +2013,13 @@
     "Your iPhone asks whether Netzli may find devices on your local network. Choose Allow." : {
 
     },
+    "Your public IP address can change. The device then can't connect until you add it again." : {
+
+    },
     "Your router" : {
+
+    },
+    "Your router is restarting. Internet and Wi-Fi are back in about 3 minutes." : {
 
     },
     "Your router is restarting. This takes a few minutes." : {
@@ -1881,6 +2049,9 @@
     "all week" : {
 
     },
+    "download %@" : {
+
+    },
     "every day" : {
 
     },
@@ -1896,10 +2067,16 @@
     "never" : {
 
     },
+    "ping %@" : {
+
+    },
     "pyinternetbox" : {
 
     },
     "pyinternetbox's exporter" : {
+
+    },
+    "upload %@" : {
 
     },
     "↓ %@ · ↑ %@" : {
@@ -1908,6 +2085,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "↓ %1$@ · ↑ %2$@"
+          }
+        }
+      }
+    },
+    "↓ %@ ↑ %@ · Ping %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "↓ %1$@ ↑ %2$@ · Ping %3$@"
           }
         }
       }

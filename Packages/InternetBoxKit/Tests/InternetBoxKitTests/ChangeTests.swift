@@ -537,4 +537,96 @@ struct SpeedTestTests {
         ])
         #expect(try await InternetBox(connection: router).call("speedtest.status") == ["status": ["event": "IDLE"]])
     }
+
+    /// As the router reported them during a test, every 2 seconds (pyinternetbox's tests/test_mcp_server.py).
+    static let statuses: [JSONValue] = [
+        ["event": "PROGRESS_PING", "origin": "webui", "progress": 1, "time_remaining": 20, "current_value": 1.541],
+        [
+            "event": "PROGRESS_DOWNLOAD", "origin": "webui", "progress": 7, "time_remaining": 18.9,
+            "current_value": 7809.79,
+        ],
+        [
+            "event": "DOWNLOAD_DONE", "origin": "webui", "progress": 51, "time_remaining": 10, "average": 8005.82,
+            "max": 8005.82,
+        ],
+        [
+            "event": "PROGRESS_UPLOAD", "origin": "webui", "progress": 57, "time_remaining": 8.7,
+            "current_value": 7977.57,
+        ],
+        [
+            "event": "UPLOAD_DONE", "origin": "webui", "progress": 100, "time_remaining": 0, "average": 7662.22,
+            "max": 7662.22,
+        ],
+        ["event": "IDLE"],
+    ]
+
+    @Test("A status: its part, whether the part is done, whether a test runs")
+    func statusParts() {
+        let statuses = Self.statuses.map(SpeedTestStatus.init(json:))
+        #expect(statuses.map(\.phase) == [.ping, .download, .download, .upload, .upload, nil])
+        #expect(statuses.map(\.isPhaseDone) == [false, false, true, false, true, false])
+        #expect(statuses.map(\.isRunning) == [true, true, true, true, true, false])
+
+        let download = statuses[1]
+        #expect(download.event == "PROGRESS_DOWNLOAD")
+        #expect(download.origin == "webui")
+        #expect(download.progress == 7)
+        #expect(download.timeRemaining == 18.9)
+        #expect(download.currentValue == 7809.79)
+        #expect(download.average == nil)
+        #expect(statuses[2].average == 8005.82)
+        #expect(statuses[2].maximum == 8005.82)
+
+        // Without an event, no test runs; numbers in strings aren't numbers, as in server.py.
+        let empty = SpeedTestStatus(json: [:])
+        #expect(!empty.isRunning)
+        #expect(empty.phase == nil)
+        #expect(SpeedTestStatus(json: ["event": "PROGRESS_PING", "current_value": "1.5"]).currentValue == nil)
+        #expect(SpeedTestStatus(json: ["event": "SOMETHING_ELSE"]).isRunning)
+    }
+
+    @Test("A whole test: the final averages, rounded to 0.1 (server.py: _note_speed)")
+    func wholeTest() {
+        var result = SpeedTestResult()
+        for status in Self.statuses { result.note(SpeedTestStatus(json: status)) }
+        #expect(result.pingMs == 1.5)
+        #expect(result.downloadMbps == 8005.8)
+        #expect(result.uploadMbps == 7662.2)
+        #expect(result.finished == [.download, .upload])
+        #expect(result.hasFinalSpeeds)
+        #expect(!result.isEmpty)
+    }
+
+    @Test("A test followed from its middle: the last speeds measured, without the final averages")
+    func followedTest() {
+        var result = SpeedTestResult()
+        for index in [0, 1, 3, 5] { result.note(SpeedTestStatus(json: Self.statuses[index])) }
+        #expect(result.pingMs == 1.5)
+        #expect(result.downloadMbps == 7809.8)
+        #expect(result.uploadMbps == 7977.6)
+        #expect(result.finished.isEmpty)
+        #expect(!result.hasFinalSpeeds)
+    }
+
+    @Test("A part that's done doesn't change any more; statuses without a part change nothing")
+    func donePartStays() {
+        var result = SpeedTestResult()
+        result.note(SpeedTestStatus(json: Self.statuses[2]))
+        result.note(SpeedTestStatus(json: Self.statuses[1]))
+        #expect(result.downloadMbps == 8005.8)
+        #expect(SpeedTestResult().isEmpty)
+        var nothing = SpeedTestResult()
+        nothing.note(SpeedTestStatus(json: ["event": "SOMETHING_ELSE"]))
+        nothing.note(SpeedTestStatus(json: ["event": "IDLE"]))
+        #expect(nothing.isEmpty)
+    }
+
+    @Test("Results are kept as JSON")
+    func resultCoding() throws {
+        let result = SpeedTestResult(
+            date: Date(timeIntervalSince1970: 1_800_000_000), pingMs: 1.5, downloadMbps: 8005.8, uploadMbps: 7662.2,
+            finished: [.download, .upload])
+        let decoded = try JSONDecoder().decode(SpeedTestResult.self, from: JSONEncoder().encode(result))
+        #expect(decoded == result)
+    }
 }

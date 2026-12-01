@@ -204,13 +204,4 @@ final class WiFiTests: XCTestCase {
         XCUIApplication().descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == %@ AND label == %@", "passwordRule", label)).firstMatch
     }
-
-    /// Waits until `element` can be used, e.g. a button that waits for the router's settings.
-    @MainActor
-    private func expectEnabled(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: element)
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [enabled], timeout: 10), .completed, "\(element.identifier) stays off", file: file,
-            line: line)
-    }
 }

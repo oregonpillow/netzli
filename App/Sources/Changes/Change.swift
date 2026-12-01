@@ -68,6 +68,9 @@ enum CutOff: Hashable, Sendable {
     case homeWiFi(bands: Set<WiFiBand>)
     /// The guest Wi-Fi: off, or new settings.
     case guestWiFi
+    /// The VPN: its server turned off. It cuts off a device that isn't connected to the router itself, as it may be
+    /// away from home and use the VPN. At home, that's a false alarm that costs the few seconds the check takes.
+    case vpn
     /// Everything, for a few minutes: a restart or a restore.
     case restart
 
@@ -84,7 +87,7 @@ enum CutOff: Hashable, Sendable {
     }
 
     /// Whether it cuts off a device connected this way. nil: the device isn't connected to the router itself, e.g.
-    /// it's away from home and uses the VPN; only a restart cuts it off.
+    /// it's away from home and uses the VPN; only a restart, or the VPN turned off, cuts it off.
     func cutsOff(_ connection: DeviceConnection?) -> Bool {
         switch self {
         case .nothing:
@@ -101,6 +104,8 @@ enum CutOff: Hashable, Sendable {
         case .guestWiFi:
             guard case .wifi(_, let guest) = connection else { return false }
             return guest
+        case .vpn:
+            return connection == nil
         }
     }
 

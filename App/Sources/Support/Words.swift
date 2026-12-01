@@ -94,6 +94,37 @@ enum Words {
         String(localized: "Download \(Words.speed(speed.down)), upload \(Words.speed(speed.up))")
     }
 
+    /// A speed test's speed, from Mbit/s, e.g. "8.01 Gbit/s".
+    static func speed(mbps: Double) -> String {
+        speed(mbps * 1_000_000)
+    }
+
+    /// A ping, e.g. "1.5 ms" or "12 ms".
+    static func milliseconds(_ value: Double) -> String {
+        Measurement(value: value, unit: UnitDuration.milliseconds)
+            .formatted(
+                .measurement(
+                    width: .abbreviated, usage: .asProvided,
+                    numberFormatStyle: .number.precision(.fractionLength(0...1))))
+    }
+
+    /// A speed test's result: "↓ 8.01 Gbit/s ↑ 7.66 Gbit/s · Ping 1.5 ms", with "–" for what it doesn't have.
+    static func speedTest(_ result: SpeedTestResult) -> String {
+        let down = result.downloadMbps.map(speed(mbps:)) ?? "–"
+        let up = result.uploadMbps.map(speed(mbps:)) ?? "–"
+        let ping = result.pingMs.map(milliseconds) ?? "–"
+        return String(localized: "↓ \(down) ↑ \(up) · Ping \(ping)")
+    }
+
+    /// For VoiceOver: "download 8.01 Gbit/s, upload 7.66 Gbit/s, ping 1.5 ms", with what it has.
+    static func spokenSpeedTest(_ result: SpeedTestResult) -> String {
+        var parts: [String] = []
+        if let down = result.downloadMbps { parts.append(String(localized: "download \(speed(mbps: down))")) }
+        if let up = result.uploadMbps { parts.append(String(localized: "upload \(speed(mbps: up))")) }
+        if let ping = result.pingMs { parts.append(String(localized: "ping \(milliseconds(ping))")) }
+        return parts.joined(separator: ", ")
+    }
+
     /// "↓ 1.4 GB ↑ 210 MB".
     static func amounts(_ amount: UsageTotals.Amount) -> String {
         let counters = CounterSource.usageTotals.counters(amount)

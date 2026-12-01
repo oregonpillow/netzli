@@ -50,6 +50,9 @@
           }
         }
       }
+    },
+    "WireGuard wg-quick configuration file" : {
+
     }
   },
   "version" : "1.0"

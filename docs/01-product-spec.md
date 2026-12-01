@@ -49,7 +49,7 @@ The answer to "is everything OK?" in one screen.
   Underneath: the connection type ("Fibre" for `LinkType` `gpon`, "DSL" for a DSL line; other values as the router names them), the public IPv4 address (tap to copy) and the router's uptime ("Running for 3 days"). No speed: the line's rate isn't the subscription's, and the speed test is one tap away.
 - **Internet now**: ↓ download and ↑ upload, in Mbit/s, with the last 15 minutes as a small chart. Tap: Live.
 - **Devices**: "13 connected · 4 on Wi-Fi, 9 wired", and "2 new since you last looked" when there are any. Tap: Devices.
-- **Wi-Fi**: "Wi-Fi on · Guest off", a guest Wi-Fi switch, and *Share Wi-Fi* (QR code).
+- **Wi-Fi**: "Wi-Fi on · Guest off" and a guest Wi-Fi switch. *Share Wi-Fi* (QR code) is in the quick actions.
 - **Router**: the CPU with "Normal" or "Busy", the hottest temperature with "Normal" or "Hot" (08 › Q7), and memory used in %, without a word. Tap: Router health.
 - **Alerts**, only when there are any, most important first:
   - IP address conflicts (`nmc.ip_conflicts`)
@@ -137,7 +137,7 @@ Connection type and state ("Fibre · connected"), protocol, public IPv4 and IPv6
 
 ### Speed test
 
-*Start test*, after a warning: "It takes about a minute and uses the whole connection, so everyone's internet slows down meanwhile." While it runs: live ping, download and upload, as gauges. Then a result card. The app keeps its own list of results on the phone, since the router doesn't keep them; it can be deleted. A test that's already running, e.g. one started in the web interface, is shown instead of starting another.
+*Start test*, with a warning under it: "It takes about a minute and uses the whole connection, so everyone's internet slows down meanwhile." While it runs: live ping, download and upload, as gauges, whose scales follow this connection's results rather than the line's rate. Then a result card. The app keeps its own list of results on the phone, since the router doesn't keep them; it can be deleted. A test that's already running, e.g. one started in the web interface, is shown instead of starting another.
 
 ### Internet blocking
 
@@ -154,13 +154,17 @@ All of it needs Advanced mode.
 
 - **Firewall level** for IPv4 (*Low*, *Medium*, *High*) and IPv6 (*Off*, *Medium*, *High*), each with one line on what it lets through. When the router is set to *Custom*, show "Custom (set on the router's web page)" and don't offer it: custom rules are left out (D3).
 - **UPnP** on or off: "Lets devices such as game consoles open ports by themselves."
-- **Port forwarding**: the rules (name, device, ports, protocol, on or off). *Add* or edit: name, device (picked from the device list, not typed as an IP address), external port or range, internal port (the same by default), protocol (TCP, UDP or both), on or off. If the device has no fixed IP, offer to give it one first, since the rule stops working when its address changes. Delete. Each device's screen shows its own rules too.
+- **Port forwarding**: the rules (name, device, ports, protocol, on or off). *Add* or edit: name, device (picked from the device list, not typed as an IP address), external port or range, internal port (the same by default), protocol (TCP, UDP or both), on or off. If the device has no fixed IP, offer to give it one first, since the rule stops working when its address changes. Delete. Each device's screen shows its own rules too. A rule that's on and forwards the VPN's port while the VPN is on (*Remote access*) asks first, as saving it turns the VPN off: "The router's VPN uses port 51820. Turn off the VPN and save this rule? VPN devices that are connected lose their connection." The red button: *Turn off VPN and save*. With the *This iPhone* warning when this iPhone may be using the VPN (*Safety*).
 - **DMZ**: one device that gets every connection from the internet that no rule handles. Set it (device picker), change it, remove it. Warn: "This device is then exposed to the internet."
 
 ### Remote access
 
-- **VPN (WireGuard)**: the server switch, with a plain explanation ("Use your home network from anywhere, and reach your devices at home"). The clients (VPN devices): name, connected or not, data sent and received; on or off, whether it may reach devices at home, *Delete*.
-- **Add a VPN device**: a name (3–16 letters, digits, `-` or `_`), whether it may reach devices at home (on by default), and where it finds the router: the public IP address by default, or a DynDNS host name when there is one; suggest it. The result shows **once**: a QR code to scan with the WireGuard app on another device, and *Send to WireGuard*, which shares the `.conf` file to the WireGuard app on this iPhone. "Keep it safe. It's shown only now: the router doesn't keep the private key."
+- **VPN (WireGuard)**: the server switch, with a plain explanation ("Use your home network from anywhere, and reach your devices at home"). The clients (VPN devices): name, connected or not, data sent and received. Each opens its screen: *Can connect*, *Can reach devices at home*, and *Delete VPN device*, which is also a swipe in the list.
+- **The VPN's port**, with port forwarding (07 › P4.2): the VPN takes UDP port 51820 from the internet (the router's `ListenPort`), which a port forwarding rule may already send to a device, e.g. to a VPN server of one's own. The router doesn't reliably stop the clash: one of the two can stop working without a word (08 › H23). So, also without Advanced mode:
+  - Turning the VPN on while a rule that's on forwards that port asks first, naming the rule and its device: "Port 51820 is forwarded to “Raspberry Pi” (“WireGuard”). Turn off this rule and turn on the VPN? Whatever uses the rule from outside, e.g. a VPN server of your own, stops working." The red button: *Turn off rule and turn on VPN*. If the VPN doesn't come on, the rule is turned on again.
+  - A port that a device opened itself (UPnP) can't be turned off: the app says so, and doesn't turn the VPN on.
+  - A clash that exists already, e.g. from the web interface, shows on Remote access, with the rule.
+- **Add a VPN device**: a name (3–16 letters, digits, `-` or `_`), whether it may reach devices at home (on by default), and where it finds the router: the public IP address by default, or a DynDNS host name when there is one; suggest it. Face ID or the passcode first (*Secrets*). The result shows **once**: a QR code to scan with the WireGuard app on another device, and *Send to WireGuard*, which shares the `.conf` file to the WireGuard app on this iPhone. "Keep it safe. It's shown only now: the router doesn't keep the private key."
 
 ### Network
 
@@ -191,6 +195,7 @@ Model, firmware, uptime, number of starts and why it last started ("after a powe
    - Wi-Fi off, or the Wi-Fi schedule turned on, while the iPhone is on Wi-Fi
    - A new name or password, or a new channel or band steering, on the iPhone's network or band
    - Guest Wi-Fi off, or its settings changed, while the iPhone is on the guest network
+   - The VPN turned off, while the iPhone isn't on the home network: it may be connected through the VPN
    - A restart or a restore, always
    For these changes, a lost connection right after is expected: show "Reconnecting…" and check again, rather than an error. The Wi-Fi schedule turned on cuts it off only when its times have Wi-Fi off right then; otherwise later, at its times.
 3. **Deleting** asks first when it can't be undone, e.g. deleting a port forward or a VPN device, or forgetting a device.
@@ -231,7 +236,7 @@ The banner is for the connection as a whole. Inside a screen:
 - **First launch, nothing cached yet**: each section shows its shape as a placeholder (`.redacted(reason: .placeholder)`) until its data arrives. Never a blank screen with only a spinner.
 - **One section fails** while the rest works: that section keeps its cached data, dimmed, with "Couldn't update" and *Try again*. Without cached data, one line: "Couldn't load this." The other sections carry on.
 - **Not available** (404) or **not permitted** (a 401 that stays after a new login): the section or row is hidden, and the reason goes to the log.
-- **Empty lists** say what's normal and offer the next step: "No device has a schedule yet." with *Add a device*; "No port forwarding rules." with *Add*; "No VPN devices yet." with *Add a VPN device*.
+- **Empty lists** say what's normal and offer the next step: "No device is blocked" with *Add a device*; "No port forwarding rules." with *Add*; "No VPN devices yet." with *Add a VPN device*.
 - **Live, away from home**: "Live needs your home network or your VPN." Live keeps nothing on the phone, so there's nothing cached to show.
 
 ## Look
