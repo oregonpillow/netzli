@@ -104,7 +104,7 @@ Phase P6. Each action has a `parameterSummary` that reads as a sentence in Short
 | **Block internet** | device | — Like the switch on the device's screen (01 › *Devices*): a device without a schedule is blocked until *Allow internet*; one with a schedule follows it again. The sentence says which: "Anna's iPad can't use the internet now." or "Anna's iPad follows its schedule again. It's allowed now." | `devices.block` |
 | **Allow internet** | device | — Turns the schedule and the time limit off, and keeps them. | `devices.unblock` |
 | **Change schedule for now** | device, choice (`ScheduleChoice`) | — Fails with "\<name\> has no schedule." when it has none, and, for *Allow* and *Block*, "\<name\>'s schedule is off." when it's off. | `scheduler.override_device_schedule` |
-| **Turn guest Wi-Fi on or off** | on, for how long (`GuestDuration`, 4 hours by default), ask first | — "The guest Wi-Fi is on. It turns off at 22:15." | `wifi.set_guest_enabled` |
+| **Turn guest Wi-Fi on or off** | on, for how long (`GuestDuration`, 4 hours by default), ask first | — "The guest Wi-Fi is on. It turns off at 22:15." Turning it on fails while Wi-Fi is off: "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first." (03 › *Quirks to keep*) | `wifi.set_guest_enabled` |
 | **Get guest Wi-Fi** | router | on, how long it stays on, name, devices on it | `wifi.guest`, `wifi.activation_timer`, `devices.summary` |
 | **Share Wi-Fi** | network: *Home* or *Guest*; by default the guest network when it's on, otherwise home | shows the QR code, the name and the password; returns the QR code as an image | `wifi.summary` |
 | **Get Wi-Fi password** | network | the password, as text | `wifi.summary` |
