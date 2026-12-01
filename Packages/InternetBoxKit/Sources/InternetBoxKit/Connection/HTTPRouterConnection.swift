@@ -224,16 +224,16 @@ public actor HTTPRouterConnection: RouterConnection {
 
     /// The session from a login's answer: `data.contextID` and the `…/sessid` cookie (03 › Login).
     ///
-    /// A refused login whose first error has `waittime` is blocked for that many seconds, whatever the HTTP status:
-    /// the web interface reads it so (`processLogin`). One without errors is a wrong password.
+    /// A login whose answer has `waittime` in its first error is blocked for that many seconds, whatever the HTTP
+    /// status: the web interface reads it so (`processLogin`). A refused login without it is a wrong password.
     static func session(fromLogin response: HTTPURLResponse, data: Data) throws -> Session {
         let answer = try? RouterAnswer(data: data)
+        if let seconds = loginWait(answer) {
+            throw RouterError.loginBlocked(seconds: seconds)
+        }
         let status = response.statusCode
         guard (200..<300).contains(status), let contextID = answer?.data?["contextID"]?.stringValue, !contextID.isEmpty
         else {
-            if let wait = answer?.json["errors"]?[0]?["waittime"] {
-                throw RouterError.loginBlocked(seconds: max(0, Int(clamping: wait.intValue ?? 0)))
-            }
             switch status {
             case 404: throw RouterError.notAvailable("The router has no login here (HTTP 404).")
             case 500...: throw RouterError.rejected(httpStatus: status, reasons: answer?.errors ?? [])
@@ -244,6 +244,25 @@ public actor HTTPRouterConnection: RouterConnection {
             throw RouterError.unexpectedAnswer("The router didn't send a session cookie with the login.")
         }
         return Session(contextID: contextID, cookie: cookie)
+    }
+
+    /// The seconds a login's answer says logins are blocked for: `waittime` in its first error, a whole number, a
+    /// fraction (rounded up) or digits, and never below 0. nil for anything else: logins aren't blocked.
+    /// (APIClient.py: _login_wait)
+    static func loginWait(_ answer: RouterAnswer?) -> Int? {
+        switch answer?.json["errors"]?[0]?["waittime"] {
+        case .int(let seconds)?:
+            return max(0, Int(clamping: seconds))
+        case .double(let seconds)? where !seconds.isNaN:
+            let up = seconds.rounded(.up)
+            return up <= 0 ? 0 : Int(exactly: up) ?? Int.max
+        case .string(let text)?:
+            let digits = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !digits.isEmpty, digits.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+            return Int(digits) ?? Int.max
+        default:
+            return nil
+        }
     }
 
     /// "name=value" of the `…/sessid` cookie in `Set-Cookie`. Its name is 8 hex digits, a slash and "sessid", and
