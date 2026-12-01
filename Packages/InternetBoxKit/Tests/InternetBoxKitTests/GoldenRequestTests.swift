@@ -11,7 +11,10 @@ struct GoldenCase: Sendable, CustomTestStringConvertible {
     let function: String
     let arguments: [String: JSONValue]
     let answers: [ScriptedConnection.Answer]
+    /// The requests, without the `"task"` that marks those sent at once.
     let calls: [JSONValue]
+    /// The requests with their answers and tasks, for `ScriptedConnection`.
+    let steps: [ScriptedConnection.Step]
     /// What Python raised, or nil.
     let error: String?
 
@@ -27,7 +30,6 @@ struct GoldenCase: Sendable, CustomTestStringConvertible {
         self.name = name
         function = "\(group).\(method)"
         arguments = json["arguments"]?.objectValue ?? [:]
-        self.calls = calls
         error = json["error"]?.stringValue
         self.answers = try answers.map { answer in
             if let text = answer.stringValue { return .text(text) }
@@ -35,6 +37,15 @@ struct GoldenCase: Sendable, CustomTestStringConvertible {
                 throw RouterError.unexpectedAnswer("Not an answer: \(answer)")
             }
             return .failure(httpStatus: Int(status), body: body)
+        }
+        let tasks = calls.map { $0["task"]?.intValue.map(Int.init) }
+        self.calls = calls.map { call in
+            guard var object = call.objectValue else { return call }
+            object["task"] = nil
+            return .object(object)
+        }
+        steps = zip(zip(self.calls, tasks), self.answers).map {
+            ScriptedConnection.Step(request: $0.0, answer: $1, task: $0.1)
         }
     }
 
@@ -90,15 +101,15 @@ struct GoldenRequestTests {
     static let notYetRegistered: Set<String> = [
         "dns.set_device_servers", "dns.set_device_servers_ipv6", "dns.user", "dns.user_ipv6",
         "firewall.delete_dmz", "firewall.delete_port_forwarding", "firewall.dmz", "firewall.ipv6_level",
-        "firewall.level", "firewall.port_forwarding", "firewall.set_dmz", "firewall.set_ipv6_level",
-        "firewall.set_level", "firewall.set_port_forwarding", "firewall.set_upnp_enabled", "firewall.status",
+        "firewall.level", "firewall.set_dmz", "firewall.set_ipv6_level", "firewall.set_level",
+        "firewall.set_port_forwarding", "firewall.set_upnp_enabled", "firewall.status",
         "nmc.backup", "nmc.restore",
         "wifi.scan", "wifi.search_channel", "wifi.set_channel", "wifi.set_steering_enabled", "wifi.steering",
     ]
 
     @Test("Same requests as pyinternetbox", arguments: GoldenRequests.registered)
     func sameRequests(_ golden: GoldenCase) async throws {
-        let connection = ScriptedConnection(answers: golden.answers)
+        let connection = ScriptedConnection(steps: golden.steps)
         var thrown: (any Error)?
         do {
             _ = try await FunctionRegistry.call(
@@ -106,8 +117,11 @@ struct GoldenRequestTests {
         } catch {
             thrown = error
         }
+        // Requests sent at once in Python's order, which their answers' steps give. Those without an answer are last.
         let requests = await connection.requests.map { $0.json(includingAuth: true) }
-        Self.compare(requests, golden.calls)
+        let steps = await connection.steps
+        let ordered = zip(steps, requests).sorted { $0.0 < $1.0 }.map(\.1) + requests.dropFirst(steps.count)
+        Self.compare(ordered, golden.calls)
         for (name, value) in golden.arguments where Secrets.isSecretKey(name) {
             guard let thrown, let secret = value.stringValue, !secret.isEmpty else { continue }
             #expect(!"\(thrown)".contains(secret), "The error shows the \(name).")

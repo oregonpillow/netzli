@@ -449,16 +449,13 @@ public actor LiveEngine {
     /// S7 on each main access point: every device's speed, and the watched devices' speed and signal.
     private func readStations(_ progress: inout Progress) async throws {
         let points = capabilities.accessPoints.filter {
-            !$0.isGuest && InternetBox.WiFi.stationStatsID(accessPoint: $0.name) != nil
+            !$0.isGuest && InternetBox.WiFi.isAccessPointName($0.name)
                 && !snapshot.unavailable.contains(.stations($0.name))
         }
         guard !points.isEmpty else { throw Done() }
         let box = box
         let results = await readEach(points.map(\.name)) { name in
-            guard let id = InternetBox.WiFi.stationStatsID(accessPoint: name) else {
-                throw RouterError.notAvailable(name)
-            }
-            return StationStats.list(in: try await box.wifi.stationStats(id: id).body)
+            StationStats.list(in: try await box.wifi.stationStats(accessPoint: name).body)
         }
         let bands = Dictionary(points.map { ($0.name, $0.band) }, uniquingKeysWith: { first, _ in first })
         let ready = devicesReady

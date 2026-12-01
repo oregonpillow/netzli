@@ -15,6 +15,10 @@ Answers: a method that reads an answer gets one written here by hand, the smalle
 Calls whose answer the method passes on unread get {"status": true}. The answers are served with sorted keys: where a
 method goes through an object's entries, the Swift port goes through them sorted, so both send their requests in the
 same order.
+
+Requests a method sends at once, from a thread pool (e.g. wifi.set_network's saves), are sent one task after the other
+here, in the order the tasks are started, and each is marked with its task's number ("task"). The Swift port sends them
+at once too, so its test lets the requests of different tasks come in any order, and those of one task in order.
 """
 
 from __future__ import annotations
@@ -26,6 +30,8 @@ import json
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import Future
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from unittest.mock import patch
@@ -81,6 +87,12 @@ def time_limits(*ids: str) -> dict:
     return {"status": None, "data": {"ids": list(ids)}}
 
 
+def leases(*reservations: tuple[str, str]) -> dict:
+    """static_leases's answer, with these (MAC address, IP address) reservations. The router writes MAC addresses in
+    lower case."""
+    return {"status": [{"MACAddress": mac.lower(), "IPAddress": ip} for mac, ip in reservations]}
+
+
 NIGHT = [{"begin": 3600, "end": 21600, "state": "Disable"}, {"begin": 90000, "end": 108000, "state": "Disable"}]
 
 
@@ -132,6 +144,7 @@ CHANNELS = {
 }
 LAN_CHANNELS = wlan_mibs({"wl0": WL0, "wl1": WL1}, **CHANNELS)
 WIFI_SETTINGS = {"status": None, "data": {"Enable": True, "ConfigurationMode": False, "WPSEnable": True}}
+WIFI_OFF = {"status": None, "data": {"Enable": False, "ConfigurationMode": False, "WPSEnable": True}}
 WIFI_COMBINED = {"status": None, "data": {"Enable": True, "ConfigurationMode": True, "WPSEnable": True}}
 SSIDS = {
     "status": {
@@ -179,10 +192,48 @@ CLIENTS = {
 }
 
 
-def servers(name: str | None) -> dict:
+def servers(name: str | None, port: int = 51820, enable: bool = False) -> dict:
     """server_status's answer, with a server of this name, or none."""
-    found = {"WireGuard.Server.1.": {"Alias": name, "Enable": False}} if name else {}
+    found = {"WireGuard.Server.1.": {"Alias": name, "Enable": enable, "ListenPort": port}} if name else {}
     return {"status": {**found, "WireGuard.Server.": {}}}
+
+
+# Port forwarding rules as the router lists them: for UDP port 51820 to a WireGuard server of one's own, for a game
+# (TCP), one a device opened itself with UPnP, and one of the router's own, which the web UI doesn't show.
+WIREGUARD_RULE = {
+    "Id": "webui_wireguard",
+    "Origin": "webui",
+    "Description": "wireguard",
+    "Status": "Enabled",
+    "SourceInterface": "data",
+    "SourcePrefix": "",
+    "Protocol": "17",
+    "ExternalPort": "51820",
+    "InternalPort": "51820",
+    "DestinationIPAddress": "192.168.1.30",
+    "UPnPV1Compat": False,
+    "Enable": True,
+}
+WIREGUARD_RULE_OFF = {**WIREGUARD_RULE, "Status": "Disabled", "Enable": False}
+GAME_RULE = {
+    **WIREGUARD_RULE,
+    "Id": "webui_minecraft",
+    "Description": "minecraft",
+    "Protocol": "6",
+    "ExternalPort": "25565",
+    "InternalPort": "25565",
+    "DestinationIPAddress": "192.168.1.20",
+}
+UPNP_RULE = {**GAME_RULE, "Id": "upnp_3074", "Origin": "upnp", "Description": "Xbox", "ExternalPort": "3074", "InternalPort": "3074"}
+ROUTER_RULE = {**GAME_RULE, "Id": "internal_toolkit", "Origin": "internal", "Description": "toolkit", "Enable": False}
+
+
+def forwards(*rules: dict) -> dict:
+    """port_forwarding's answer, with these rules."""
+    return {"status": {rule["Id"]: rule for rule in rules}}
+
+
+NOT_FOUND = {"status": None, "errors": [{"error": 196618, "description": "Object or parameter not found", "info": "_get"}]}
 
 
 LAN_IP = {"status": None, "data": {"Address": "192.168.1.1"}}
@@ -238,7 +289,9 @@ CASES = [
         {"mac": "aa:bb:cc:dd:ee:ff"},
         [
             {"status": {"Key": MAC, "Active": False}},
-            {"status": [{"MACAddress": "aa:bb:cc:dd:ee:ff", "IPAddress": "192.168.1.20"}]},
+            leases((MAC, "192.168.1.20")),
+            OK,
+            leases((MAC, "10.128.0.20")),
             OK,
             schedule(),
             OK,
@@ -247,14 +300,30 @@ CASES = [
             OK,
             OK,
         ],
-        "with a reservation, a schedule and a time limit",
+        "with reservations on both networks, a schedule and a time limit",
     ),
     Case(
         "devices.remove",
         {"mac": MAC},
         [
             {"status": {"Key": MAC, "Active": False}},
-            {"status": [{"MACAddress": OTHER_MAC, "IPAddress": "192.168.1.21"}]},
+            leases((OTHER_MAC, "192.168.1.21")),
+            leases((MAC, "10.128.0.20")),
+            OK,
+            NO_SCHEDULE,
+            OK,
+            time_limits(),
+            OK,
+        ],
+        "with a reservation on the guest Wi-Fi",
+    ),
+    Case(
+        "devices.remove",
+        {"mac": MAC},
+        [
+            {"status": {"Key": MAC, "Active": False}},
+            leases((OTHER_MAC, "192.168.1.21")),
+            NULL,
             NO_SCHEDULE,
             OK,
             time_limits("112233445566"),
@@ -338,9 +407,10 @@ CASES = [
     Case("wifi.set_channel", {"band": "5GHz", "channel": 36}, [LAN_CHANNELS, REASONS], "refused with reasons", fails=True),
     Case("wifi.set_enabled", {"enable": False}, [WIFI_SETTINGS, OK]),
     Case("wifi.set_enabled", {"enable": True}, [{"status": {"Enable": False, "Status": False}}, OK], "without ConfigurationMode"),
-    Case("wifi.set_guest_enabled", {"enable": True, "hours": 4}),
-    Case("wifi.set_guest_enabled", {"enable": True}),
+    Case("wifi.set_guest_enabled", {"enable": True, "hours": 4}, [WIFI_SETTINGS, OK, OK]),
+    Case("wifi.set_guest_enabled", {"enable": True}, [WIFI_SETTINGS, OK, OK]),
     Case("wifi.set_guest_enabled", {"enable": False}),
+    Case("wifi.set_guest_enabled", {"enable": True}, [WIFI_OFF], "Wi-Fi off", fails=True),
     Case("wifi.set_guest_network", {"ssid": "Friends"}, [LAN, GUEST, NULL]),
     Case("wifi.set_guest_network", {"password": "New-Guest-Pass-2"}, [LAN, GUEST, NULL]),
     Case("wifi.set_guest_network", {"ssid": "Friends", "password": "New-Guest-Pass-2"}, [LAN, GUEST, NULL]),
@@ -364,6 +434,13 @@ CASES = [
         {"ssid": "MyHome", "password": "New-Password-2"},
         [LAN, GUEST, NULL, SSIDS, Failure(500, REASONS), NULL],
         "the 6 GHz network refuses",
+    ),
+    Case(
+        "wifi.set_network",
+        {"ssid": "MyHome"},
+        [LAN, GUEST, NULL, Failure(500, REASONS), NULL],
+        "the 6 GHz network can't be read",
+        fails=True,
     ),
     Case("wifi.set_network", {"ssid": "Home-2.4", "band": "2.4GHz"}, [LAN, GUEST, WIFI_SETTINGS, NULL], "one band"),
     Case(
@@ -395,12 +472,17 @@ CASES = [
         "no encryption",
         fails=True,
     ),
-    Case("wifi.set_network", {"ssid": "MyHome"}, [LAN, GUEST, {"status": False}], "refused", fails=True),
+    Case("wifi.set_network", {"ssid": "MyHome"}, [LAN, GUEST, {"status": False}, SSIDS, OK, NULL], "refused", fails=True),
+    Case("wifi.set_network", {"ssid": "MyHome"}, [LAN, GUEST, NULL, SSIDS, OK, REASONS], "2.4 GHz refused", fails=True),
     Case("wifi.set_steering_enabled", {"enable": True}, [LAN, GUEST, OK]),
     Case("wifi.set_steering_enabled", {"enable": True}, [LAN_SEPARATE, GUEST], "bands with different names", fails=True),
     Case("wifi.set_steering_enabled", {"enable": False}),
     Case("wifi.ssid"),
     Case("wifi.station_stats", {"id": 0}),
+    Case("wifi.station_stats", {"id": "1"}),
+    Case("wifi.station_stats", {"id": "wlguest2"}),
+    Case("wifi.station_stats", {"id": "wl0:getMIBs"}, [], fails=True),
+    Case("wifi.station_stats", {"id": -1}, [], fails=True),
     Case("wifi.status"),
     Case("wifi.steering"),
     Case("wifi.summary", answers=[WIFI_SETTINGS, LAN, GUEST]),
@@ -467,22 +549,157 @@ CASES = [
     Case("wireguard.set_client", {"name": "laptop", "enabled": True, "intranet_access": True}, [CLIENTS, OK]),
     Case("wireguard.set_client", {"name": "laptop"}, [], fails=True),
     Case("wireguard.set_client", {"name": "phone", "enabled": False}, [CLIENTS], fails=True),
-    Case("wireguard.set_server_enabled", {"enable": True}, [WIREGUARD_ON, servers("default"), OK]),
+    Case("wireguard.set_server_enabled", {"enable": True}, [WIREGUARD_ON, servers("default"), forwards(GAME_RULE), servers("default"), OK]),
     Case("wireguard.set_server_enabled", {"enable": False}, [WIREGUARD_ON, OK]),
-    Case("wireguard.set_server_enabled", {"enable": True}, [WIREGUARD_ON, servers(None), OK, servers("default"), OK], "no server yet"),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers(None), forwards(), servers(None), OK, servers("default"), OK],
+        "no server yet",
+    ),
     Case("wireguard.set_server_enabled", {"enable": True}, [WIREGUARD_OFF], "WireGuard off", fails=True),
-    Case("wireguard.set_server_enabled", {"enable": True}, [WIREGUARD_ON, servers("vpn")], "another server", fails=True),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("vpn"), forwards(), servers("vpn")],
+        "another server",
+        fails=True,
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("default"), forwards(GAME_RULE, WIREGUARD_RULE)],
+        "a rule for its port",
+        fails=True,
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("default"), forwards({**WIREGUARD_RULE, "Protocol": "6,17"})],
+        "a rule for its port, TCP and UDP",
+        fails=True,
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("default"), forwards({**WIREGUARD_RULE, "ExternalPort": "51000-52000", "InternalPort": "51000-52000"})],
+        "a rule for a range with its port",
+        fails=True,
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("default"), forwards({**WIREGUARD_RULE, "Protocol": "6"}), servers("default"), OK],
+        "a rule for its port, TCP only",
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("default"), forwards(WIREGUARD_RULE_OFF), servers("default"), OK],
+        "a rule for its port that's off",
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("default"), forwards({**WIREGUARD_RULE, "Id": "upnp_1", "Origin": "upnp", "Description": "WireGuard"})],
+        "a port a device opened itself",
+        fails=True,
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers("default", port=51821), forwards(WIREGUARD_RULE), servers("default", port=51821), OK],
+        "a server on another port",
+    ),
+    Case(
+        "wireguard.set_server_enabled",
+        {"enable": True},
+        [WIREGUARD_ON, servers(None), forwards(WIREGUARD_RULE)],
+        "no server yet, a rule for the usual port",
+        fails=True,
+    ),
     # firewall
     Case("firewall.delete_dmz"),
     Case("firewall.delete_port_forwarding", {"name": "webui_minecraft"}),
     Case("firewall.dmz"),
+    Case("firewall.enable_port_forwarding", {"name": "minecraft", "enable": False}, [forwards(GAME_RULE, WIREGUARD_RULE), OK, OK]),
+    Case("firewall.enable_port_forwarding", {"name": "webui_minecraft"}, [forwards(GAME_RULE), OK, OK], "by its ID"),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "minecraft"},
+        [forwards({**GAME_RULE, "ExternalPort": "8000-8010", "InternalPort": "9000", "SourcePrefix": "198.51.100.0/24"}), OK, OK],
+        "a range, from some addresses only",
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "Xbox", "enable": False},
+        [forwards(GAME_RULE, UPNP_RULE), OK, OK],
+        "a port a device opened itself",
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "wireguard"},
+        [forwards(WIREGUARD_RULE_OFF), WIREGUARD_ON, servers("default"), OK, OK],
+        "the VPN's port, the VPN off",
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "wireguard"},
+        [forwards(WIREGUARD_RULE_OFF), WIREGUARD_ON, servers("default", enable=True)],
+        "the VPN's port, the VPN on",
+        fails=True,
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "wireguard"},
+        [forwards({**WIREGUARD_RULE_OFF, "ExternalPort": "51800-51900"}), WIREGUARD_ON, servers("default", enable=True)],
+        "a range with the VPN's port, the VPN on",
+        fails=True,
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "wireguard"},
+        [forwards(WIREGUARD_RULE_OFF), WIREGUARD_ON, servers("default", port=51821, enable=True), OK, OK],
+        "the VPN on another port",
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "wireguard"},
+        [forwards(WIREGUARD_RULE_OFF), WIREGUARD_OFF, OK, OK],
+        "the VPN's port, WireGuard off",
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "wireguard"},
+        [forwards(WIREGUARD_RULE_OFF), Failure(404, NOT_FOUND), OK, OK],
+        "the VPN's port, a router without WireGuard",
+    ),
+    Case("firewall.enable_port_forwarding", {"name": "toolkit"}, [forwards(GAME_RULE, ROUTER_RULE)], "no such rule", fails=True),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "internal_toolkit"},
+        [forwards(GAME_RULE, ROUTER_RULE)],
+        "one of the router's own",
+        fails=True,
+    ),
+    Case(
+        "firewall.enable_port_forwarding",
+        {"name": "minecraft"},
+        [forwards({**UPNP_RULE, "Description": "minecraft"}, {**GAME_RULE, "Id": "webui_game"})],
+        "two rules of that name",
+        fails=True,
+    ),
     Case("firewall.ipv6_level"),
     Case("firewall.level"),
     Case("firewall.port_forwarding"),
     Case("firewall.set_dmz", {"destination_ip": "192.168.1.20"}),
     Case("firewall.set_ipv6_level", {"level": "High"}),
     Case("firewall.set_level", {"level": "Medium"}),
-    Case("firewall.set_port_forwarding", {"name": "minecraft", "destination_ip": "192.168.1.20", "external_port": "25565"}),
+    Case(
+        "firewall.set_port_forwarding",
+        {"name": "minecraft", "destination_ip": "192.168.1.20", "external_port": "25565"},
+        [WIREGUARD_ON, servers("default", enable=True), OK, OK],
+    ),
     Case(
         "firewall.set_port_forwarding",
         {
@@ -497,10 +714,24 @@ CASES = [
     Case(
         "firewall.set_port_forwarding",
         {"name": "games", "destination_ip": "192.168.1.40", "external_port": "27015-27030", "protocol": "udp"},
+        [WIREGUARD_OFF, OK, OK],
     ),
     Case(
         "firewall.set_port_forwarding",
         {"name": "games", "destination_ip": "192.168.1.40", "external_port": "27015-27030", "internal_port": "27015"},
+        [WIREGUARD_ON, servers("default"), OK, OK],
+    ),
+    Case(
+        "firewall.set_port_forwarding",
+        {"name": "wireguard", "destination_ip": "192.168.1.30", "external_port": "51820", "protocol": "udp"},
+        [WIREGUARD_ON, servers("default", enable=True)],
+        "the VPN's port, the VPN on",
+        fails=True,
+    ),
+    Case(
+        "firewall.set_port_forwarding",
+        {"name": "wireguard", "destination_ip": "192.168.1.30", "external_port": "51820", "protocol": "tcp"},
+        note="the VPN's port, TCP only",
     ),
     Case(
         "firewall.set_port_forwarding",
@@ -527,6 +758,17 @@ CASES = [
     Case("dhcp.add_static_lease", {"mac": MAC, "ip": "10.128.0.20", "pool": "guest"}),
     Case("dhcp.add_static_lease", {"mac": MAC, "ip": "192.168.1.20", "pool": "office"}, [], fails=True),
     Case("dhcp.add_static_lease", {"mac": "AA:BB:CC:DD:EE", "ip": "192.168.1.20"}, [], fails=True),
+    Case("dhcp.change_static_lease", {"mac": "aa:bb:cc:dd:ee:ff", "ip": "192.168.1.21"}, [leases((MAC, "192.168.1.20")), OK]),
+    Case(
+        "dhcp.change_static_lease",
+        {"mac": MAC, "ip": "10.128.0.21", "pool": "guest"},
+        [leases((OTHER_MAC, "10.128.0.20"), (MAC, "10.128.0.30")), OK],
+    ),
+    Case(
+        "dhcp.change_static_lease", {"mac": MAC, "ip": "192.168.1.21"}, [leases((OTHER_MAC, "192.168.1.20"))], "no reservation", fails=True
+    ),
+    Case("dhcp.change_static_lease", {"mac": MAC, "ip": "192.168.1.21"}, [NULL], "no reservations at all", fails=True),
+    Case("dhcp.change_static_lease", {"mac": MAC, "ip": "192.168.1.21", "pool": "office"}, [], fails=True),
     Case("dhcp.delete_static_lease", {"mac": "aa:bb:cc:dd:ee:ff"}),
     Case("dhcp.delete_static_lease", {"mac": MAC, "pool": "guest"}),
     Case("dhcp.static_leases"),
@@ -637,22 +879,28 @@ class Recorder:
         self.script = None if answers is None else list(answers)
         self.calls: list[dict] = []
         self.given: list = []
+        # The thread pool task running now (SerialExecutor), and how many have started.
+        self.task: int | None = None
+        self.tasks = 0
 
     def post(self, endpoint: str, data: dict | None = None, auth_required: bool = True) -> str:
-        self.calls.append({"verb": "POST", "path": endpoint, "body": json.loads(json.dumps(data)), "auth": auth_required})
+        self._record({"verb": "POST", "path": endpoint, "body": json.loads(json.dumps(data)), "auth": auth_required})
         return self._answer(endpoint)
 
     def get(self, endpoint: str | None = None, auth_required: bool = True) -> str:
         raise AssertionError(f"GET {endpoint}: golden-requests.json has no form for plain GET requests (02, Testing)")
 
     def download(self, endpoint: str) -> str:
-        self.calls.append({"verb": "GET", "path": endpoint})
+        self._record({"verb": "GET", "path": endpoint})
         return self._answer(endpoint)
 
     def upload(self, endpoint: str, field: str, filename: str, content: bytes) -> str:
         digest = hashlib.sha256(content).hexdigest()
-        self.calls.append({"verb": "UPLOAD", "path": endpoint, "field": field, "filename": filename, "sha256": digest})
+        self._record({"verb": "UPLOAD", "path": endpoint, "field": field, "filename": filename, "sha256": digest})
         return self._answer(endpoint)
+
+    def _record(self, call: dict) -> None:
+        self.calls.append(call if self.task is None else {**call, "task": self.task})
 
     def _answer(self, endpoint: str) -> str:
         if self.script is None:
@@ -668,6 +916,43 @@ class Recorder:
         text = answer if isinstance(answer, str) else json.dumps(answer, sort_keys=True)
         self.given.append(text)
         return text
+
+
+class SerialExecutor:
+    """Stands in for ThreadPoolExecutor: runs each task as it's started, so the answers are given in a known order, and
+    marks its requests with the task's number. Like a thread pool, it keeps a task's error for its result()."""
+
+    def __init__(self, recorder: Recorder) -> None:
+        self.recorder = recorder
+
+    def __call__(self, max_workers: int | None = None) -> SerialExecutor:
+        if max_workers is not None and max_workers <= 0:
+            raise ValueError("max_workers must be greater than 0")
+        return self
+
+    def __enter__(self) -> SerialExecutor:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        pass
+
+    def submit(self, function, /, *args, **kwargs) -> Future:
+        future: Future = Future()
+        self.recorder.task, self.recorder.tasks = self.recorder.tasks, self.recorder.tasks + 1
+        try:
+            future.set_result(function(*args, **kwargs))
+        except BaseException as exc:
+            future.set_exception(exc)
+        finally:
+            self.recorder.task = None
+        return future
+
+
+def thread_pools() -> list[str]:
+    """pyinternetbox's modules that start thread pools, e.g. wifi for set_network."""
+    return [
+        name for name, module in sys.modules.items() if name.startswith("internetbox_client.") and hasattr(module, "ThreadPoolExecutor")
+    ]
 
 
 def _raise_http_error(endpoint: str, status: int, body: str) -> None:
@@ -699,7 +984,9 @@ def run(case: Case, resources: dict) -> tuple[dict, list[str]]:
     resource = type(resources[group])(session_manager=recorder)
     arguments = dict(case.arguments)
     problems, error = [], None
-    with tempfile.TemporaryDirectory() as directory, patch("time.sleep"):
+    with tempfile.TemporaryDirectory() as directory, patch("time.sleep"), ExitStack() as patches:
+        for module in thread_pools():
+            patches.enter_context(patch(f"{module}.ThreadPoolExecutor", SerialExecutor(recorder)))
         path = None
         if "file_base64" in arguments:
             # Python's file paths are the file's bytes in Swift (02, The API groups).

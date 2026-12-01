@@ -84,22 +84,31 @@ extension InternetBox {
         /// standard (`StationStats`). The counters are the access point's: what it sent is the device's download
         /// (04 › Directions). They start again when a device reconnects.
         ///
-        /// - Parameter id: the access point's number, as in its name "wl{id}". Which band an access point serves
-        ///   differs between routers: in the access points (`accessPoints()`), its radio's band. The guest access
-        ///   points, e.g. "wlguest2", can't be named this way (04 › Guest Wi-Fi).
+        /// - Parameter name: the access point's name, e.g. "wl0", or "wlguest2" for a guest Wi-Fi's, as in
+        ///   `accessPoints()`. Which band an access point serves differs between routers: in `accessPoints()`, its
+        ///   radio's band.
         ///
-        /// (wifi.py: station_stats)
-        public func stationStats(id: Int) async throws -> RouterAnswer {
-            try await connection.call(.sysbus("NeMo/Intf/wl\(id):getStationStats"))
+        /// Throws `invalidInput` for a name that isn't one, e.g. with a colon or slash. (wifi.py: station_stats)
+        public func stationStats(accessPoint name: String) async throws -> RouterAnswer {
+            guard Self.isAccessPointName(name) else {
+                throw RouterError.invalidInput(
+                    "An access point is a number or a name such as “wlguest2”, not “\(name)”.")
+            }
+            return try await connection.call(.sysbus("NeMo/Intf/\(name):getStationStats"))
         }
 
-        /// The number in an access point's name, for `stationStats(id:)`: 0 for "wl0"; nil for names it can't take,
-        /// e.g. "wlguest2".
-        public static func stationStatsID(accessPoint name: String) -> Int? {
-            guard name.hasPrefix("wl") else { return nil }
-            let digits = name.dropFirst(2)
-            guard !digits.isEmpty, digits.allSatisfy(\.isASCII), digits.allSatisfy(\.isNumber) else { return nil }
-            return Int(digits)
+        /// `stationStats(accessPoint:)` for the access point "wl{id}", e.g. "wl0" for 0. (wifi.py: station_stats)
+        public func stationStats(id: Int) async throws -> RouterAnswer {
+            try await stationStats(accessPoint: "wl\(id)")
+        }
+
+        /// Whether `name` can name an access point for `stationStats(accessPoint:)`: ASCII letters, digits and _, so
+        /// it can't reach another of the router's functions.
+        public static func isAccessPointName(_ name: String) -> Bool {
+            !name.isEmpty
+                && name.unicodeScalars.allSatisfy {
+                    $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_")
+                }
         }
 
         /// The number in a radio's name, for `radio(id:)`: 0 for "wifi0_bcm"; nil for names it can't take.
@@ -158,14 +167,22 @@ extension InternetBox {
 
         /// Turns the guest Wi-Fi on or off.
         ///
+        /// Turning it on needs Wi-Fi to be on: the web UI only offers the guest Wi-Fi then. While Wi-Fi is off, the
+        /// router accepts the guest Wi-Fi's switch, but turns all of Wi-Fi back on with it, which takes about 20
+        /// seconds (seen on an Internet Box 4). So this refuses: `setEnabled(_:)` turns Wi-Fi on first.
+        ///
         /// - Parameters:
         ///   - enable: true to turn the guest Wi-Fi on, false to turn it off.
         ///   - hours: when turning it on, turn it off again by itself after this many hours. 0: it stays on until
         ///     it's turned off.
         ///
-        /// (wifi.py: set_guest_enabled)
+        /// Throws `invalidInput` when turning it on while Wi-Fi is off. (wifi.py: set_guest_enabled)
         @discardableResult
         public func setGuestEnabled(_ enable: Bool, hours: Int = 0) async throws -> RouterAnswer {
+            if enable, try await settings()["Enable"]?.isTruthy != true {
+                throw RouterError.invalidInput(
+                    "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first.")
+            }
             let result = try await connection.call(.sysbus("NMC/Guest:set", ["Enable": .bool(enable)]))
             if enable {
                 _ = try await connection.call(
@@ -182,6 +199,10 @@ extension InternetBox {
         /// its own settings: `setGuestNetwork(ssid:password:)`. A change of the 5 GHz network also goes to the 6 GHz
         /// network, as in the web UI: Wi-Fi extenders use it.
         ///
+        /// Like the web UI, this saves all bands at once. A device on the Wi-Fi, e.g. this iPhone, may lose its
+        /// connection then, so the router's answer may not arrive although the change was made: `summary()` shows it
+        /// once the device is back.
+        ///
         /// - Parameters:
         ///   - ssid: the name, 2 to 32 letters, digits, spaces or symbols, e.g. "MyHome".
         ///   - password: 12 to 63 characters, with a lower-case letter, an upper-case letter, a digit and a symbol
@@ -191,7 +212,7 @@ extension InternetBox {
         ///     (`ConfigurationMode` false in `status()`). nil: all bands.
         ///
         /// Throws `invalidInput` if the web UI would refuse a value, or the router doesn't accept the change. Bands
-        /// changed before the router refused keep their new settings. (wifi.py: set_network)
+        /// the router accepted keep their new settings. (wifi.py: set_network)
         @discardableResult
         public func setNetwork(
             ssid: String? = nil, password: String? = nil, visible: Bool? = nil, band: WiFiBand? = nil
@@ -246,13 +267,48 @@ extension InternetBox {
                 }
             }
             var response = RouterAnswer(json: .null)
-            for (name, settings) in newSettings {
-                response = try await setWLANConfig(name, settings)
-                if main.first(where: { $0.name == name })?.settings["Band"] == "5GHz" {
-                    try await copyTo6GHz(settings)
+            // Like the web UI, all bands are saved at once: a device on one band may lose its connection as soon as
+            // that band has its new settings, and couldn't send the others after it. As in pyinternetbox, every save
+            // runs to its end, and the first save that failed is thrown, then the first copy.
+            var saves: [Int: Result<RouterAnswer, any Error>] = [:]
+            var copies: [Int: Result<Void, any Error>] = [:]
+            await withTaskGroup(of: Saved.self) { group in
+                for (index, new) in newSettings.enumerated() {
+                    group.addTask {
+                        .save(index, await Self.result { try await setWLANConfig(new.name, new.settings) })
+                    }
+                    if main.first(where: { $0.name == new.name })?.settings["Band"] == "5GHz" {
+                        group.addTask { .copy(index, await Self.result { try await copyTo6GHz(new.settings) }) }
+                    }
+                }
+                for await saved in group {
+                    switch saved {
+                    case .save(let index, let result): saves[index] = result
+                    case .copy(let index, let result): copies[index] = result
+                    }
                 }
             }
+            for index in saves.keys.sorted() {
+                response = try saves[index]?.get() ?? response
+            }
+            for index in copies.keys.sorted() {
+                try copies[index]?.get()
+            }
             return response
+        }
+
+        /// What a task of `setNetwork` did: a band's save, or its copy to the 6 GHz network, by the band's place.
+        private enum Saved: Sendable {
+            case save(Int, Result<RouterAnswer, any Error>)
+            case copy(Int, Result<Void, any Error>)
+        }
+
+        private static func result<Value>(_ body: () async throws -> Value) async -> Result<Value, any Error> {
+            do {
+                return .success(try await body())
+            } catch {
+                return .failure(error)
+            }
         }
 
         /// Changes the guest Wi-Fi's name or password, like the guest Wi-Fi settings in the web UI.

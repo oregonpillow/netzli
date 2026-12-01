@@ -188,6 +188,83 @@ public struct StaticLease: Sendable, Hashable, Codable {
     }
 }
 
+/// A port forwarding rule, from `firewall.portForwarding()`: it sends a port, or a range of ports, from the internet to
+/// a device at home.
+public struct PortForwardingRule: Sendable, Hashable, Codable, Identifiable {
+    /// Who made a rule.
+    public enum Origin: String, Sendable, Hashable, Codable {
+        /// The router's web page, or an app such as Netzli.
+        case webUI = "webui"
+        /// A device itself, with UPnP.
+        case upnp
+        /// The router: its web page doesn't show these.
+        case `internal`
+    }
+
+    /// The router's ID, e.g. "webui_minecraft".
+    public var id: String
+    /// e.g. "minecraft": its description, or its ID.
+    public var name: String
+    /// nil for one the app doesn't know.
+    public var origin: Origin?
+    public var isEnabled: Bool
+    public var forwardsTCP: Bool
+    public var forwardsUDP: Bool
+    /// The port, or range of ports, on the internet side, e.g. "25565" or "8000-8010".
+    public var externalPort: String?
+    /// The port, or range, on the device.
+    public var internalPort: String?
+    /// The device's address, e.g. "192.168.1.20".
+    public var destinationIPAddress: String?
+    /// The addresses it takes connections from, e.g. "198.51.100.0/24"; nil for all.
+    public var sourcePrefix: String?
+
+    public init(id: String, json: JSONValue) {
+        self.id = id
+        name = json["Description"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? id
+        origin = json["Origin"]?.stringValue.flatMap(Origin.init(rawValue:))
+        isEnabled = json["Enable"]?.boolValue ?? false
+        let protocols = InternetBox.Firewall.protocols(of: json)
+        forwardsTCP = protocols.contains("6")
+        forwardsUDP = protocols.contains("17")
+        externalPort = Self.port(json["ExternalPort"])
+        internalPort = Self.port(json["InternalPort"])
+        destinationIPAddress = json["DestinationIPAddress"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+        sourcePrefix = json["SourcePrefix"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// The external ports, e.g. 8000...8010, or nil if the router keeps something else.
+    public var externalPorts: ClosedRange<Int>? {
+        InternetBox.Firewall.ports(externalPort.map(JSONValue.string))
+    }
+
+    /// Whether it's on and sends this UDP port from the internet to a device, e.g. the VPN's. (firewall.py:
+    /// _forwards_udp)
+    public func forwards(udpPort port: Int) -> Bool {
+        isEnabled && forwardsUDP && externalPorts?.contains(port) == true
+    }
+
+    /// Whether the router's web page shows it: rules made there, or by an app, and those devices opened.
+    public var isShownOnWebPage: Bool { origin == .webUI || origin == .upnp }
+
+    /// The rules in the answer's body, which is keyed by their IDs, sorted by ID.
+    public static func list(in body: JSONValue) -> [PortForwardingRule] {
+        guard let rules = body.objectValue else { return [] }
+        return rules.keys.sorted().compactMap { id in
+            guard let rule = rules[id], rule.objectValue != nil else { return nil }
+            return PortForwardingRule(id: id, json: rule)
+        }
+    }
+
+    private static func port(_ value: JSONValue?) -> String? {
+        switch value {
+        case .string(let text)? where !text.isEmpty: text
+        case .int(let number)?: String(number)
+        default: nil
+        }
+    }
+}
+
 /// Why an address can't be a device's fixed IP address, checked before it's sent (01 › Devices). The router refuses an
 /// address outside the guest Wi-Fi's network and the router's own (dhcp.py: add_static_lease); the app takes the home
 /// network to be the same, and leaves out the addresses no device can have, and the ones of other devices (08).

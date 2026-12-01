@@ -1,6 +1,6 @@
 # 05 · Feature catalog
 
-The pyinternetbox functions the app uses, and where. Generated from pyinternetbox (commit `81a0378`) by [`tools/gen_feature_catalog.py`](../tools/gen_feature_catalog.py): don't edit this file by hand (see *Keeping this up to date* below).
+The pyinternetbox functions the app uses, and where. Generated from pyinternetbox (commit `797c3cf`) by [`tools/gen_feature_catalog.py`](../tools/gen_feature_catalog.py): don't edit this file by hand (see *Keeping this up to date* below).
 
 The app doesn't port all of pyinternetbox: only the everyday features and a handful of advanced ones (decision D3 in [00-overview.md](00-overview.md)). Every other function is *Left out* and named under its group, so leaving it out is a decision, not an oversight. People who need those can use pyinternetbox or the router's web page.
 
@@ -19,9 +19,9 @@ The app doesn't port all of pyinternetbox: only the everyday features and a hand
 
 ## Totals
 
-- 99 functions in the app: 57 reads, 30 writes, 12 disruptive
-- 48 Everyday, 24 Advanced, 27 Internal
-- 135 left out, of 234 in pyinternetbox
+- 101 functions in the app: 57 reads, 32 writes, 12 disruptive
+- 49 Everyday, 25 Advanced, 27 Internal
+- 135 left out, of 236 in pyinternetbox
 
 InternetBoxKit ports exactly the functions in the tables, each with a golden case (02 › *Testing*). To add a left-out function later, give it a tier and a screen in the script's map, run the script again, then port it like the others.
 
@@ -36,7 +36,7 @@ Python: `internetbox_client/resources/devices.py`
 | `info()` | read | Everyday | Home, Router | no | `/sysbus/DeviceInfo:get` | No password needed. Model, firmware, serial number, uptime. |
 | `memory_status()` | read | Internal | Router health | yes | `/sysbus/DeviceInfo/MemoryStatus:get` | Live RAM comes from the sysinfo event instead (see 04). |
 | `network_xt()` | read | Internal | Live | yes | `Devices.Device.HGW:getEventLog` | Internet traffic history: 100 samples, one every 10 s. |
-| `remove(mac: str)` | **write** | Everyday | Device | yes | `Devices.Device.{mac}:get`<br>`Devices:destroyDevice` | "Forget device", offline devices only. Also deletes its fixed IP, schedule and time limit; say so. Read back: `devices.summary`, without the device. |
+| `remove(mac: str)` | **write** | Everyday | Device | yes | `Devices.Device.{mac}:get`<br>`Devices:destroyDevice` | "Forget device", offline devices only. Also deletes its fixed IP, on the home network and the guest Wi-Fi, its schedule and its time limit; say so. Read back: `devices.summary`, without the device. |
 | `rename(key: str, name: str)` | **write** | Everyday | Device | yes | `Devices.Device.{_device_key(key)}:set` | Read back: `devices.summary`. |
 | `set_type(key: str, device_type: str)` | **write** | Everyday | Device | yes | `Devices.Device.{_device_key(key)}:set` | Icon picker. Offer DEVICE_TYPES from devices.py, with SF Symbols. Read back: `devices.summary`. |
 | `summary()` | read | Everyday | Devices | yes | see source | The main device list. Built on the client from devices.get("lan and not self"). In Swift it returns typed values (interface, band), not pyinternetbox's English text (02). |
@@ -110,12 +110,12 @@ Python: `internetbox_client/resources/wifi.py`
 | `search_channel(band: Literal[2.4GHz, 5GHz])` | **disruptive** | Advanced | Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/{radio_name}:startAutoChannelSelection` | **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio. |
 | `set_channel(band: Literal[2.4GHz, 5GHz], channel: int \| Literal[auto], bandwidth: str \| None = None)` | **disruptive** | Advanced | Wi-Fi > Radio | yes | see source | Only offer the channels and widths in wifi.py (_5GHZ_CHANNELS, _BANDWIDTHS). **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio. |
 | `set_enabled(enable: bool)` | **disruptive** | Everyday | Wi-Fi | yes | `/sysbus/NMC/Wifi:set` | Warn if this iPhone is on that Wi-Fi: "This iPhone will lose its connection to the router." **Ask first** (see below). Read back: `wifi.status`. |
-| `set_guest_enabled(enable: bool, hours: int = 0)` | **disruptive** | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/Guest:set`<br>`/sysbus/NMC/WlanTimer:setActivationTimer` | Turning it on asks how long first: 1 hour, 4 hours, 1 day, or until it's turned off (01 › Wi-Fi). **Ask first** (see below). Read back: `wifi.guest` and `wifi.activation_timer`. |
+| `set_guest_enabled(enable: bool, hours: int = 0)` | **disruptive** | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/Guest:set`<br>`/sysbus/NMC/WlanTimer:setActivationTimer` | Turning it on asks how long first: 1 hour, 4 hours, 1 day, or until it's turned off (01 › Wi-Fi). Refused while Wi-Fi is off, as the router would turn all of Wi-Fi on with it: the switch is off then. **Ask first** (see below). Read back: `wifi.guest` and `wifi.activation_timer`. |
 | `set_guest_network(ssid: str \| None = None, password: str \| None = None)` | **disruptive** | Everyday | Wi-Fi > Guest | yes | see source | Name and password only: the guest network can't be hidden. Same validation as wifi.py: _check_ssid, _check_password, different from the main network. **Ask first** (see below). Read back: `wifi.summary`. |
-| `set_network(ssid: str \| None = None, password: str \| None = None, visible: bool \| None = None, band: Literal[2.4GHz, 5GHz] \| None = None)` | **disruptive** | Everyday | Wi-Fi | yes | see source | Port _check_changes, and the rule that bands with the same name need the same password. Also copies to 6 GHz (_copy_to_6ghz). **Ask first** (see below). Read back: `wifi.summary`. |
+| `set_network(ssid: str \| None = None, password: str \| None = None, visible: bool \| None = None, band: Literal[2.4GHz, 5GHz] \| None = None)` | **disruptive** | Everyday | Wi-Fi | yes | see source | Port _check_changes, and the rule that bands with the same name need the same password. Also copies to 6 GHz (_copy_to_6ghz). Saves all bands at once, like the web UI: a device on one band may lose its connection as soon as that band changes. **Ask first** (see below). Read back: `wifi.summary`. |
 | `set_steering_enabled(enable: bool)` | **disruptive** | Advanced | Wi-Fi | yes | `/sysbus/SSW/Steering:set` | Turning it on needs the same name and password on 2.4 and 5 GHz. **Ask first** (see below). Read back: `wifi.steering`. |
 | `ssid()` | read | Internal | Wi-Fi | yes | `/sysbus/SSW/DataElements/Network/SSID:get` | 6 GHz entries (WLAN-Boxes). |
-| `station_stats(id: int)` | read | Internal | Live, Device | yes | `/sysbus/NeMo/Intf/wl{id}:getStationStats` | Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Main access points only (wl<n>): it can't address the guest ones, so guest devices have no live speed in v1 (04). |
+| `station_stats(id: int \| str)` | read | Internal | Live, Device | yes | `/sysbus/NeMo/Intf/{name}:getStationStats` | Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (wl<n>) or its name, e.g. "wlguest2". Live reads only the main access points: guest devices' live speeds come later, as a step of their own (04). |
 | `status()` | read | Internal | Wi-Fi | no | `/sysbus/NMC/Wifi:get` | No password needed. Enable and ConfigurationMode. |
 | `steering()` | read | Advanced | Wi-Fi | yes | `/sysbus/SSW/Steering:get` |  |
 | `summary()` | read | Everyday | Wi-Fi | yes | see source | Names, passwords (shown after Face ID), channels, device counts. Plus "Share" with a Wi-Fi QR code. Built on wifi._access_points(), which the capability check uses too (02). |
@@ -142,7 +142,7 @@ Python: `internetbox_client/resources/events.py`
 | `ethernet_ports(ports: Sequence[str] \| None = None)` | read | Internal | Live | yes | `eventmanager:open_channel` |  |
 | `log(mac: str)` | read | Internal | Live | yes | `Devices.Device.{mac.upper()}:getEventLog` | getEventLog type "network": history for a Wi-Fi device (100 samples, every 15 s) or a port ETH0 to ETH4 (72 samples, every 15 s). |
 | `open_channel(events: Sequence[Mapping[str, Any]])` | read | Internal | Live | yes | `eventmanager:open_channel` | CPU, sysinfo and device events (see 04). |
-| `poll(id: int)` | read | Internal | Live | yes | `eventmanager:get_events` | Long polling: answers at once if there are events, otherwise after about 30 s. Poll again within about 10 s, or the channel closes. Its own timeout, outside the limit of 3 requests (02). |
+| `poll(id: int)` | read | Internal | Live | yes | `eventmanager:get_events` | Long polling: answers at once if there are events, otherwise after about 10 s. Poll again at once: the router closes a channel that isn't polled for more than about 8 s. Its own timeout, outside the limit of 3 requests (02). |
 | `subscribe(events: Sequence[Mapping[str, Any]], id: int)` | read | Internal | Live | yes | `eventmanager:subscribe` |  |
 | `unsubscribe(events: Sequence[Mapping[str, Any]], id: int)` | read | Internal | Live | yes | `eventmanager:unsubscribe` |  |
 
@@ -161,7 +161,7 @@ Python: `internetbox_client/resources/wireguard.py`
 | `delete_client(name: str)` | **write** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default/Client/{name}:_del` | Read back: `wireguard.clients`, without the client. |
 | `server_status()` | read | Everyday | Remote access | yes | `/sysbus/WireGuard/Server:_get` |  |
 | `set_client(name: str, enabled: bool \| None = None, intranet_access: bool \| None = None)` | **write** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default/Client/{name}:_set` | On or off, and "Can reach devices at home" (intranet access). Read back: `wireguard.clients`. |
-| `set_server_enabled(enable: bool)` | **disruptive** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default:_set` | **Ask first** (see below). Read back: `wireguard.server_status`. |
+| `set_server_enabled(enable: bool)` | **disruptive** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default:_set` | Turning it on is refused while a port forwarding rule that's on sends the VPN's UDP port (ListenPort) to a device (08 › H23). P4.2 offers to turn the rule off first. **Ask first** (see below). Read back: `wireguard.server_status`. |
 
 Left out: `set_enabled`.
 
@@ -174,13 +174,14 @@ Python: `internetbox_client/resources/firewall.py`
 | `delete_dmz()` | **write** | Advanced | Security > DMZ | yes | `/sysbus/Firewall:deleteDMZ` | Read back: `firewall.dmz`. |
 | `delete_port_forwarding(name: str)` | **write** | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:deletePortForwarding` | Read back: `firewall.port_forwarding`, without the rule. |
 | `dmz()` | read | Advanced | Security > DMZ | yes | `/sysbus/Firewall:getDMZ` |  |
+| `enable_port_forwarding(name: str, enable: bool = True)` | **write** | Advanced | Security > Port forwarding, Remote access | yes | `/sysbus/Firewall:setPortForwarding` | Each rule's switch, which keeps the rest of the rule. Turning on the VPN offers to turn off a rule for its port first, also without Advanced mode (01 › Remote access). Refuses a rule that would take the VPN's port while the VPN is on. Read back: `firewall.port_forwarding`. |
 | `ipv6_level()` | read | Advanced | Security | yes | `/sysbus/Firewall:getFirewallIPv6Level` |  |
 | `level()` | read | Advanced | Security | yes | `/sysbus/Firewall:getFirewallLevel` | Show "Custom" if the router is set to it: custom rules are left out, so point to the router's web page. |
 | `port_forwarding()` | read | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:getPortForwarding` | Also shown on the target device's screen. |
 | `set_dmz(destination_ip: str)` | **write** | Advanced | Security > DMZ | yes | `/sysbus/Firewall:setDMZ` | Warn: "This device is then exposed to the internet." Read back: `firewall.dmz`. |
 | `set_ipv6_level(level: Literal[Off, Medium, High, Custom])` | **write** | Advanced | Security | yes | `/sysbus/Firewall:setFirewallIPv6Level` | Offer Off, Medium and High, not Custom. Read back: `firewall.ipv6_level`. |
 | `set_level(level: Literal[Low, Medium, High, Custom])` | **write** | Advanced | Security | yes | `/sysbus/Firewall:setFirewallLevel` | Offer Low, Medium and High, not Custom: custom rules are left out. Read back: `firewall.level`. |
-| `set_port_forwarding(name: str, destination_ip: str, external_port: str, internal_port: str \| None = None, protocol: Literal[tcp, udp, both] = both, enabled: bool = True)` | **write** | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:setPortForwarding` | Pick the device from a list, not by IP address. Suggest a fixed IP first, like the MCP tool does. Read back: `firewall.port_forwarding`. |
+| `set_port_forwarding(name: str, destination_ip: str, external_port: str, internal_port: str \| None = None, protocol: Literal[tcp, udp, both] = both, enabled: bool = True)` | **write** | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:setPortForwarding` | Pick the device from a list, not by IP address. Suggest a fixed IP first, like the MCP tool does. Refuses a rule that would take the VPN's port while the VPN is on: saving it offers to turn the VPN off first (01 › Security (A)). Read back: `firewall.port_forwarding`. |
 | `set_upnp_enabled(enable: bool)` | **write** | Advanced | Security > Port forwarding | yes | `/sysbus/Firewall:set` | Read back: `firewall.status`. |
 | `status()` | read | Advanced | Security | yes | `/sysbus/Firewall:get` | Shows the UPnP setting. |
 
@@ -203,7 +204,8 @@ Python: `internetbox_client/resources/dhcp.py`
 
 | Function | Action | Tier | Screen | Auth | Endpoints | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `add_static_lease(mac: str, ip: str, pool: Literal[default, guest] = default)` | **write** | Everyday | Device | yes | `/sysbus/DHCPv4/Server/Pool/{_pool(pool)}:addStaticLease` | "Always use the same IP address" on the device screen, on the network the device is on: home, or guest (10.128.0.0/16). The device gets it when it next connects. Read back: `dhcp.static_leases(pool)` of the same pool. |
+| `add_static_lease(mac: str, ip: str, pool: Literal[default, guest] = default)` | **write** | Everyday | Device | yes | `/sysbus/DHCPv4/Server/Pool/{_pool(pool)}:addStaticLease` | "Always use the same IP address" on the device screen, on the network the device is on: home, or guest (10.128.0.0/16). The device gets it when it next connects. The router refuses a second address for a device that has one ("Lease is already static"): change_static_lease changes it. Read back: `dhcp.static_leases(pool)` of the same pool. |
+| `change_static_lease(mac: str, ip: str, pool: Literal[default, guest] = default)` | **write** | Everyday | Device | yes | `/sysbus/DHCPv4/Server/Pool/{pool}:setStaticLease` | Tapping the fixed IP address opens the same sheet, to change it. The router changes it in place; the device gets it when it next connects. Read back: `dhcp.static_leases(pool)` of the same pool. |
 | `delete_static_lease(mac: str, pool: Literal[default, guest] = default)` | **write** | Everyday | Device, Network | yes | `/sysbus/DHCPv4/Server/Pool/{_pool(pool)}:deleteStaticLease` | Read back: `dhcp.static_leases(pool)` of the same pool, without the device. |
 | `static_leases(pool: Literal[default, guest] = default)` | read | Everyday | Device, Network | yes | `/sysbus/DHCPv4/Server/Pool/{_pool(pool)}:getStaticLeases` | Pools: default and guest. Network lists both. |
 

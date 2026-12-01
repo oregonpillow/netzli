@@ -35,7 +35,9 @@ extension InternetBox {
         ///
         /// The device gets the address the next time it renews its lease, e.g. when it reconnects. In the guest pool,
         /// the router refuses an address outside its network (10.128.0.0/16) and the router's own. A reservation for a
-        /// device the router doesn't know yet adds the device to the device list (`Devices.get`).
+        /// device the router doesn't know yet adds the device to the device list (`Devices.get`). The router refuses
+        /// another address for a device that has a reservation ("Lease is already static") and keeps the one it has:
+        /// `changeStaticLease(mac:ip:pool:)` changes it.
         ///
         /// - Parameters:
         ///   - mac: the device's MAC address, e.g. "AA:BB:CC:DD:EE:FF".
@@ -52,6 +54,32 @@ extension InternetBox {
                     ["MACAddress": .string(mac), "IPAddress": .string(ip)]))
         }
 
+        /// Changes the IP address reserved for a device (a static DHCP lease).
+        ///
+        /// The router changes the reservation in place; the web UI deletes it and adds a new one instead. The device
+        /// gets the address the next time it renews its lease, e.g. when it reconnects.
+        ///
+        /// - Parameters:
+        ///   - mac: the device's MAC address, e.g. "AA:BB:CC:DD:EE:FF".
+        ///   - ip: the new IPv4 address, in the pool's network (`addStaticLease(mac:ip:pool:)`).
+        ///   - pool: the home network (`default`) or the guest Wi-Fi.
+        ///
+        /// Throws `invalidInput` if the device has no fixed IP address in the pool: `addStaticLease(mac:ip:pool:)`
+        /// gives it one. (dhcp.py: change_static_lease)
+        @discardableResult
+        public func changeStaticLease(mac: String, ip: String, pool: Pool = .default) async throws -> RouterAnswer {
+            let mac = try MACAddress.normalized(mac)
+            guard try await Self.reserved(staticLeases(pool: pool)).contains(mac) else {
+                throw RouterError.invalidInput(
+                    "\(mac) has no fixed IP address on \(pool == .guest ? "the guest Wi-Fi" : "the home network"). Set one first."
+                )
+            }
+            return try await connection.call(
+                .sysbus(
+                    "DHCPv4/Server/Pool/\(pool.rawValue):setStaticLease",
+                    ["MACAddress": .string(mac), "IPAddress": .string(ip)]))
+        }
+
         /// Removes a device's fixed IP address (a static DHCP lease).
         ///
         /// - Parameters:
@@ -64,6 +92,17 @@ extension InternetBox {
             let mac = try MACAddress.normalized(mac)
             return try await connection.call(
                 .sysbus("DHCPv4/Server/Pool/\(pool.rawValue):deleteStaticLease", ["MACAddress": .string(mac)]))
+        }
+
+        /// The MAC addresses, in upper case, with a fixed IP address in `staticLeases(pool:)`'s answer. The router
+        /// writes them in lower case. (dhcp.py: _reserved)
+        static func reserved(_ leases: RouterAnswer) -> Set<String> {
+            let list = leases.status.flatMap { $0.isTruthy ? $0.arrayValue : nil } ?? []
+            return Set(
+                list.compactMap { lease in
+                    guard let mac = lease["MACAddress"], mac.isTruthy else { return nil }
+                    return mac.stringValue?.uppercased()
+                })
         }
     }
 }

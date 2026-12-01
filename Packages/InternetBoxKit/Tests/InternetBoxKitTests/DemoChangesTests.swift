@@ -267,11 +267,12 @@ struct DemoChangesTests {
         #expect(try await box.devices.wakeOnLAN(mac: pi).status == true)
     }
 
-    @Test("Removing a device that isn't connected also removes its fixed IP address, schedule and time limit")
+    @Test("Removing a device that isn't connected also removes its fixed IP addresses, schedule and time limit")
     func remove() async throws {
         let (box, router, _) = try Self.household(at: 12)
         let laptop = "02:00:00:00:00:05"  // Lena's laptop, offline for 3 days
-        try await box.dhcp.addStaticLease(mac: laptop, ip: "192.168.0.40")
+        #expect(StaticLease.list(in: try await box.dhcp.staticLeases().body).contains { $0.mac == laptop })
+        try await box.dhcp.addStaticLease(mac: laptop, ip: "10.128.0.40", pool: .guest)
         try await box.scheduler.setDeviceSchedule(mac: laptop, blockedPeriods: [.init(begin: 0, end: 3_600)])
         try await box.mst.set(mac: laptop, minutesPerDay: 120)
 
@@ -284,6 +285,7 @@ struct DemoChangesTests {
         let gone = await routerError { try await router.call(.ws("Devices.Device.\(laptop)", "get")) }
         #expect(gone?.kind == "notAvailable")
         #expect(!StaticLease.list(in: try await box.dhcp.staticLeases().body).contains { $0.mac == laptop })
+        #expect(StaticLease.list(in: try await box.dhcp.staticLeases(pool: .guest).body).isEmpty)
         #expect(try await box.scheduler.deviceSchedule(mac: laptop).status == false)
         #expect(!TimeLimit.ids(in: try await box.mst.get().body).contains("020000000005"))
     }
@@ -292,16 +294,20 @@ struct DemoChangesTests {
 
     @Test("Wi-Fi off takes every network down and turns the guest Wi-Fi off; it stays off when Wi-Fi comes back")
     func wifiOnOff() async throws {
-        let (box, _, _) = try Self.household(at: 12)
+        let (box, router, _) = try Self.household(at: 12)
         try await box.wifi.setEnabled(false)
         var summary = try await box.wifi.summary()
         #expect(summary.enabled == false)
         #expect(summary.networks.allSatisfy { !$0.isUp })
         #expect(!GuestNetwork(json: try await box.wifi.guest().body).isEnabled)
 
-        try await box.wifi.setGuestEnabled(true)
+        #expect(await routerError { try await box.wifi.setGuestEnabled(true) }?.kind == "invalidInput")
         #expect(try await box.wifi.summary().networks.allSatisfy { !$0.isUp }, "the guest Wi-Fi needs Wi-Fi")
+        // The router itself turns Wi-Fi on with the guest Wi-Fi (wifi.py: set_guest_enabled).
+        _ = try await router.call(.sysbus("NMC/Guest:set", ["Enable": true]))
+        #expect(try await box.wifi.summary().networks.allSatisfy(\.isUp))
         try await box.wifi.setGuestEnabled(false)
+        try await box.wifi.setEnabled(false)
 
         try await box.wifi.setEnabled(true)
         summary = try await box.wifi.summary()
@@ -358,32 +364,51 @@ struct DemoChangesTests {
         #expect(LightStatus(json: try await box.led.status(.wireless).body).brightness == 100)
     }
 
-    @Test("Fixed IP addresses: one per device, in the pool's network, and not the router's or another device's")
+    @Test("Fixed IP addresses: one per device, changed in place, in the pool's network, not the router's or another's")
     func fixedAddresses() async throws {
         let (box, _, _) = try Self.household(at: 12)
         let printer = "02:00:00:00:00:0D"
         let taken = try #require(
             StaticLease.list(in: try await box.dhcp.staticLeases().body).first { $0.mac != printer }?.ipAddress)
+        let nothingToChange = await routerError {
+            try await box.dhcp.changeStaticLease(mac: printer, ip: "192.168.0.61")
+        }
+        #expect(nothingToChange?.kind == "invalidInput")
         try await box.dhcp.addStaticLease(mac: printer, ip: "192.168.0.60")
-        try await box.dhcp.addStaticLease(mac: printer, ip: "192.168.0.61")
+        let second = await routerError { try await box.dhcp.addStaticLease(mac: printer, ip: "192.168.0.61") }
+        guard case .rejected(500, let reasons)? = second else {
+            Issue.record("Not the router's refusal: \(String(describing: second))")
+            return
+        }
+        #expect(reasons.map(\.description) == ["Lease is already static"])
+        try await box.dhcp.changeStaticLease(mac: printer, ip: "192.168.0.61")
         var leases = StaticLease.list(in: try await box.dhcp.staticLeases().body)
         #expect(leases.filter { $0.mac == printer } == [StaticLease(mac: printer, ipAddress: "192.168.0.61")])
         for ip in ["192.168.1.60", "192.168.0.254", "192.168.0.0", "192.168.0.255", "printer", taken] {
-            let error = await routerError { try await box.dhcp.addStaticLease(mac: printer, ip: ip) }
+            let error = await routerError { try await box.dhcp.changeStaticLease(mac: printer, ip: ip) }
             #expect(error?.kind == "rejected", "\(ip)")
         }
         try await box.dhcp.deleteStaticLease(mac: printer)
         leases = StaticLease.list(in: try await box.dhcp.staticLeases().body)
         #expect(!leases.contains { $0.mac == printer } && leases.contains { $0.ipAddress == taken })
+        for ip in ["192.168.1.60", "192.168.0.254", "192.168.0.0", "192.168.0.255", "printer", taken] {
+            let error = await routerError { try await box.dhcp.addStaticLease(mac: printer, ip: ip) }
+            #expect(error?.kind == "rejected", "\(ip)")
+        }
 
         let visitor = "02:00:00:00:00:0F"
         try await box.dhcp.addStaticLease(mac: visitor, ip: "10.128.0.20", pool: .guest)
         let guest = StaticLease.list(in: try await box.dhcp.staticLeases(pool: .guest).body)
         #expect(guest == [StaticLease(mac: visitor, ipAddress: "10.128.0.20")])
         let outside = await routerError {
-            try await box.dhcp.addStaticLease(mac: visitor, ip: "192.168.0.70", pool: .guest)
+            try await box.dhcp.changeStaticLease(mac: visitor, ip: "192.168.0.70", pool: .guest)
         }
         #expect(outside?.kind == "rejected")
+        try await box.dhcp.changeStaticLease(mac: visitor, ip: "10.128.0.21", pool: .guest)
+        #expect(
+            StaticLease.list(in: try await box.dhcp.staticLeases(pool: .guest).body) == [
+                StaticLease(mac: visitor, ipAddress: "10.128.0.21")
+            ])
     }
 
     @Test("VPN: the server's switch, and a VPN device added, changed and deleted")
@@ -425,11 +450,30 @@ struct DemoChangesTests {
         let router = DemoRouter(fixture: fixture)
         let box = InternetBox(connection: router)
         #expect(WireGuardServer.first(in: try await box.wireguard.serverStatus().body) == nil)
+
+        // As recorded, a rule sends the VPN's port to a device: it's turned off first (08 › H23).
+        #expect(await routerError { try await box.wireguard.setServerEnabled(true) }?.kind == "invalidInput")
+        #expect(WireGuardServer.first(in: try await box.wireguard.serverStatus().body) == nil, "nothing changed")
+        try await box.firewall.enablePortForwarding(name: "wireguard", enable: false)
+        var rules = PortForwardingRule.list(in: try await box.firewall.portForwarding().body)
+        #expect(rules.first { $0.id == "webui_wireguard" }?.isEnabled == false)
+
         try await box.wireguard.setServerEnabled(true)
         let server = try #require(WireGuardServer.first(in: try await box.wireguard.serverStatus().body))
         #expect(server.alias == "default" && server.isEnabled && server.listenPort == 51_820)
         #expect(server.subnet == "10.0.1.0/24")
         #expect(await routerError { try await router.call(.sysbus("WireGuard/Server:_add")) }?.kind == "rejected")
+
+        // While the VPN is on, the rule stays off; with the VPN off, it comes back on.
+        #expect(
+            await routerError { try await box.firewall.enablePortForwarding(name: "wireguard") }?.kind == "invalidInput"
+        )
+        try await box.wireguard.setServerEnabled(false)
+        try await box.firewall.enablePortForwarding(name: "wireguard")
+        rules = PortForwardingRule.list(in: try await box.firewall.portForwarding().body)
+        let rule = try #require(rules.first { $0.id == "webui_wireguard" })
+        #expect(rule.isEnabled && rule.name == "wireguard" && rule.forwardsUDP && rule.externalPort == "51820")
+        #expect(rule.destinationIPAddress == "192.168.0.233")
     }
 
     @Test("A restart: no answer for 30 s, then the router counts the start and keeps the reason")

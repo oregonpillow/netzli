@@ -309,7 +309,7 @@ struct WiFiChangeTests {
         let router = WiFiRouter.router(lan: WiFiRouter.mibs(["wl0": weak5, "wl1": weak]))
         try await InternetBox(connection: router).wifi.setNetwork(ssid: "Home", password: "weak")
         #expect(
-            await router.changes.map(\.endpoint).filter { $0.hasSuffix(":setWLANConfig") } == [
+            await router.changes.map(\.endpoint).filter { $0.hasSuffix(":setWLANConfig") }.sorted() == [
                 "NeMo/Intf/wl0:setWLANConfig", "NeMo/Intf/wl1:setWLANConfig",
             ])
     }
@@ -321,20 +321,28 @@ struct WiFiChangeTests {
         ])
         try await InternetBox(connection: router).wifi.setNetwork(visible: false, band: .fiveGHz)
         let changes = await router.changes
-        #expect(changes.map(\.endpoint) == ["NeMo/Intf/wl0:setWLANConfig", "SSW/DataElements/Network/SSID/priv6g:set"])
-        #expect(changes.first?.parameters["mibs"]?["wlanvap"]?["wl0"]?["SSIDAdvertisementEnabled"] == false)
-        #expect(changes.last?.parameters["PassPhrase"] == "Old-Password-1")
+        #expect(
+            changes.map(\.endpoint).sorted() == [
+                "NeMo/Intf/wl0:setWLANConfig", "SSW/DataElements/Network/SSID/priv6g:set",
+            ])
+        let save = changes.first { $0.endpoint == "NeMo/Intf/wl0:setWLANConfig" }
+        #expect(save?.parameters["mibs"]?["wlanvap"]?["wl0"]?["SSIDAdvertisementEnabled"] == false)
+        #expect(changes.first { $0.endpoint.hasSuffix("priv6g:set") }?.parameters["PassPhrase"] == "Old-Password-1")
     }
 
-    @Test("The router's refusal is an error, and stops at the first access point")
+    @Test("All bands are saved at once, as in the web UI: a refusal is an error, and the other bands keep the change")
     func routerRefuses() async throws {
         let refused = WiFiRouter.router(replies: ["NeMo/Intf/wl0:setWLANConfig": [.json(["status": false])]])
         let message = await inputCheck { try await InternetBox(connection: refused).wifi.setNetwork(ssid: "Home2") }
         #expect(message == "The router didn't accept the Wi-Fi settings (wl0).")
-        #expect(await refused.changes.count == 1)
+        #expect(
+            await refused.changes.map(\.endpoint).sorted() == [
+                "NeMo/Intf/wl0:setWLANConfig", "NeMo/Intf/wl1:setWLANConfig",
+                "SSW/DataElements/Network/SSID/priv6g:set",
+            ])
 
         let reasons = WiFiRouter.router(replies: [
-            "NeMo/Intf/wl0:setWLANConfig": [.json(["status": .null, "errors": [["description": "Invalid value"]]])]
+            "NeMo/Intf/wl1:setWLANConfig": [.json(["status": .null, "errors": [["description": "Invalid value"]]])]
         ])
         let error = await #expect(throws: RouterError.self) {
             try await InternetBox(connection: reasons).wifi.setNetwork(ssid: "Home2")
@@ -344,7 +352,15 @@ struct WiFiChangeTests {
             return
         }
         #expect(found.map(\.description) == ["Invalid value"])
-        #expect(await reasons.changes.count == 1)
+        #expect(await reasons.changes.count == 3)
+    }
+
+    @Test("The bands' saves and the 6 GHz copy are sent at once, not one after the other")
+    func savedAtOnce() async throws {
+        // Each change waits for the others: sent one after the other, only one would wait at a time.
+        let router = GatedRouter(waitingFor: 3, base: WiFiRouter.router())
+        try await InternetBox(connection: router).wifi.setNetwork(ssid: "Home2")
+        #expect(await router.mostAtOnce == 3)
     }
 
     @Test(
@@ -515,6 +531,121 @@ struct WireGuardChangeTests {
         let router = Self.router(enabled: false)
         let message = await inputCheck { try await InternetBox(connection: router).wireguard.setServerEnabled(true) }
         #expect(message == "WireGuard is turned off on this router, so it has no VPN.")
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("The server isn't turned on while port forwarding sends its port to a device (08 › H23)")
+    func serverPortTaken() async throws {
+        let rules: JSONValue = [
+            "status": [
+                "webui_wireguard": [
+                    "Id": "webui_wireguard", "Description": "wireguard", "Origin": "webui", "Enable": true,
+                    "Protocol": "17", "ExternalPort": "51820", "DestinationIPAddress": "192.168.1.30",
+                ],
+                "webui_web": [
+                    "Id": "webui_web", "Description": "web", "Origin": "webui", "Enable": true, "Protocol": "6",
+                    "ExternalPort": "51820", "DestinationIPAddress": "192.168.1.31",
+                ],
+            ]
+        ]
+        let router = Self.router(replies: ["Firewall:getPortForwarding": [.json(rules)]])
+        let message = await inputCheck { try await InternetBox(connection: router).wireguard.setServerEnabled(true) }
+        #expect(
+            message
+                == "The VPN needs UDP port 51820, but port forwarding sends it to a device: “wireguard” to 192.168.1.30. The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rule off first."
+        )
+        #expect(await router.changes.isEmpty)
+
+        // The server's own port.
+        let otherPort = Self.router(replies: [
+            "Firewall:getPortForwarding": [.json(rules)],
+            "WireGuard/Server:_get": [
+                .json(["status": ["WireGuard.Server.1.": ["Alias": "default", "Enable": false, "ListenPort": 51821]]])
+            ],
+        ])
+        try await InternetBox(connection: otherPort).wireguard.setServerEnabled(true)
+        #expect(await otherPort.changes.map(\.endpoint) == ["WireGuard/Server/default:_set"])
+
+        // Turning it off doesn't look.
+        let off = Self.router(replies: ["Firewall:getPortForwarding": [.json(rules)]])
+        try await InternetBox(connection: off).wireguard.setServerEnabled(false)
+        #expect(await off.endpoints == ["WireGuard:_get", "WireGuard/Server/default:_set"])
+    }
+}
+
+@Suite("Port forwarding")
+struct PortForwardingChangeTests {
+    static func router(vpnOn: Bool) -> EndpointRouter {
+        func rule(
+            _ id: String, _ description: String, origin: String = "webui", _ protocols: String, _ port: String
+        )
+            -> JSONValue
+        {
+            [
+                "Id": .string(id), "Description": .string(description), "Origin": .string(origin), "Enable": false,
+                "Protocol": .string(protocols), "ExternalPort": .string(port), "InternalPort": .string(port),
+                "DestinationIPAddress": "192.168.1.30", "SourceInterface": "data", "SourcePrefix": "",
+            ]
+        }
+        return EndpointRouter([
+            "Firewall:getPortForwarding": [
+                "status": [
+                    "internal_toolkit": rule("internal_toolkit", "internal_toolkit", origin: "internal", "6", "29351"),
+                    "webui_wireguard": rule("webui_wireguard", "wireguard", "17", "51820"),
+                    "webui_xbox": rule("webui_xbox", "console", "6,17", "3074"),
+                    "webui_playstation": rule("webui_playstation", "console", "6", "9308"),
+                ]
+            ],
+            "WireGuard:_get": ["status": ["WireGuard.": ["Enable": true, "Status": "Enabled"]]],
+            "WireGuard/Server:_get": [
+                "status": ["WireGuard.Server.1.": ["Alias": "default", "Enable": .bool(vpnOn), "ListenPort": 51820]]
+            ],
+        ])
+    }
+
+    @Test("A rule that would send the VPN's port to a device isn't turned on while the VPN is on (08 › H23)")
+    func vpnPort() async throws {
+        let router = Self.router(vpnOn: true)
+        let message = await inputCheck {
+            try await InternetBox(connection: router).firewall.enablePortForwarding(name: "wireguard")
+        }
+        #expect(
+            message
+                == "The VPN is on and needs UDP port 51820, so port forwarding can't send it to a device. Forward only TCP, or another port, or turn off the VPN first."
+        )
+        #expect(await router.changes.isEmpty)
+
+        let vpnOff = Self.router(vpnOn: false)
+        try await InternetBox(connection: vpnOff).firewall.enablePortForwarding(name: "wireguard")
+        let changes = await vpnOff.changes
+        #expect(changes.map(\.endpoint) == ["Firewall:setPortForwarding", "Firewall:commit"])
+        #expect(changes.first?.parameters["id"] == "webui_wireguard")
+        #expect(changes.first?.parameters["enable"] == true)
+    }
+
+    @Test(
+        "Rules the web page doesn't show, several with the same name, and none",
+        arguments: [
+            (
+                "internal_toolkit",
+                "The router's web page doesn't show the port forwarding rule “internal_toolkit”: it wasn't made there or by a device itself (its origin is “internal”)."
+            ),
+            (
+                "console",
+                "Several port forwarding rules are called “console”. Give the ID of one of them: “webui_playstation”, “webui_xbox”."
+            ),
+            (
+                "printer",
+                "There's no port forwarding rule called “printer”. The rules are: “console”, “wireguard”, “console”."
+            ),
+        ]
+    )
+    func refuses(_ name: String, _ expected: String) async throws {
+        let router = Self.router(vpnOn: true)
+        let message = await inputCheck {
+            try await InternetBox(connection: router).firewall.enablePortForwarding(name: name, enable: false)
+        }
+        #expect(message == expected)
         #expect(await router.changes.isEmpty)
     }
 }

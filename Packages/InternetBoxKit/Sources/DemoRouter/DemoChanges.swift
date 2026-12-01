@@ -62,6 +62,10 @@ extension DemoRouter {
             return try addVPNServer()
         case .sysbus("WireGuard/Server/default/Client:_add"):
             return try addVPNClient(settings)
+        case .sysbus("Firewall:setPortForwarding"):
+            return try setPortForwarding(parameters)
+        case .sysbus("Firewall:commit"):
+            return ["status": true]
         case .sysbus("NMC:reboot"):
             return restart(reason: parameters["reason"]?.stringValue ?? "", at: now)
         case .ws(InternetBox.SpeedTest.service, "TestStart"):
@@ -73,7 +77,10 @@ extension DemoRouter {
             if let name = path.between(Self.networkEntryPath, ":set") { return try setNetworkEntry(name, parameters) }
             if let light = path.between("LEDs/LED/", ":set") { return try setLight(light, parameters) }
             if let pool = path.between("DHCPv4/Server/Pool/", ":addStaticLease") {
-                return try addStaticLease(pool: pool, parameters)
+                return try setStaticLease(pool: pool, parameters, adding: true)
+            }
+            if let pool = path.between("DHCPv4/Server/Pool/", ":setStaticLease") {
+                return try setStaticLease(pool: pool, parameters, adding: false)
             }
             if let pool = path.between("DHCPv4/Server/Pool/", ":deleteStaticLease") {
                 return try deleteStaticLease(pool: pool, parameters)
@@ -513,7 +520,8 @@ extension DemoRouter {
         return ["status": true]
     }
 
-    /// Turns the guest Wi-Fi on or off. Its access points only come up while Wi-Fi is on.
+    /// Turns the guest Wi-Fi on or off. Turning it on while Wi-Fi is off turns Wi-Fi on too, as the router does, which
+    /// takes it about 20 seconds (wifi.py: set_guest_enabled).
     func setGuestWiFi(_ parameters: [String: JSONValue]) throws -> JSONValue {
         guard let enable = parameters["Enable"]?.boolValue else { throw Self.failed("set") }
         let found = editAnswers(to: Self.guestStatus) { answer in
@@ -522,7 +530,10 @@ extension DemoRouter {
         }
         guard found else { throw Self.notFound("set") }
         let wifiOn = fixture.entry(for: Self.wifiStatus)?.answer?["data"]?["Enable"]?.boolValue ?? true
-        setAccessPoints(accessPoints("guest").subtracting(accessPoints("lan")), up: enable && wifiOn)
+        if enable, !wifiOn {
+            _ = try setWiFi(["Enable": true])
+        }
+        setAccessPoints(accessPoints("guest").subtracting(accessPoints("lan")), up: enable)
         return ["status": true]
     }
 
@@ -639,28 +650,35 @@ extension DemoRouter {
         }
     }
 
-    /// Reserves an address for a device, in place of its own reservation. Refused, as the demo takes the router to do
-    /// (08): an address outside the pool's network, its network and broadcast addresses, the router's own, and one
-    /// reserved for another device.
-    func addStaticLease(pool: String, _ parameters: [String: JSONValue]) throws -> JSONValue {
+    /// Reserves an address for a device (`addStaticLease`), or changes the one it has (`setStaticLease`), in place.
+    /// Refused as the router does: a second address for a device that has one, "Lease is already static" (dhcp.py:
+    /// add_static_lease). Refused, as the demo takes the router to do (08): an address outside the pool's network, its
+    /// network and broadcast addresses, the router's own, one reserved for another device, and a change for a device
+    /// without an address.
+    func setStaticLease(pool: String, _ parameters: [String: JSONValue], adding: Bool) throws -> JSONValue {
+        let method = adding ? "addStaticLease" : "setStaticLease"
         guard let leases = fixture.entry(for: Self.staticLeases(pool))?.answer?["status"]?.arrayValue,
             let network = network(of: pool)
-        else { throw Self.notFound("addStaticLease") }
+        else { throw Self.notFound(method) }
         guard let mac = parameters["MACAddress"]?.stringValue?.lowercased(),
             let ip = parameters["IPAddress"]?.stringValue,
             let address = IPv4Address(ip), network.contains(address),
             ![network.address, network.networkAddress, network.broadcastAddress].contains(address),
             !leases.contains(where: { $0["IPAddress"]?.stringValue == ip && Self.mac(of: $0) != mac })
-        else { throw Self.failed("addStaticLease") }
+        else { throw Self.failed(method) }
+        let current = leases.firstIndex { Self.mac(of: $0) == mac }
+        if adding, current != nil { throw Self.failed(method, "Lease is already static") }
         let lease: JSONValue = [
             "IPAddress": .string(ip), "LeasePath": .string("DHCPv4.Server.Pool.\(pool).Rule.default.Lease.01:\(mac)"),
             "MACAddress": .string(mac),
         ]
         var updated = leases
-        if let index = leases.firstIndex(where: { Self.mac(of: $0) == mac }) {
-            updated[index] = lease
-        } else {
+        if let current {
+            updated[current] = lease
+        } else if adding {
             updated.append(lease)
+        } else {
+            throw Self.failed(method)
         }
         setAnswer(["status": .array(updated)], for: Self.staticLeases(pool), function: "dhcp.static_leases")
         return ["status": true]
@@ -679,6 +697,33 @@ extension DemoRouter {
 
     /// A lease's MAC address, in lower case as the router writes it.
     static func mac(of lease: JSONValue) -> String? { lease["MACAddress"]?.stringValue?.lowercased() }
+
+    // MARK: - Port forwarding
+
+    static let portForwarding = RouterCall.sysbus("Firewall:getPortForwarding")
+
+    /// Adds a port forwarding rule, or changes the one with its ID. The router answers with the ID (pyinternetbox's
+    /// tests).
+    func setPortForwarding(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let id = parameters["id"]?.stringValue, !id.isEmpty, parameters["origin"]?.stringValue != nil else {
+            throw Self.failed("setPortForwarding")
+        }
+        let rules = fixture.entry(for: Self.portForwarding)?.answer?["status"]?.objectValue ?? [:]
+        let enable = parameters["enable"]?.boolValue ?? true
+        let values: [String: JSONValue] = [
+            "Id": .string(id), "Origin": parameters["origin"] ?? .null,
+            "Description": parameters["description"] ?? .null, "Enable": .bool(enable),
+            "Status": enable ? "Enabled" : "Disabled", "Protocol": parameters["protocol"] ?? .null,
+            "ExternalPort": parameters["externalPort"] ?? .null, "InternalPort": parameters["internalPort"] ?? .null,
+            "DestinationIPAddress": parameters["destinationIPAddress"] ?? .null,
+            "SourceInterface": parameters["sourceInterface"] ?? .null,
+            "SourcePrefix": parameters["sourcePrefix"] ?? .null,
+        ]
+        var updated = rules
+        updated[id] = Self.setting(values, in: rules[id] ?? [:])
+        setAnswer(["status": .object(updated)], for: Self.portForwarding, function: "firewall.port_forwarding")
+        return ["status": .string(id)]
+    }
 
     // MARK: - VPN
 

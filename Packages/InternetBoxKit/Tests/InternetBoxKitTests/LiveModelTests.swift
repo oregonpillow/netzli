@@ -82,12 +82,16 @@ struct LiveModelTests {
         #expect(StationStats(json: ["MACAddress": "aa:bb:cc:dd:ee:ff"])?.mac == "AA:BB:CC:DD:EE:FF")
     }
 
-    @Test("Access points and radios by number")
+    @Test("Access point names, and radios by number")
     func numbers() {
-        #expect(InternetBox.WiFi.stationStatsID(accessPoint: "wl0") == 0)
-        #expect(InternetBox.WiFi.stationStatsID(accessPoint: "wl12") == 12)
-        #expect(InternetBox.WiFi.stationStatsID(accessPoint: "wlguest2") == nil)
-        #expect(InternetBox.WiFi.stationStatsID(accessPoint: "wl") == nil)
+        #expect(InternetBox.WiFi.isAccessPointName("wl0"))
+        #expect(InternetBox.WiFi.isAccessPointName("wlguest2"))
+        #expect(InternetBox.WiFi.isAccessPointName("wl_5"))
+        #expect(!InternetBox.WiFi.isAccessPointName(""))
+        #expect(!InternetBox.WiFi.isAccessPointName("wl0:getMIBs"))
+        #expect(!InternetBox.WiFi.isAccessPointName("wl0/../x"))
+        #expect(!InternetBox.WiFi.isAccessPointName("wl-1"))
+        #expect(!InternetBox.WiFi.isAccessPointName("wlé"))
         #expect(InternetBox.WiFi.radioID(radio: "wifi1_bcm") == 1)
         #expect(InternetBox.WiFi.radioID(radio: "wifi_bcm") == nil)
         #expect(InternetBox.WiFi.radioID(radio: "wifi0_qca") == nil)

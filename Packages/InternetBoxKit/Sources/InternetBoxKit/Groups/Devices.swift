@@ -106,7 +106,8 @@ extension InternetBox {
         /// Removes a device that isn't connected from the device list, like the delete button in the web UI.
         ///
         /// As in the web UI, this also deletes the device's fixed IP address, internet access schedule and daily time
-        /// limit. If the device connects again, it shows up as a new device.
+        /// limit. Unlike the web UI, which only looks at the home network's fixed IP addresses, it also deletes one on
+        /// the guest Wi-Fi. If the device connects again, it shows up as a new device.
         ///
         /// - Parameter mac: the device's MAC address. Throws `invalidInput` if the device is connected: it would come
         ///   back straight away, without its settings.
@@ -121,13 +122,12 @@ extension InternetBox {
                     "\(mac) is connected. Only devices that aren't connected can be removed: a connected one would come back straight away."
                 )
             }
-            // The reservation goes first: deleting it after the device brings the device back.
+            // The fixed IP addresses go first: deleting one after the device brings the device back.
             let dhcp = DHCP(connection: connection)
-            guard let leases = try await dhcp.staticLeases().status?.arrayValue else {
-                throw RouterError.unexpectedAnswer("dhcp.static_leases: no list of fixed IP addresses.")
-            }
-            if leases.contains(where: { $0["MACAddress"]?.stringValue?.uppercased() == mac }) {
-                try await dhcp.deleteStaticLease(mac: mac)
+            for pool in DHCP.Pool.allCases {
+                if DHCP.reserved(try await dhcp.staticLeases(pool: pool)).contains(mac) {
+                    try await dhcp.deleteStaticLease(mac: mac, pool: pool)
+                }
             }
             try await Scheduler(connection: connection).removeDeviceSchedule(mac: mac)
             let mst = MST(connection: connection)

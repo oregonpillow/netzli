@@ -33,16 +33,23 @@ extension InternetBox {
 
         /// Turns the VPN server on or off, like the WireGuard switch in the web UI's VPN settings.
         ///
-        /// While it's on, the router accepts WireGuard connections from the internet on port 51820 (`ListenPort` in
-        /// `serverStatus()`). Turning it off disconnects the VPN devices. Like the web UI, turning it on creates the
-        /// server first if the router doesn't have one yet.
+        /// While it's on, the router accepts WireGuard connections from the internet on its UDP port, `ListenPort` in
+        /// `serverStatus()` (51820 on an Internet Box 4). Turning it off disconnects the VPN devices. Like the web UI,
+        /// turning it on creates the server first if the router doesn't have one yet.
         ///
-        /// Throws `invalidInput` if WireGuard is turned off on the router as a whole. (wireguard.py:
-        /// set_server_enabled)
+        /// A port forwarding rule for that port can't be on at the same time, and the router doesn't reliably refuse
+        /// it. With such a rule, turning the server on has been seen to work without an error, the server taking the
+        /// port only once the device's connections ended, and the web UI sometimes says "Unknown Error". So turning
+        /// the server on is refused while such a rule is on: `Firewall.enablePortForwarding(name:enable:)` turns the
+        /// rule off first.
+        ///
+        /// Throws `invalidInput` if WireGuard is turned off on the router as a whole, or a port forwarding rule that's
+        /// on sends the server's UDP port to a device. Nothing is changed then. (wireguard.py: set_server_enabled)
         @discardableResult
         public func setServerEnabled(_ enable: Bool) async throws -> RouterAnswer {
             try await checkAvailable()
             if enable {
+                try await checkPort()
                 try await ensureServer()
             }
             return try await connection.call(
@@ -200,6 +207,27 @@ extension InternetBox {
             return servers.keys.sorted().compactMap { key in
                 guard let alias = servers[key]?["Alias"], alias.isTruthy else { return nil }
                 return alias.stringValue
+            }
+        }
+
+        /// The server named "default", which the other functions use, or nil if the router has none yet.
+        /// (wireguard.py: _server)
+        func server() async throws -> JSONValue? {
+            let servers = try await serverStatus().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
+            return servers.keys.sorted().lazy.compactMap { servers[$0] }.first { $0["Alias"] == "default" }
+        }
+
+        /// Throws `invalidInput` if a port forwarding rule that's on sends the server's UDP port to a device. The port
+        /// is the server's `ListenPort`, or the Internet Box 4's, 51820, for a server the router hasn't made yet.
+        /// (wireguard.py: _check_port)
+        func checkPort() async throws {
+            let listenPort = try await server()?["ListenPort"]
+            let port = listenPort.flatMap { $0.isTruthy ? $0.intValue : nil }.map { Int(clamping: $0) } ?? 51820
+            let firewall = Firewall(connection: connection)
+            let rules = try await firewall.portForwarding().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
+            let taken = rules.keys.sorted().compactMap { rules[$0] }.filter { Firewall.forwardsUDP($0, port: port) }
+            if !taken.isEmpty {
+                throw RouterError.invalidInput(Firewall.wireGuardPortTaken(taken, port: port))
             }
         }
 
