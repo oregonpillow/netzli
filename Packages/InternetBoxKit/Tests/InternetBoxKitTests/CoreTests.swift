@@ -198,6 +198,32 @@ struct ScriptedConnectionTests {
         #expect(paths == ["/sysbus/A:get", "/sysbus/B:get", "/backup", "/sysbus/C:get"])
     }
 
+    @Test("Requests sent at once get their task's next answer")
+    func tasks() async throws {
+        func step(_ path: String, _ status: Int64, task: Int? = nil) -> ScriptedConnection.Step {
+            ScriptedConnection.Step(
+                request: RouterRequest.call(.sysbus(path)).json(includingAuth: true),
+                answer: .json(["status": .int(status)]), task: task)
+        }
+        let connection = ScriptedConnection(steps: [
+            step("A:get", 1), step("B:set", 2, task: 0), step("C:get", 3, task: 1), step("C:set", 4, task: 1),
+            step("D:get", 5),
+        ])
+        #expect(try await connection.call(.sysbus("A:get")).status == 1)
+        #expect(try await connection.call(.sysbus("C:get")).status == 3)
+        #expect(try await connection.call(.sysbus("B:set")).status == 2)
+        #expect(try await connection.call(.sysbus("C:set")).status == 4)
+        #expect(try await connection.call(.sysbus("D:get")).status == 5)
+        #expect(await connection.steps == [0, 2, 1, 3, 4])
+
+        // A task's second request before its first matches no task's next step: it gets the next step.
+        let early = ScriptedConnection(steps: [
+            step("B:set", 2, task: 0), step("C:get", 3, task: 1), step("C:set", 4, task: 1),
+        ])
+        #expect(try await early.call(.sysbus("C:set")).status == 2)
+        #expect(await early.steps == [0])
+    }
+
     @Test("A recording keeps answers and errors")
     func recording() async throws {
         let recording = RecordingConnection(

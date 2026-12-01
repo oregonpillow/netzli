@@ -49,7 +49,7 @@ MAP = {
     "devices.info": (E, "Home, Router", "No password needed. Model, firmware, serial number, uptime."),
     "devices.memory_status": (I, "Router health", "Live RAM comes from the sysinfo event instead (see 04)."),
     "devices.network_xt": (I, "Live", "Internet traffic history: 100 samples, one every 10 s."),
-    "devices.remove": (E, "Device", '"Forget device", offline devices only. Also deletes its fixed IP, schedule and time limit; say so.'),
+    "devices.remove": (E, "Device", '"Forget device", offline devices only. Also deletes its fixed IP, on the home network and the guest Wi-Fi, its schedule and its time limit; say so.'),
     "devices.remove_dns_name": (L, "—", ""),
     "devices.rename": (E, "Device", ""),
     "devices.reset_name": (L, "—", ""),
@@ -130,9 +130,9 @@ MAP = {
     "wifi.set_channel": (A, "Wi-Fi > Radio", "Only offer the channels and widths in wifi.py (_5GHZ_CHANNELS, _BANDWIDTHS)."),
     "wifi.set_device_steering": (L, "—", ""),
     "wifi.set_enabled": (E, "Wi-Fi", 'Warn if this iPhone is on that Wi-Fi: "This iPhone will lose its connection to the router."'),
-    "wifi.set_guest_enabled": (E, "Wi-Fi > Guest", "Turning it on asks how long first: 1 hour, 4 hours, 1 day, or until it's turned off (01 › Wi-Fi)."),
+    "wifi.set_guest_enabled": (E, "Wi-Fi > Guest", "Turning it on asks how long first: 1 hour, 4 hours, 1 day, or until it's turned off (01 › Wi-Fi). Refused while Wi-Fi is off, as the router would turn all of Wi-Fi on with it: the switch is off then."),
     "wifi.set_guest_network": (E, "Wi-Fi > Guest", "Name and password only: the guest network can't be hidden. Same validation as wifi.py: _check_ssid, _check_password, different from the main network."),
-    "wifi.set_network": (E, "Wi-Fi", "Port _check_changes, and the rule that bands with the same name need the same password. Also copies to 6 GHz (_copy_to_6ghz)."),
+    "wifi.set_network": (E, "Wi-Fi", "Port _check_changes, and the rule that bands with the same name need the same password. Also copies to 6 GHz (_copy_to_6ghz). Saves all bands at once, like the web UI: a device on one band may lose its connection as soon as that band changes."),
     "wifi.set_standard": (L, "—", ""),
     "wifi.set_steering_enabled": (A, "Wi-Fi", "Turning it on needs the same name and password on 2.4 and 5 GHz."),
     "wifi.set_wlan_box_sync": (L, "—", ""),
@@ -140,7 +140,7 @@ MAP = {
     "wifi.spectrum_info": (L, "—", ""),
     "wifi.ssid": (I, "Wi-Fi", "6 GHz entries (WLAN-Boxes)."),
     "wifi.start_wps_pairing": (L, "—", ""),
-    "wifi.station_stats": (I, "Live, Device", "Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Main access points only (wl<n>): it can't address the guest ones, so guest devices have no live speed in v1 (04)."),
+    "wifi.station_stats": (I, "Live, Device", "Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (wl<n>) or its name, e.g. \"wlguest2\". Live reads only the main access points: guest devices' live speeds come later, as a step of their own (04)."),
     "wifi.status": (I, "Wi-Fi", "No password needed. Enable and ConfigurationMode."),
     "wifi.steering": (A, "Wi-Fi", ""),
     "wifi.steering_exception_list": (L, "—", ""),
@@ -164,7 +164,7 @@ MAP = {
     "events.handler": (L, "—", ""),
     "events.log": (I, "Live", "getEventLog type \"network\": history for a Wi-Fi device (100 samples, every 15 s) or a port ETH0 to ETH4 (72 samples, every 15 s)."),
     "events.open_channel": (I, "Live", "CPU, sysinfo and device events (see 04)."),
-    "events.poll": (I, "Live", "Long polling: answers at once if there are events, otherwise after about 30 s. Poll again within about 10 s, or the channel closes. Its own timeout, outside the limit of 3 requests (02)."),
+    "events.poll": (I, "Live", "Long polling: answers at once if there are events, otherwise after about 10 s. Poll again at once: the router closes a channel that isn't polled for more than about 8 s. Its own timeout, outside the limit of 3 requests (02)."),
     "events.service": (L, "—", ""),
     "events.subscribe": (I, "Live", ""),
     "events.unsubscribe": (I, "Live", ""),
@@ -184,7 +184,7 @@ MAP = {
     "wireguard.server_status": (E, "Remote access", ""),
     "wireguard.set_client": (E, "Remote access", 'On or off, and "Can reach devices at home" (intranet access).'),
     "wireguard.set_enabled": (L, "—", ""),
-    "wireguard.set_server_enabled": (E, "Remote access", ""),
+    "wireguard.set_server_enabled": (E, "Remote access", "Turning it on is refused while a port forwarding rule that's on sends the VPN's UDP port (ListenPort) to a device (08 › H23). P4.2 offers to turn the rule off first."),
     # firewall
     "firewall.custom_policy": (L, "—", ""),
     "firewall.custom_rule": (L, "—", ""),
@@ -197,6 +197,7 @@ MAP = {
     "firewall.delete_protocol_forwarding": (L, "—", ""),
     "firewall.dmz": (A, "Security > DMZ", ""),
     "firewall.enable_custom_rule": (L, "—", ""),
+    "firewall.enable_port_forwarding": (A, "Security > Port forwarding, Remote access", "Each rule's switch, which keeps the rest of the rule. Turning on the VPN offers to turn off a rule for its port first, also without Advanced mode (01 › Remote access). Refuses a rule that would take the VPN's port while the VPN is on."),
     "firewall.ipv6_level": (A, "Security", ""),
     "firewall.ipv6_pinholes": (L, "—", ""),
     "firewall.level": (A, "Security", 'Show "Custom" if the router is set to it: custom rules are left out, so point to the router\'s web page.'),
@@ -209,7 +210,7 @@ MAP = {
     "firewall.set_ipv6_level": (A, "Security", "Offer Off, Medium and High, not Custom."),
     "firewall.set_ipv6_pinhole": (L, "—", ""),
     "firewall.set_level": (A, "Security", "Offer Low, Medium and High, not Custom: custom rules are left out."),
-    "firewall.set_port_forwarding": (A, "Security > Port forwarding, Device", "Pick the device from a list, not by IP address. Suggest a fixed IP first, like the MCP tool does."),
+    "firewall.set_port_forwarding": (A, "Security > Port forwarding, Device", "Pick the device from a list, not by IP address. Suggest a fixed IP first, like the MCP tool does. Refuses a rule that would take the VPN's port while the VPN is on: saving it offers to turn the VPN off first (01 › Security (A))."),
     "firewall.set_protocol_forwarding": (L, "—", ""),
     "firewall.set_respond_to_ping": (L, "—", ""),
     "firewall.set_upnp_enabled": (A, "Security > Port forwarding", ""),
@@ -243,7 +244,8 @@ MAP = {
     "dect.standard_version": (L, "—", ""),
     "dect.version": (L, "—", ""),
     # dhcp
-    "dhcp.add_static_lease": (E, "Device", '"Always use the same IP address" on the device screen, on the network the device is on: home, or guest (10.128.0.0/16). The device gets it when it next connects.'),
+    "dhcp.add_static_lease": (E, "Device", '"Always use the same IP address" on the device screen, on the network the device is on: home, or guest (10.128.0.0/16). The device gets it when it next connects. The router refuses a second address for a device that has one ("Lease is already static"): change_static_lease changes it.'),
+    "dhcp.change_static_lease": (E, "Device", "Tapping the fixed IP address opens the same sheet, to change it. The router changes it in place; the device gets it when it next connects."),
     "dhcp.delete_static_lease": (E, "Device, Network", ""),
     "dhcp.ipv6_prefix_information": (L, "—", ""),
     "dhcp.ipv6_server_status": (L, "—", ""),
@@ -358,12 +360,14 @@ READ_BACK = {
     "firewall.delete_dmz": "Read back: `firewall.dmz`.",
     "firewall.set_dmz": "Read back: `firewall.dmz`.",
     "firewall.delete_port_forwarding": "Read back: `firewall.port_forwarding`, without the rule.",
+    "firewall.enable_port_forwarding": "Read back: `firewall.port_forwarding`.",
     "firewall.set_port_forwarding": "Read back: `firewall.port_forwarding`.",
     "firewall.set_ipv6_level": "Read back: `firewall.ipv6_level`.",
     "firewall.set_level": "Read back: `firewall.level`.",
     "firewall.set_upnp_enabled": "Read back: `firewall.status`.",
     "led.set": "Read back: `led.status(type)` of the same light.",
     "dhcp.add_static_lease": "Read back: `dhcp.static_leases(pool)` of the same pool.",
+    "dhcp.change_static_lease": "Read back: `dhcp.static_leases(pool)` of the same pool.",
     "dhcp.delete_static_lease": "Read back: `dhcp.static_leases(pool)` of the same pool, without the device.",
     "scheduler.enable_device_schedule": "Read back: `scheduler.device_schedule(mac)`.",
     "scheduler.override_device_schedule": "Read back: the schedule it returns.",
@@ -446,6 +450,8 @@ def check(methods: list[dict]) -> None:
         problems.append(f"missing from MAP, add them: {missing}")
     if extra := sorted(MAP.keys() - names):
         problems.append(f"in MAP but not in pyinternetbox, remove them: {extra}")
+    if problems:
+        sys.exit("\n".join(problems))
     if bad := sorted(k for k, (tier, _, _) in MAP.items() if tier not in TIERS):
         problems.append(f"unknown tier: {bad}")
     if noted := sorted(k for k, (tier, screen, note) in MAP.items() if tier == L and (screen != "—" or note)):

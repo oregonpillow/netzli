@@ -103,7 +103,7 @@ struct HTTPRouterConnectionTests {
         #expect(await router.log == ["createContext", "createContext", "/sysbus/NMC:getWANStatus"])
     }
 
-    @Test("The wait as the router writes it: a number or text, never below 0")
+    @Test("The wait as the router writes it: a number or digits, never below 0 (APIClient.py: _login_wait)")
     func waitTimes() throws {
         func blocked(_ body: JSONValue, status: Int = 401) -> Int? {
             let response = HTTPURLResponse(
@@ -117,13 +117,21 @@ struct HTTPRouterConnectionTests {
         }
         #expect(blocked(["status": 1, "errors": [["waittime": 15]]]) == 15)
         #expect(blocked(["status": 1, "errors": [["waittime": "30"]]]) == 30)
+        #expect(blocked(["status": 1, "errors": [["waittime": " 30\n"]]]) == 30)
+        #expect(blocked(["status": 1, "errors": [["waittime": 2.5]]]) == 3, "rounded up")
         #expect(blocked(["status": 1, "errors": [["waittime": -3]]]) == 0)
-        #expect(blocked(["status": 1, "errors": [["waittime": .null]]]) == 0, "the web interface checks the key only")
+        #expect(blocked(["status": 1, "errors": [["waittime": -0.5]]]) == 0)
+        for other: JSONValue in [.null, true, "", "soon", "-3", "+3", "2.5", [15], ["seconds": 15]] {
+            #expect(blocked(["status": 1, "errors": [["waittime": other]]]) == nil, "not a wait: \(other)")
+        }
         #expect(blocked(["status": 1, "data": [:]]) == nil, "a wrong password (08 › H2)")
         #expect(blocked(["status": 1, "errors": [["description": "Denied"]]]) == nil, "an error without a wait")
         #expect(
             blocked(["status": 1, "errors": [["description": "Denied"], ["waittime": 15]]]) == nil,
             "only the first error counts")
+        #expect(
+            blocked(["status": 0, "data": ["contextID": "abc"], "errors": [["waittime": 15]]], status: 200) == 15,
+            "the wait counts first, whatever else the answer says")
     }
 
     @Test("A login without the cookie fails: the router would answer with less data (02 › Session)")

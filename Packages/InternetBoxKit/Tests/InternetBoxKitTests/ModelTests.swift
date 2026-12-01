@@ -282,6 +282,58 @@ struct ModelTests {
         #expect(throws: RouterError.self) { try InternetBox.LED.Light(checking: "power") }
     }
 
+    @Test("Ports, and the port forwarding rules that take a UDP port (firewall.py: _port_range, _forwards_udp)")
+    func ports() throws {
+        let range = InternetBox.Firewall.portRange
+        #expect(try range("443") == 443...443)
+        #expect(try range(" 8000 - 8010 ") == 8000...8010)
+        #expect(try range("1-65535") == 1...65535)
+        for wrong in ["", "0", "65536", "8010-8000", "8000-8000", "80,443", "port", "123456", "٤٤٣", "-443"] {
+            #expect(throws: RouterError.self, "\(wrong)") { try range(wrong) }
+        }
+        #expect(InternetBox.Firewall.ports(51820) == 51820...51820)
+        #expect(InternetBox.Firewall.ports("51000-52000") == 51000...52000)
+        #expect(InternetBox.Firewall.ports(nil) == nil)
+        #expect(InternetBox.Firewall.ports(true) == nil)
+        #expect(InternetBox.Firewall.ports("") == nil)
+
+        let rule: JSONValue = [
+            "Id": "upnp_console", "Description": "", "Origin": "upnp", "Enable": true, "Protocol": 17,
+            "ExternalPort": "51000-52000", "InternalPort": "51820", "DestinationIPAddress": "192.168.1.30",
+            "SourcePrefix": "198.51.100.0/24",
+        ]
+        func changed(_ key: String, _ value: JSONValue) -> JSONValue {
+            .object((rule.objectValue ?? [:]).merging([key: value]) { $1 })
+        }
+        let decoded = PortForwardingRule(id: "upnp_console", json: rule)
+        #expect(decoded.name == "upnp_console", "no description: its ID")
+        #expect(decoded.origin == .upnp)
+        #expect(decoded.isShownOnWebPage)
+        #expect(decoded.forwardsUDP && !decoded.forwardsTCP)
+        #expect(decoded.externalPorts == 51000...52000)
+        #expect(decoded.sourcePrefix == "198.51.100.0/24")
+        for port in [51000, 51820, 52000] {
+            #expect(decoded.forwards(udpPort: port))
+            #expect(InternetBox.Firewall.forwardsUDP(rule, port: port))
+        }
+        #expect(!decoded.forwards(udpPort: 52001))
+        #expect(!InternetBox.Firewall.forwardsUDP(rule, port: 52001))
+        for other in [changed("Enable", false), changed("Protocol", "6"), changed("ExternalPort", "x")] {
+            #expect(!PortForwardingRule(id: "upnp_console", json: other).forwards(udpPort: 51820))
+            #expect(!InternetBox.Firewall.forwardsUDP(other, port: 51820))
+        }
+        #expect(InternetBox.Firewall.forwardsUDP(changed("Protocol", "6,17"), port: 51820))
+        #expect(PortForwardingRule(id: "x", json: ["Origin": "router"]).origin == nil)
+
+        let message = InternetBox.Firewall.wireGuardPortTaken(
+            [rule, ["Id": "webui_wireguard", "Description": "wireguard", "DestinationIPAddress": "192.168.1.20"]],
+            port: 51820)
+        #expect(
+            message
+                == "The VPN needs UDP port 51820, but port forwarding sends it to a device: “upnp_console” to 192.168.1.30, which the device opened itself with UPnP; “wireguard” to 192.168.1.20. The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rules off first. A device that opened the port itself may open it again while UPnP is on."
+        )
+    }
+
     @Test("Fixed IP addresses are checked before they're sent (01 › Devices)")
     func fixedAddresses() throws {
         let home = try #require(

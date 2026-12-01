@@ -41,6 +41,42 @@ actor EndpointRouter: RouterConnection {
     var endpoints: [String] { calls.map(\.endpoint) }
 }
 
+/// A router whose changes wait for each other, to show which are sent at once: each change waits until `count` changes
+/// have come, or 5 seconds have passed. `base` answers.
+actor GatedRouter: RouterConnection {
+    private let base: EndpointRouter
+    private let count: Int
+    private var changes = 0
+    private var waiting = 0
+    /// The most changes that waited at the same time.
+    private(set) var mostAtOnce = 0
+
+    init(waitingFor count: Int, base: EndpointRouter) {
+        self.count = count
+        self.base = base
+    }
+
+    func call(_ call: RouterCall) async throws -> RouterAnswer {
+        if !DemoRouter.isRead(call) {
+            changes += 1
+            waiting += 1
+            mostAtOnce = max(mostAtOnce, waiting)
+            let deadline = ContinuousClock.now + .seconds(5)
+            while changes < count, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            waiting -= 1
+        }
+        return try await base.call(call)
+    }
+
+    func download(path: String) async throws -> Data { try await base.download(path: path) }
+
+    func upload(path: String, field: String, filename: String, data: Data) async throws -> String {
+        try await base.upload(path: path, field: field, filename: filename, data: data)
+    }
+}
+
 extension InternetBox {
     /// Calls a function of the registry by its Python name, e.g. `call("wifi.set_network", ["ssid": "Home"])`.
     func call(_ name: String, _ arguments: [String: JSONValue] = [:]) async throws -> JSONValue {

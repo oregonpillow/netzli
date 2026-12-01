@@ -1,5 +1,5 @@
 {
- "pyinternetbox": "81a037826cd8c60098b7e6105d9497ff12cfab5b",
+ "pyinternetbox": "797c3cf107354d6a4012d476b0d75b45982c0d7d",
  "cases": [
   {
    "case": "devices.block(mac='aa-bb-cc-dd-ee-ff'): without a schedule",
@@ -507,7 +507,7 @@
    "error": "AA:BB:CC:DD:EE:FF is connected. Only offline devices can be removed; a connected one would reappear straight away."
   },
   {
-   "case": "devices.remove(mac='aa:bb:cc:dd:ee:ff'): with a reservation, a schedule and a time limit",
+   "case": "devices.remove(mac='aa:bb:cc:dd:ee:ff'): with reservations on both networks, a schedule and a time limit",
    "group": "devices",
    "method": "remove",
    "arguments": {
@@ -516,6 +516,8 @@
    "answers": [
     "{\"status\": {\"Active\": false, \"Key\": \"AA:BB:CC:DD:EE:FF\"}}",
     "{\"status\": [{\"IPAddress\": \"192.168.1.20\", \"MACAddress\": \"aa:bb:cc:dd:ee:ff\"}]}",
+    "{\"status\": true}",
+    "{\"status\": [{\"IPAddress\": \"10.128.0.20\", \"MACAddress\": \"aa:bb:cc:dd:ee:ff\"}]}",
     "{\"status\": true}",
     "{\"data\": {\"scheduleInfo\": {\"ID\": \"AA:BB:CC:DD:EE:FF\", \"enable\": true, \"override\": \"\", \"value\": \"Enable\"}}, \"status\": true}",
     "{\"status\": true}",
@@ -546,6 +548,24 @@
     {
      "verb": "POST",
      "path": "/sysbus/DHCPv4/Server/Pool/default:deleteStaticLease",
+     "body": {
+      "parameters": {
+       "MACAddress": "AA:BB:CC:DD:EE:FF"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/guest:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/guest:deleteStaticLease",
      "body": {
       "parameters": {
        "MACAddress": "AA:BB:CC:DD:EE:FF"
@@ -621,6 +641,105 @@
    "error": null
   },
   {
+   "case": "devices.remove(mac='AA:BB:CC:DD:EE:FF'): with a reservation on the guest Wi-Fi",
+   "group": "devices",
+   "method": "remove",
+   "arguments": {
+    "mac": "AA:BB:CC:DD:EE:FF"
+   },
+   "answers": [
+    "{\"status\": {\"Active\": false, \"Key\": \"AA:BB:CC:DD:EE:FF\"}}",
+    "{\"status\": [{\"IPAddress\": \"192.168.1.21\", \"MACAddress\": \"11:22:33:44:55:66\"}]}",
+    "{\"status\": [{\"IPAddress\": \"10.128.0.20\", \"MACAddress\": \"aa:bb:cc:dd:ee:ff\"}]}",
+    "{\"status\": true}",
+    "{\"status\": false}",
+    "{\"status\": true}",
+    "{\"data\": {\"ids\": []}, \"status\": null}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/ws",
+     "body": {
+      "service": "Devices.Device.AA:BB:CC:DD:EE:FF",
+      "method": "get",
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/default:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/guest:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/guest:deleteStaticLease",
+     "body": {
+      "parameters": {
+       "MACAddress": "AA:BB:CC:DD:EE:FF"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Scheduler:getSchedule",
+     "body": {
+      "parameters": {
+       "type": "ToD",
+       "ID": "AA:BB:CC:DD:EE:FF"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Scheduler:removeSchedules",
+     "body": {
+      "parameters": {
+       "type": "ToD",
+       "ID": "AA:BB:CC:DD:EE:FF"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/ToD:listMST",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/ws",
+     "body": {
+      "service": "Devices",
+      "method": "destroyDevice",
+      "parameters": {
+       "key": "AA:BB:CC:DD:EE:FF"
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
    "case": "devices.remove(mac='AA:BB:CC:DD:EE:FF'): without other settings",
    "group": "devices",
    "method": "remove",
@@ -630,6 +749,7 @@
    "answers": [
     "{\"status\": {\"Active\": false, \"Key\": \"AA:BB:CC:DD:EE:FF\"}}",
     "{\"status\": [{\"IPAddress\": \"192.168.1.21\", \"MACAddress\": \"11:22:33:44:55:66\"}]}",
+    "{\"status\": null}",
     "{\"status\": false}",
     "{\"status\": true}",
     "{\"data\": {\"ids\": [\"112233445566\"]}, \"status\": null}",
@@ -649,6 +769,14 @@
     {
      "verb": "POST",
      "path": "/sysbus/DHCPv4/Server/Pool/default:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/guest:getStaticLeases",
      "body": {
       "parameters": {}
      },
@@ -2242,10 +2370,19 @@
     "hours": 4
    },
    "answers": [
+    "{\"data\": {\"ConfigurationMode\": false, \"Enable\": true, \"WPSEnable\": true}, \"status\": null}",
     "{\"status\": true}",
     "{\"status\": true}"
    ],
    "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": false
+    },
     {
      "verb": "POST",
      "path": "/sysbus/NMC/Guest:set",
@@ -2278,10 +2415,19 @@
     "enable": true
    },
    "answers": [
+    "{\"data\": {\"ConfigurationMode\": false, \"Enable\": true, \"WPSEnable\": true}, \"status\": null}",
     "{\"status\": true}",
     "{\"status\": true}"
    ],
    "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": false
+    },
     {
      "verb": "POST",
      "path": "/sysbus/NMC/Guest:set",
@@ -2329,6 +2475,28 @@
     }
    ],
    "error": null
+  },
+  {
+   "case": "wifi.set_guest_enabled(enable=True): Wi-Fi off",
+   "group": "wifi",
+   "method": "set_guest_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"data\": {\"ConfigurationMode\": false, \"Enable\": false, \"WPSEnable\": true}, \"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": false
+    }
+   ],
+   "error": "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first with set_enabled(True)."
   },
   {
    "case": "wifi.set_guest_network(ssid='Friends')",
@@ -2878,7 +3046,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 0
     },
     {
      "verb": "POST",
@@ -2886,7 +3055,8 @@
      "body": {
       "parameters": {}
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     },
     {
      "verb": "POST",
@@ -2900,7 +3070,8 @@
        "PassPhrase": "Old-Password-1"
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     },
     {
      "verb": "POST",
@@ -2922,7 +3093,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 2
     }
    ],
    "error": null
@@ -2987,7 +3159,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 0
     },
     {
      "verb": "POST",
@@ -2995,7 +3168,8 @@
      "body": {
       "parameters": {}
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     },
     {
      "verb": "POST",
@@ -3017,7 +3191,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 2
     }
    ],
    "error": null
@@ -3086,7 +3261,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 0
     },
     {
      "verb": "POST",
@@ -3094,7 +3270,8 @@
      "body": {
       "parameters": {}
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     },
     {
      "verb": "POST",
@@ -3108,7 +3285,8 @@
        "PassPhrase": "New-Password-2"
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     },
     {
      "verb": "POST",
@@ -3130,10 +3308,111 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 2
     }
    ],
    "error": null
+  },
+  {
+   "case": "wifi.set_network(ssid='MyHome'): the 6 GHz network can't be read",
+   "group": "wifi",
+   "method": "set_network",
+   "arguments": {
+    "ssid": "MyHome"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wl1\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wl1\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wlguest2\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wlguest2\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": null}",
+    {
+     "http_status": 500,
+     "body": "{\"errors\": [{\"description\": \"Function execution failed\", \"error\": 196639, \"info\": \"set\"}], \"status\": null}"
+    },
+    "{\"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/guest:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wl0:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "wl0": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 0
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/SSW/DataElements/Network/SSID:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true,
+     "task": 1
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wl1:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "wl1": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 2
+    }
+   ],
+   "error": "500 Server Error: None for url: https://internetbox.swisscom.ch/sysbus/SSW/DataElements/Network/SSID:get\nRouter says: Function execution failed (set)"
   },
   {
    "case": "wifi.set_network(ssid='Home-2.4', band='2.4GHz'): one band",
@@ -3202,7 +3481,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 0
     }
    ],
    "error": null
@@ -3276,7 +3556,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 0
     },
     {
      "verb": "POST",
@@ -3284,7 +3565,8 @@
      "body": {
       "parameters": {}
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     },
     {
      "verb": "POST",
@@ -3298,7 +3580,8 @@
        "PassPhrase": "New-Password-2"
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     }
    ],
    "error": null
@@ -3372,7 +3655,8 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 0
     },
     {
      "verb": "POST",
@@ -3380,7 +3664,8 @@
      "body": {
       "parameters": {}
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     },
     {
      "verb": "POST",
@@ -3394,7 +3679,8 @@
        "PassPhrase": "Old-Password-1"
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 1
     }
    ],
    "error": null
@@ -3800,7 +4086,10 @@
    "answers": [
     "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wl1\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wl1\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
     "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wlguest2\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wlguest2\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
-    "{\"status\": false}"
+    "{\"status\": false}",
+    "{\"status\": {\"guest6g\": {\"Band\": \"6\", \"PersistentEnable\": false}, \"priv5g\": {\"Band\": \"5\", \"PersistentEnable\": true}, \"priv6g\": {\"Band\": \"6\", \"PersistentEnable\": true}}}",
+    "{\"status\": true}",
+    "{\"status\": null}"
    ],
    "calls": [
     {
@@ -3847,10 +4136,171 @@
        }
       }
      },
-     "auth": true
+     "auth": true,
+     "task": 0
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/SSW/DataElements/Network/SSID:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true,
+     "task": 1
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/SSW/DataElements/Network/SSID/priv6g:set",
+     "body": {
+      "parameters": {
+       "Enable": true,
+       "PersistentEnable": true,
+       "SSID": "MyHome",
+       "SSIDAdvertisementEnabled": true,
+       "PassPhrase": "Old-Password-1"
+      }
+     },
+     "auth": true,
+     "task": 1
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wl1:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "wl1": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 2
     }
    ],
    "error": "The router didn't accept the settings for wl0."
+  },
+  {
+   "case": "wifi.set_network(ssid='MyHome'): 2.4 GHz refused",
+   "group": "wifi",
+   "method": "set_network",
+   "arguments": {
+    "ssid": "MyHome"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wl1\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wl1\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wlguest2\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wlguest2\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": null}",
+    "{\"status\": {\"guest6g\": {\"Band\": \"6\", \"PersistentEnable\": false}, \"priv5g\": {\"Band\": \"5\", \"PersistentEnable\": true}, \"priv6g\": {\"Band\": \"6\", \"PersistentEnable\": true}}}",
+    "{\"status\": true}",
+    "{\"errors\": [{\"description\": \"Function execution failed\", \"error\": 196639, \"info\": \"set\"}], \"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/guest:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wl0:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "wl0": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 0
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/SSW/DataElements/Network/SSID:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true,
+     "task": 1
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/SSW/DataElements/Network/SSID/priv6g:set",
+     "body": {
+      "parameters": {
+       "Enable": true,
+       "PersistentEnable": true,
+       "SSID": "MyHome",
+       "SSIDAdvertisementEnabled": true,
+       "PassPhrase": "Old-Password-1"
+      }
+     },
+     "auth": true,
+     "task": 1
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wl1:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "wl1": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 2
+    }
+   ],
+   "error": "The router didn't accept the settings for wl1: Function execution failed"
   },
   {
    "case": "wifi.set_steering_enabled(enable=True)",
@@ -4006,6 +4456,72 @@
     }
    ],
    "error": null
+  },
+  {
+   "case": "wifi.station_stats(id='1')",
+   "group": "wifi",
+   "method": "station_stats",
+   "arguments": {
+    "id": "1"
+   },
+   "answers": [
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wl1:getStationStats",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.station_stats(id='wlguest2')",
+   "group": "wifi",
+   "method": "station_stats",
+   "arguments": {
+    "id": "wlguest2"
+   },
+   "answers": [
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wlguest2:getStationStats",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.station_stats(id='wl0:getMIBs')",
+   "group": "wifi",
+   "method": "station_stats",
+   "arguments": {
+    "id": "wl0:getMIBs"
+   },
+   "answers": [],
+   "calls": [],
+   "error": "An access point is a number or a name such as \"wlguest2\", got 'wl0:getMIBs'"
+  },
+  {
+   "case": "wifi.station_stats(id=-1)",
+   "group": "wifi",
+   "method": "station_stats",
+   "arguments": {
+    "id": -1
+   },
+   "answers": [],
+   "calls": [],
+   "error": "An access point is a number or a name such as \"wlguest2\", got -1"
   },
   {
    "case": "wifi.status()",
@@ -4495,7 +5011,7 @@
     "{\"status\": {\"WireGuard.Server.1.Client.\": {}, \"WireGuard.Server.1.Client.1.\": {\"Alias\": \"laptop\", \"Enable\": true, \"IntranetAccess\": true}}}",
     "{\"data\": {\"Address\": \"192.168.1.1\"}, \"status\": null}",
     "{\"data\": {\"IPAddress\": \"203.0.113.5\"}, \"status\": true}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}",
     "{\"status\": true}",
     "{\"status\": \"[Interface]\\nPrivateKey = cHJpdmF0ZS1rZXk=\\nAddress = 10.0.1.3/32\\nDNS = 192.168.1.1\\n\\n[Peer]\\nPublicKey = cHVibGljLWtleQ==\\nAllowedIPs = 0.0.0.0/0\\nEndpoint = 203.0.113.5:51820\\n\"}"
@@ -4591,7 +5107,7 @@
     "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
     "{\"status\": {\"WireGuard.Server.1.Client.\": {}, \"WireGuard.Server.1.Client.1.\": {\"Alias\": \"laptop\", \"Enable\": true, \"IntranetAccess\": true}}}",
     "{\"data\": {\"Address\": \"192.168.1.1\"}, \"status\": null}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}",
     "{\"status\": true}",
     "{\"status\": \"[Interface]\\nPrivateKey = cHJpdmF0ZS1rZXk=\\nAddress = 10.0.1.3/32\\nDNS = 192.168.1.1\\n\\n[Peer]\\nPublicKey = cHVibGljLWtleQ==\\nAllowedIPs = 0.0.0.0/0\\nEndpoint = 203.0.113.5:51820\\n\"}"
@@ -4680,7 +5196,7 @@
     "{\"data\": {\"IPAddress\": \"203.0.113.5\"}, \"status\": true}",
     "{\"status\": {\"WireGuard.Server.\": {}}}",
     "{\"status\": true}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}",
     "{\"status\": true}",
     "{\"status\": \"[Interface]\\nPrivateKey = cHJpdmF0ZS1rZXk=\\nAddress = 10.0.1.3/32\\nDNS = 192.168.1.1\\n\\n[Peer]\\nPublicKey = cHVibGljLWtleQ==\\nAllowedIPs = 0.0.0.0/0\\nEndpoint = 203.0.113.5:51820\\n\"}"
@@ -4791,7 +5307,7 @@
     "{\"status\": {\"WireGuard.Server.1.Client.\": {}, \"WireGuard.Server.1.Client.1.\": {\"Alias\": \"laptop\", \"Enable\": true, \"IntranetAccess\": true}}}",
     "{\"data\": {\"Address\": \"192.168.1.1\"}, \"status\": null}",
     "{\"data\": {\"IPAddress\": \"203.0.113.5\"}, \"status\": true}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}",
     "{\"status\": true}",
     "{\"status\": true}",
@@ -4895,7 +5411,7 @@
     "{\"status\": {\"WireGuard.Server.1.Client.\": {}, \"WireGuard.Server.1.Client.1.\": {\"Alias\": \"laptop\", \"Enable\": true, \"IntranetAccess\": true}}}",
     "{\"data\": {\"Address\": \"192.168.1.1\"}, \"status\": null}",
     "{\"data\": {\"IPAddress\": \"203.0.113.5\"}, \"status\": true}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}",
     {
      "http_status": 500,
@@ -5129,7 +5645,7 @@
     "{\"status\": {\"WireGuard.Server.1.Client.\": {}, \"WireGuard.Server.1.Client.1.\": {\"Alias\": \"laptop\", \"Enable\": true, \"IntranetAccess\": true}}}",
     "{\"data\": {\"Address\": \"192.168.1.1\"}, \"status\": null}",
     "{\"data\": {\"IPAddress\": \"203.0.113.5\"}, \"status\": true}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"vpn\", \"Enable\": false}}}"
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"vpn\", \"Enable\": false, \"ListenPort\": 51820}}}"
    ],
    "calls": [
     {
@@ -5463,13 +5979,31 @@
    },
    "answers": [
     "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {\"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}"
    ],
    "calls": [
     {
      "verb": "POST",
      "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
      "body": {
       "parameters": {}
      },
@@ -5543,14 +6077,32 @@
    "answers": [
     "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
     "{\"status\": {\"WireGuard.Server.\": {}}}",
+    "{\"status\": {}}",
+    "{\"status\": {\"WireGuard.Server.\": {}}}",
     "{\"status\": true}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}"
    ],
    "calls": [
     {
      "verb": "POST",
      "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
      "body": {
       "parameters": {}
      },
@@ -5626,7 +6178,9 @@
    },
    "answers": [
     "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
-    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"vpn\", \"Enable\": false}}}"
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"vpn\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"vpn\", \"Enable\": false, \"ListenPort\": 51820}}}"
    ],
    "calls": [
     {
@@ -5644,9 +6198,411 @@
       "parameters": {}
      },
      "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
     }
    ],
    "error": "pyinternetbox uses the WireGuard server named 'default', but the router's servers are: 'vpn'."
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): a rule for its port",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {\"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}, \"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The WireGuard server needs UDP port 51820, but port forwarding sends it to a device: 'wireguard' to 192.168.1.30. The router doesn't reliably refuse this: the server or the rule may stop working without an error. Turn the rule off first, e.g. with firewall.enable_port_forwarding('wireguard', False)."
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): a rule for its port, TCP and UDP",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"6,17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The WireGuard server needs UDP port 51820, but port forwarding sends it to a device: 'wireguard' to 192.168.1.30. The router doesn't reliably refuse this: the server or the rule may stop working without an error. Turn the rule off first, e.g. with firewall.enable_port_forwarding('wireguard', False)."
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): a rule for a range with its port",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51000-52000\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51000-52000\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The WireGuard server needs UDP port 51820, but port forwarding sends it to a device: 'wireguard' to 192.168.1.30. The router doesn't reliably refuse this: the server or the rule may stop working without an error. Turn the rule off first, e.g. with firewall.enable_port_forwarding('wireguard', False)."
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): a rule for its port, TCP only",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server/default:_set",
+     "body": {
+      "parameters": {
+       "parameters": {
+        "Enable": true
+       }
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): a rule for its port that's off",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": false, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Disabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server/default:_set",
+     "body": {
+      "parameters": {
+       "parameters": {
+        "Enable": true
+       }
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): a port a device opened itself",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": {\"upnp_1\": {\"Description\": \"WireGuard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51820\", \"Id\": \"upnp_1\", \"InternalPort\": \"51820\", \"Origin\": \"upnp\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The WireGuard server needs UDP port 51820, but port forwarding sends it to a device: 'WireGuard' to 192.168.1.30, which the device opened itself with UPnP. The router doesn't reliably refuse this: the server or the rule may stop working without an error. Turn the rule off first, e.g. with firewall.enable_port_forwarding('WireGuard', False). A device that opened the port itself may open it again while UPnP is on (see firewall.set_upnp_enabled())."
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): a server on another port",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51821}}}",
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51821}}}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server/default:_set",
+     "body": {
+      "parameters": {
+       "parameters": {
+        "Enable": true
+       }
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wireguard.set_server_enabled(enable=True): no server yet, a rule for the usual port",
+   "group": "wireguard",
+   "method": "set_server_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}}}",
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The WireGuard server needs UDP port 51820, but port forwarding sends it to a device: 'wireguard' to 192.168.1.30. The router doesn't reliably refuse this: the server or the rule may stop working without an error. Turn the rule off first, e.g. with firewall.enable_port_forwarding('wireguard', False)."
   },
   {
    "case": "firewall.delete_dmz()",
@@ -5723,6 +6679,628 @@
     }
    ],
    "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='minecraft', enable=False)",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "minecraft",
+    "enable": false
+   },
+   "answers": [
+    "{\"status\": {\"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}, \"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": true, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "webui_minecraft",
+       "description": "minecraft",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": false,
+       "protocol": "6",
+       "destinationIPAddress": "192.168.1.20",
+       "internalPort": "25565",
+       "externalPort": "25565"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='webui_minecraft'): by its ID",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "webui_minecraft"
+   },
+   "answers": [
+    "{\"status\": {\"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "webui_minecraft",
+       "description": "minecraft",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": true,
+       "protocol": "6",
+       "destinationIPAddress": "192.168.1.20",
+       "internalPort": "25565",
+       "externalPort": "25565"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='minecraft'): a range, from some addresses only",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "minecraft"
+   },
+   "answers": [
+    "{\"status\": {\"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"8000-8010\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"9000\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"198.51.100.0/24\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "webui_minecraft",
+       "description": "minecraft",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "198.51.100.0/24",
+       "enable": true,
+       "protocol": "6",
+       "destinationIPAddress": "192.168.1.20",
+       "internalPort": "9000",
+       "externalPort": "8000-8010"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='Xbox', enable=False): a port a device opened itself",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "Xbox",
+    "enable": false
+   },
+   "answers": [
+    "{\"status\": {\"upnp_3074\": {\"Description\": \"Xbox\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"3074\", \"Id\": \"upnp_3074\", \"InternalPort\": \"3074\", \"Origin\": \"upnp\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}, \"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "upnp_3074",
+       "description": "Xbox",
+       "persistent": true,
+       "origin": "upnp",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": false,
+       "protocol": "6",
+       "destinationIPAddress": "192.168.1.20",
+       "internalPort": "3074",
+       "externalPort": "3074",
+       "UPnPV1Compat": true
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='wireguard'): the VPN's port, the VPN off",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "wireguard"
+   },
+   "answers": [
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": false, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Disabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "webui_wireguard",
+       "description": "wireguard",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": true,
+       "protocol": "17",
+       "destinationIPAddress": "192.168.1.30",
+       "internalPort": "51820",
+       "externalPort": "51820"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='wireguard'): the VPN's port, the VPN on",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "wireguard"
+   },
+   "answers": [
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": false, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Disabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": true, \"ListenPort\": 51820}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The router's WireGuard VPN server is on and needs UDP port 51820, so port forwarding can't send it to a device. Forward only TCP, or another port, or turn the VPN server off first with wireguard.set_server_enabled(False)."
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='wireguard'): a range with the VPN's port, the VPN on",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "wireguard"
+   },
+   "answers": [
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": false, \"ExternalPort\": \"51800-51900\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Disabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": true, \"ListenPort\": 51820}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The router's WireGuard VPN server is on and needs UDP port 51820, so port forwarding can't send it to a device. Forward only TCP, or another port, or turn the VPN server off first with wireguard.set_server_enabled(False)."
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='wireguard'): the VPN on another port",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "wireguard"
+   },
+   "answers": [
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": false, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Disabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": true, \"ListenPort\": 51821}}}",
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "webui_wireguard",
+       "description": "wireguard",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": true,
+       "protocol": "17",
+       "destinationIPAddress": "192.168.1.30",
+       "internalPort": "51820",
+       "externalPort": "51820"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='wireguard'): the VPN's port, WireGuard off",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "wireguard"
+   },
+   "answers": [
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": false, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Disabled\", \"UPnPV1Compat\": false}}}",
+    "{\"status\": {\"WireGuard.\": {\"Enable\": false, \"Status\": \"Disabled\"}}}",
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "webui_wireguard",
+       "description": "wireguard",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": true,
+       "protocol": "17",
+       "destinationIPAddress": "192.168.1.30",
+       "internalPort": "51820",
+       "externalPort": "51820"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='wireguard'): the VPN's port, a router without WireGuard",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "wireguard"
+   },
+   "answers": [
+    "{\"status\": {\"webui_wireguard\": {\"Description\": \"wireguard\", \"DestinationIPAddress\": \"192.168.1.30\", \"Enable\": false, \"ExternalPort\": \"51820\", \"Id\": \"webui_wireguard\", \"InternalPort\": \"51820\", \"Origin\": \"webui\", \"Protocol\": \"17\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Disabled\", \"UPnPV1Compat\": false}}}",
+    {
+     "http_status": 404,
+     "body": "{\"errors\": [{\"description\": \"Object or parameter not found\", \"error\": 196618, \"info\": \"_get\"}], \"status\": null}"
+    },
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "webui_wireguard",
+       "description": "wireguard",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": true,
+       "protocol": "17",
+       "destinationIPAddress": "192.168.1.30",
+       "internalPort": "51820",
+       "externalPort": "51820"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='toolkit'): no such rule",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "toolkit"
+   },
+   "answers": [
+    "{\"status\": {\"internal_toolkit\": {\"Description\": \"toolkit\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": false, \"ExternalPort\": \"25565\", \"Id\": \"internal_toolkit\", \"InternalPort\": \"25565\", \"Origin\": \"internal\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}, \"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "There's no port forwarding rule named 'toolkit'. The rules are: 'minecraft'."
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='internal_toolkit'): one of the router's own",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "internal_toolkit"
+   },
+   "answers": [
+    "{\"status\": {\"internal_toolkit\": {\"Description\": \"toolkit\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": false, \"ExternalPort\": \"25565\", \"Id\": \"internal_toolkit\", \"InternalPort\": \"25565\", \"Origin\": \"internal\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}, \"webui_minecraft\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_minecraft\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The port forwarding rule 'internal_toolkit' wasn't made in the web UI or with UPnP (its origin is 'internal'), and the web UI doesn't show it."
+  },
+  {
+   "case": "firewall.enable_port_forwarding(name='minecraft'): two rules of that name",
+   "group": "firewall",
+   "method": "enable_port_forwarding",
+   "arguments": {
+    "name": "minecraft"
+   },
+   "answers": [
+    "{\"status\": {\"upnp_3074\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"3074\", \"Id\": \"upnp_3074\", \"InternalPort\": \"3074\", \"Origin\": \"upnp\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}, \"webui_game\": {\"Description\": \"minecraft\", \"DestinationIPAddress\": \"192.168.1.20\", \"Enable\": true, \"ExternalPort\": \"25565\", \"Id\": \"webui_game\", \"InternalPort\": \"25565\", \"Origin\": \"webui\", \"Protocol\": \"6\", \"SourceInterface\": \"data\", \"SourcePrefix\": \"\", \"Status\": \"Enabled\", \"UPnPV1Compat\": false}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:getPortForwarding",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "Several port forwarding rules are named 'minecraft': give the ID of one of them: 'upnp_3074', 'webui_game'."
   },
   {
    "case": "firewall.ipv6_level()",
@@ -5869,10 +7447,28 @@
     "external_port": "25565"
    },
    "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": true, \"ListenPort\": 51820}}}",
     "{\"status\": true}",
     "{\"status\": true}"
    ],
    "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
     {
      "verb": "POST",
      "path": "/sysbus/Firewall:setPortForwarding",
@@ -5963,10 +7559,19 @@
     "protocol": "udp"
    },
    "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": false, \"Status\": \"Disabled\"}}}",
     "{\"status\": true}",
     "{\"status\": true}"
    ],
    "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
     {
      "verb": "POST",
      "path": "/sysbus/Firewall:setPortForwarding",
@@ -6009,10 +7614,28 @@
     "internal_port": "27015"
    },
    "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": false, \"ListenPort\": 51820}}}",
     "{\"status\": true}",
     "{\"status\": true}"
    ],
    "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
     {
      "verb": "POST",
      "path": "/sysbus/Firewall:setPortForwarding",
@@ -6029,6 +7652,86 @@
        "destinationIPAddress": "192.168.1.40",
        "externalPort": "27015-27030",
        "internalPort": "27015"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:commit",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "firewall.set_port_forwarding(name='wireguard', destination_ip='192.168.1.30', external_port='51820', protocol='udp'): the VPN's port, the VPN on",
+   "group": "firewall",
+   "method": "set_port_forwarding",
+   "arguments": {
+    "name": "wireguard",
+    "destination_ip": "192.168.1.30",
+    "external_port": "51820",
+    "protocol": "udp"
+   },
+   "answers": [
+    "{\"status\": {\"WireGuard.\": {\"Enable\": true, \"Status\": \"Enabled\"}}}",
+    "{\"status\": {\"WireGuard.Server.\": {}, \"WireGuard.Server.1.\": {\"Alias\": \"default\", \"Enable\": true, \"ListenPort\": 51820}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/WireGuard/Server:_get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "The router's WireGuard VPN server is on and needs UDP port 51820, so port forwarding can't send it to a device. Forward only TCP, or another port, or turn the VPN server off first with wireguard.set_server_enabled(False)."
+  },
+  {
+   "case": "firewall.set_port_forwarding(name='wireguard', destination_ip='192.168.1.30', external_port='51820', protocol='tcp'): the VPN's port, TCP only",
+   "group": "firewall",
+   "method": "set_port_forwarding",
+   "arguments": {
+    "name": "wireguard",
+    "destination_ip": "192.168.1.30",
+    "external_port": "51820",
+    "protocol": "tcp"
+   },
+   "answers": [
+    "{\"status\": true}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/Firewall:setPortForwarding",
+     "body": {
+      "parameters": {
+       "id": "wireguard",
+       "description": "wireguard",
+       "persistent": true,
+       "origin": "webui",
+       "sourceInterface": "data",
+       "sourcePrefix": "",
+       "enable": true,
+       "protocol": "6",
+       "destinationIPAddress": "192.168.1.30",
+       "externalPort": "51820",
+       "internalPort": "51820"
       }
      },
      "auth": true
@@ -6310,6 +8013,136 @@
    "answers": [],
    "calls": [],
    "error": "Not a MAC address: 'AA:BB:CC:DD:EE'"
+  },
+  {
+   "case": "dhcp.change_static_lease(mac='aa:bb:cc:dd:ee:ff', ip='192.168.1.21')",
+   "group": "dhcp",
+   "method": "change_static_lease",
+   "arguments": {
+    "mac": "aa:bb:cc:dd:ee:ff",
+    "ip": "192.168.1.21"
+   },
+   "answers": [
+    "{\"status\": [{\"IPAddress\": \"192.168.1.20\", \"MACAddress\": \"aa:bb:cc:dd:ee:ff\"}]}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/default:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/default:setStaticLease",
+     "body": {
+      "parameters": {
+       "MACAddress": "AA:BB:CC:DD:EE:FF",
+       "IPAddress": "192.168.1.21"
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "dhcp.change_static_lease(mac='AA:BB:CC:DD:EE:FF', ip='10.128.0.21', pool='guest')",
+   "group": "dhcp",
+   "method": "change_static_lease",
+   "arguments": {
+    "mac": "AA:BB:CC:DD:EE:FF",
+    "ip": "10.128.0.21",
+    "pool": "guest"
+   },
+   "answers": [
+    "{\"status\": [{\"IPAddress\": \"10.128.0.20\", \"MACAddress\": \"11:22:33:44:55:66\"}, {\"IPAddress\": \"10.128.0.30\", \"MACAddress\": \"aa:bb:cc:dd:ee:ff\"}]}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/guest:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/guest:setStaticLease",
+     "body": {
+      "parameters": {
+       "MACAddress": "AA:BB:CC:DD:EE:FF",
+       "IPAddress": "10.128.0.21"
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "dhcp.change_static_lease(mac='AA:BB:CC:DD:EE:FF', ip='192.168.1.21'): no reservation",
+   "group": "dhcp",
+   "method": "change_static_lease",
+   "arguments": {
+    "mac": "AA:BB:CC:DD:EE:FF",
+    "ip": "192.168.1.21"
+   },
+   "answers": [
+    "{\"status\": [{\"IPAddress\": \"192.168.1.20\", \"MACAddress\": \"11:22:33:44:55:66\"}]}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/default:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "AA:BB:CC:DD:EE:FF has no reserved IP address in the 'default' pool. Reserve one with add_static_lease()."
+  },
+  {
+   "case": "dhcp.change_static_lease(mac='AA:BB:CC:DD:EE:FF', ip='192.168.1.21'): no reservations at all",
+   "group": "dhcp",
+   "method": "change_static_lease",
+   "arguments": {
+    "mac": "AA:BB:CC:DD:EE:FF",
+    "ip": "192.168.1.21"
+   },
+   "answers": [
+    "{\"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/DHCPv4/Server/Pool/default:getStaticLeases",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "AA:BB:CC:DD:EE:FF has no reserved IP address in the 'default' pool. Reserve one with add_static_lease()."
+  },
+  {
+   "case": "dhcp.change_static_lease(mac='AA:BB:CC:DD:EE:FF', ip='192.168.1.21', pool='office')",
+   "group": "dhcp",
+   "method": "change_static_lease",
+   "arguments": {
+    "mac": "AA:BB:CC:DD:EE:FF",
+    "ip": "192.168.1.21",
+    "pool": "office"
+   },
+   "answers": [],
+   "calls": [],
+   "error": "pool must be one of ['default', 'guest'], got 'office'"
   },
   {
    "case": "dhcp.delete_static_lease(mac='aa:bb:cc:dd:ee:ff')",

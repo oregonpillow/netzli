@@ -28,7 +28,7 @@ Not possible: the traffic of each wired device when several share a port; traffi
 | S4 | Home network counters | `/sysbus/NeMo/Intf/bridge:getNetDevStats` | the same, for the bridge | yes |
 | S5 | Port history | `/ws` `Devices.Device.ETH<n>:getEventLog` `{"type": "network"}` (`events.log("ETH<n>")`) | 72 samples, every 15 s: the port's counters. Empty for ports without a link. | yes |
 | S6 | Wi-Fi device history | `/ws` `Devices.Device.<MAC>:getEventLog` `{"type": "network"}` (`events.log(mac)`) | 100 samples, every 15 s: counters plus `SignalStrength`, `SignalNoiseRatio`, `Noise`. None for devices on the guest Wi-Fi (08 › H11) | yes |
-| S7 | Wi-Fi devices now | `/sysbus/NeMo/Intf/wl<n>:getStationStats` (`wifi.station_stats(id)`), for each main access point; not the guest ones (*Guest Wi-Fi*) | every connected device on that access point: counters, link rates, signal, MCS, standard, how long connected | yes |
+| S7 | Wi-Fi devices now | `/sysbus/NeMo/Intf/wl<n>:getStationStats` (`wifi.station_stats(id)`, which takes the access point's name since pyinternetbox 0.4.0), for each main access point; not the guest ones yet (*Guest Wi-Fi*) | every connected device on that access point: counters, link rates, signal, MCS, standard, how long connected | yes |
 | S8 | Router health | event channel: `Devices.Device.HGW` `sysinfo` (with `data: {"types": "sysinfo"}`) and `cpu` | sysinfo every 5 s; cpu now and then (08 › H6) | yes |
 | S9 | Device events | event channel: `Devices.Device` `wifi_device_updated`, `eth_device_updated` | a device's entry when it changes, e.g. connects | yes |
 | S10 | Temperatures | `/sysbus/Temperature/Sensor:get` (`temperature.sensor`) | each sensor's `Value` (°C) and `Status` | yes |
@@ -205,7 +205,7 @@ On the Normal pace, Live › Now makes about 2.2 requests a second on an Interne
 
 ## Guest Wi-Fi
 
-pyinternetbox's `wifi.station_stats(id)` only reaches the main access points (`wl<n>`), not the guest ones (`wlguest2` on the tested box). So in v1:
+Until pyinternetbox 0.4.0, `wifi.station_stats(id)` only reached the main access points (`wl<n>`), not the guest ones (`wlguest2` on the tested box). It takes an access point's name now, and so does the kit (`stationStats(accessPoint:)`), but the app doesn't read the guest ones yet: their live speeds are a step of their own after P4 (07, the owner's choice on 2026-12-01). Until then:
 
 - The breakdown's *Guest* row works: S3 (`sysbus.net_dev_stats`) takes any interface name.
 - Guest devices aren't in *Top devices*, except a device alone on the guest Wi-Fi (below).
@@ -214,7 +214,7 @@ pyinternetbox's `wifi.station_stats(id)` only reaches the main access points (`w
   - *Alone* means the only connected device on the guest Wi-Fi in the device list (`DeviceList.aloneOnGuestWiFi`), as the app last loaded it: at launch, back in the foreground, on another network, or after pull to refresh. A device that joins in between counts from the next load.
   - With nobody on it, the guest access point sent about 1 KB a minute and received nothing (2026-11-30, IB4-00, 15.21.36): that's all S3 adds to the device's own traffic.
 
-Live speeds for each guest device need `station_stats` to take an access point's name. That's a change in pyinternetbox first (02 › *Tools and pyinternetbox*), then here.
+Live speeds for each guest device need S7 for the guest access points, which the engine, the screens and the demo don't read yet. The kit can (above): that step comes after P4 (07).
 
 ## Wired devices
 
@@ -244,4 +244,4 @@ The router has a small processor (load average around 2.1 to 2.3 when idle, on t
 - **Traffic by app, website or connection.** The router's connection list (`Conntrack`) needs the `superadmin` account.
 - **Anything older than the router's buffers** (16 to 25 minutes), and **anything while the app is closed**. For weeks of history there's pyinternetbox's Prometheus exporter: mention it in *About*, don't rebuild it.
 - **Wi-Fi details of devices on a WLAN-Box**, for now.
-- **Live speeds of each guest Wi-Fi device**, for now, unless it's alone on the guest Wi-Fi (*Guest Wi-Fi*).
+- **Live speeds of each guest Wi-Fi device**, until the step after P4, unless it's alone on the guest Wi-Fi (*Guest Wi-Fi*).

@@ -101,7 +101,7 @@ final class DeviceTests: XCTestCase {
         XCTAssertTrue(app.buttons["schedule"].label.contains("Always"), app.buttons["schedule"].label)
     }
 
-    /// The address is checked before it's sent: in the home network, and not another device's.
+    /// The address is checked before it's sent: in the home network, and not another device's. Tapping it changes it.
     @MainActor
     func testFixedIPAddress() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "device:02:00:00:00:00:0D")
@@ -126,10 +126,33 @@ final class DeviceTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Fixed IP address"].waitForNonExistence(timeout: 10))
         expect(fixed, value: "1")
-        expect("192.168.0.60", in: app)
+        let address = app.buttons["fixedAddressRow"]
+        XCTAssertTrue(address.waitForExistence(timeout: 10))
+        XCTAssertTrue(address.label.contains("192.168.0.60"), address.label)
+        app.collectionViews.firstMatch.swipeUp()
+        screenshot("Fixed IP address on the device", of: app)
+
+        address.press(forDuration: 1)
+        let copy = app.buttons["Copy IP address"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "its menu copies it")
+        copy.tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+
+        address.tap()
+        XCTAssertTrue(app.navigationBars["Fixed IP address"].waitForExistence(timeout: 5))
+        expect("On the home network, 192.168.0.0/24.", in: app)
+        XCTAssertEqual(field.value as? String, "192.168.0.60")
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "the address it has")
+        field.replaceText(with: "192.168.0.61")
+        expect("On the home network, 192.168.0.0/24.", in: app)
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.navigationBars["Fixed IP address"].waitForNonExistence(timeout: 10))
+        expect(fixed, value: "1")
+        XCTAssertTrue(app.element(containing: "192.168.0.61").waitForExistence(timeout: 10))
+
         fixed.flip()
         expect(fixed, value: "0")
-        XCTAssertTrue(app.element(containing: "192.168.0.60").waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.element(containing: "192.168.0.61").waitForNonExistence(timeout: 10))
     }
 
     @MainActor

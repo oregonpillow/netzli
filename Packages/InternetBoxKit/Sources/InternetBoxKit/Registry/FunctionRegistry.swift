@@ -33,6 +33,15 @@ public struct Arguments: Sendable {
         return text
     }
 
+    /// A text, or a whole number as its digits, e.g. an access point's name or number.
+    public func stringOrInt(_ name: String) throws -> String {
+        switch value(name) {
+        case .string(let text)?: text
+        case .int(let number)?: String(number)
+        default: throw wrong(name, "a whole number or text")
+        }
+    }
+
     public func int(_ name: String, default fallback: Int? = nil) throws -> Int {
         guard let value = value(name) else {
             if let fallback { return fallback }
@@ -163,6 +172,12 @@ public enum FunctionRegistry {
                 mac: arguments.string("mac"), ip: arguments.string("ip"), pool: pool
             ).json
         },
+        "dhcp.change_static_lease": { box, arguments in
+            let pool = try InternetBox.DHCP.Pool(checking: arguments.optionalString("pool") ?? "default")
+            return try await box.dhcp.changeStaticLease(
+                mac: arguments.string("mac"), ip: arguments.string("ip"), pool: pool
+            ).json
+        },
         "dhcp.delete_static_lease": { box, arguments in
             let pool = try InternetBox.DHCP.Pool(checking: arguments.optionalString("pool") ?? "default")
             return try await box.dhcp.deleteStaticLease(mac: arguments.string("mac"), pool: pool).json
@@ -191,6 +206,13 @@ public enum FunctionRegistry {
         "events.unsubscribe": { box, arguments in
             try await box.events.unsubscribe(events: arguments.objectList("events"), id: arguments.int("id")).json
         },
+        // firewall
+        "firewall.enable_port_forwarding": { box, arguments in
+            try await box.firewall.enablePortForwarding(
+                name: arguments.string("name"), enable: arguments.bool("enable", default: true)
+            ).json
+        },
+        "firewall.port_forwarding": { box, _ in try await box.firewall.portForwarding().json },
         // http_service
         "http_service.current_user": { box, _ in try await box.httpService.currentUser().json },
         // lan
@@ -320,7 +342,12 @@ public enum FunctionRegistry {
             ).json
         },
         "wifi.ssid": { box, _ in try await box.wifi.ssid().json },
-        "wifi.station_stats": { box, arguments in try await box.wifi.stationStats(id: arguments.int("id")).json },
+        "wifi.station_stats": { box, arguments in
+            // As in pyinternetbox, a number, or a text of digits, is the access point "wl" and the number.
+            let id = try arguments.stringOrInt("id")
+            let isNumber = !id.isEmpty && id.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
+            return try await box.wifi.stationStats(accessPoint: isNumber ? "wl\(id)" : id).json
+        },
         "wifi.status": { box, _ in try await box.wifi.status().json },
         "wifi.summary": { box, _ in try JSONValue(encoding: await box.wifi.summary()) },
         // wireguard

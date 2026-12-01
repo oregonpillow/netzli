@@ -285,6 +285,12 @@ public enum DemoHousehold {
                 guard server["ListenPort"] != nil else { return server }
                 return server.setting("Enable", true).setting("Status", "Enabled")
             }
+        case "firewall.port_forwarding":
+            // The VPN is on, so no rule may send its port to a device (08 › H23).
+            return answer.mapped { rule in
+                guard rule["Id"] == "webui_wireguard" else { return rule }
+                return rule.setting("Enable", false).setting("Status", "Disabled")
+            }
         case "wireguard.client_status" where arguments["alias"]?.stringValue == "Thomas-Laptop":
             let connected = 3 * hour + 21 * 60
             return answer.mapped { stats in

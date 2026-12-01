@@ -440,7 +440,7 @@ private struct ActionsSection: View {
                 "devices.remove", arguments: ["mac": .string(mac)], key: "forget:\(mac)",
                 question: String(
                     localized:
-                        "Forget “\(DeviceRow.name(device))”? Its fixed IP address, schedule and daily time limit are deleted too. If it connects again, it shows up as a new device."
+                        "Forget “\(DeviceRow.name(device))”? Its fixed IP addresses, schedule and daily time limit are deleted too. If it connects again, it shows up as a new device."
                 ),
                 confirm: String(localized: "Forget")
             ) { try await $0.devices.remove(mac: mac) })

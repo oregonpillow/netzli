@@ -113,10 +113,14 @@ struct DemoHouseholdTests {
         #expect(TimeLimit(json: try await box.mst.config(id: "020000000002").body).summary == .noLimit)
     }
 
-    @Test("Remote access: two VPN devices with valid names, one connected")
+    @Test("Remote access: two VPN devices with valid names, one connected; no rule takes the VPN's port")
     func remoteAccess() async throws {
         let (box, _) = try Self.box(now: Self.tuesday(at: 12))
-        #expect(WireGuardServer.first(in: try await box.wireguard.serverStatus().body)?.isEnabled == true)
+        let server = try #require(WireGuardServer.first(in: try await box.wireguard.serverStatus().body))
+        #expect(server.isEnabled)
+        let rules = PortForwardingRule.list(in: try await box.firewall.portForwarding().body)
+        #expect(!rules.contains { $0.forwards(udpPort: server.listenPort ?? 51_820) }, "08 › H23")
+        #expect(rules.contains { $0.id == "webui_wireguard" && !$0.isEnabled })
         let clients = WireGuardClient.list(in: try await box.wireguard.clients().body)
         #expect(clients.map(\.alias) == ["Anna-iPhone", "Thomas-Laptop"])
         #expect(clients.allSatisfy { $0.alias.wholeMatch(of: /[a-zA-Z][a-zA-Z0-9_-]{2,15}/) != nil })

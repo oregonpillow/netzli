@@ -304,8 +304,12 @@ Since P2.9 the household's router (`DemoRouter.household(now:)`) answers Live's 
      "case": "wifi.set_guest_enabled(enable=True, hours=4)",
      "group": "wifi", "method": "set_guest_enabled",
      "arguments": {"enable": true, "hours": 4},
-     "answers": ["{\"status\": true}", "{\"status\": true}"],
+     "answers": [
+       "{\"data\": {\"ConfigurationMode\": false, \"Enable\": true, \"WPSEnable\": true}, \"status\": null}",
+       "{\"status\": true}", "{\"status\": true}"
+     ],
      "calls": [
+       {"verb": "POST", "path": "/sysbus/NMC/Wifi:get", "body": {"parameters": {}}, "auth": false},
        {"verb": "POST", "path": "/sysbus/NMC/Guest:set", "body": {"parameters": {"Enable": true}}, "auth": true},
        {"verb": "POST", "path": "/sysbus/NMC/WlanTimer:setActivationTimer",
         "body": {"parameters": {"InterfaceName": "guest", "Timeout": 4}}, "auth": true}
@@ -314,11 +318,12 @@ Since P2.9 the household's router (`DemoRouter.household(now:)`) answers Live's 
    }
    ```
 
-   - `auth`: whether pyinternetbox sent the call with the session (05's *Auth*: `devices.info` doesn't).
+   - `auth`: whether pyinternetbox sent the call with the session (05's *Auth*: `devices.info` and `wifi.status`, here `NMC/Wifi:get`, don't).
    - `answers`: the fake's answers in order, each the router's JSON as text, or `{"http_status": 500, "body": "…"}` for an HTTP error.
    - `error`: null, or the text of Python's `ValueError`.
    - `case`: the Python call, with a note after a colon where a method has several cases, e.g. `devices.block(mac='aa-bb-cc-dd-ee-ff'): without a schedule`.
-   - The export is the same on every run: keys sorted, also in the answers, `time.sleep` patched, and pyinternetbox's full commit. So CI can compare it.
+   - `task`: only on calls that pyinternetbox sends at once from a thread pool, e.g. `wifi.set_network`'s saves of each band: which task sent it, from 0. The export runs the tasks one after the other, in the order they were started, so each task's calls keep their order. The Swift test answers each task's next call by matching the request (`ScriptedConnection(steps:)`), and compares the calls in the export's order.
+   - The export is the same on every run: keys sorted, also in the answers, `time.sleep` patched, the thread pools run in order, and pyinternetbox's full commit. So CI can compare it.
 
    A Swift test runs each case through a `ScriptedConnection` with the same answers and checks that the calls are equal (JSON equality), or that an input check throws where Python raised. It runs every case whose function is registered; until P4, the parity test lists the functions still missing (07 › P0.9). This checks multi-step functions too, e.g. `wifi.set_network` reading the access points first. **No router function ships without a golden case.**
 
@@ -358,10 +363,11 @@ The scripts in `tools/` are about the app, so they live in this repository. They
 - `capture_fixtures.py` (P0.5): records the answers of the app's read functions from a real router, with personal data replaced, for decoder tests and demo mode. `ibox-probe --record` can do the same from the Swift side. It only reads, keeps the router's answers in memory only, and checks its work before writing: if anything personal is left, or replacing it changed a call other than in its arguments, MAC addresses and UUIDs (then `DemoRouter` couldn't find it), it fails and writes `<model>.local.json` instead, which git ignores. It lists the text it left that may still hold a name, for the owner's review.
 - `anonymize.py`: the rules for replacing personal data, the same as `Anonymizer.swift` (which `ibox-probe --record` uses). The same value gets the same stand-in everywhere, so the answers still fit together: secrets as `hide_secrets` finds them; names of devices and networks, but not the names the router gives devices itself (`Device`, models), which requests use; UUIDs; MAC addresses; e-mail addresses; public IPv4 addresses (private ones stay: they're the same in many homes); IPv6 addresses; public keys; user agents. The docstring has every rule. `Fixtures/anonymizer-sample.json` holds an input and this script's output for it: a Swift test checks that `Anonymizer` gives the same, and CI that the output is up to date (`--write-sample`).
 
-Changes to pyinternetbox itself are the owner's, like any new router function (AGENTS). Proposed so far, written up with what was seen in a `TODO.md` in the owner's pyinternetbox checkout (2026-11-29, not committed):
+Changes to pyinternetbox itself are the owner's, like any new router function (AGENTS). Proposals go into a `TODO.md` in the owner's pyinternetbox checkout, which isn't committed, with what was seen. Those of P0 to P3 are all in pyinternetbox 0.4.0 (2026-12-01):
 
-- A small fix to its docs: `docs/reference/without-password.md` lists `sysbus.net_dev_stats` as working without a password, but the router refuses it without a session (08 › H3), and the method logs in.
-- Logins blocked after too many wrong passwords (08 › H2): `APIClient._login` doesn't tell them from a wrong password, so the CLI and the MCP server say to check the password. With the wait from the answer's `waittime`, they could say how long to wait instead (03 › *Login*). And after a refused login, the next request sends the same password again.
-- Docstrings: `events.poll` says an empty poll answers after about 30 s, but it's 10 s (08 › H7); `events.log` could say what the log holds, and that it's empty for guest devices and devices that aren't connected (08 › H11).
-- The usage totals: `metrics.py` and `docs/exporter.md` describe `RxBytes` as what the router received from the device, but it's the device's download (08 › H8).
-- Later: `wifi.station_stats` taking an access point's name, so guest devices get live speeds (04 › *Guest Wi-Fi*).
+- Its docs: `docs/reference/without-password.md` listed `sysbus.net_dev_stats` as working without a password, but the router refuses it without a session (08 › H3).
+- Logins blocked after too many wrong passwords (08 › H2): `APIClient` tells them from a wrong password by the answer's `waittime` and says how long to wait (03 › *Login*), and a refused password isn't sent again.
+- Docstrings: an empty `events.poll` answers after about 10 s, not 30 s (08 › H7); `events.log` says what the log holds, and that it's empty for guest devices and devices that aren't connected (08 › H11).
+- The usage totals: `metrics.py` and `docs/exporter.md` described `RxBytes` as what the router received from the device, but it's the device's download (08 › H8).
+- `wifi.station_stats` takes an access point's name, so guest devices can get live speeds (04 › *Guest Wi-Fi*).
+- The VPN's port and port forwarding (08 › H23), with `firewall.enable_port_forwarding`; `dhcp.change_static_lease`; the guest Wi-Fi refused while Wi-Fi is off; `wifi.set_network` saving every band at once (08 › H21); and `devices.remove` deleting the guest Wi-Fi's fixed IP too (03 › *Quirks to keep*).

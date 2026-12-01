@@ -17,6 +17,8 @@ public struct InternetBox: Sendable {
     public var dyndns: DynDNS { DynDNS(connection: connection) }
     /// events.py
     public var events: Events { Events(connection: connection) }
+    /// firewall.py
+    public var firewall: Firewall { Firewall(connection: connection) }
     /// http_service.py
     public var httpService: HTTPService { HTTPService(connection: connection) }
     /// lan.py

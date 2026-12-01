@@ -271,6 +271,39 @@ struct RecordedAnswerTests {
         #expect(!encoded.contains("password"), "the model doesn't keep the password")
     }
 
+    @Test("Port forwarding rules")
+    func portForwarding() async throws {
+        let box = try Self.box()
+        let rules = PortForwardingRule.list(in: try await box.firewall.portForwarding().body)
+        #expect(rules.count == 7)
+        #expect(rules.first?.id == "internal_toolkit", "sorted by ID")
+
+        let routers = try #require(rules.first)
+        #expect(routers.origin == .internal)
+        #expect(!routers.isShownOnWebPage)
+        #expect(!routers.isEnabled)
+        #expect(routers.destinationIPAddress == nil)
+
+        let vpn = try #require(rules.first { $0.id == "webui_wireguard" })
+        #expect(vpn.name == "wireguard")
+        #expect(vpn.origin == .webUI)
+        #expect(vpn.isShownOnWebPage)
+        #expect(vpn.isEnabled)
+        #expect(vpn.forwardsUDP && !vpn.forwardsTCP)
+        #expect(vpn.externalPort == "51820")
+        #expect(vpn.internalPort == "51820")
+        #expect(vpn.externalPorts == 51820...51820)
+        #expect(vpn.destinationIPAddress == "192.168.0.233")
+        #expect(vpn.sourcePrefix == nil, "from anywhere")
+
+        let both = try #require(rules.first { $0.id == "webui_syncthing" })
+        #expect(both.forwardsTCP && both.forwardsUDP)
+        // Only this rule takes the VPN's port.
+        #expect(rules.filter { $0.forwards(udpPort: 51820) }.map(\.id) == ["webui_wireguard"])
+        #expect(rules.filter { $0.forwards(udpPort: 22000) }.map(\.id) == ["webui_syncthing"])
+        #expect(rules.filter { $0.forwards(udpPort: 443) }.isEmpty, "TCP only")
+    }
+
     @Test("Schedules and time limits, typed")
     func typedSchedules() async throws {
         let box = try Self.box()

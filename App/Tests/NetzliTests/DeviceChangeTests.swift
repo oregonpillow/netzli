@@ -124,7 +124,7 @@ struct DeviceChangeTests {
         #expect(RightNowButton.choice(for: schedule([])) == nil)
     }
 
-    @Test("A fixed IP address on the device's network, and turning it off again")
+    @Test("A fixed IP address on the device's network, changed in place, and turned off again")
     func fixedAddress() async throws {
         let home = try await ChangeTests.Household()
         let devices = home.router.devices
@@ -133,20 +133,28 @@ struct DeviceChangeTests {
         #expect(DevicesStore.pool(of: printer) == .default)
         #expect(devices.fixedAddress(of: Self.printer, in: .default) == nil)
 
-        let added = await home.changes.perform(
-            Change(
-                "dhcp.add_static_lease",
-                arguments: ["mac": .string(Self.printer), "ip": "192.168.0.60", "pool": "default"],
-                key: "fixedIP:\(Self.printer)"
-            ) { try await $0.dhcp.addStaticLease(mac: Self.printer, ip: "192.168.0.60", pool: .default) })
-        #expect(added.result != nil)
+        let add = FixedAddressSheet.change(mac: Self.printer, ip: "192.168.0.60", pool: .default, replacing: false)
+        #expect(add.function == "dhcp.add_static_lease")
+        #expect(add.arguments == ["mac": .string(Self.printer), "ip": "192.168.0.60", "pool": "default"])
+        #expect(add.key == "fixedIP:\(Self.printer)")
+        #expect(await home.changes.perform(add).result != nil)
         #expect(devices.fixedAddress(of: Self.printer, in: .default)?.ipAddress == "192.168.0.60")
+
+        // The router refuses a second one ("Lease is already static"): the sheet changes the one it has.
+        #expect(await home.changes.perform(add).result == nil)
+        let replace = FixedAddressSheet.change(mac: Self.printer, ip: "192.168.0.61", pool: .default, replacing: true)
+        #expect(replace.function == "dhcp.change_static_lease")
+        #expect(replace.key == "fixedIP:\(Self.printer)")
+        let (question, replaced) = await home.perform(replace)
+        #expect(question == nil, "it doesn't ask")
+        #expect(replaced.result != nil)
+        #expect(devices.fixedAddress(of: Self.printer, in: .default)?.ipAddress == "192.168.0.61")
 
         let delete = FixedAddressRows.delete(mac: Self.printer, pool: .default)
         #expect(delete.arguments == ["mac": .string(Self.printer), "pool": "default"])
         #expect(delete.key == "fixedIP:\(Self.printer)", "the device's switch shows its progress, also from Network")
-        let (question, deleted) = await home.perform(delete)
-        #expect(question == nil, "it doesn't ask")
+        let (deleteQuestion, deleted) = await home.perform(delete)
+        #expect(deleteQuestion == nil, "it doesn't ask")
         #expect(deleted.result != nil)
         #expect(devices.fixedAddress(of: Self.printer, in: .default) == nil)
 
