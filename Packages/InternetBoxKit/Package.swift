@@ -23,7 +23,7 @@ let package = Package(
         .executableTarget(name: "ibox-probe", dependencies: ["InternetBoxKit", "LiveMetrics"]),
         .testTarget(name: "InternetBoxKitTests", dependencies: ["InternetBoxKit", "DemoRouter"]),
         .testTarget(name: "LiveMetricsTests", dependencies: ["LiveMetrics", "InternetBoxKit", "DemoRouter"]),
-        .testTarget(name: "E2ETests", dependencies: ["InternetBoxKit"]),
+        .testTarget(name: "E2ETests", dependencies: ["InternetBoxKit", "DemoRouter"]),
     ],
     swiftLanguageModes: [.v6]
 )
