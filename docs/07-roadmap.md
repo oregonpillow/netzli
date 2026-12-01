@@ -136,7 +136,7 @@ Every change in the Everyday tier, made safely.
 - [x] **P3.4 More**: speed test and its saved results, restart with the "Restarting…" screen, lights, WireGuard (server switch; add a client with the QR code and the `.conf` file; on, off, reaching devices at home, delete), fixed IPs in Network, Internet blocking (*Add a device*). *2026-12-01: also Home's quick actions, where *Share Wi-Fi* moved from the Wi-Fi card. Turning off the VPN warns this iPhone when it isn't on the home network, and `scheduler.enable_device_schedule` is Internal now, as *Block internet* is the device's one switch (05, 08).*
 - [x] **P3.5 Port** the Everyday functions that change something (05: tier Everyday, action write or disruptive).
 - [x] **P3.6 Demo**: changes apply in memory, so read-back shows them.
-- [ ] **P3.7 E2E tests** for the changes (02 › *Testing*), each restoring what it changed. The agent writes them and runs them against `DemoRouter`; **[owner]** runs them on the router, and answers H4 (08) on the way.
+- [ ] **P3.7 E2E tests** for the changes (02 › *Testing*), each restoring what it changed. The agent writes them and runs them against `DemoRouter`; **[owner]** runs them on the router, and answers H4 (08) on the way. *2026-12-01: it waits for pyinternetbox's checks of the VPN's port (08 › H23; items 14 and 15 of its TODO), which the owner makes first. P3.7 then starts by moving to that pyinternetbox (`golden-requests.json`, 05): the kit follows `set_server_enabled`'s new check, as it's ported already, and the demo turns off its rule for UDP 51820, as it has the VPN on. On a router that forwards that port, e.g. the owner's, the E2E test of the VPN's switch then sees the refusal rather than turning the VPN on. The screens' part comes with P4.2.*
 
 **Done when**
 
@@ -151,7 +151,7 @@ Every change in the Everyday tier, made safely.
 The handful of Advanced settings (D3), behind Advanced mode. Nothing that 05 leaves out.
 
 - [ ] **P4.1 Wi-Fi radios** (01 › *Wi-Fi*): each radio's channel and width, its live load, interference and noise, *Find a better channel now*; the neighbouring networks scan; band steering on or off.
-- [ ] **P4.2 Security** (01 › *Security (A)*): the firewall levels for IPv4 and IPv6 (showing *Custom* without offering it), UPnP, port forwarding (add, edit, delete; offer a fixed IP first; also on the device screen), DMZ, and Home's alerts for the DMZ and UPnP.
+- [ ] **P4.2 Security** (01 › *Security (A)*): the firewall levels for IPv4 and IPv6 (showing *Custom* without offering it), UPnP, port forwarding (add, edit, delete; offer a fixed IP first; also on the device screen), DMZ, and Home's alerts for the DMZ and UPnP. The VPN and port forwarding don't take each other's port (01 › *Remote access*, *Security (A)*; 08 › H23): the question on each side, which turns the other off first; a clash that exists already, on Remote access; and pyinternetbox's function that turns a rule on or off (item 15 of its TODO), in 05's map as Advanced.
 - [ ] **P4.3 DNS servers for devices** (01 › *Network*), for IPv4 and IPv6.
 - [ ] **P4.4 Backups** (01 › *Router*): save to a file; restore from a file, with the "Restarting…" screen. They use the download and upload of 02 › *Connections*.
 - [ ] **P4.5 Port** the Advanced functions (05: tier Advanced), and any function of 05 not ported yet.
