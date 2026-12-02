@@ -3,8 +3,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// *Add a VPN device* (01 › More, *Remote access*): a name, whether it may reach the devices at home, and where it
-/// finds the router. Face ID or the passcode first, as the result shows its configuration: once, from memory, since
-/// the router doesn't keep its private key (`wireguard.add_client`'s result is secret).
+/// finds the router. Face ID or the passcode first, as the result shows its configuration (`wireguard.add_client`'s
+/// result is secret). The router doesn't keep its private key, so the app keeps the configuration, to show it again on
+/// the device's screen (07 › P3.8).
 struct AddVPNDeviceSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(RouterStore.self) private var router
@@ -17,8 +18,10 @@ struct AddVPNDeviceSheet: View {
     @State private var endpoint: String?
     @State private var choseEndpoint = false
     @State private var adding = false
-    /// The new device's configuration, shown once. It's kept nowhere else.
+    /// The new device's configuration.
     @State private var added: VPNConfiguration?
+    /// Whether this iPhone kept it, to show it again; if not, it's shown only now.
+    @State private var kept = false
 
     /// The DynDNS host names that are on: they follow the public IP address when it changes.
     private var hosts: [String] {
@@ -36,7 +39,9 @@ struct AddVPNDeviceSheet: View {
     var body: some View {
         NavigationStack {
             if let added {
-                VPNConfigurationView(configuration: added, serverIsOff: serverIsOff) { dismiss() }
+                VPNConfigurationView(
+                    configuration: added, note: kept ? .kept : .shownOnlyNow, serverIsOff: serverIsOff
+                ) { dismiss() }
             } else {
                 form
             }
@@ -142,6 +147,8 @@ struct AddVPNDeviceSheet: View {
         let name = name
         let outcome = await changes.perform(Self.change(name: name, endpoint: endpoint, reachesHome: reachesHome))
         if let text = outcome.result?.status?.stringValue {
+            // After the read-back, which deletes the configurations that no longer work.
+            kept = more.vpnConfigurations.keep(text, for: name)
             added = VPNConfiguration(name: name, text: text)
         }
     }
@@ -175,10 +182,13 @@ enum VPNNameProblem: Equatable {
     }
 }
 
-/// A VPN device's configuration, from `wireguard.add_client`: a secret, in memory only.
-struct VPNConfiguration: Transferable {
+/// A VPN device's configuration, from `wireguard.add_client` or the Keychain (`VPNConfigurations`): a secret, never in
+/// a file.
+struct VPNConfiguration: Transferable, Identifiable {
     var name: String
     var text: String
+
+    var id: String { name }
 
     /// To the WireGuard app as a `.conf` file, without a file on disk.
     static var transferRepresentation: some TransferRepresentation {
@@ -195,11 +205,32 @@ extension UTType {
     static let wireGuardConfiguration = UTType(importedAs: "com.wireguard.config.quick", conformingTo: .text)
 }
 
-/// The new VPN device's configuration (01 › More, *Remote access*): a QR code for the WireGuard app on another device,
-/// and *Send to WireGuard* for the one on this iPhone. It doesn't close in the background, unlike other secret screens:
-/// it's shown only once. The app switcher doesn't show it.
+/// A VPN device's configuration (01 › More, *Remote access*): a QR code for the WireGuard app on another device, and
+/// *Send to WireGuard* for the one on this iPhone. The app switcher doesn't show it. Just after adding the device, it
+/// doesn't close in the background, unlike other secret screens: it may be shown only now. Shown again from the
+/// device's screen, it does (`ShowVPNConfigurationButton`).
 struct VPNConfigurationView: View {
+    /// Where the configuration is kept, which its note says.
+    enum Note {
+        /// Just added, and kept on this iPhone.
+        case kept
+        /// Just added, but the Keychain refused to keep it.
+        case shownOnlyNow
+        /// Shown again, from the VPN device's screen.
+        case shownAgain
+
+        var text: LocalizedStringKey {
+            switch self {
+            case .kept:
+                "Keep it safe. It's kept on this iPhone only, so you can show it again on the VPN device's screen."
+            case .shownOnlyNow: "Keep it safe. It's shown only now: the router doesn't keep the private key."
+            case .shownAgain: "Keep it safe. It's kept on this iPhone only: the router doesn't keep the private key."
+            }
+        }
+    }
+
     var configuration: VPNConfiguration
+    var note: Note
     var serverIsOff: Bool
     var done: () -> Void
     @Environment(AppModel.self) private var app
@@ -228,9 +259,7 @@ struct VPNConfigurationView: View {
                     Label("Send to WireGuard", systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.borderedProminent)
-                Label(
-                    "Keep it safe. It's shown only now: the router doesn't keep the private key.",
-                    systemImage: "exclamationmark.shield")
+                Label(note.text, systemImage: "exclamationmark.shield")
                 if serverIsOff {
                     Label("The VPN is off. This device can connect once it's on.", systemImage: "info.circle")
                         .foregroundStyle(.secondary)
@@ -272,7 +301,7 @@ struct VPNConfigurationView: View {
                     AllowedIPs = 0.0.0.0/0
                     Endpoint = muellers.example.net:51820
                     """),
-            serverIsOff: true, done: {})
+            note: .kept, serverIsOff: true, done: {})
     }
     .environment(AppModel.preview())
 }

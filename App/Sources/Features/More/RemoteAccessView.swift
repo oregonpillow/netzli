@@ -162,7 +162,7 @@ struct VPNClientRow: View {
 }
 
 /// A VPN device's screen (01 › More, *Remote access*): its connection, whether it can connect and reach the devices at
-/// home, and *Delete*.
+/// home, *Show configuration* when this iPhone added it, and *Delete*.
 struct VPNClientView: View {
     var name: String
     @Environment(MoreStore.self) private var more
@@ -194,6 +194,13 @@ struct VPNClientView: View {
                     VPNClientSwitch(client: client, setting: .reachesHome)
                 } footer: {
                     Text("Without the devices at home, it uses only the internet, through your home.")
+                }
+                if more.vpnConfigurations.has(name) {
+                    Section {
+                        ShowVPNConfigurationButton(name: name)
+                    } footer: {
+                        Text("This iPhone kept it when it added the VPN device.")
+                    }
                 }
                 Section {
                     DeleteVPNClientButton(name: name, isScreen: true)
@@ -274,11 +281,60 @@ struct VPNClientSwitch: View {
     }
 }
 
+/// *Show configuration* on a VPN device's screen, when this iPhone kept it (07 › P3.8): after Face ID or the passcode,
+/// as a sheet that closes in the background, like other secret screens.
+struct ShowVPNConfigurationButton: View {
+    var name: String
+    @Environment(AppModel.self) private var app
+    @Environment(MoreStore.self) private var more
+    @State private var shown: VPNConfiguration?
+
+    var body: some View {
+        Button("Show configuration", systemImage: "qrcode") {
+            Task {
+                guard await app.secrets.unlock(reason: String(localized: "Show the VPN device's configuration")) else {
+                    return
+                }
+                guard let text = more.vpnConfigurations.configuration(of: name) else {
+                    // It's gone, so the button goes too.
+                    more.vpnConfigurations.reload()
+                    return
+                }
+                shown = VPNConfiguration(name: name, text: text)
+            }
+        }
+        .accessibilityIdentifier("showVPNConfiguration")
+        .sheet(item: $shown) { configuration in
+            KeptVPNConfigurationSheet(configuration: configuration)
+        }
+    }
+}
+
+/// The configuration this iPhone kept, shown again.
+private struct KeptVPNConfigurationSheet: View {
+    var configuration: VPNConfiguration
+    @Environment(MoreStore.self) private var more
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        NavigationStack {
+            VPNConfigurationView(
+                configuration: configuration, note: .shownAgain, serverIsOff: more.vpnServer.value?.isEnabled == false
+            ) { dismiss() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { dismiss() }
+        }
+    }
+}
+
 /// *Delete* for a VPN device, which asks first (01 › Safety): in its row's swipe actions and menu, and on its screen,
-/// which then closes.
+/// which then closes. The configuration this iPhone kept for it goes too.
 struct DeleteVPNClientButton: View {
     var name: String
     var isScreen = false
+    @Environment(MoreStore.self) private var more
     @Environment(ChangeCoordinator.self) private var changes
     @Environment(\.isOffline) private var isOffline
     @Environment(\.dismiss) private var dismiss
@@ -287,8 +343,9 @@ struct DeleteVPNClientButton: View {
         let phase = changes.phase(of: Self.change(name).key)
         let button = Button(role: .destructive) {
             Task {
-                let deleted = await changes.perform(Self.change(name)).result != nil
-                if deleted, isScreen { dismiss() }
+                guard await changes.perform(Self.change(name)).result != nil else { return }
+                more.vpnConfigurations.delete(name)
+                if isScreen { dismiss() }
             }
         } label: {
             if isScreen {
@@ -327,6 +384,14 @@ struct DeleteVPNClientButton: View {
     DemoPreview {
         NavigationStack {
             VPNClientView(name: "Anna-iPhone")
+        }
+    }
+}
+
+#Preview("VPN device added on this iPhone") {
+    DemoPreview {
+        NavigationStack {
+            VPNClientView(name: "Thomas-Laptop")
         }
     }
 }

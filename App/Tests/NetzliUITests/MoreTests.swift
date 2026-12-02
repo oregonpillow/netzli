@@ -213,8 +213,8 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(anna.exists)
     }
 
-    /// *Add a VPN device*: the name's rule, a name that's taken, then the configuration, once, as a QR code and *Send to
-    /// WireGuard*. The new device is in the list.
+    /// *Add a VPN device*: the name's rule, a name that's taken, then the configuration, as a QR code and *Send to
+    /// WireGuard*. The new device is in the list, and its screen can show the configuration again.
     @MainActor
     func testAddVPNDevice() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "remoteAccess")
@@ -245,10 +245,46 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(app.element("vpnQRCode").waitForExistence(timeout: 10))
         XCTAssertTrue(app.navigationBars["Lena-iPad"].exists)
         XCTAssertTrue(app.buttons["Send to WireGuard"].exists)
-        expect("Keep it safe. It's shown only now", in: app)
+        expect("Keep it safe. It's kept on this iPhone only, so you can show it again", in: app)
         screenshot("VPN configuration", of: app)
         app.navigationBars["Lena-iPad"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Add a VPN device"].waitForNonExistence(timeout: 5))
         expect("Lena-iPad", in: app, scrolling: true)
+        app.open("Lena-iPad")
+        let show = app.buttons["showVPNConfiguration"]
+        app.scroll(to: show)
+        XCTAssertTrue(show.exists)
+    }
+
+    /// A VPN device added on this iPhone: *Show configuration*, after Face ID or the passcode, in a sheet that closes
+    /// in the background. One added in the web interface has none.
+    @MainActor
+    func testShowVPNConfiguration() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "vpnClient:Thomas-Laptop")
+        app.launch()
+        let show = app.buttons["showVPNConfiguration"]
+        app.scroll(to: show)
+        XCTAssertTrue(show.waitForExistence(timeout: 10))
+        screenshot("VPN device added here", of: app)
+        show.tap()
+        enterPasscodeIfAsked()
+        let code = app.element("vpnQRCode")
+        XCTAssertTrue(code.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Send to WireGuard"].exists)
+        expect("Keep it safe. It's kept on this iPhone only: the router doesn't keep the private key.", in: app)
+        screenshot("VPN configuration again", of: app)
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(code.waitForNonExistence(timeout: 10), "it closes in the background")
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+
+        app.goBack()
+        app.open("Anna-iPhone")
+        XCTAssertTrue(app.navigationBars["Anna-iPhone"].waitForExistence(timeout: 5))
+        let delete = app.element("deleteVPNDevice")
+        app.scroll(to: delete)
+        XCTAssertTrue(delete.exists)
+        XCTAssertFalse(app.buttons["showVPNConfiguration"].exists, "added in the web interface")
     }
 }
