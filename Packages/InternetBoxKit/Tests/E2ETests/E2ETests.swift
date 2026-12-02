@@ -52,8 +52,12 @@ enum E2E {
 @Suite("End to end", .serialized)
 struct E2ETests {
     /// A locally administered MAC address, which no real device has: the changes give it a device, a fixed IP address,
-    /// a schedule and a time limit, so they never touch the router's own. (test_e2e.py: FAKE_MAC)
-    static let mac = "02:00:00:00:E2:E0"
+    /// a schedule and a time limit, so they never touch the router's own. pyinternetbox's (test_e2e.py: FAKE_MAC): the
+    /// router can keep a lease on a deleted fixed IP address, and then refuses the address to any other device until
+    /// the lease ends or the router restarts (03 › Quirks to keep). Both projects' tests take the same addresses, so
+    /// they share the made-up device. The recording gives the same address to the router's own interfaces, which
+    /// aren't in the home network's device list.
+    static let mac = "02:00:00:00:00:01"
     /// The name of what the changes add, e.g. a VPN device. (test_e2e.py: DUMMY_RULE)
     static let name = "netzli-e2e"
     /// Where the test's VPN device would find the router: a name reserved for examples (RFC 2606).
