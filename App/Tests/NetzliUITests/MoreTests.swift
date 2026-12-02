@@ -132,6 +132,63 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(app.element(containing: "192.168.0.53").waitForNonExistence(timeout: 10))
     }
 
+    /// (A) More › Network's DNS servers for devices (07 › P4.3): not without Advanced mode. With it: the household's
+    /// Pi-hole over IPv4 and the router over IPv6; an address checked as it's typed, saved without a question; a server
+    /// for IPv6 in its short form; and the router again.
+    @MainActor
+    func testDNSServers() {
+        let everyday = XCUIApplication.netzli("-reset", "-demo", "-open", "network")
+        everyday.launch()
+        expect("Router's address", in: everyday)
+        XCTAssertFalse(everyday.element(containing: "DNS servers for devices").exists)
+
+        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced", "-open", "network")
+        app.launch()
+        let ipv4 = app.buttons["dns-ipv4"]
+        let ipv6 = app.buttons["dns-ipv6"]
+        app.scroll(to: ipv6)
+        expect(ipv4, label: "IPv4, 192.168.0.53")
+        expect(ipv6, label: "IPv6, The router")
+        screenshot("Network, Advanced", of: app)
+
+        ipv4.tap()
+        XCTAssertTrue(app.navigationBars["DNS servers for IPv4"].waitForExistence(timeout: 5))
+        let save = app.buttons["saveDNS"]
+        XCTAssertFalse(save.isEnabled, "nothing changed")
+        let first = app.textFields["dnsFirst"]
+        first.replaceText(with: "192.168.0.")
+        expect("“192.168.0.” isn't an IPv4 address, such as 192.168.1.53.", in: app)
+        XCTAssertFalse(save.isEnabled)
+        first.typeText("54")
+        XCTAssertTrue(app.element("dnsProblem").waitForNonExistence(timeout: 5))
+        app.textFields["dnsSecond"].tap()
+        app.textFields["dnsSecond"].typeText("9.9.9.9")
+        expectEnabled(save)
+        screenshot("DNS servers", of: app)
+        save.tap()
+        XCTAssertFalse(app.buttons["confirmChange"].waitForExistence(timeout: 2), "it doesn't ask")
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10))
+        expect(ipv4, label: "IPv4, 192.168.0.54\n9.9.9.9")
+
+        ipv6.tap()
+        XCTAssertTrue(app.navigationBars["DNS servers for IPv6"].waitForExistence(timeout: 5))
+        app.buttons["Other servers"].tap()
+        XCTAssertFalse(save.isEnabled, "no server yet")
+        first.tap()
+        first.typeText("2606:4700:4700:0:0:0:0:1111")
+        expectEnabled(save)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10))
+        expect(ipv6, label: "IPv6, 2606:4700:4700::1111")
+
+        ipv4.tap()
+        app.buttons["The router"].tap()
+        expectEnabled(save)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10))
+        expect(ipv4, label: "IPv4, The router")
+    }
+
     /// Internet blocking › *Add a device*: a device that isn't listed, then the schedule editor with its name. Saving
     /// all week, as it starts, blocks it always.
     @MainActor
