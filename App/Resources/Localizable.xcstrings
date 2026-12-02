@@ -110,6 +110,26 @@
     "%@ · not connected" : {
 
     },
+    "%@ → %@, port %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@, port %3$@"
+          }
+        }
+      }
+    },
+    "%@ → port %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → port %2$@"
+          }
+        }
+      }
+    },
     "%@, %@ to %@" : {
       "localizations" : {
         "en" : {
@@ -132,6 +152,9 @@
           }
         }
       }
+    },
+    "%@, fixed IP address" : {
+
     },
     "%@, full duplex" : {
 
@@ -203,6 +226,12 @@
     "A QR code, so that other devices can join quickly." : {
 
     },
+    "A device opened the port itself (UPnP). While UPnP is on, it may open it again, and the VPN may then stop working." : {
+
+    },
+    "A device opened the port itself (UPnP). While UPnP is on, it may open it again." : {
+
+    },
     "A device with a fixed IP address always gets the same one." : {
 
     },
@@ -216,6 +245,15 @@
 
     },
     "A made-up household" : {
+
+    },
+    "A port such as 25565, or a range such as 8000-8010. Connections to it from the internet go to the same port on the device, unless you enter another." : {
+
+    },
+    "A range goes from the lower port to the higher one, e.g. 8000-8010." : {
+
+    },
+    "A range goes to one port on the device, or to the same range." : {
 
     },
     "A schedule turns Wi-Fi off at set times, e.g. at night." : {
@@ -255,6 +293,9 @@
 
     },
     "Add a router" : {
+
+    },
+    "Add a rule" : {
 
     },
     "Add it" : {
@@ -396,6 +437,9 @@
     "Blocks this device's internet until you turn this off. It also turns the daily time limit on and off." : {
 
     },
+    "Both" : {
+
+    },
     "Breakdown" : {
 
     },
@@ -459,7 +503,13 @@
     "Channel width" : {
 
     },
+    "Choose" : {
+
+    },
     "Chooses its icon" : {
+
+    },
+    "Choosing a mode turns the custom rules off. The router keeps them." : {
 
     },
     "Christmas tree" : {
@@ -508,6 +558,15 @@
     "Connection" : {
 
     },
+    "Connections go to %@, its IP address now. It has no fixed IP address, so the rule stops working when that changes." : {
+
+    },
+    "Connections go to %@." : {
+
+    },
+    "Connections go to its fixed IP address, %@." : {
+
+    },
     "Continue" : {
 
     },
@@ -538,7 +597,13 @@
     "Couldn't update" : {
 
     },
+    "Custom (set on the router's web page)" : {
+
+    },
     "DECT repeater" : {
+
+    },
+    "DMZ" : {
 
     },
     "DNS servers" : {
@@ -583,6 +648,26 @@
     "Delete “%@”? Its configuration stops working." : {
 
     },
+    "Delete “%@”? Port %@ is then no longer forwarded to “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete “%1$@”? Port %2$@ is then no longer forwarded to “%3$@”."
+          }
+        }
+      }
+    },
+    "Delete “%@”? Ports %@ are then no longer forwarded to “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete “%1$@”? Ports %2$@ are then no longer forwarded to “%3$@”."
+          }
+        }
+      }
+    },
     "Demo" : {
       "comment" : "Shown at the top of the screen in demo mode."
     },
@@ -601,7 +686,13 @@
     "Details: %@" : {
 
     },
+    "Device" : {
+
+    },
     "Devices" : {
+
+    },
+    "Devices can open ports to the internet by themselves." : {
 
     },
     "Devices must join “%@” again, with the new password." : {
@@ -614,6 +705,9 @@
 
     },
     "Devices on %@ lose their connection for a moment when the channel changes." : {
+
+    },
+    "Devices on the guest Wi-Fi, VPN devices and TV boxes can't be chosen. An offline device can, if it has a fixed IP address." : {
 
     },
     "Devices show up here once they connect to your router." : {
@@ -684,6 +778,9 @@
     "Edit" : {
 
     },
+    "Enter a port such as 25565, or a range such as 8000-8010." : {
+
+    },
     "Enter address" : {
 
     },
@@ -717,6 +814,15 @@
     "Excellent" : {
 
     },
+    "Expose" : {
+
+    },
+    "Expose “%@” to the internet? It then gets every connection from the internet that no rule forwards." : {
+
+    },
+    "Exposed device" : {
+
+    },
     "Fair" : {
 
     },
@@ -742,6 +848,9 @@
 
     },
     "Finds your router at" : {
+
+    },
+    "Firewall" : {
 
     },
     "Firmware" : {
@@ -870,10 +979,16 @@
     "IP address" : {
 
     },
+    "IPv4 is set to %@. Choosing a mode sets IPv4 and IPv6 alike, as the router's web page does." : {
+
+    },
     "IPv6 address" : {
 
     },
     "Icon" : {
+
+    },
+    "If you're not sure, choose Both." : {
 
     },
     "Indoor sensor" : {
@@ -913,6 +1028,9 @@
 
     },
     "Issued to" : {
+
+    },
+    "It gets every connection from the internet that no rule forwards (DMZ)." : {
 
     },
     "It may have been deleted." : {
@@ -988,6 +1106,9 @@
 
     },
     "Leave it empty to keep the current password." : {
+
+    },
+    "Lets devices such as game consoles open ports by themselves." : {
 
     },
     "Licence: MIT" : {
@@ -1240,6 +1361,9 @@
     "No other devices" : {
 
     },
+    "No port forwarding rules yet." : {
+
+    },
     "No readings yet." : {
 
     },
@@ -1321,10 +1445,19 @@
     "Once a day's time is used up, the router blocks the device's internet until the next day." : {
 
     },
+    "One device can get every connection from the internet that no rule forwards. Choose only a device that's safe to reach from anywhere." : {
+
+    },
+    "Only from %@" : {
+
+    },
     "Only trust it if this is your router, e.g. a Wingo box or one that hasn't been updated. From then on, Netzli accepts only this certificate's key from it." : {
 
     },
     "Open Settings" : {
+
+    },
+    "Opened by the device itself (UPnP)" : {
 
     },
     "Orientation sensor" : {
@@ -1337,6 +1470,12 @@
 
     },
     "Other user" : {
+
+    },
+    "Over IPv4, the internet reaches your devices only through port forwarding or the DMZ, whatever the mode." : {
+
+    },
+    "Over IPv6, only your devices can start connections." : {
 
     },
     "Part" : {
@@ -1357,7 +1496,56 @@
     "Port" : {
 
     },
+    "Port %@ is forwarded by %lld rules: %@. Turn off these rules and turn on the VPN? Whatever uses them from outside, e.g. a VPN server of your own, stops working." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port %1$@ is forwarded by %2$lld rules: %3$@. Turn off these rules and turn on the VPN? Whatever uses them from outside, e.g. a VPN server of your own, stops working."
+          }
+        }
+      }
+    },
+    "Port %@ is forwarded to “%@” (“%@”). Turn off this rule and turn on the VPN? Whatever uses the rule from outside, e.g. a VPN server of your own, stops working." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port %1$@ is forwarded to “%2$@” (“%3$@”). Turn off this rule and turn on the VPN? Whatever uses the rule from outside, e.g. a VPN server of your own, stops working."
+          }
+        }
+      }
+    },
+    "Port forwarding" : {
+
+    },
+    "Port forwarding sends the VPN's port, %@, to other devices too: %@. The VPN or the rules may stop working." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port forwarding sends the VPN's port, %1$@, to other devices too: %2$@. The VPN or the rules may stop working."
+          }
+        }
+      }
+    },
+    "Port forwarding sends the VPN's port, %@, to “%@” too (“%@”). The VPN or the rule may stop working." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port forwarding sends the VPN's port, %1$@, to “%2$@” too (“%3$@”). The VPN or the rule may stop working."
+          }
+        }
+      }
+    },
+    "Port on the device" : {
+
+    },
     "Ports" : {
+
+    },
+    "Ports go from 1 to 65535." : {
 
     },
     "Powerline adapter" : {
@@ -1480,6 +1668,9 @@
     "Running for %@" : {
 
     },
+    "Same" : {
+
+    },
     "Saturday and Sunday" : {
 
     },
@@ -1504,6 +1695,9 @@
     "School nights" : {
 
     },
+    "Security" : {
+
+    },
     "Security camera" : {
 
     },
@@ -1511,6 +1705,15 @@
 
     },
     "Send to WireGuard" : {
+
+    },
+    "Sends connections from the internet to a device at home, e.g. to a game server." : {
+
+    },
+    "Sends connections from the internet to a device at home, e.g. to a game server. Some rules can be changed only on the router's web page." : {
+
+    },
+    "Sends connections from the internet to this device, e.g. to a game server." : {
 
     },
     "Sent to the router" : {
@@ -1637,6 +1840,9 @@
     "Square" : {
 
     },
+    "Standard" : {
+
+    },
     "Start" : {
 
     },
@@ -1655,6 +1861,9 @@
     "Stays on" : {
 
     },
+    "Strict" : {
+
+    },
     "Swisscom Box" : {
 
     },
@@ -1665,6 +1874,9 @@
 
     },
     "Swisscom TV-Box 5" : {
+
+    },
+    "TCP and UDP" : {
 
     },
     "TV" : {
@@ -1734,6 +1946,12 @@
     "The demo shows a made-up household, without a router. Nothing you do there reaches your router." : {
 
     },
+    "The device opened the port itself (UPnP). While UPnP is on, it may open it again, and the VPN may then stop working." : {
+
+    },
+    "The device opened the port itself (UPnP). While UPnP is on, it may open it again." : {
+
+    },
     "The fibre signal is weak" : {
 
     },
@@ -1753,6 +1971,12 @@
 
     },
     "The home network has this password. Choose another one." : {
+
+    },
+    "The internet can reach your devices over IPv6, except for some common services." : {
+
+    },
+    "The internet can reach your devices over IPv6. Not recommended." : {
 
     },
     "The line's rate is what the fibre can carry, not your subscription's speed." : {
@@ -1803,6 +2027,9 @@
     "The router keeps no speeds for this device on the guest Wi-Fi." : {
 
     },
+    "The router keeps port %@ for itself." : {
+
+    },
     "The router measures traffic per port, every 15 s." : {
 
     },
@@ -1827,10 +2054,19 @@
     "The router's API isn't public: Netzli uses it the way the router's web interface does, as pyinternetbox does. Use at your own risk." : {
 
     },
+    "The router's VPN uses port %@. Turn off the VPN and save this rule? VPN devices that are connected lose their connection." : {
+
+    },
+    "The router's VPN uses port %@. Turn off the VPN and turn on this rule? VPN devices that are connected lose their connection." : {
+
+    },
     "The router's host name or IP address, e.g. 192.168.1.1." : {
 
     },
     "The router's web page" : {
+
+    },
+    "The rule “%@” forwards this port already." : {
 
     },
     "The speed test didn't finish within %@." : {
@@ -1843,6 +2079,9 @@
 
     },
     "There's already a VPN device named “%@”." : {
+
+    },
+    "There's already a rule named “%@”." : {
 
     },
     "They're kept only on this iPhone." : {
@@ -1935,6 +2174,30 @@
     "Turn off" : {
 
     },
+    "Turn off %@? Whatever uses the rule from outside, e.g. a VPN server of your own, stops working." : {
+
+    },
+    "Turn off %@? Whatever uses the rules from outside, e.g. a VPN server of your own, stops working." : {
+
+    },
+    "Turn off VPN and save" : {
+
+    },
+    "Turn off VPN and turn on rule" : {
+
+    },
+    "Turn off rule" : {
+
+    },
+    "Turn off rule and turn on VPN" : {
+
+    },
+    "Turn off rules" : {
+
+    },
+    "Turn off rules and turn on VPN" : {
+
+    },
     "Turn on" : {
 
     },
@@ -1950,6 +2213,12 @@
     "Turns off" : {
 
     },
+    "UPnP" : {
+
+    },
+    "UPnP is on" : {
+
+    },
     "Unknown device" : {
 
     },
@@ -1963,6 +2232,9 @@
 
     },
     "Until I turn it off" : {
+
+    },
+    "Up to 40 letters, digits, spaces or symbols, without accents or emoji." : {
 
     },
     "Updated %@" : {
@@ -2199,6 +2471,22 @@
     },
     "upload %@" : {
 
+    },
+    "“%@” has no fixed IP address. If its address changes, another device may get its connections." : {
+
+    },
+    "“%@” is exposed to the internet" : {
+
+    },
+    "“%@” to “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” to “%2$@”"
+          }
+        }
+      }
     },
     "↓ %@ · ↑ %@" : {
       "localizations" : {

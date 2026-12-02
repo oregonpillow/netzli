@@ -184,37 +184,37 @@ MAP = {
     "wireguard.server_status": (E, "Remote access", ""),
     "wireguard.set_client": (E, "Remote access", 'On or off, and "Can reach devices at home" (intranet access).'),
     "wireguard.set_enabled": (L, "—", ""),
-    "wireguard.set_server_enabled": (E, "Remote access", "Turning it on is refused while a port forwarding rule that's on sends the VPN's UDP port (ListenPort) to a device (08 › H23). P4.2 offers to turn the rule off first."),
+    "wireguard.set_server_enabled": (E, "Remote access", "Turning it on is refused while a port forwarding rule that's on sends the VPN's UDP port (ListenPort) to a device (08 › H23): the switch offers to turn the rule off first (01 › Remote access)."),
     # firewall
     "firewall.custom_policy": (L, "—", ""),
     "firewall.custom_rule": (L, "—", ""),
     "firewall.custom_rules": (L, "—", ""),
     "firewall.delete_all_port_forwarding": (L, "—", ""),
     "firewall.delete_custom_rule": (L, "—", ""),
-    "firewall.delete_dmz": (A, "Security > DMZ", ""),
+    "firewall.delete_dmz": (A, "Security > DMZ", "Choosing no device. Doesn't ask."),
     "firewall.delete_ipv6_pinhole": (L, "—", ""),
-    "firewall.delete_port_forwarding": (A, "Security > Port forwarding, Device", ""),
+    "firewall.delete_port_forwarding": (A, "Security > Port forwarding, Device", "Asks first, naming the port and the device."),
     "firewall.delete_protocol_forwarding": (L, "—", ""),
-    "firewall.dmz": (A, "Security > DMZ", ""),
+    "firewall.dmz": (A, "Security > DMZ, Home (alerts)", "Home shows an alert while a device is exposed."),
     "firewall.enable_custom_rule": (L, "—", ""),
-    "firewall.enable_port_forwarding": (A, "Security > Port forwarding, Remote access", "Each rule's switch, which keeps the rest of the rule. Turning on the VPN offers to turn off a rule for its port first, also without Advanced mode (01 › Remote access). Refuses a rule that would take the VPN's port while the VPN is on."),
-    "firewall.ipv6_level": (A, "Security", ""),
+    "firewall.enable_port_forwarding": (A, "Security > Port forwarding, Device, Remote access", "Each rule's switch, which keeps the rest of the rule. Turning on the VPN offers to turn off a rule for its port first, also without Advanced mode (01 › Remote access). Refuses a rule that would take the VPN's port while the VPN is on: turning it on offers to turn the VPN off first."),
+    "firewall.ipv6_level": (A, "Security", "The firewall's mode shows by this level, as on the router's web page (03)."),
     "firewall.ipv6_pinholes": (L, "—", ""),
     "firewall.level": (A, "Security", 'Show "Custom" if the router is set to it: custom rules are left out, so point to the router\'s web page.'),
-    "firewall.port_forwarding": (A, "Security > Port forwarding, Device", "Also shown on the target device's screen."),
+    "firewall.port_forwarding": (A, "Security > Port forwarding, Device, Remote access", "Also shown on the target device's screen. Remote access reads it for the VPN's port, also without Advanced mode (01 › Remote access)."),
     "firewall.protocol_forwarding": (L, "—", ""),
     "firewall.respond_to_ping": (L, "—", ""),
     "firewall.set_custom_policy": (L, "—", ""),
     "firewall.set_custom_rule": (L, "—", ""),
-    "firewall.set_dmz": (A, "Security > DMZ", 'Warn: "This device is then exposed to the internet."'),
-    "firewall.set_ipv6_level": (A, "Security", "Offer Off, Medium and High, not Custom."),
+    "firewall.set_dmz": (A, "Security > DMZ", 'Pick the device from a list, as for port forwarding. Asks first: "Expose “Raspberry Pi” to the internet? It then gets every connection from the internet that no rule forwards."'),
+    "firewall.set_ipv6_level": (A, "Security", "From the same picker as `firewall.set_level`, after it."),
     "firewall.set_ipv6_pinhole": (L, "—", ""),
-    "firewall.set_level": (A, "Security", "Offer Low, Medium and High, not Custom: custom rules are left out."),
+    "firewall.set_level": (A, "Security", "One picker for both levels, as on the router's web page: Off (Low, and Off for IPv6), Standard (Medium) and Strict (High). Not Custom: custom rules are left out (01 › Security (A))."),
     "firewall.set_port_forwarding": (A, "Security > Port forwarding, Device", "Pick the device from a list, not by IP address. Suggest a fixed IP first, like the MCP tool does. Refuses a rule that would take the VPN's port while the VPN is on: saving it offers to turn the VPN off first (01 › Security (A))."),
     "firewall.set_protocol_forwarding": (L, "—", ""),
     "firewall.set_respond_to_ping": (L, "—", ""),
-    "firewall.set_upnp_enabled": (A, "Security > Port forwarding", ""),
-    "firewall.status": (A, "Security", "Shows the UPnP setting."),
+    "firewall.set_upnp_enabled": (A, "Security", "Doesn't ask."),
+    "firewall.status": (A, "Security, Home (alerts)", "Shows the UPnP setting. Home shows an alert while UPnP is on."),
     "firewall.upnp_description": (L, "—", ""),
     # security
     "security.home_security_status": (L, "—", ""),
@@ -381,7 +381,7 @@ READ_BACK = {
     "speedtest.start": "Read back: `speedtest.status`, every second until the test ends (03).",
 }
 # fmt: on
-_FUNCTION = re.compile(r"`([a-z_]+\.[a-z_]+)[`(]")
+_FUNCTION = re.compile(r"`([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)[`(]")
 
 ACTION_LABELS = {"read": "read", "write": "**write**", "disruptive": "**disruptive**"}
 

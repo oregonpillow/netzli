@@ -455,6 +455,72 @@ enum Words {
         }
     }
 
+    // MARK: - Security
+
+    /// The firewall's mode, as the router's web page names it (01 › Security (A)).
+    static func firewallMode(_ mode: FirewallMode) -> String {
+        switch mode {
+        case .off: String(localized: "Off")
+        case .standard: String(localized: "Standard")
+        case .strict: String(localized: "Strict")
+        }
+    }
+
+    /// What a firewall mode lets in, in a line: the router's web page's words, plainer (03).
+    static func firewallModeNote(_ mode: FirewallMode) -> String {
+        switch mode {
+        case .off: String(localized: "The internet can reach your devices over IPv6. Not recommended.")
+        case .standard:
+            String(localized: "The internet can reach your devices over IPv6, except for some common services.")
+        case .strict: String(localized: "Over IPv6, only your devices can start connections.")
+        }
+    }
+
+    /// "TCP", "UDP" or "TCP and UDP".
+    static func portProtocol(_ portProtocol: InternetBox.Firewall.PortProtocol) -> String {
+        switch portProtocol {
+        case .tcp: "TCP"
+        case .udp: "UDP"
+        case .both: String(localized: "TCP and UDP")
+        }
+    }
+
+    /// What a port forwarding rule forwards, and where: "TCP 25565 → Raspberry Pi", or "TCP 54180 → NAS, port 8096"
+    /// when the port on the device is another. Without the device, on its own screen: "TCP 25565", or
+    /// "TCP 54180 → port 8096".
+    static func forwarding(_ rule: PortForwardingRule, to device: String?) -> String {
+        let external = rule.externalPort ?? "–"
+        let ports = rule.portProtocol.map { "\(portProtocol($0)) \(external)" } ?? external
+        let port = rule.internalPort.flatMap { $0 == external ? nil : $0 }
+        switch (device, port) {
+        case (let device?, let port?): return String(localized: "\(ports) → \(device), port \(port)")
+        case (let device?, nil): return "\(ports) → \(device)"
+        case (nil, let port?): return String(localized: "\(ports) → port \(port)")
+        case (nil, nil): return ports
+        }
+    }
+
+    /// Why a new port forwarding rule can't have this name (01 › Security (A)).
+    static func portForwardingNameProblem(_ problem: PortForwardingNameProblem, name: String) -> String {
+        switch problem {
+        case .characters: String(localized: "Up to 40 letters, digits, spaces or symbols, without accents or emoji.")
+        case .taken: String(localized: "There's already a rule named “\(name)”.")
+        }
+    }
+
+    /// Why a rule's public port, or its port on the device, can't be saved (01 › Security (A)).
+    static func portProblem(_ problem: PortForwardingDraft.PortProblem) -> String {
+        switch problem {
+        case .notAPort: String(localized: "Enter a port such as 25565, or a range such as 8000-8010.")
+        case .outOfRange: String(localized: "Ports go from 1 to 65535.")
+        case .backwards: String(localized: "A range goes from the lower port to the higher one, e.g. 8000-8010.")
+        case .reserved:
+            String(localized: "The router keeps port \(String(PortForwardingRule.reservedPort)) for itself.")
+        case .taken(let name): String(localized: "The rule “\(name)” forwards this port already.")
+        case .range: String(localized: "A range goes to one port on the device, or to the same range.")
+        }
+    }
+
     // MARK: - Wi-Fi
 
     /// A rule of the checklist for a new Wi-Fi password (01 › Wi-Fi, *Edit network*).

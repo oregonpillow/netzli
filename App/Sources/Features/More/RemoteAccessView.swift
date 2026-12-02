@@ -14,6 +14,7 @@ struct RemoteAccessView: View {
                 Section {
                     LoadedRows(more.vpnServer, retry: { await more.loadRemoteAccess() }) {
                         VPNServerSwitch()
+                        VPNPortClash()
                     }
                 } footer: {
                     Text("Use your home network from anywhere, and reach your devices at home.")
@@ -82,20 +83,24 @@ struct RemoteAccessView: View {
 /// iPhone* warning when this iPhone isn't on the home network itself: it may be one of them (`CutOff.vpn`).
 struct VPNServerSwitch: View {
     @Environment(MoreStore.self) private var more
+    @Environment(DevicesStore.self) private var devices
     @Environment(ChangeCoordinator.self) private var changes
     @Environment(\.isOffline) private var isOffline
     /// Where it was switched to, until the router's answer is read back.
     @State private var asked: Bool?
 
     var body: some View {
-        let phase = changes.phase(of: "wireguard.set_server_enabled")
+        let phase = changes.phase(of: Self.key)
         Toggle(
             isOn: Binding {
                 asked ?? (more.vpnServer.value?.isEnabled ?? false)
             } set: { on in
                 asked = on
+                let rules = on ? more.rulesTakingVPNPort : []
+                let port = more.vpnPort
+                let names = rules.map(devices.deviceName(for:))
                 Task {
-                    await changes.perform(Self.change(on))
+                    await Self.turn(on, freeing: rules, devices: names, port: port, changes: changes)
                     asked = nil
                 }
             }
@@ -106,11 +111,153 @@ struct VPNServerSwitch: View {
         .accessibilityIdentifier("vpnSwitch")
     }
 
+    /// The switch's control, which shows the progress of the changes that turn the VPN on or off.
+    static let key = "wireguard.set_server_enabled"
+
+    /// Turns the VPN on or off. On, while port forwarding rules that are on forward its port, it asks to turn them off
+    /// first, and turns them on again if the VPN doesn't come on (01 › Remote access, 08 › H23). `devices` has the
+    /// name of each rule's device.
+    static func turn(
+        _ on: Bool, freeing rules: [PortForwardingRule], devices: [String], port: Int, changes: ChangeCoordinator
+    ) async {
+        guard on, !rules.isEmpty else {
+            await changes.perform(change(on))
+            return
+        }
+        let off = PortForwardingSwitch.change(
+            rules, on: false, key: key, question: VPNPortClash.question(rules, devices: devices, port: port),
+            confirm: rules.count == 1
+                ? String(localized: "Turn off rule and turn on VPN")
+                : String(localized: "Turn off rules and turn on VPN"))
+        guard await changes.perform(off).result != nil else { return }
+        guard await changes.perform(change(true)).result == nil else { return }
+        await changes.perform(PortForwardingSwitch.change(rules, on: true, key: key))
+    }
+
     /// `wireguard.set_server_enabled`.
     static func change(_ on: Bool) -> Change<RouterAnswer> {
         Change("wireguard.set_server_enabled", arguments: ["enable": .bool(on)], cutsOff: on ? .nothing : .vpn) {
             try await $0.wireguard.setServerEnabled(on)
         }
+    }
+
+    /// `wireguard.set_server_enabled` off, before a port forwarding rule that takes the VPN's port is saved or turned
+    /// on, by the rule's control (01 › Security (A)): the router can't have both (08 › H23).
+    static func offForRule(port: Int, saving: Bool, key: String) -> Change<RouterAnswer> {
+        var change = change(false)
+        change.key = key
+        change.question =
+            saving
+            ? String(
+                localized:
+                    "The router's VPN uses port \(String(port)). Turn off the VPN and save this rule? VPN devices that are connected lose their connection."
+            )
+            : String(
+                localized:
+                    "The router's VPN uses port \(String(port)). Turn off the VPN and turn on this rule? VPN devices that are connected lose their connection."
+            )
+        change.confirm =
+            saving ? String(localized: "Turn off VPN and save") : String(localized: "Turn off VPN and turn on rule")
+        return change
+    }
+}
+
+/// Port forwarding rules that forward the VPN's port while the VPN is on, e.g. from the router's web page: the VPN or
+/// the rule may then stop working without a word (08 › H23). *Turn off rule* asks first (01 › Remote access).
+struct VPNPortClash: View {
+    @Environment(MoreStore.self) private var more
+    @Environment(DevicesStore.self) private var devices
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+
+    static let key = "vpnPortClash"
+
+    var body: some View {
+        let rules = more.vpnServer.value?.isEnabled == true ? more.rulesTakingVPNPort : []
+        if !rules.isEmpty {
+            let names = rules.map(devices.deviceName(for:))
+            let port = String(more.vpnPort)
+            Label {
+                if rules.count == 1 {
+                    Text(
+                        "Port forwarding sends the VPN's port, \(port), to “\(names[0])” too (“\(rules[0].name)”). The VPN or the rule may stop working."
+                    )
+                } else {
+                    Text(
+                        "Port forwarding sends the VPN's port, \(port), to other devices too: \(Self.list(rules, devices: names)). The VPN or the rules may stop working."
+                    )
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+            .accessibilityIdentifier("vpnPortClash")
+            Button(rules.count == 1 ? "Turn off rule" : "Turn off rules") {
+                Task {
+                    await changes.perform(
+                        PortForwardingSwitch.change(
+                            rules, on: false, key: Self.key, question: Self.turnOffQuestion(rules),
+                            confirm: String(localized: "Turn off")))
+                }
+            }
+            .disabled(changes.isBusy(Self.key) || isOffline)
+            .accessibilityIdentifier("turnOffClashingRules")
+        }
+    }
+
+    /// "“WireGuard” to “Raspberry Pi” and “wg” to “NAS”".
+    static func list(_ rules: [PortForwardingRule], devices: [String]) -> String {
+        zip(rules, devices).map { String(localized: "“\($0.name)” to “\($1)”") }.formatted(.list(type: .and))
+    }
+
+    /// The question before the VPN is turned on, when rules have to be turned off first.
+    static func question(_ rules: [PortForwardingRule], devices: [String], port: Int) -> String {
+        let question =
+            rules.count == 1
+            ? String(
+                localized:
+                    "Port \(String(port)) is forwarded to “\(devices[0])” (“\(rules[0].name)”). Turn off this rule and turn on the VPN? Whatever uses the rule from outside, e.g. a VPN server of your own, stops working."
+            )
+            : String(
+                localized:
+                    "Port \(String(port)) is forwarded by \(rules.count) rules: \(list(rules, devices: devices)). Turn off these rules and turn on the VPN? Whatever uses them from outside, e.g. a VPN server of your own, stops working."
+            )
+        return [question, upnpNote(rules, vpnTurnsOn: true)].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// The question before rules that take the VPN's port are turned off, while the VPN is on.
+    static func turnOffQuestion(_ rules: [PortForwardingRule]) -> String {
+        let names = rules.map { "“\($0.name)”" }.formatted(.list(type: .and))
+        let question =
+            rules.count == 1
+            ? String(
+                localized:
+                    "Turn off \(names)? Whatever uses the rule from outside, e.g. a VPN server of your own, stops working."
+            )
+            : String(
+                localized:
+                    "Turn off \(names)? Whatever uses the rules from outside, e.g. a VPN server of your own, stops working."
+            )
+        return [question, upnpNote(rules, vpnTurnsOn: false)].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// For a port that a device opened itself: it may open it again while UPnP is on (08).
+    static func upnpNote(_ rules: [PortForwardingRule], vpnTurnsOn: Bool) -> String? {
+        guard rules.contains(where: { $0.origin == .upnp }) else { return nil }
+        if rules.count == 1 {
+            return vpnTurnsOn
+                ? String(
+                    localized:
+                        "The device opened the port itself (UPnP). While UPnP is on, it may open it again, and the VPN may then stop working."
+                )
+                : String(localized: "The device opened the port itself (UPnP). While UPnP is on, it may open it again.")
+        }
+        return vpnTurnsOn
+            ? String(
+                localized:
+                    "A device opened the port itself (UPnP). While UPnP is on, it may open it again, and the VPN may then stop working."
+            )
+            : String(localized: "A device opened the port itself (UPnP). While UPnP is on, it may open it again.")
     }
 }
 

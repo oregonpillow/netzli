@@ -161,7 +161,7 @@ Python: `internetbox_client/resources/wireguard.py`
 | `delete_client(name: str)` | **write** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default/Client/{name}:_del` | Read back: `wireguard.clients`, without the client. |
 | `server_status()` | read | Everyday | Remote access | yes | `/sysbus/WireGuard/Server:_get` |  |
 | `set_client(name: str, enabled: bool \| None = None, intranet_access: bool \| None = None)` | **write** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default/Client/{name}:_set` | On or off, and "Can reach devices at home" (intranet access). Read back: `wireguard.clients`. |
-| `set_server_enabled(enable: bool)` | **disruptive** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default:_set` | Turning it on is refused while a port forwarding rule that's on sends the VPN's UDP port (ListenPort) to a device (08 › H23). P4.2 offers to turn the rule off first. **Ask first** (see below). Read back: `wireguard.server_status`. |
+| `set_server_enabled(enable: bool)` | **disruptive** | Everyday | Remote access | yes | `/sysbus/WireGuard/Server/default:_set` | Turning it on is refused while a port forwarding rule that's on sends the VPN's UDP port (ListenPort) to a device (08 › H23): the switch offers to turn the rule off first (01 › Remote access). **Ask first** (see below). Read back: `wireguard.server_status`. |
 
 Left out: `set_enabled`.
 
@@ -171,19 +171,19 @@ Python: `internetbox_client/resources/firewall.py`
 
 | Function | Action | Tier | Screen | Auth | Endpoints | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `delete_dmz()` | **write** | Advanced | Security > DMZ | yes | `/sysbus/Firewall:deleteDMZ` | Read back: `firewall.dmz`. |
-| `delete_port_forwarding(name: str)` | **write** | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:deletePortForwarding` | Read back: `firewall.port_forwarding`, without the rule. |
-| `dmz()` | read | Advanced | Security > DMZ | yes | `/sysbus/Firewall:getDMZ` |  |
-| `enable_port_forwarding(name: str, enable: bool = True)` | **write** | Advanced | Security > Port forwarding, Remote access | yes | `/sysbus/Firewall:setPortForwarding` | Each rule's switch, which keeps the rest of the rule. Turning on the VPN offers to turn off a rule for its port first, also without Advanced mode (01 › Remote access). Refuses a rule that would take the VPN's port while the VPN is on. Read back: `firewall.port_forwarding`. |
-| `ipv6_level()` | read | Advanced | Security | yes | `/sysbus/Firewall:getFirewallIPv6Level` |  |
+| `delete_dmz()` | **write** | Advanced | Security > DMZ | yes | `/sysbus/Firewall:deleteDMZ` | Choosing no device. Doesn't ask. Read back: `firewall.dmz`. |
+| `delete_port_forwarding(name: str)` | **write** | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:deletePortForwarding` | Asks first, naming the port and the device. Read back: `firewall.port_forwarding`, without the rule. |
+| `dmz()` | read | Advanced | Security > DMZ, Home (alerts) | yes | `/sysbus/Firewall:getDMZ` | Home shows an alert while a device is exposed. |
+| `enable_port_forwarding(name: str, enable: bool = True)` | **write** | Advanced | Security > Port forwarding, Device, Remote access | yes | `/sysbus/Firewall:setPortForwarding` | Each rule's switch, which keeps the rest of the rule. Turning on the VPN offers to turn off a rule for its port first, also without Advanced mode (01 › Remote access). Refuses a rule that would take the VPN's port while the VPN is on: turning it on offers to turn the VPN off first. Read back: `firewall.port_forwarding`. |
+| `ipv6_level()` | read | Advanced | Security | yes | `/sysbus/Firewall:getFirewallIPv6Level` | The firewall's mode shows by this level, as on the router's web page (03). |
 | `level()` | read | Advanced | Security | yes | `/sysbus/Firewall:getFirewallLevel` | Show "Custom" if the router is set to it: custom rules are left out, so point to the router's web page. |
-| `port_forwarding()` | read | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:getPortForwarding` | Also shown on the target device's screen. |
-| `set_dmz(destination_ip: str)` | **write** | Advanced | Security > DMZ | yes | `/sysbus/Firewall:setDMZ` | Warn: "This device is then exposed to the internet." Read back: `firewall.dmz`. |
-| `set_ipv6_level(level: Literal[Off, Medium, High, Custom])` | **write** | Advanced | Security | yes | `/sysbus/Firewall:setFirewallIPv6Level` | Offer Off, Medium and High, not Custom. Read back: `firewall.ipv6_level`. |
-| `set_level(level: Literal[Low, Medium, High, Custom])` | **write** | Advanced | Security | yes | `/sysbus/Firewall:setFirewallLevel` | Offer Low, Medium and High, not Custom: custom rules are left out. Read back: `firewall.level`. |
+| `port_forwarding()` | read | Advanced | Security > Port forwarding, Device, Remote access | yes | `/sysbus/Firewall:getPortForwarding` | Also shown on the target device's screen. Remote access reads it for the VPN's port, also without Advanced mode (01 › Remote access). |
+| `set_dmz(destination_ip: str)` | **write** | Advanced | Security > DMZ | yes | `/sysbus/Firewall:setDMZ` | Pick the device from a list, as for port forwarding. Asks first: "Expose “Raspberry Pi” to the internet? It then gets every connection from the internet that no rule forwards." Read back: `firewall.dmz`. |
+| `set_ipv6_level(level: Literal[Off, Medium, High, Custom])` | **write** | Advanced | Security | yes | `/sysbus/Firewall:setFirewallIPv6Level` | From the same picker as `firewall.set_level`, after it. Read back: `firewall.ipv6_level`. |
+| `set_level(level: Literal[Low, Medium, High, Custom])` | **write** | Advanced | Security | yes | `/sysbus/Firewall:setFirewallLevel` | One picker for both levels, as on the router's web page: Off (Low, and Off for IPv6), Standard (Medium) and Strict (High). Not Custom: custom rules are left out (01 › Security (A)). Read back: `firewall.level`. |
 | `set_port_forwarding(name: str, destination_ip: str, external_port: str, internal_port: str \| None = None, protocol: Literal[tcp, udp, both] = both, enabled: bool = True)` | **write** | Advanced | Security > Port forwarding, Device | yes | `/sysbus/Firewall:setPortForwarding` | Pick the device from a list, not by IP address. Suggest a fixed IP first, like the MCP tool does. Refuses a rule that would take the VPN's port while the VPN is on: saving it offers to turn the VPN off first (01 › Security (A)). Read back: `firewall.port_forwarding`. |
-| `set_upnp_enabled(enable: bool)` | **write** | Advanced | Security > Port forwarding | yes | `/sysbus/Firewall:set` | Read back: `firewall.status`. |
-| `status()` | read | Advanced | Security | yes | `/sysbus/Firewall:get` | Shows the UPnP setting. |
+| `set_upnp_enabled(enable: bool)` | **write** | Advanced | Security | yes | `/sysbus/Firewall:set` | Doesn't ask. Read back: `firewall.status`. |
+| `status()` | read | Advanced | Security, Home (alerts) | yes | `/sysbus/Firewall:get` | Shows the UPnP setting. Home shows an alert while UPnP is on. |
 
 Left out: `custom_policy`, `custom_rule`, `custom_rules`, `delete_all_port_forwarding`, `delete_custom_rule`, `delete_ipv6_pinhole`, `delete_protocol_forwarding`, `enable_custom_rule`, `ipv6_pinholes`, `protocol_forwarding`, `respond_to_ping`, `set_custom_policy`, `set_custom_rule`, `set_ipv6_pinhole`, `set_protocol_forwarding`, `set_respond_to_ping`, `upnp_description`.
 

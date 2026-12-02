@@ -148,6 +148,22 @@ struct DemoHouseholdTests {
         #expect(hosts.map(\.hostname) == ["muellers.example.net"])
     }
 
+    @Test("The firewall: strict, with UPnP on, which Plex on the Raspberry Pi used; no DMZ")
+    func firewall() async throws {
+        let (box, _) = try Self.box(now: Self.tuesday(at: 12))
+        let firewall = box.firewall
+        let levels = FirewallLevels(
+            level: try await firewall.level().body, ipv6Level: try await firewall.ipv6Level().body)
+        #expect(levels.mode == .strict)
+        #expect(FirewallStatus(json: try await firewall.status().body).isUPnPEnabled)
+        let rules = PortForwardingRule.list(in: try await firewall.portForwarding().body)
+        let plex = try #require(rules.first { $0.origin == .upnp })
+        #expect(plex.name == "Plex Media Server" && plex.isEnabled && plex.portProtocol == .tcp)
+        #expect(plex.externalPort == "32400" && plex.destinationIPAddress == "192.168.0.53", "the Raspberry Pi")
+        #expect(rules.filter { $0.origin == .webUI }.count == 6)
+        #expect(DMZHost.list(in: try await firewall.dmz().body).isEmpty)
+    }
+
     @Test("The VPN configurations the app keeps: Thomas's laptop was added on this iPhone, Anna's iPhone wasn't")
     func keptVPNConfiguration() async throws {
         let (box, router) = try Self.box(now: Self.tuesday(at: 12))

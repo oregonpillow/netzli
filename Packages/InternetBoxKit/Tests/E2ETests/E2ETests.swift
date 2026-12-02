@@ -519,6 +519,132 @@ extension E2ETests {
                 }
             }
         }
+
+        @Test("The firewall's levels and UPnP written back", arguments: Target.writes)
+        func firewall(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let firewall = router.box.firewall
+                func levels() async throws -> FirewallLevels {
+                    FirewallLevels(
+                        level: try await firewall.level().body, ipv6Level: try await firewall.ipv6Level().body)
+                }
+                let before = try await levels()
+                let level = try InternetBox.Firewall.Level(checking: try #require(before.level))
+                let ipv6Level = try InternetBox.Firewall.IPv6Level(checking: try #require(before.ipv6Level))
+                #expect(try await firewall.setLevel(level).status == true)
+                #expect(try await firewall.setIPv6Level(ipv6Level).status == true)
+                #expect(try await levels() == before)
+
+                func upnp() async throws -> Bool {
+                    let status = try await firewall.status().body
+                    return try #require(status["UpnpPortForwardingEnable"]?.boolValue as Bool?)
+                }
+                let enabled = try await upnp()
+                #expect(try await firewall.setUPnPEnabled(enabled).status == true)
+                #expect(try await upnp() == enabled)
+            }
+        }
+
+        @Test("Port forwarding: a rule added off, changed and deleted; the others stay", arguments: Target.writes)
+        func portForwarding(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let firewall = router.box.firewall
+                let ip = try await router.freeAddress()
+                let id = "webui_\(E2ETests.name)"
+                let before = try await router.portForwards()
+                try #require(before[id] == nil, "The router has a rule \(id) already")
+                try await run {
+                    let added = try await firewall.setPortForwarding(
+                        name: E2ETests.name, destinationIP: ip, externalPort: "65001", protocol: .tcp, enabled: false)
+                    #expect(added.status == .string(id))
+                    let rule = try await router.portForwards()[id]
+                    #expect(rule == [false, "6", "65001", "65001", .string(ip), .string(E2ETests.name)])
+                    try await firewall.setPortForwarding(
+                        name: E2ETests.name, destinationIP: ip, externalPort: "65001-65002", internalPort: "65011",
+                        enabled: false)
+                    let changed = try await router.portForwards()[id].map { Array($0.prefix(4)) }
+                    #expect(changed == [false, "6,17", "65001-65002", "65011"])
+                    try await firewall.deletePortForwarding(name: E2ETests.name)
+                } finally: {
+                    if try await router.portForwards()[id] != nil {
+                        try await firewall.deletePortForwarding(name: id)
+                    }
+                }
+                let kept = try await router.portForwards() == before
+                #expect(kept, "The other rules changed")
+            }
+        }
+
+        @Test(
+            "Port forwarding: a rule turned on and off by its name and its ID, with its settings kept",
+            arguments: Target.writes)
+        func portForwardingSwitch(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let firewall = router.box.firewall
+                let ip = try await router.freeAddress()
+                let id = "webui_\(E2ETests.name)"
+                let before = try await router.portForwards()
+                try #require(before[id] == nil, "The router has a rule \(id) already")
+                try await run {
+                    try await firewall.setPortForwarding(
+                        name: E2ETests.name, destinationIP: ip, externalPort: "65001-65002", internalPort: "65011",
+                        protocol: .tcp, enabled: false)
+                    #expect(try await firewall.enablePortForwarding(name: E2ETests.name).status == .string(id))
+                    let on = try await router.portForwards()[id]
+                    #expect(on == [true, "6", "65001-65002", "65011", .string(ip), .string(E2ETests.name)])
+                    try await firewall.enablePortForwarding(name: id, enable: false)
+                    let off = try await router.portForwards()[id]
+                    #expect(off == [false, "6", "65001-65002", "65011", .string(ip), .string(E2ETests.name)])
+                } finally: {
+                    if try await router.portForwards()[id] != nil {
+                        try await firewall.deletePortForwarding(name: id)
+                    }
+                }
+                let kept = try await router.portForwards() == before
+                #expect(kept, "The other rules changed")
+            }
+        }
+
+        @Test("Port forwarding: a rule for the VPN's port is refused while the VPN is on", arguments: Target.writes)
+        func portForwardingVPNPort(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let server = WireGuardServer.first(in: try await router.box.wireguard.serverStatus().body)
+                guard try await router.hasVPN(), server?.isEnabled == true else {
+                    try router.skip("The VPN is off on this router")
+                }
+                let ip = try await router.freeAddress()
+                let port = try await router.vpnPort()
+                let before = try await router.portForwards()
+                let refused = await routerError {
+                    try await router.box.firewall.setPortForwarding(
+                        name: E2ETests.name, destinationIP: ip, externalPort: "\(port - 1)-\(port + 1)", protocol: .both
+                    )
+                }
+                #expect(refused?.kind == "invalidInput")
+                #expect(refused?.description.contains("The VPN is on and needs UDP port \(port)") == true)
+                let kept = try await router.portForwards() == before
+                #expect(kept, "The rules changed")
+            }
+        }
+
+        @Test("The DMZ: a free address, then none; skipped while a device has it", arguments: Target.writes)
+        func dmz(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let firewall = router.box.firewall
+                if try await firewall.dmz().status?.isTruthy == true {
+                    try router.skip("A DMZ host is set: not touching it")
+                }
+                let ip = try await router.freeAddress()
+                try await run {
+                    #expect(try await firewall.setDMZ(destinationIP: ip).status == "webui")
+                    let host = DMZHost.list(in: try await firewall.dmz().body).first { $0.id == "webui" }
+                    #expect(host?.destinationIPAddress == ip)
+                } finally: {
+                    try await firewall.deleteDMZ()
+                }
+                #expect(try await firewall.dmz().status == [:])
+            }
+        }
     }
 }
 
@@ -1160,8 +1286,7 @@ struct Router: Sendable {
         }
         used.formUnion(try await leases().values)
         let rules = try await box.firewall.portForwarding().body.objectValue ?? [:]
-        // The DMZ isn't one of the app's functions: read as pyinternetbox's firewall.dmz() does.
-        let dmz = try await box.connection.call(.sysbus("Firewall:getDMZ")).body.objectValue ?? [:]
+        let dmz = try await box.firewall.dmz().body.objectValue ?? [:]
         used.formUnion((Array(rules.values) + Array(dmz.values)).compactMap { $0["DestinationIPAddress"]?.stringValue })
         let hosts = (network.networkAddress.value + 1)..<network.broadcastAddress.value
         return hosts.reversed().map { IPv4Address($0) }
@@ -1174,6 +1299,14 @@ struct Router: Sendable {
             try skip("No free address outside the DHCP range")
         }
         return free
+    }
+
+    /// The port forwarding rules by ID, with the settings the tests compare: not their status, which can change on its
+    /// own. (test_e2e.py: _port_forwards)
+    func portForwards() async throws -> [String: [JSONValue]] {
+        let fields = ["Enable", "Protocol", "ExternalPort", "InternalPort", "DestinationIPAddress", "Description"]
+        let rules = try await box.firewall.portForwarding().status?.objectValue ?? [:]
+        return rules.mapValues { rule in fields.map { rule[$0] ?? .null } }
     }
 
     /// Whether this Mac reaches the router through an Ethernet port, not Wi-Fi, so it can turn Wi-Fi back on. The demos

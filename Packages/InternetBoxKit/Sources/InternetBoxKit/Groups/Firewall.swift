@@ -1,16 +1,211 @@
 import Foundation
 
 extension InternetBox {
-    /// The firewall and port forwarding (firewall.py). So far only what the VPN needs: the port forwarding rules, and
-    /// turning one on or off.
+    /// The firewall: its levels, UPnP, port forwarding and the DMZ (firewall.py). Custom rules, IPv6 pinholes and the
+    /// rest are left out (05).
     public struct Firewall: Sendable {
         let connection: any RouterConnection
+
+        /// The IPv4 firewall level. The router's web page sets it together with the IPv6 level, as one mode
+        /// (`FirewallMode`, 03).
+        public enum Level: String, Sendable, Hashable, Codable, CaseIterable {
+            /// "Off" on the router's web page.
+            case low = "Low"
+            /// "Standard" on the router's web page ("Balanced" in pyinternetbox).
+            case medium = "Medium"
+            /// "Strict" on the router's web page.
+            case high = "High"
+            /// The custom rules, which the app leaves out (05).
+            case custom = "Custom"
+
+            /// The level of Python's name, e.g. "High". Throws `invalidInput` for another name.
+            public init(checking name: String) throws {
+                guard let level = Level(rawValue: name) else {
+                    throw RouterError.invalidInput(
+                        "The IPv4 firewall level must be “Low”, “Medium”, “High” or “Custom”, not “\(name)”.")
+                }
+                self = level
+            }
+        }
+
+        /// The IPv6 firewall level (`Level`).
+        public enum IPv6Level: String, Sendable, Hashable, Codable, CaseIterable {
+            /// "Off" on the router's web page.
+            case off = "Off"
+            /// "Standard" on the router's web page ("Balanced" in pyinternetbox).
+            case medium = "Medium"
+            /// "Strict" on the router's web page.
+            case high = "High"
+            /// The custom rules, which the app leaves out (05).
+            case custom = "Custom"
+
+            /// The level of Python's name, e.g. "High". Throws `invalidInput` for another name.
+            public init(checking name: String) throws {
+                guard let level = IPv6Level(rawValue: name) else {
+                    throw RouterError.invalidInput(
+                        "The IPv6 firewall level must be “Off”, “Medium”, “High” or “Custom”, not “\(name)”.")
+                }
+                self = level
+            }
+        }
+
+        /// What a port forwarding rule forwards. (firewall.py: _PROTOCOLS)
+        public enum PortProtocol: String, Sendable, Hashable, Codable, CaseIterable {
+            case tcp, udp, both
+
+            /// As the router keeps it in a rule's `Protocol`: "6", "17", or "6,17" for both.
+            public var routerValue: String {
+                switch self {
+                case .tcp: "6"
+                case .udp: "17"
+                case .both: "6,17"
+                }
+            }
+
+            /// The protocol of Python's name, e.g. "tcp". Throws `invalidInput` for another name.
+            /// (firewall.py: set_port_forwarding)
+            public init(checking name: String) throws {
+                guard let value = PortProtocol(rawValue: name) else {
+                    throw RouterError.invalidInput("The protocol must be “tcp”, “udp” or “both”, not “\(name)”.")
+                }
+                self = value
+            }
+        }
+
+        /// The firewall's state, with whether devices may open ports themselves with UPnP (`FirewallStatus`).
+        /// (firewall.py: status)
+        public func status() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:get"))
+        }
+
+        /// Turns UPnP port forwarding on or off, like the UPnP switch in the web UI's port forwarding settings.
+        ///
+        /// With UPnP on, devices such as game consoles open ports to the internet themselves.
+        ///
+        /// - Parameter enable: true to turn UPnP on, false to turn it off.
+        ///
+        /// (firewall.py: set_upnp_enabled)
+        @discardableResult
+        public func setUPnPEnabled(_ enable: Bool) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:set", ["UpnpPortForwardingEnable": .bool(enable)]))
+        }
+
+        /// The DMZ host, by its ID (`DMZHost`): "webui" for the one set in the web UI or with
+        /// `setDMZ(destinationIP:)`. Empty without one. (firewall.py: dmz)
+        public func dmz() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:getDMZ"))
+        }
+
+        /// Exposes a device to the internet (DMZ host).
+        ///
+        /// Incoming connections that no port forwarding rule matches go to this device instead of being blocked. Only
+        /// use it for a device that is safe to expose directly to the internet.
+        ///
+        /// - Parameter destinationIP: the device's address on the home network, e.g. "192.168.1.20".
+        /// - Returns: the router's answer, with the DMZ host's ID, "webui".
+        ///
+        /// (firewall.py: set_dmz)
+        @discardableResult
+        public func setDMZ(destinationIP: String) async throws -> RouterAnswer {
+            try await connection.call(
+                .sysbus(
+                    "Firewall:setDMZ",
+                    [
+                        "id": "webui", "sourceInterface": "data", "destinationIPAddress": .string(destinationIP),
+                        "enable": true,
+                    ]))
+        }
+
+        /// Removes the DMZ host set in the web UI or with `setDMZ(destinationIP:)`. (firewall.py: delete_dmz)
+        @discardableResult
+        public func deleteDMZ() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:deleteDMZ", ["id": "webui"]))
+        }
+
+        /// The IPv4 firewall level, e.g. "High" (`Level`). (firewall.py: level)
+        public func level() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:getFirewallLevel"))
+        }
+
+        /// Sets the IPv4 firewall level.
+        ///
+        /// The router's web page sets the IPv4 and the IPv6 level together, as one mode: `FirewallMode` has the levels
+        /// of each (03).
+        ///
+        /// - Parameter level: "Low" (Off in the web UI), "Medium" (Balanced), "High" (Strict) or "Custom" (custom
+        ///   rules).
+        ///
+        /// (firewall.py: set_level)
+        @discardableResult
+        public func setLevel(_ level: Level) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:setFirewallLevel", ["level": .string(level.rawValue)]))
+        }
+
+        /// The IPv6 firewall level, e.g. "High" (`IPv6Level`): the router's web page shows its mode by this level.
+        /// (firewall.py: ipv6_level)
+        public func ipv6Level() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:getFirewallIPv6Level"))
+        }
+
+        /// Sets the IPv6 firewall level (`setLevel(_:)`).
+        ///
+        /// - Parameter level: "Off", "Medium" (Balanced in the web UI), "High" (Strict) or "Custom" (custom rules).
+        ///
+        /// (firewall.py: set_ipv6_level)
+        @discardableResult
+        public func setIPv6Level(_ level: IPv6Level) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("Firewall:setFirewallIPv6Level", ["level": .string(level.rawValue)]))
+        }
 
         /// The port forwarding rules by ID, e.g. "webui_minecraft" (`PortForwardingRule`): those made in the web UI
         /// ("Origin" "webui"), those devices opened themselves with UPnP ("upnp"), and the router's own ("internal"),
         /// which the web UI doesn't show. (firewall.py: port_forwarding)
         public func portForwarding() async throws -> RouterAnswer {
             try await connection.call(.sysbus("Firewall:getPortForwarding"))
+        }
+
+        /// Adds a port forwarding rule, or updates the rule with this name.
+        ///
+        /// The rule shows up in the web UI like rules created there, with the ID `webui_<name>`.
+        ///
+        /// - Parameters:
+        ///   - name: the rule's name, e.g. "minecraft".
+        ///   - destinationIP: the address of the device to forward to on the home network, e.g. "192.168.1.20".
+        ///   - externalPort: the port on the internet side, e.g. "25565", or a range such as "8000-8010".
+        ///   - internalPort: the port on the device; nil or "" for the same as `externalPort`. For a range of
+        ///     external ports, the same range, or a single port to send the whole range to it.
+        ///   - protocol: TCP, UDP or both.
+        ///   - enabled: whether the rule is on.
+        /// - Returns: the router's answer, with the rule's ID.
+        ///
+        /// Throws `invalidInput` if `internalPort` is a range other than `externalPort`, or if the rule would send the
+        /// UDP port of the router's VPN server to a device while the server is on. The router doesn't reliably refuse
+        /// that, and the server or the rule may stop working. (firewall.py: set_port_forwarding)
+        @discardableResult
+        public func setPortForwarding(
+            name: String, destinationIP: String, externalPort: String, internalPort: String? = nil,
+            protocol portProtocol: PortProtocol = .both, enabled: Bool = true
+        ) async throws -> RouterAnswer {
+            let internalPort = internalPort.flatMap { $0.isEmpty ? nil : $0 } ?? externalPort
+            if internalPort.contains("-"), internalPort != externalPort {
+                throw RouterError.invalidInput(
+                    "Forward a range of ports to one port on the device, or to the same range, not to “\(internalPort)”."
+                )
+            }
+            if enabled, portProtocol != .tcp {
+                try await checkWireGuardPort(.string(externalPort))
+            }
+            let result = try await connection.call(
+                .sysbus(
+                    "Firewall:setPortForwarding",
+                    [
+                        "id": .string(name), "description": .string(name), "persistent": true, "origin": "webui",
+                        "sourceInterface": "data", "sourcePrefix": "", "enable": .bool(enabled),
+                        "protocol": .string(portProtocol.routerValue), "destinationIPAddress": .string(destinationIP),
+                        "externalPort": .string(externalPort), "internalPort": .string(internalPort),
+                    ]))
+            try await commit()
+            return result
         }
 
         /// Turns a port forwarding rule on or off, like its switch in the web UI.
@@ -51,6 +246,19 @@ extension InternetBox {
                 parameters["UPnPV1Compat"] = true
             }
             let result = try await connection.call(.sysbus("Firewall:setPortForwarding", parameters))
+            try await commit()
+            return result
+        }
+
+        /// Deletes a port forwarding rule made in the web UI or with `setPortForwarding`.
+        ///
+        /// - Parameter name: the rule's name, or its ID as in `portForwarding()`, e.g. "webui_minecraft".
+        ///
+        /// (firewall.py: delete_port_forwarding)
+        @discardableResult
+        public func deletePortForwarding(name: String) async throws -> RouterAnswer {
+            let result = try await connection.call(
+                .sysbus("Firewall:deletePortForwarding", ["id": .string(name), "origin": "webui"]))
             try await commit()
             return result
         }
@@ -119,23 +327,42 @@ extension InternetBox {
             }
         }
 
-        /// A port, e.g. "443", or a range, e.g. "8000-8010", as its first and last port. Throws `invalidInput` for
-        /// anything else, and for ports outside 1 to 65535. (firewall.py: _port_range)
-        static func portRange(_ port: String) throws -> ClosedRange<Int> {
+        /// Why a port or a range isn't one, e.g. "80-" (`ports(in:)`).
+        public enum PortProblem: Error, Sendable, Hashable {
+            /// Not a number such as 443, or a range such as 8000-8010.
+            case notAPort
+            /// Outside 1 to 65535.
+            case outOfRange
+            /// A range that doesn't go from a lower to a higher port.
+            case backwards
+        }
+
+        /// A port, e.g. "443", or a range, e.g. "8000-8010", as its first and last port; or why it isn't one.
+        /// (firewall.py: _port_range)
+        public static func ports(in port: String) -> Result<ClosedRange<Int>, PortProblem> {
             let text = port.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let match = text.wholeMatch(of: /(\d{1,5})(?:\s*-\s*(\d{1,5}))?/.asciiOnlyDigits()),
                 let first = Int(match.1), let last = Int(match.2 ?? match.1)
-            else {
+            else { return .failure(.notAPort) }
+            guard (1...65535).contains(first), (1...65535).contains(last) else { return .failure(.outOfRange) }
+            guard match.2 == nil || last > first else { return .failure(.backwards) }
+            return .success(first...last)
+        }
+
+        /// A port, e.g. "443", or a range, e.g. "8000-8010", as its first and last port. Throws `invalidInput` for
+        /// anything else, and for ports outside 1 to 65535. (firewall.py: _port_range)
+        public static func portRange(_ port: String) throws -> ClosedRange<Int> {
+            switch ports(in: port) {
+            case .success(let range):
+                return range
+            case .failure(.notAPort):
                 throw RouterError.invalidInput(
                     "A port must be a number such as 443, or a range such as 8000-8010, not “\(port)”.")
-            }
-            guard (1...65535).contains(first), (1...65535).contains(last) else {
+            case .failure(.outOfRange):
                 throw RouterError.invalidInput("Ports must be between 1 and 65535, not “\(port)”.")
-            }
-            guard match.2 == nil || last > first else {
+            case .failure(.backwards):
                 throw RouterError.invalidInput("A range of ports must go from a lower to a higher port, not “\(port)”.")
             }
-            return first...last
         }
 
         /// A rule's port or range, e.g. "ExternalPort", or nil if it isn't one. (firewall.py: _ports)

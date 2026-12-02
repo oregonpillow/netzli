@@ -518,12 +518,8 @@ struct ChangeTests {
         #expect(devices.allTimeLimits.value?["02:00:00:00:00:0E"]?.limit?.hasLimit == true)
     }
 
-    /// Advanced changes whose screens come later in P4 (07 › P4.2, P4.3): P4.5 takes this to nothing.
-    static let laterInP4: Set<String> = [
-        "dns.set_device_servers", "dns.set_device_servers_ipv6", "firewall.delete_dmz",
-        "firewall.delete_port_forwarding", "firewall.enable_port_forwarding", "firewall.set_dmz",
-        "firewall.set_ipv6_level", "firewall.set_level", "firewall.set_port_forwarding", "firewall.set_upnp_enabled",
-    ]
+    /// Advanced changes whose screens come later in P4 (07 › P4.3): P4.5 takes this to nothing.
+    static let laterInP4: Set<String> = ["dns.set_device_servers", "dns.set_device_servers_ipv6"]
 
     @Test("Every Everyday and Advanced change says what to read back, and the stores can read it")
     func readBack() throws {

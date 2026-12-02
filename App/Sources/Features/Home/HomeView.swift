@@ -7,6 +7,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(RouterStore.self) private var router
+    @Environment(\.advancedMode) private var advancedMode
 
     var body: some View {
         List {
@@ -23,7 +24,14 @@ struct HomeView: View {
         }
         .listSectionSpacing(.compact)
         .navigationTitle(router.name)
-        .refreshable { await router.refresh() }
+        .refreshable {
+            await router.refresh()
+            if advancedMode { await router.more.loadHomeAlerts() }
+        }
+        // (A) The DMZ and UPnP, for the alerts.
+        .task(id: advancedMode) {
+            if advancedMode { await router.more.loadHomeAlerts() }
+        }
         .watchLive([.internetHistory, .health])
     }
 }
@@ -129,9 +137,10 @@ private struct StatusLabel: View {
 private struct AlertsSection: View {
     @Environment(AppModel.self) private var app
     @Environment(RouterStore.self) private var router
+    @Environment(\.advancedMode) private var advancedMode
 
     var body: some View {
-        let alerts = router.alerts()
+        let alerts = router.alerts(advanced: advancedMode)
         if !alerts.isEmpty {
             Section("Alerts") {
                 ForEach(alerts) { alert in
@@ -140,6 +149,8 @@ private struct AlertsSection: View {
                         NavigationLink(value: Route.router) { AlertRow(alert: alert) }
                     case .weakFibre:
                         NavigationLink(value: Route.internet) { AlertRow(alert: alert) }
+                    case .dmz, .upnp:
+                        NavigationLink(value: Route.security) { AlertRow(alert: alert) }
                     case .conflict(let address):
                         OpeningRow {
                             app.navigator.showDevices(search: address)

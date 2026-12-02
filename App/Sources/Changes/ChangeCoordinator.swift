@@ -278,6 +278,14 @@ enum Reload: Hashable, Sendable {
     /// The VPN server and its devices.
     case remoteAccess
     case lights
+    /// (A) The firewall's IPv4 and IPv6 levels, which make its mode.
+    case firewallLevels
+    /// (A) The firewall's state, with UPnP.
+    case firewallStatus
+    /// The port forwarding rules, which Remote access reads too.
+    case portForwarding
+    /// (A) The DMZ.
+    case dmz
 
     /// Reads whose read-back the screen does itself: the speed test's screen reads its status every second while the
     /// test runs (03).
@@ -311,6 +319,10 @@ enum Reload: Hashable, Sendable {
         case "dhcp.static_leases": .fixedAddresses
         case "wireguard.clients", "wireguard.server_status": .remoteAccess
         case "led.status": .lights
+        case "firewall.level", "firewall.ipv6_level": .firewallLevels
+        case "firewall.status": .firewallStatus
+        case "firewall.port_forwarding": .portForwarding
+        case "firewall.dmz": .dmz
         default: nil
         }
     }
@@ -330,6 +342,10 @@ enum Reload: Hashable, Sendable {
         case .fixedAddresses: await router.devices.loadFixedAddresses()
         case .remoteAccess: await router.more.loadRemoteAccess()
         case .lights: await router.more.loadLights()
+        case .firewallLevels: await router.more.loadFirewallLevels()
+        case .firewallStatus: await router.more.loadFirewallStatus()
+        case .portForwarding: await router.more.loadPortForwarding()
+        case .dmz: await router.more.loadDMZ()
         }
     }
 }

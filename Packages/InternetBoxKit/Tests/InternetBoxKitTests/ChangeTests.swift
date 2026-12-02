@@ -725,6 +725,92 @@ struct PortForwardingChangeTests {
         #expect(message == expected)
         #expect(await router.changes.isEmpty)
     }
+
+    @Test("A new rule may not send the VPN's port to a device while the VPN is on, unless it's TCP only or off")
+    func newRuleForTheVPNsPort() async throws {
+        let router = Self.router(vpnOn: true)
+        let firewall = InternetBox(connection: router).firewall
+        let message = await inputCheck {
+            try await firewall.setPortForwarding(
+                name: "wg", destinationIP: "192.168.1.30", externalPort: "51800-51900", protocol: .udp)
+        }
+        #expect(
+            message
+                == "The VPN is on and needs UDP port 51820, so port forwarding can't send it to a device. Forward only TCP, or another port, or turn off the VPN first."
+        )
+        #expect(await router.changes.isEmpty)
+
+        try await firewall.setPortForwarding(
+            name: "wg", destinationIP: "192.168.1.30", externalPort: "51820", protocol: .tcp)
+        try await firewall.setPortForwarding(
+            name: "wg", destinationIP: "192.168.1.30", externalPort: "51820", protocol: .both, enabled: false)
+        let changes = await router.changes
+        #expect(
+            changes.map(\.endpoint) == [
+                "Firewall:setPortForwarding", "Firewall:commit", "Firewall:setPortForwarding", "Firewall:commit",
+            ])
+        #expect(changes.first?.parameters["internalPort"] == "51820", "the external port")
+    }
+
+    @Test("A range of ports goes to one port on the device, or to the same range")
+    func internalPort() async throws {
+        let router = Self.router(vpnOn: false)
+        let firewall = InternetBox(connection: router).firewall
+        let message = await inputCheck {
+            try await firewall.setPortForwarding(
+                name: "games", destinationIP: "192.168.1.40", externalPort: "27015-27030", internalPort: "28000-28015")
+        }
+        #expect(
+            message == "Forward a range of ports to one port on the device, or to the same range, not to “28000-28015”."
+        )
+        #expect(await router.calls.isEmpty)
+
+        for port in ["27015", "27015-27030", ""] {
+            try await firewall.setPortForwarding(
+                name: "games", destinationIP: "192.168.1.40", externalPort: "27015-27030", internalPort: port,
+                protocol: .tcp)
+        }
+        let sent = await router.changes.filter { $0.endpoint == "Firewall:setPortForwarding" }
+        #expect(sent.map { $0.parameters["internalPort"] } == ["27015", "27015-27030", "27015-27030"])
+    }
+
+    @Test(
+        "Levels and protocols by Python's names",
+        arguments: [
+            ("firewall.set_level", ["level": "Off"]), ("firewall.set_ipv6_level", ["level": "Low"]),
+            ("firewall.set_level", ["level": "high"]),
+            (
+                "firewall.set_port_forwarding",
+                ["name": "ping", "destination_ip": "192.168.1.40", "external_port": "7", "protocol": "icmp"]
+            ),
+            (
+                "firewall.set_port_forwarding",
+                ["name": "ping", "destination_ip": "192.168.1.40", "external_port": true]
+            ),
+        ] as [(String, JSONValue)]
+    )
+    func names(_ function: String, _ arguments: JSONValue) async throws {
+        let router = EndpointRouter()
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call(function, arguments.objectValue ?? [:])
+        }
+        #expect(message != nil)
+        #expect(await router.calls.isEmpty)
+    }
+
+    @Test("Ports given as numbers, as Python takes them")
+    func portNumbers() async throws {
+        let router = Self.router(vpnOn: false)
+        _ = try await InternetBox(connection: router).call(
+            "firewall.set_port_forwarding",
+            [
+                "name": "web", "destination_ip": "192.168.1.30", "external_port": 8080, "internal_port": 80,
+                "protocol": "tcp",
+            ])
+        let sent = try #require(await router.changes.first)
+        #expect(sent.parameters["externalPort"] == "8080")
+        #expect(sent.parameters["internalPort"] == "80")
+    }
 }
 
 @Suite("Speed test")

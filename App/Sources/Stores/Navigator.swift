@@ -26,7 +26,8 @@ final class Navigator {
         case .device:
             tab = .devices
             devicesPath = [route]
-        case .internet, .speedTest, .blocking, .remoteAccess, .network, .router, .settings, .routers, .about:
+        case .internet, .speedTest, .blocking, .remoteAccess, .security, .network, .router, .settings, .routers,
+            .about:
             tab = .more
             morePath = [route]
         case .vpnClient:
@@ -81,6 +82,8 @@ enum Route: Hashable {
     case remoteAccess
     /// A VPN device, by its name.
     case vpnClient(String)
+    /// (A) The firewall, UPnP, port forwarding and the DMZ (01 › More).
+    case security
     case network
     case router
     case settings

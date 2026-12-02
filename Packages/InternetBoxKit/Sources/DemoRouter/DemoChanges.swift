@@ -64,8 +64,18 @@ extension DemoRouter {
             return try addVPNClient(settings)
         case .sysbus("Firewall:setPortForwarding"):
             return try setPortForwarding(parameters)
+        case .sysbus("Firewall:deletePortForwarding"):
+            return try deletePortForwarding(parameters)
         case .sysbus("Firewall:commit"):
             return ["status": true]
+        case .sysbus("Firewall:set"):
+            return try setFirewall(parameters)
+        case .sysbus("Firewall:setFirewallLevel"), .sysbus("Firewall:setFirewallIPv6Level"):
+            return try setFirewallLevel(call.method, parameters)
+        case .sysbus("Firewall:setDMZ"):
+            return try setDMZ(parameters)
+        case .sysbus("Firewall:deleteDMZ"):
+            return deleteDMZ(parameters)
         case .sysbus("SSW/Steering:set"):
             return try setSteering(parameters)
         case .sysbus("NMC:reboot"):
@@ -794,15 +804,19 @@ extension DemoRouter {
     static let portForwarding = RouterCall.sysbus("Firewall:getPortForwarding")
 
     /// Adds a port forwarding rule, or changes the one with its ID. The router answers with the ID (pyinternetbox's
-    /// tests).
+    /// tests). It puts "webui_" before the ID of a rule from the web UI, unless the ID has it already: that's the rule
+    /// of that ID, changed in place.
     func setPortForwarding(_ parameters: [String: JSONValue]) throws -> JSONValue {
-        guard let id = parameters["id"]?.stringValue, !id.isEmpty, parameters["origin"]?.stringValue != nil else {
+        guard let given = parameters["id"]?.stringValue, !given.isEmpty,
+            let origin = parameters["origin"]?.stringValue
+        else {
             throw Self.failed("setPortForwarding")
         }
+        let id = origin == "webui" && !given.hasPrefix("webui_") ? "webui_\(given)" : given
         let rules = fixture.entry(for: Self.portForwarding)?.answer?["status"]?.objectValue ?? [:]
         let enable = parameters["enable"]?.boolValue ?? true
         let values: [String: JSONValue] = [
-            "Id": .string(id), "Origin": parameters["origin"] ?? .null,
+            "Id": .string(id), "Origin": .string(origin),
             "Description": parameters["description"] ?? .null, "Enable": .bool(enable),
             "Status": enable ? "Enabled" : "Disabled", "Protocol": parameters["protocol"] ?? .null,
             "ExternalPort": parameters["externalPort"] ?? .null, "InternalPort": parameters["internalPort"] ?? .null,
@@ -814,6 +828,81 @@ extension DemoRouter {
         updated[id] = Self.setting(values, in: rules[id] ?? [:])
         setAnswer(["status": .object(updated)], for: Self.portForwarding, function: "firewall.port_forwarding")
         return ["status": .string(id)]
+    }
+
+    /// Deletes a rule of the origin, by its ID or, for one from the web UI, the ID without "webui_" (pyinternetbox's
+    /// E2E tests). A rule that isn't there is refused (08).
+    func deletePortForwarding(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        let rules = fixture.entry(for: Self.portForwarding)?.answer?["status"]?.objectValue ?? [:]
+        guard let given = parameters["id"]?.stringValue, let origin = parameters["origin"]?.stringValue,
+            let id = [given, "webui_\(given)"].first(where: { rules[$0]?["Origin"]?.stringValue == origin })
+        else {
+            throw Self.failed("deletePortForwarding")
+        }
+        var updated = rules
+        updated[id] = nil
+        setAnswer(["status": .object(updated)], for: Self.portForwarding, function: "firewall.port_forwarding")
+        return ["status": true]
+    }
+
+    // MARK: - Firewall
+
+    static let firewallStatus = RouterCall.sysbus("Firewall:get")
+    static let dmz = RouterCall.sysbus("Firewall:getDMZ")
+
+    /// UPnP on or off, in the firewall's state.
+    func setFirewall(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard case .bool(let enable)? = parameters["UpnpPortForwardingEnable"] else { throw Self.failed("set") }
+        editAnswers(to: Self.firewallStatus) {
+            $0.setting(path: ["status", "UpnpPortForwardingEnable"], .bool(enable))
+                .setting(path: ["status", "UpnpPortForwardingStatus"], .bool(enable))
+        }
+        return ["status": true]
+    }
+
+    /// The IPv4 or the IPv6 level, which the firewall's state has too. Another level is refused (08).
+    func setFirewallLevel(_ method: String, _ parameters: [String: JSONValue]) throws -> JSONValue {
+        let ipv6 = method == "setFirewallIPv6Level"
+        guard let level = parameters["level"]?.stringValue,
+            ipv6
+                ? InternetBox.Firewall.IPv6Level(rawValue: level) != nil
+                : InternetBox.Firewall.Level(rawValue: level) != nil
+        else {
+            throw Self.failed(method)
+        }
+        setAnswer(
+            ["status": .string(level)],
+            for: .sysbus(ipv6 ? "Firewall:getFirewallIPv6Level" : "Firewall:getFirewallLevel"),
+            function: ipv6 ? "firewall.ipv6_level" : "firewall.level")
+        editAnswers(to: Self.firewallStatus) {
+            $0.setting(path: ["status", ipv6 ? "AdvancedIPv6Level" : "AdvancedLevel"], .string(level))
+        }
+        return ["status": true]
+    }
+
+    /// Sets the DMZ host of its ID, "webui", which the router answers with (pyinternetbox's E2E tests).
+    func setDMZ(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let id = parameters["id"]?.stringValue, !id.isEmpty,
+            let address = parameters["destinationIPAddress"]?.stringValue.flatMap(IPv4Address.init)
+        else {
+            throw Self.failed("setDMZ")
+        }
+        let enable = parameters["enable"]?.boolValue ?? true
+        var hosts = fixture.entry(for: Self.dmz)?.answer?["status"]?.objectValue ?? [:]
+        hosts[id] = [
+            "DestinationIPAddress": .string(address.description), "Enable": .bool(enable),
+            "SourceInterface": parameters["sourceInterface"] ?? "data", "Status": enable ? "Enabled" : "Disabled",
+        ]
+        setAnswer(["status": .object(hosts)], for: Self.dmz, function: "firewall.dmz")
+        return ["status": .string(id)]
+    }
+
+    /// Removes the DMZ host of its ID; without one, nothing changes.
+    func deleteDMZ(_ parameters: [String: JSONValue]) -> JSONValue {
+        var hosts = fixture.entry(for: Self.dmz)?.answer?["status"]?.objectValue ?? [:]
+        hosts[parameters["id"]?.stringValue ?? ""] = nil
+        setAnswer(["status": .object(hosts)], for: Self.dmz, function: "firewall.dmz")
+        return ["status": true]
     }
 
     // MARK: - VPN

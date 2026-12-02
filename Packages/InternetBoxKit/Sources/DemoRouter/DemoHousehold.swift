@@ -21,6 +21,14 @@ public enum DemoHousehold {
 
     static let homePassword = "Sonnenblume-42"
     static let guestPassword = "Willkommen bei Müllers"
+    /// The port that Plex on the Raspberry Pi opened itself, with UPnP, which is on: shaped like the recorded rules.
+    static let upnpRule: JSONValue = [
+        "Description": "Plex Media Server", "DestinationIPAddress": "192.168.0.53", "DestinationMACAddress": "",
+        "Enable": true, "ExternalPort": "32400", "HairpinNAT": true, "HairpinNATInInterfaces": "bridge,brguest",
+        "Id": "upnp_32400", "InternalPort": "32400", "LeaseDuration": 3600, "Origin": "upnp", "Protocol": "6",
+        "SourceInterface": "data", "SourcePrefix": "", "Status": "Enabled", "SymmetricSNAT": false,
+        "UPnPV1Compat": true,
+    ]
 
     /// Exact values replaced everywhere: the networks' names and the VPN devices' names (also in calls).
     static let names: [String: String] = [
@@ -312,11 +320,16 @@ public enum DemoHousehold {
                 return server.setting("Enable", true).setting("Status", "Enabled")
             }
         case "firewall.port_forwarding":
-            // The VPN is on, so no rule may send its port to a device (08 › H23).
+            // The VPN is on, so no rule may send its port to a device (08 › H23). The Raspberry Pi opened a port
+            // itself, with UPnP.
             return answer.mapped { rule in
                 guard rule["Id"] == "webui_wireguard" else { return rule }
                 return rule.setting("Enable", false).setting("Status", "Disabled")
             }
+            .setting(path: ["status", "upnp_32400"], upnpRule)
+        case "firewall.status":
+            return answer.setting(path: ["status", "UpnpPortForwardingEnable"], true)
+                .setting(path: ["status", "UpnpPortForwardingStatus"], true)
         case "wireguard.client_status" where arguments["alias"]?.stringValue == "Thomas-Laptop":
             let connected = 3 * hour + 21 * 60
             return answer.mapped { stats in

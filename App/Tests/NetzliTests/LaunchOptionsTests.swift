@@ -45,6 +45,8 @@ struct LaunchOptionsTests {
         #expect(navigator.tab == .more && navigator.morePath == [.speedTest])
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "vpnClient:Anna-iPhone"]))
         #expect(navigator.tab == .more && navigator.morePath == [.remoteAccess, .vpnClient("Anna-iPhone")])
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "security"]))
+        #expect(navigator.tab == .more && navigator.morePath == [.security])
 
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "device:02:00:00:00:00:06"]))
         #expect(navigator.tab == .devices && navigator.devicesPath == [.device("02:00:00:00:00:06")])

@@ -100,9 +100,6 @@ struct GoldenRequestTests {
     /// in P4 it must become empty (07 › P0.9). Take a function off it in the change that registers it.
     static let notYetRegistered: Set<String> = [
         "dns.set_device_servers", "dns.set_device_servers_ipv6", "dns.user", "dns.user_ipv6",
-        "firewall.delete_dmz", "firewall.delete_port_forwarding", "firewall.dmz", "firewall.ipv6_level",
-        "firewall.level", "firewall.set_dmz", "firewall.set_ipv6_level", "firewall.set_level",
-        "firewall.set_port_forwarding", "firewall.set_upnp_enabled", "firewall.status",
         "nmc.backup", "nmc.restore",
     ]
 

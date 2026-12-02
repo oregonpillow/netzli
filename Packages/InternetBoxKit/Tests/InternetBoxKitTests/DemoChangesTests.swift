@@ -546,6 +546,74 @@ struct DemoChangesTests {
         #expect(rule.destinationIPAddress == "192.168.0.233")
     }
 
+    @Test("Port forwarding: a rule added, changed by its name or its ID, turned off and deleted, as on the router")
+    func portForwarding() async throws {
+        let (box, router, _) = try Self.household(at: 12)
+        let firewall = box.firewall
+        let added = try await firewall.setPortForwarding(
+            name: "minecraft", destinationIP: "192.168.0.53", externalPort: "25565", protocol: .tcp)
+        #expect(added.status == "webui_minecraft")
+        func rule() async throws -> PortForwardingRule? {
+            PortForwardingRule.list(in: try await firewall.portForwarding().body).first { $0.id == "webui_minecraft" }
+        }
+        var minecraft = try #require(try await rule())
+        #expect(minecraft.name == "minecraft" && minecraft.origin == .webUI && minecraft.isEnabled)
+        #expect(
+            minecraft.portProtocol == .tcp && minecraft.externalPort == "25565" && minecraft.internalPort == "25565")
+        #expect(minecraft.destinationIPAddress == "192.168.0.53")
+
+        // By its name, the same rule changes: the router puts "webui_" before it.
+        try await firewall.setPortForwarding(
+            name: "minecraft", destinationIP: "192.168.0.53", externalPort: "25566", internalPort: "25565",
+            protocol: .both)
+        minecraft = try #require(try await rule())
+        #expect(
+            minecraft.externalPort == "25566" && minecraft.internalPort == "25565" && minecraft.portProtocol == .both)
+        try await firewall.enablePortForwarding(name: "webui_minecraft", enable: false)
+        #expect(try await rule()?.isEnabled == false)
+        #expect(try await rule()?.externalPort == "25566", "the rest stays")
+
+        try await firewall.deletePortForwarding(name: "minecraft")
+        #expect(try await rule() == nil)
+        let gone = await routerError { try await firewall.deletePortForwarding(name: "webui_minecraft") }
+        #expect(gone?.kind == "rejected")
+        #expect(await router.changes.count == 9, "each with its commit, but not the refused one's")
+    }
+
+    @Test("Firewall levels, UPnP and the DMZ")
+    func firewall() async throws {
+        let (box, router, _) = try Self.household(at: 12)
+        let firewall = box.firewall
+        func levels() async throws -> FirewallLevels {
+            FirewallLevels(level: try await firewall.level().body, ipv6Level: try await firewall.ipv6Level().body)
+        }
+        #expect(try await levels().mode == .strict)
+        try await firewall.setLevel(.low)
+        #expect(try await levels() == FirewallLevels(level: "Low", ipv6Level: "High"))
+        #expect(try await levels().otherIPv4Mode == .off)
+        try await firewall.setIPv6Level(.off)
+        #expect(try await levels().mode == .off)
+        #expect(try await firewall.status().body["AdvancedLevel"] == "Low")
+        #expect(try await firewall.status().body["AdvancedIPv6Level"] == "Off")
+        try await firewall.setIPv6Level(.custom)
+        #expect(try await levels().mode == nil)
+        let refused = await routerError {
+            try await router.call(.sysbus("Firewall:setFirewallLevel", ["level": "Lowest"]))
+        }
+        #expect(refused?.kind == "rejected")
+
+        let upnp = FirewallStatus(json: try await firewall.status().body).isUPnPEnabled
+        try await firewall.setUPnPEnabled(!upnp)
+        #expect(FirewallStatus(json: try await firewall.status().body).isUPnPEnabled == !upnp)
+
+        #expect(DMZHost.list(in: try await firewall.dmz().body).isEmpty)
+        #expect(try await firewall.setDMZ(destinationIP: "192.168.0.53").status == "webui")
+        let host = try #require(DMZHost.list(in: try await firewall.dmz().body).first)
+        #expect(host.id == "webui" && host.destinationIPAddress == "192.168.0.53" && host.isEnabled)
+        try await firewall.deleteDMZ()
+        #expect(DMZHost.list(in: try await firewall.dmz().body).isEmpty)
+    }
+
     @Test("A restart: no answer for 30 s, then the router counts the start and keeps the reason")
     func restart() async throws {
         let (box, _, time) = try Self.household(at: 12)

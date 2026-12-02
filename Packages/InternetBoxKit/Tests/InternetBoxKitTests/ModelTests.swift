@@ -421,4 +421,105 @@ struct ModelTests {
         #expect(WireGuardClient(alias: "phone", json: ["Alias": "phone", "PublicKey": ""]).publicKey == nil)
         #expect(WireGuardClient(alias: "phone", json: ["Alias": "phone"]).publicKey == nil)
     }
+
+    @Test("The firewall's mode, as the router's web page shows it: by the IPv6 level, without Custom (03)")
+    func firewallMode() {
+        #expect(FirewallMode.allCases.map(\.level) == [.low, .medium, .high])
+        #expect(FirewallMode.allCases.map(\.ipv6Level) == [.off, .medium, .high])
+        #expect(FirewallLevels(level: "High", ipv6Level: "High").mode == .strict)
+        #expect(FirewallLevels(level: "Low", ipv6Level: "Off").mode == .off)
+        #expect(FirewallLevels(level: "Medium", ipv6Level: "Medium").otherIPv4Mode == nil)
+        // Set one at a time, e.g. with pyinternetbox: the IPv6 level shows, and the IPv4 one is told apart.
+        let mixed = FirewallLevels(level: "High", ipv6Level: "Off")
+        #expect(mixed.mode == .off)
+        #expect(mixed.otherIPv4Mode == .strict)
+        // Custom, either of them, or a level the app doesn't know: no mode.
+        #expect(FirewallLevels(level: "Custom", ipv6Level: "High").mode == nil)
+        #expect(FirewallLevels(level: "High", ipv6Level: "Custom").mode == nil)
+        #expect(FirewallLevels(level: "Medium_High", ipv6Level: "High").mode == nil)
+        #expect(FirewallLevels(level: nil, ipv6Level: nil).mode == nil)
+        #expect(FirewallLevels(level: "High", ipv6Level: "Custom").otherIPv4Mode == nil)
+        #expect(
+            FirewallLevels(level: .string("Low"), ipv6Level: .int(3)) == FirewallLevels(level: "Low", ipv6Level: nil))
+    }
+
+    @Test(
+        "Port forwarding rules: their protocol, and the ports they share with another (the web page forwards each once)"
+    )
+    func portForwardingRules() {
+        func rule(_ protocols: String, _ port: String, enabled: Bool = true) -> PortForwardingRule {
+            PortForwardingRule(
+                id: "webui_game",
+                json: ["Protocol": .string(protocols), "ExternalPort": .string(port), "Enable": .bool(enabled)])
+        }
+        #expect(rule("6", "80").portProtocol == .tcp)
+        #expect(rule("17", "80").portProtocol == .udp)
+        #expect(rule("6,17", "80").portProtocol == .both)
+        #expect(rule("47", "80").portProtocol == nil)
+
+        let range = rule("17", "27015-27030", enabled: false)
+        #expect(range.shares(27030...27040, protocol: .udp), "on or off")
+        #expect(range.shares(27000...27015, protocol: .both))
+        #expect(!range.shares(27015...27030, protocol: .tcp))
+        #expect(!range.shares(27031...27031, protocol: .udp))
+        #expect(rule("6,17", "443").shares(443...443, protocol: .tcp))
+        #expect(!rule("6", "").shares(443...443, protocol: .tcp), "no port")
+    }
+
+    @Test("A rule's checks before it's saved, as the router's web page makes them (03)")
+    func portForwardingChecks() {
+        let rules = PortForwardingRule.list(in: [
+            "webui_ssh": ["Description": "ssh", "Origin": "webui", "Protocol": "6", "ExternalPort": "14999"],
+            "webui_1700000000000_1": [
+                "Description": "games", "Origin": "webui", "Protocol": "17", "ExternalPort": "27015",
+            ],
+            "webui_web": ["Description": "web", "Origin": "webui", "SourcePrefix": "198.51.100.0/24", "Protocol": "6"],
+            "upnp_3074": ["Description": "Xbox", "Origin": "upnp", "Protocol": "17", "ExternalPort": "3074"],
+            "internal_toolkit": ["Origin": "internal", "Protocol": "6", "ExternalPort": "29351", "Enable": false],
+            "cwmp_1": ["Origin": "cwmp", "Protocol": "6", "ExternalPort": "8080"],
+        ])
+        // Changed in place by its name: only a rule whose ID the router made from it, open to every address.
+        #expect(rules.filter(\.isEditable).map(\.id) == ["webui_ssh"])
+
+        let check = PortForwardingNameProblem.check
+        #expect(check("minecraft", rules) == nil)
+        #expect(check(" minecraft ", rules) == nil, "without the spaces at its ends")
+        #expect(check(String(repeating: "a", count: 40), rules) == nil)
+        for wrong in ["", "   ", String(repeating: "a", count: 41), "Grüezi", "game 🎮", "tab\there"] {
+            #expect(check(wrong, rules) == .characters, "\(wrong)")
+        }
+        #expect(check("ssh", rules) == .taken)
+        #expect(check("games", rules) == .taken, "by its name")
+        #expect(check("1700000000000_1", rules) == .taken, "by the ID it would get")
+        #expect(check("SSH", rules) == nil, "as the web page compares them")
+
+        func sharing(_ ports: ClosedRange<Int>, _ portProtocol: InternetBox.Firewall.PortProtocol) -> String? {
+            PortForwardingRule.sharing(ports, protocol: portProtocol, in: rules)?.id
+        }
+        #expect(sharing(14990...15000, .both) == "webui_ssh")
+        #expect(sharing(14999...14999, .udp) == nil)
+        #expect(sharing(3074...3074, .udp) == "upnp_3074", "a device's")
+        #expect(sharing(29351...29351, .tcp) == "internal_toolkit", "the router's own, off")
+        #expect(sharing(8080...8080, .tcp) == nil, "not the provider's")
+        #expect(PortForwardingRule.sharing(14999...14999, protocol: .tcp, in: rules, except: "webui_ssh") == nil)
+
+        let ports = InternetBox.Firewall.ports(in:)
+        #expect(ports("8000-8010") == .success(8000...8010))
+        #expect(ports("http") == .failure(.notAPort))
+        #expect(ports("70000") == .failure(.outOfRange))
+        #expect(ports("8010-8000") == .failure(.backwards))
+    }
+
+    @Test("The DMZ: the web UI's host first")
+    func dmzHosts() {
+        #expect(DMZHost.list(in: [:]).isEmpty)
+        let hosts = DMZHost.list(in: [
+            "api": ["DestinationIPAddress": "192.168.1.30", "Enable": false],
+            "webui": ["DestinationIPAddress": "192.168.1.20", "SourceInterface": "data"], "odd": "text",
+        ])
+        #expect(hosts.map(\.id) == ["webui", "api"])
+        #expect(hosts.first?.destinationIPAddress == "192.168.1.20")
+        #expect(hosts.first?.isEnabled == true, "on, unless it says it's off")
+        #expect(hosts.last?.isEnabled == false)
+    }
 }
