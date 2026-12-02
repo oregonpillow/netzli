@@ -47,7 +47,7 @@ enum E2E {
     }
 }
 
-/// The end-to-end tests: reads on the router, and the Everyday changes on the demos and the router (07 › P3.7), as
+/// The end-to-end tests: reads on the router, and the changes on the demos and the router (07 › P3.7, P4), as
 /// pyinternetbox's tests make them (test_e2e.py). One at a time, as they share the router.
 @Suite("End to end", .serialized)
 struct E2ETests {
@@ -493,6 +493,32 @@ extension E2ETests {
                 #expect(GuestNetwork(json: try await wifi.guest().body).isEnabled == false)
             }
         }
+
+        @Test("Nearby networks: a scan with each radio, which changes nothing (08 › H27)", arguments: Target.writes)
+        func scan(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let before = try await router.wifiSettings()
+                var seen: [String] = []
+                for band in [WiFiBand.twoPointFourGHz, .fiveGHz] {
+                    let id = try await router.radioID(band)
+                    let started = router.now
+                    let answer = try await router.box.wifi.scan(id: id).body
+                    let seconds = Int(router.now.timeIntervalSince(started).rounded())
+                    #expect(answer.arrayValue != nil, "The \(band.rawValue) scan isn't a list")
+                    let networks = NeighbourNetwork.list(in: answer)
+                    if target != .router {
+                        #expect(networks.count == (band == .fiveGHz ? 19 : 18))
+                    }
+                    #expect(networks.allSatisfy { MACAddress.isValid($0.bssid) })
+                    seen.append("\(band.rawValue): \(networks.count) networks after \(seconds) s")
+                }
+                let kept = try await router.wifiSettings() == before
+                #expect(kept, "The Wi-Fi's settings changed")
+                if target == .router {
+                    print("08 › H27, a scan: \(seen.joined(separator: "; ")).")
+                }
+            }
+        }
     }
 }
 
@@ -643,6 +669,89 @@ extension E2ETests {
                 let kept = try await router.wifiSettings() == before
                 #expect(kept, "The Wi-Fi's settings changed")
                 #expect(GuestNetwork(json: try await wifi.guest().body).isEnabled == wasOn)
+            }
+        }
+
+        @Test(
+            "A band's channel and width written back (08 › H27)",
+            arguments: Target.disruptive, [WiFiBand.twoPointFourGHz, .fiveGHz])
+        func channelWrittenBack(_ target: Target, _ band: WiFiBand) async throws {
+            try await Router.with(target) { router in
+                guard try await router.isWired() else {
+                    try router.skip("This Mac isn't wired to the router, so it could lose its connection")
+                }
+                let id = try await router.radioID(band)
+                let before = try await router.radio(id: id)
+                let channel: WiFiChannel =
+                    before.isAutoChannel == true ? .automatic : .number(Int(try #require(before.channel)))
+                // A width the web UI doesn't offer stays as it is. (test_e2e.py: test_set_channel_reverts)
+                let width = before.channelWidthSetting.flatMap {
+                    InternetBox.WiFi.channelWidths(band).contains($0) ? $0 : nil
+                }
+                let asked = router.now
+                try await router.box.wifi.setChannel(band: band, channel: channel, width: width)
+                let after = try await router.radio(id: id)
+                #expect(after.isAutoChannel == before.isAutoChannel)
+                #expect(after.channelWidthSetting == before.channelWidthSetting)
+                if before.isAutoChannel != true {
+                    #expect(after.channel == before.channel)
+                }
+                // The router may look for a channel again, or listen for radar on 5 GHz.
+                let seen = try await router.watch(radio: id, from: asked, for: 90)
+                if target == .router {
+                    print(
+                        """
+                        08 › H27, the \(band.rawValue) channel written back, from \(Router.describe(before)), in \
+                        seconds after asking: \(seen.joined(separator: "; ")).
+                        """)
+                }
+            }
+        }
+
+        @Test(
+            "Finding a better channel: refused while the channel is set by hand, otherwise the router looks (08 › H27)",
+            arguments: Target.disruptive, [WiFiBand.twoPointFourGHz, .fiveGHz])
+        func searchChannel(_ target: Target, _ band: WiFiBand) async throws {
+            try await Router.with(target) { router in
+                let wifi = router.box.wifi
+                let id = try await router.radioID(band)
+                let before = try await router.radio(id: id)
+                guard before.isAutoChannel == true else {
+                    // Refused before anything is sent.
+                    let refused = await routerError { try await wifi.searchChannel(band: band) }
+                    #expect(refused?.kind == "invalidInput")
+                    #expect(refused?.description.contains("set by hand") == true)
+                    return
+                }
+                guard try await router.isWired() else {
+                    try router.skip("This Mac isn't wired to the router, so it could lose its connection")
+                }
+                let asked = router.now
+                try await wifi.searchChannel(band: band)
+                let seen = try await router.watch(radio: id, from: asked, for: 120)
+                #expect(try await router.radio(id: id).isAutoChannel == true)
+                if target == .router {
+                    print(
+                        """
+                        08 › H27, finding a better \(band.rawValue) channel, from \(Router.describe(before)), in \
+                        seconds after asking: \(seen.joined(separator: "; ")).
+                        """)
+                }
+            }
+        }
+
+        @Test("Band steering written back", arguments: Target.disruptive)
+        func steeringWrittenBack(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let wifi = router.box.wifi
+                let enabled = try #require(BandSteering(json: try await wifi.steering().body).isEnabled as Bool?)
+                do {
+                    try await wifi.setSteeringEnabled(enabled)
+                } catch RouterError.invalidInput(let message) {
+                    // On, though the 2.4 and 5 GHz networks differ: the web UI wouldn't turn it on.
+                    try router.skip(message)
+                }
+                #expect(BandSteering(json: try await wifi.steering().body).isEnabled == enabled)
             }
         }
 
@@ -1133,6 +1242,50 @@ struct Router: Sendable {
             ]
         }
         return ["accessPoints": .object(accessPoints), "entries": .object(entries)]
+    }
+
+    /// The number of the main Wi-Fi's radio on a band, for `wifi.radio(id:)` and `wifi.scan(id:)`. It skips the test
+    /// on a router without the band.
+    func radioID(_ band: WiFiBand) async throws -> Int {
+        let accessPoint = try await box.wifi.accessPoints().first { !$0.isGuest && $0.band == band }
+        guard let id = accessPoint?.radio.flatMap(InternetBox.WiFi.radioID(radio:)) else {
+            try skip("This router has no \(band.rawValue) Wi-Fi")
+        }
+        return id
+    }
+
+    func radio(id: Int) async throws -> RadioStatus {
+        RadioStatus(json: try await box.wifi.radio(id: id).body)
+    }
+
+    /// What a radio shows until `seconds` after `start`, read every 2 s: each new state, with the seconds since `start`
+    /// (08 › H27).
+    func watch(radio id: Int, from start: Date, for seconds: TimeInterval) async throws -> [String] {
+        var seen: [String] = []
+        var last: String?
+        while true {
+            let state: String
+            do {
+                state = Self.describe(try await radio(id: id))
+            } catch {
+                state = "the read failed: \(note(error))"
+            }
+            if state != last {
+                seen.append("\(Int(now.timeIntervalSince(start).rounded())): \(state)")
+                last = state
+            }
+            if now.timeIntervalSince(start) >= seconds { return seen }
+            try await wait(.seconds(2))
+        }
+    }
+
+    /// A radio's channel, width and state in a few words, e.g. "channel 52, 160MHz, automatic, searching".
+    static func describe(_ radio: RadioStatus) -> String {
+        var parts = ["channel \(radio.channel.map(String.init) ?? "unknown")", radio.channelWidth ?? "no width"]
+        if radio.isAutoChannel == true { parts.append("automatic") }
+        if radio.isSearchingChannel == true { parts.append("searching") }
+        if let status = radio.status, status != "Up" { parts.append(status) }
+        return parts.joined(separator: ", ")
     }
 
     /// Whether WireGuard is on: the VPN works only then. False on a router without it.
