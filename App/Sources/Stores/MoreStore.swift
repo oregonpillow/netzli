@@ -18,10 +18,13 @@ final class MoreStore {
     /// Each VPN device's connection, by its name.
     var vpnStatus: [String: WireGuardClientStatus] = [:]
     var dynDNS = Loaded<[DynDNSHost]>()
+    /// The configurations of the VPN devices that this iPhone added (07 › P3.8).
+    let vpnConfigurations: VPNConfigurations
 
-    init(snapshot: Snapshot?) {
+    init(snapshot: Snapshot?, vpnConfigurations: VPNConfigurations) {
         vpnServer = Loaded(snapshot?.vpnServer)
         vpnClients = Loaded(snapshot?.vpnClients)
+        self.vpnConfigurations = vpnConfigurations
     }
 
     /// More › Internet: the connection, the fibre line and the traffic since the router started.
@@ -44,11 +47,14 @@ final class MoreStore {
         if router.capabilities?.line.kind ?? .fibre == .fibre { router.fibre.apply(results.3) }
     }
 
-    /// More › Remote access: the VPN server, its devices and their connections, and the DynDNS names.
+    /// More › Remote access: the VPN server, its devices and their connections, and the DynDNS names. The VPN devices'
+    /// configurations that no longer work are deleted then (`VPNConfigurations.prune`).
     func loadRemoteAccess() async {
         guard let router else { return }
         vpnServer.start()
         vpnClients.start()
+        vpnConfigurations.reload()
+        let keptCount = vpnConfigurations.keptCount
         async let server = router.read("wireguard.server_status") {
             guard let server = WireGuardServer.first(in: try await $0.wireguard.serverStatus().body) else {
                 throw RouterError.notAvailable("No VPN server.")
@@ -63,6 +69,7 @@ final class MoreStore {
         vpnServer.apply(results.0)
         vpnClients.apply(results.1)
         dynDNS.apply(results.2)
+        if let clients = results.1.value { vpnConfigurations.prune(keeping: clients, keptBefore: keptCount) }
         let names = (results.1.value ?? []).map(\.alias)
         var status: [String: WireGuardClientStatus] = [:]
         await withTaskGroup(of: (String, WireGuardClientStatus?).self) { group in

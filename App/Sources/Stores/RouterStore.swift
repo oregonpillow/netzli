@@ -62,7 +62,10 @@ final class RouterStore {
         fibre = Loaded(snapshot?.fibre)
         devices = DevicesStore(snapshot: snapshot)
         wifi = WiFiStore(snapshot: snapshot)
-        more = MoreStore(snapshot: snapshot)
+        more = MoreStore(
+            snapshot: snapshot,
+            vpnConfigurations: VPNConfigurations(
+                storage: link.isDemo ? nil : app?.storage, serialNumber: profile.serialNumber))
         speedTest = SpeedTestStore(
             results: link.isDemo ? [] : app?.storage.loadSpeedTests(serialNumber: profile.serialNumber) ?? [])
         live = LiveStore(pace: app?.livePace ?? .normal)

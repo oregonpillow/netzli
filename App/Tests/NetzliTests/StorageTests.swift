@@ -2,6 +2,7 @@ import DemoRouter
 import Foundation
 import InternetBoxKit
 import LiveMetrics
+import Security
 import Testing
 
 @testable import Netzli
@@ -36,7 +37,7 @@ struct StorageTests {
         #expect(storage.loadProfiles().profiles.isEmpty)
     }
 
-    @Test("A snapshot is kept without the Wi-Fi passwords")
+    @Test("A snapshot is kept without the Wi-Fi passwords, and without the VPN devices' keys")
     func snapshot() async throws {
         let test = TestStorage()
         defer { test.remove() }
@@ -44,19 +45,25 @@ struct StorageTests {
         let box = InternetBox(connection: try DemoRouter.household())
         let wifi = try await box.wifi.summary()
         #expect(wifi.networks.contains { $0.password != nil })
+        let clients = WireGuardClient.list(in: try await box.wireguard.clients().body)
+        #expect(clients.contains { $0.publicKey != nil })
 
         var snapshot = Snapshot(serialNumber: "SN0000000001")
         snapshot.wifi = Cached(value: wifi, updated: .now)
         snapshot.devices = Cached(value: try await box.devices.summary(), updated: .now)
+        snapshot.vpnClients = Cached(value: clients, updated: .now)
         storage.saveSnapshot(snapshot)
 
         let loaded = try #require(storage.loadSnapshot(serialNumber: "SN0000000001"))
         #expect(loaded.devices?.value == snapshot.devices?.value)
         #expect(loaded.wifi?.value.networks.map(\.ssid) == wifi.networks.map(\.ssid))
         #expect(loaded.wifi?.value.networks.allSatisfy { $0.password == nil } == true)
+        #expect(loaded.vpnClients?.value.map(\.alias) == clients.map(\.alias))
+        #expect(loaded.vpnClients?.value.allSatisfy { $0.publicKey == nil } == true)
         let file = try String(
             contentsOf: storage.directory.appending(path: "snapshot-SN0000000001.json"), encoding: .utf8)
         #expect(!file.contains("Sonnenblume-42"))
+        #expect(!file.contains("publicKey"))
 
         #expect(storage.loadSnapshot(serialNumber: "SN0000000002") == nil)
         storage.deleteSnapshot(serialNumber: "SN0000000001")
@@ -112,6 +119,66 @@ struct StorageTests {
     func fileName() {
         #expect(Storage.fileName("SN-0000_01") == "SN-0000_01")
         #expect(Storage.fileName("../a b/c") == "___a_b_c")
+    }
+
+    @Test("VPN configurations are kept in the Keychain, for each router and VPN device, and go with the router")
+    func vpnConfigurations() throws {
+        let test = TestStorage()
+        defer { test.remove() }
+        let storage = test.storage
+        let serial = "SN0000000001"
+        #expect(storage.vpnPublicKeys(serialNumber: serial).isEmpty)
+        try storage.setVPNConfiguration("[Interface] A", publicKey: "key-a", name: "Anna-iPhone", serialNumber: serial)
+        try storage.setVPNConfiguration("[Interface] T", publicKey: "key-t", name: "Thomas", serialNumber: serial)
+        try storage.setVPNConfiguration(
+            "[Interface] other", publicKey: "key-o", name: "Anna-iPhone", serialNumber: "SN0000000002")
+        try storage.setPassword("secret", serialNumber: serial)
+        #expect(storage.vpnPublicKeys(serialNumber: serial) == ["Anna-iPhone": "key-a", "Thomas": "key-t"])
+        #expect(storage.vpnConfiguration("Anna-iPhone", serialNumber: serial) == "[Interface] A")
+        #expect(storage.vpnConfiguration("Anna-iPhone", serialNumber: "SN0000000002") == "[Interface] other")
+        #expect(storage.password(serialNumber: serial) == "secret", "the password is another item")
+
+        // On this iPhone only, and only while it's unlocked; the password also after the first unlock.
+        let vpn = try #require(Self.attributes(storage.keychain, .vpnConfiguration, account: "\(serial)/Anna-iPhone"))
+        #expect(vpn[kSecAttrAccessible as String] as? String == kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String)
+        #expect(vpn[kSecAttrSynchronizable as String] as? Bool != true)
+        let password = try #require(Self.attributes(storage.keychain, .routerPassword, account: serial))
+        #expect(
+            password[kSecAttrAccessible as String] as? String
+                == kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+
+        try storage.setVPNConfiguration("[Interface] B", publicKey: "key-b", name: "Anna-iPhone", serialNumber: serial)
+        #expect(storage.vpnConfiguration("Anna-iPhone", serialNumber: serial) == "[Interface] B", "in its place")
+        #expect(storage.vpnPublicKeys(serialNumber: serial)["Anna-iPhone"] == "key-b")
+        storage.deleteVPNConfiguration("Thomas", serialNumber: serial)
+        #expect(storage.vpnPublicKeys(serialNumber: serial) == ["Anna-iPhone": "key-b"])
+
+        // Removing the router from the app. Nothing answers at this address: the router isn't asked anything.
+        let profile = RouterProfile(serialNumber: serial, name: "Home", address: try RouterAddress("127.0.0.1:1"))
+        storage.saveProfiles(ProfilesFile(activeSerial: serial, profiles: [profile]))
+        let app = AppModel(storage: storage)
+        let router = try #require(app.router)
+        defer { router.stop() }
+        #expect(router.more.vpnConfigurations.publicKeys == ["Anna-iPhone": "key-b"])
+        app.remove(serial)
+        #expect(storage.vpnPublicKeys(serialNumber: serial).isEmpty)
+        let other = storage.vpnPublicKeys(serialNumber: "SN0000000002")
+        #expect(other == ["Anna-iPhone": "key-o"], "another router's stay")
+
+        storage.reset()
+        #expect(storage.vpnPublicKeys(serialNumber: "SN0000000002").isEmpty)
+    }
+
+    /// What the Keychain says about an item, without its secret.
+    static func attributes(_ keychain: Keychain, _ kind: Keychain.Kind, account: String) -> [String: Any]? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychain.service(kind),
+            kSecAttrAccount as String: account, kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? [String: Any]
     }
 
     @Test("Speed test results are kept for each router, and go with it")

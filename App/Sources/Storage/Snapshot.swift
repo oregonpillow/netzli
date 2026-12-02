@@ -42,12 +42,17 @@ struct Snapshot: Codable, Sendable {
         self.serialNumber = serialNumber
     }
 
-    /// The snapshot as it's written: without Wi-Fi passwords.
+    /// The snapshot as it's written: without Wi-Fi passwords, and without the VPN devices' public keys, which only a
+    /// fresh read compares (`VPNConfigurations.prune`).
     var withoutSecrets: Snapshot {
         var copy = self
         if var wifi = copy.wifi {
             for index in wifi.value.networks.indices { wifi.value.networks[index].password = nil }
             copy.wifi = wifi
+        }
+        if var clients = copy.vpnClients {
+            for index in clients.value.indices { clients.value[index].publicKey = nil }
+            copy.vpnClients = clients
         }
         return copy
     }

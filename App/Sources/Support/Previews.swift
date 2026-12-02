@@ -39,7 +39,7 @@
             defaults.removePersistentDomain(forName: suite)
             let storage = Storage(
                 directory: URL.temporaryDirectory.appending(path: "NetzliPreview", directoryHint: .isDirectory),
-                defaults: defaults, keychain: Keychain(service: suite))
+                defaults: defaults, keychain: Keychain(prefix: suite))
             return AppModel(
                 storage: storage,
                 launch: LaunchOptions(arguments: ["Netzli", "-demo"] + (advanced ? ["-advanced"] : [])))
