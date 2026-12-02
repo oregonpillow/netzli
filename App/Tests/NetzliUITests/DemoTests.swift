@@ -51,7 +51,7 @@ final class DemoTests: XCTestCase {
         app.showTab("Wi-Fi")
         expect("Müller", in: app)
         expect("Müller Gäste", in: app)
-        expect("After 4 hours", in: app)
+        expect("After 3 hours", in: app)
         screenshot("Wi-Fi", of: app)
 
         app.showTab("More")

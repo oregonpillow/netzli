@@ -11,14 +11,15 @@ extension InternetBox {
             try await connection.call(.sysbus("NMC/Wifi:get").withoutLogin())
         }
 
-        /// The guest Wi-Fi: on or off (`Enable`), its addresses (10.128.0.1 and its DHCP range) and the hours after
-        /// which it turns off (`ActivationTimeout`, 0 if it stays on): `GuestNetwork`. (wifi.py: guest)
+        /// The guest Wi-Fi: on or off (`Enable`), its addresses (10.128.0.1 and its DHCP range) and when it turns off
+        /// (`ActivationTimeout`, a Unix time, 0 if it stays on): `GuestNetwork`. (wifi.py: guest)
         public func guest() async throws -> RouterAnswer {
             try await connection.call(.sysbus("NMC/Guest:get"))
         }
 
-        /// The guest Wi-Fi's timer: the hours after which it turns off once it's on, or 0 if it stays on. It's the
-        /// length the timer was set to, not the time left. (wifi.py: activation_timer)
+        /// The guest Wi-Fi's timer: the seconds left until it turns off, 0 if it stays on. It counts down, also after
+        /// the guest Wi-Fi goes off: 3600 right after it's set for 1 hour, 3595 five seconds later (08 › H25):
+        /// `GuestNetwork.secondsLeft(in:)`. (wifi.py: activation_timer)
         public func activationTimer() async throws -> RouterAnswer {
             try await connection.call(.sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": "guest"]))
         }
@@ -170,6 +171,9 @@ extension InternetBox {
         /// Turning it on needs Wi-Fi to be on: the web UI only offers the guest Wi-Fi then. While Wi-Fi is off, the
         /// router accepts the guest Wi-Fi's switch, but turns all of Wi-Fi back on with it, which takes about 20
         /// seconds (seen on an Internet Box 4). So this refuses: `setEnabled(_:)` turns Wi-Fi on first.
+        ///
+        /// Turning it on sets its timer in a second call, `NMC/WlanTimer:setActivationTimer`. Setting the timer turns
+        /// the guest Wi-Fi on, also with 0, so turning it off never sends it (08 › H25).
         ///
         /// - Parameters:
         ///   - enable: true to turn the guest Wi-Fi on, false to turn it off.

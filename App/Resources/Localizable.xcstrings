@@ -2049,6 +2049,9 @@
     "^[After %lld hour](inflect: true)" : {
 
     },
+    "^[After %lld minute](inflect: true)" : {
+
+    },
     "all week" : {
 
     },

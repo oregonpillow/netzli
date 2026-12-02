@@ -244,9 +244,11 @@ public enum DemoHousehold {
                 return network.setting("PassPhrase", .string(group == "guest" ? guestPassword : homePassword))
             }
         case "wifi.guest":
-            return answer.setting(path: ["data", "ActivationTimeout"], 4)
+            // On for 4 hours since an hour ago: the timer counts down from 3 hours (`workedOut(_:)`).
+            let end = Int64(now.timeIntervalSince1970) + 3 * 3600
+            return answer.setting(path: ["data", "ActivationTimeout"], .int(end))
         case "wifi.activation_timer":
-            return ["status": 4]
+            return ["status": 10_800]
         case "lan.ethernet_port":
             // Noah's iPad is on Wi-Fi.
             return answer.mapped { value in

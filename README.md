@@ -80,10 +80,10 @@ cd Packages/InternetBoxKit
 swift run ibox-probe info                       # model, firmware, serial number; needs no password
 swift run ibox-probe call wifi.summary          # any function of the app, with secrets hidden
 swift run ibox-probe help                       # the other commands
-swift test --filter E2ETests                    # tests that read from the router; skipped without IB_PASSWORD
+swift test --filter E2ETests                    # reads from the router (skipped without IB_PASSWORD); changes on the demos
 ```
 
-They only read. Functions that change something need `--allow-writes`.
+They only read. Functions that change something need `--allow-writes`. The E2E tests make their changes on the router too with `IB_E2E_WRITES=1`, and the disruptive ones, e.g. Wi-Fi off and on, or a restart, with `IB_E2E_DISRUPTIVE=1` as well. Each test undoes what it changed ([docs/02-architecture.md](docs/02-architecture.md) › *Testing*). Only the owner sets these two.
 
 The app with the router: `tools/router-ui-test.sh` runs the UI test that goes through onboarding in the simulator and opens every tab. It only reads, and logs in once. It hands the password to the app through a named pipe, as Xcode keeps the environment in its test results and logs, and it runs the test in a simulator of its own, which it deletes afterwards with the router's data:
 

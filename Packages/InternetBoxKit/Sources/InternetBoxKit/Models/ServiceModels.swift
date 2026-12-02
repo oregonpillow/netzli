@@ -10,8 +10,9 @@ public struct GuestNetwork: Sendable, Hashable, Codable {
     public var netmask: String?
     public var dhcpMinAddress: String?
     public var dhcpMaxAddress: String?
-    /// The hours after which it turns off once it's on, or 0 if it stays on.
-    public var activationTimeoutHours: Int
+    /// When it turns off by itself (`ActivationTimeout`, a Unix time), or nil if it stays on. The router keeps it
+    /// after the guest Wi-Fi is turned off (08 › H25).
+    public var turnsOffAt: Date?
 
     public init(json: JSONValue) {
         isEnabled = json["Enable"]?.boolValue ?? false
@@ -20,7 +21,9 @@ public struct GuestNetwork: Sendable, Hashable, Codable {
         netmask = json["Netmask"]?.stringValue
         dhcpMinAddress = json["DHCPMinAddress"]?.stringValue
         dhcpMaxAddress = json["DHCPMaxAddress"]?.stringValue
-        activationTimeoutHours = json["ActivationTimeout"]?.intValue.map { Int(clamping: $0) } ?? 0
+        turnsOffAt = json["ActivationTimeout"]?.intValue.flatMap { time in
+            time > 0 ? Date(timeIntervalSince1970: TimeInterval(time)) : nil
+        }
     }
 
     /// The guest network, 10.128.0.0/16 by default, to check fixed addresses against (01 › Devices).
@@ -31,10 +34,10 @@ public struct GuestNetwork: Sendable, Hashable, Codable {
         return LocalNetwork(address: IPv4Address(0x0A80_0001), netmask: IPv4Address(0xFFFF_0000))
     }
 
-    /// The timer of `wifi.activationTimer()`'s answer: the hours it was set to, 0 if the guest Wi-Fi stays on. It's
-    /// the length the timer was set to, not the time left.
-    public static func timerHours(in body: JSONValue) -> Int {
-        body.intValue.map { Int(clamping: $0) } ?? 0
+    /// The seconds left until the guest Wi-Fi turns off by itself, from `wifi.activationTimer()`'s answer, or 0 if it
+    /// stays on. The timer counts down, also after the guest Wi-Fi goes off (08 › H25).
+    public static func secondsLeft(in body: JSONValue) -> Int {
+        max(0, body.intValue.map { Int(clamping: $0) } ?? 0)
     }
 }
 

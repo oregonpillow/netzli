@@ -117,7 +117,7 @@ MAP = {
     "wifi.activation_timer": (
         E,
         "Wi-Fi > Guest",
-        'How long the guest Wi-Fi stays on once it\'s on: "Turns off after 3 h". The hours it was set to, not the time left.',
+        'How long the guest Wi-Fi stays on: "Turns off: After 3 hours". The seconds left: the timer counts down (03 › Quirks to keep).',
     ),
     "wifi.guest": (E, "Wi-Fi > Guest", ""),
     "wifi.guest_mibs": (L, "—", ""),

@@ -103,7 +103,7 @@ Python: `internetbox_client/resources/wifi.py`
 
 | Function | Action | Tier | Screen | Auth | Endpoints | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `activation_timer()` | read | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/WlanTimer:getActivationTimer` | How long the guest Wi-Fi stays on once it's on: "Turns off after 3 h". The hours it was set to, not the time left. |
+| `activation_timer()` | read | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/WlanTimer:getActivationTimer` | How long the guest Wi-Fi stays on: "Turns off: After 3 hours". The seconds left: the timer counts down (03 › Quirks to keep). |
 | `guest()` | read | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/Guest:get` |  |
 | `radio(id: int)` | read | Advanced | Live, Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/wifi{id}_bcm:get` | Channel, load, interference and noise: poll every 15 s on the radio screen. |
 | `scan(id: int)` | **write** | Advanced | Wi-Fi > Neighbours | yes | `/sysbus/NeMo/Intf/wifi{id}_bcm:scan` | Labelled write, but it only scans: no confirmation needed. Nothing to read back: it returns the scan and changes nothing. |

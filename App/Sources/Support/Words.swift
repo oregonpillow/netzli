@@ -449,10 +449,13 @@ enum Words {
             : String(localized: "The guest network has this password. Choose another one.")
     }
 
-    /// When the guest Wi-Fi turns off by itself: "After 4 hours", "After 1 day", or "Stays on". The router gives the
-    /// timer's length, not the time left (03 › Quirks to keep).
-    static func guestTimer(hours: Int) -> String {
-        guard hours > 0 else { return String(localized: "Stays on") }
+    /// When the guest Wi-Fi turns off by itself: "After 3 hours", "After 1 day", "After 40 minutes", or "Stays on". Its
+    /// timer counts down: the time left, to the nearest hour, or in minutes under an hour (08 › H25).
+    static func guestTimer(seconds: Int) -> String {
+        guard seconds > 0 else { return String(localized: "Stays on") }
+        let minutes = (seconds + 59) / 60
+        guard minutes >= 60 else { return inflected("^[After \(minutes) minute](inflect: true)") }
+        let hours = (seconds + 1800) / 3600
         guard hours % 24 != 0 else { return inflected("^[After \(hours / 24) day](inflect: true)") }
         return inflected("^[After \(hours) hour](inflect: true)")
     }

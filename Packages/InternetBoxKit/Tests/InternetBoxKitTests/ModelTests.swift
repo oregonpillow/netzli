@@ -364,6 +364,16 @@ struct ModelTests {
                 == .outsideNetwork)
     }
 
+    @Test("The guest Wi-Fi's timer, as an Internet Box 4 answers it: the seconds left, and when it ends (08 › H25)")
+    func guestTimer() {
+        #expect(GuestNetwork.secondsLeft(in: 0) == 0)
+        #expect(GuestNetwork.secondsLeft(in: 3595) == 3595)
+        #expect(GuestNetwork.secondsLeft(in: .null) == 0)
+        let on = GuestNetwork(json: ["Enable": true, "Status": "Enabled", "ActivationTimeout": 1_796_176_789])
+        #expect(on.turnsOffAt == Date(timeIntervalSince1970: 1_796_176_789))
+        #expect(GuestNetwork(json: ["Enable": true, "Status": "Enabled", "ActivationTimeout": 0]).turnsOffAt == nil)
+    }
+
     @Test("Wi-Fi names and passwords: the web UI's rules, for the editor's checks (01 › Wi-Fi)")
     func wifiRules() {
         #expect(WiFiNameProblem.check("Müller") == .characters, "no accents")

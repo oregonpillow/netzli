@@ -290,11 +290,39 @@ struct DemoChangesTests {
         #expect(!TimeLimit.ids(in: try await box.mst.get().body).contains("020000000005"))
     }
 
+    @Test("A fixed IP address for a device the router doesn't know adds the device, offline, as on the router")
+    func fixedAddressAddsDevice() async throws {
+        let (box, router, _) = try Self.household(at: 12)
+        let mac = "02:00:00:00:E2:E0"
+        let indices = try await box.devices.get().status?.arrayValue?.compactMap { $0["Index"]?.intValue } ?? []
+        let name = "Device-\(try #require(indices.max()) + 1)"
+        try await box.dhcp.addStaticLease(mac: mac, ip: "192.168.0.240")
+        let added = try #require(try await box.devices.summary().first { $0.mac == mac })
+        #expect(added.name == name && !added.isConnected && added.ip == nil && added.connection == nil)
+        #expect(added.firstSeenDate == Self.tuesday(at: 12) && added.lastConnectionDate == nil)
+        let device = try #require(try await router.call(.ws("Devices.Device.\(mac)", "get")).status)
+        let address = device["IPv4Address"]?.arrayValue?.first
+        #expect(address?["Address"] == "192.168.0.240" && address?["Reserved"] == true)
+
+        try await box.devices.rename(key: mac, name: "Printer")
+        #expect(try await box.devices.summary().first { $0.mac == mac }?.name == "Printer")
+        try await box.dhcp.deleteStaticLease(mac: mac)
+        #expect(try await box.devices.summary().contains { $0.mac == mac }, "the device stays")
+        try await box.dhcp.addStaticLease(mac: mac, ip: "10.128.0.240", pool: .guest)
+        #expect(try await box.devices.get().status?.arrayValue?.filter { $0["Key"] == .string(mac) }.count == 1)
+
+        try await box.devices.remove(mac: mac)
+        #expect(!(try await box.devices.summary()).contains { $0.mac == mac })
+        let gone = await routerError { try await router.call(.ws("Devices.Device.\(mac)", "get")) }
+        #expect(gone?.kind == "notAvailable")
+        #expect(StaticLease.list(in: try await box.dhcp.staticLeases(pool: .guest).body).isEmpty)
+    }
+
     // MARK: - Wi-Fi
 
     @Test("Wi-Fi off takes every network down and turns the guest Wi-Fi off; it stays off when Wi-Fi comes back")
     func wifiOnOff() async throws {
-        let (box, router, _) = try Self.household(at: 12)
+        let (box, router, time) = try Self.household(at: 12)
         try await box.wifi.setEnabled(false)
         var summary = try await box.wifi.summary()
         #expect(summary.enabled == false)
@@ -318,8 +346,11 @@ struct DemoChangesTests {
         try await box.wifi.setGuestEnabled(true, hours: 2)
         #expect(try await box.wifi.summary().networks.allSatisfy(\.isUp))
         let guest = GuestNetwork(json: try await box.wifi.guest().body)
-        #expect(guest.isEnabled && guest.status == "Enabled" && guest.activationTimeoutHours == 2)
-        #expect(GuestNetwork.timerHours(in: try await box.wifi.activationTimer().body) == 2)
+        #expect(guest.isEnabled && guest.status == "Enabled")
+        #expect(guest.turnsOffAt == time.now.addingTimeInterval(7200))
+        #expect(GuestNetwork.secondsLeft(in: try await box.wifi.activationTimer().body) == 7200)
+        time.advance(1800)
+        #expect(GuestNetwork.secondsLeft(in: try await box.wifi.activationTimer().body) == 5400, "it counts down")
     }
 
     @Test("Names and passwords go to the access points and the network list, the 5 GHz one also to 6 GHz")

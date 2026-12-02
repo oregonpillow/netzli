@@ -55,7 +55,7 @@ extension DemoRouter {
         case .sysbus("NMC/Guest:set"):
             return try setGuestWiFi(parameters)
         case .sysbus("NMC/WlanTimer:setActivationTimer"):
-            return try setGuestTimer(parameters)
+            return try setGuestTimer(parameters, at: now)
         case .sysbus("WireGuard/Server/default:_set"):
             return try setVPNServer(settings)
         case .sysbus("WireGuard/Server:_add"):
@@ -77,10 +77,10 @@ extension DemoRouter {
             if let name = path.between(Self.networkEntryPath, ":set") { return try setNetworkEntry(name, parameters) }
             if let light = path.between("LEDs/LED/", ":set") { return try setLight(light, parameters) }
             if let pool = path.between("DHCPv4/Server/Pool/", ":addStaticLease") {
-                return try setStaticLease(pool: pool, parameters, adding: true)
+                return try setStaticLease(pool: pool, parameters, adding: true, at: now)
             }
             if let pool = path.between("DHCPv4/Server/Pool/", ":setStaticLease") {
-                return try setStaticLease(pool: pool, parameters, adding: false)
+                return try setStaticLease(pool: pool, parameters, adding: false, at: now)
             }
             if let pool = path.between("DHCPv4/Server/Pool/", ":deleteStaticLease") {
                 return try deleteStaticLease(pool: pool, parameters)
@@ -128,6 +128,12 @@ extension DemoRouter {
             return nil
         case .ws(InternetBox.SpeedTest.service, "TestStatus"):
             return speedTestStatus(at: now)
+        case .sysbus("NMC/WlanTimer:getActivationTimer") where call.parameters["InterfaceName"] == "guest":
+            // It counts down to `ActivationTimeout`, as on the router (08 › H25).
+            guard let end = fixture.entry(for: Self.guestStatus)?.answer?["data"]?["ActivationTimeout"]?.intValue,
+                end > 0
+            else { return nil }
+            return ["status": .int(max(0, end - Int64(now.timeIntervalSince1970)))]
         default:
             return nil
         }
@@ -385,6 +391,8 @@ extension DemoRouter {
 
     /// Every device, as `devices.get()` reads them.
     static let deviceList = RouterCall.ws("Devices", "get", ["expression": .null, "flags": .null])
+    /// The devices on the home network, as `devices.summary()` reads them.
+    static let homeDevices = RouterCall.ws("Devices", "get", ["expression": "lan and not self", "flags": .null])
 
     /// Whether a value is the device with this key: an object with its "Key" and the router's "Names".
     static func isDevice(_ value: JSONValue, key: String) -> Bool {
@@ -417,6 +425,31 @@ extension DemoRouter {
             fixture.entries[index].answer = answer.mapped { value in
                 guard case .array(let items) = value else { return value }
                 return .array(items.filter { !Self.isDevice($0, key: key) })
+            }
+        }
+    }
+
+    /// Adds a device the router doesn't know yet, as a fixed IP address for it does: offline and never connected, with
+    /// the address reserved, and the router's own name for it, e.g. "Device-75", where 75 is its index. Its shape is
+    /// assumed from the recorded devices (08).
+    func addDevice(_ key: String, reserved ip: String, at now: Date) {
+        let devices = fixture.entry(for: Self.deviceList)?.answer?["status"]?.arrayValue ?? []
+        let index = String((devices.compactMap { $0["Index"]?.intValue }.max() ?? 0) + 1)
+        let address: JSONValue = [
+            "Address": .string(ip), "AddressSource": "DHCP", "Id": .string(ip.replacingOccurrences(of: ".", with: "_")),
+            "Reserved": true, "Scope": "global", "Status": "not reachable",
+        ]
+        let device: JSONValue = [
+            "Active": false, "DeviceType": "", "DiscoverySource": "dhcp", "FirstSeen": .string(now.formatted(.iso8601)),
+            "IPAddress": "", "IPv4Address": [address], "IPv6Address": [], "Index": .string(index), "InterfaceName": "",
+            "Key": .string(key), "LastConnection": "0001-01-01T00:00:00Z", "Name": .string("Device-\(index)"),
+            "Names": [["Id": "default", "Name": "Device", "Source": "default", "Suffix": .string(index)]],
+            "PhysAddress": .string(key), "Tags": "lan edev mac physical ipv4 dhcp",
+        ]
+        for call in [Self.deviceList, Self.homeDevices] {
+            editAnswers(to: call) { answer in
+                guard let list = answer["status"]?.arrayValue else { return answer }
+                return answer.setting("status", .array(list + [device]))
             }
         }
     }
@@ -537,15 +570,20 @@ extension DemoRouter {
         return ["status": true]
     }
 
-    /// Sets the hours after which the guest Wi-Fi turns off. The demo doesn't turn it off.
-    func setGuestTimer(_ parameters: [String: JSONValue]) throws -> JSONValue {
+    /// Sets the hours after which the guest Wi-Fi turns off, and turns it on, as the router does, also with 0.
+    /// `ActivationTimeout` is then when it turns off, a Unix time, and the timer counts down to it in seconds
+    /// (`workedOut(_:)`, 08 › H25). The demo doesn't turn it off when the time is up.
+    func setGuestTimer(_ parameters: [String: JSONValue], at now: Date) throws -> JSONValue {
         guard let hours = parameters["Timeout"]?.intValue else { throw Self.failed("setActivationTimer") }
         let interface = parameters["InterfaceName"] ?? "guest"
         setAnswer(
-            ["status": .int(hours)], for: .sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": interface]),
+            ["status": .int(hours * 3600)],
+            for: .sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": interface]),
             function: "wifi.activation_timer")
         if interface == "guest" {
-            editAnswers(to: Self.guestStatus) { $0.setting(path: ["data", "ActivationTimeout"], .int(hours)) }
+            let end = hours > 0 ? Int64(now.timeIntervalSince1970) + hours * 3600 : 0
+            editAnswers(to: Self.guestStatus) { $0.setting(path: ["data", "ActivationTimeout"], .int(end)) }
+            _ = try setGuestWiFi(["Enable": true])
         }
         return ["status": true]
     }
@@ -654,8 +692,10 @@ extension DemoRouter {
     /// Refused as the router does: a second address for a device that has one, "Lease is already static" (dhcp.py:
     /// add_static_lease). Refused, as the demo takes the router to do (08): an address outside the pool's network, its
     /// network and broadcast addresses, the router's own, one reserved for another device, and a change for a device
-    /// without an address.
-    func setStaticLease(pool: String, _ parameters: [String: JSONValue], adding: Bool) throws -> JSONValue {
+    /// without an address. A device the router doesn't know yet is added to the device list, as on the router.
+    func setStaticLease(
+        pool: String, _ parameters: [String: JSONValue], adding: Bool, at now: Date
+    ) throws -> JSONValue {
         let method = adding ? "addStaticLease" : "setStaticLease"
         guard let leases = fixture.entry(for: Self.staticLeases(pool))?.answer?["status"]?.arrayValue,
             let network = network(of: pool)
@@ -681,6 +721,9 @@ extension DemoRouter {
             throw Self.failed(method)
         }
         setAnswer(["status": .array(updated)], for: Self.staticLeases(pool), function: "dhcp.static_leases")
+        if adding, device(mac.uppercased()) == nil {
+            addDevice(mac.uppercased(), reserved: ip, at: now)
+        }
         return ["status": true]
     }
 
