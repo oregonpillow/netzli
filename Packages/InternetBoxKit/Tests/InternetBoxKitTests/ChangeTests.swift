@@ -813,6 +813,59 @@ struct PortForwardingChangeTests {
     }
 }
 
+@Suite("DNS servers for devices")
+struct DNSChangeTests {
+    @Test(
+        "Addresses as the router keeps them",
+        arguments: [
+            ([], .ipv4, ""),
+            (["1.1.1.1", " 9.9.9.9 "], .ipv4, "1.1.1.1,9.9.9.9"),
+            (["192.168.1.53"], .ipv4, "192.168.1.53"),
+            (["2606:4700:4700:0:0:0:0:1111", "2620:FE::FE"], .ipv6, "2606:4700:4700::1111,2620:fe::fe"),
+            (["2001:db8:0:0:1:0:0:1"], .ipv6, "2001:db8::1:0:0:1"),
+            (["2001:0db8:0000:0000:0000:0000:0000:0001"], .ipv6, "2001:db8::1"),
+            (["2001:db8:1:2:3:4:0:5"], .ipv6, "2001:db8:1:2:3:4:0:5"),
+            (["::"], .ipv6, "::"),
+            (["fd00::"], .ipv6, "fd00::"),
+        ] as [([String], InternetBox.DNS.Version, String)]
+    )
+    func joined(_ servers: [String], _ version: InternetBox.DNS.Version, _ expected: String) throws {
+        #expect(try InternetBox.DNS.checkedServers(servers, version: version) == expected)
+    }
+
+    @Test(
+        "What the web page's fields refuse",
+        arguments: [
+            (["1.1.1.1", "9.9.9.9", "8.8.8.8"], .ipv4, "Give at most 2 DNS servers, not 3."),
+            (["2606:4700:4700::1111"], .ipv4, "“2606:4700:4700::1111” isn't an IPv4 address."),
+            (["dns.google"], .ipv4, "“dns.google” isn't an IPv4 address."),
+            (["01.1.1.1"], .ipv4, "“01.1.1.1” isn't an IPv4 address."),
+            (["1.1.1"], .ipv4, "“1.1.1” isn't an IPv4 address."),
+            ([""], .ipv4, "“” isn't an IPv4 address."),
+            (["1.1.1.1"], .ipv6, "“1.1.1.1” isn't an IPv6 address."),
+            (["fe80::1%en0"], .ipv6, "“fe80::1%en0” isn't an IPv6 address."),
+            (["2001:db8::1::2"], .ipv6, "“2001:db8::1::2” isn't an IPv6 address."),
+        ] as [([String], InternetBox.DNS.Version, String)]
+    )
+    func refused(_ servers: [String], _ version: InternetBox.DNS.Version, _ expected: String) async throws {
+        let router = EndpointRouter()
+        let function = version == .ipv4 ? "dns.set_device_servers" : "dns.set_device_servers_ipv6"
+        let message = await inputCheck {
+            try await InternetBox(connection: router).call(function, ["servers": .array(servers.map(JSONValue.string))])
+        }
+        #expect(message == expected)
+        #expect(await router.calls.isEmpty)
+    }
+
+    @Test("The servers in an answer, in order")
+    func list() {
+        #expect(DeviceDNSServers.list(in: ["DNSServers": "", "Source": "User"]) == [])
+        #expect(DeviceDNSServers.list(in: ["DNSServers": "1.1.1.1,9.9.9.9"]) == ["1.1.1.1", "9.9.9.9"])
+        #expect(DeviceDNSServers.list(in: ["DNSServers": "2620:fe::fe, 2606:4700:4700::1111,"]).count == 2)
+        #expect(DeviceDNSServers.list(in: [:]) == [])
+    }
+}
+
 @Suite("Speed test")
 struct SpeedTestTests {
     @Test("JSON in strings is decoded, at any depth")

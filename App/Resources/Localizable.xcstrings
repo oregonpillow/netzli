@@ -579,6 +579,9 @@
     "Copy IP address" : {
 
     },
+    "Copy IP addresses" : {
+
+    },
     "Copy password" : {
 
     },
@@ -607,6 +610,15 @@
 
     },
     "DNS servers" : {
+
+    },
+    "DNS servers for IPv4" : {
+
+    },
+    "DNS servers for IPv6" : {
+
+    },
+    "DNS servers for devices" : {
 
     },
     "DSL" : {
@@ -690,6 +702,9 @@
 
     },
     "Devices" : {
+
+    },
+    "Devices ask the router. This is how it's set up at first." : {
 
     },
     "Devices can open ports to the internet by themselves." : {
@@ -859,6 +874,9 @@
     "First seen" : {
 
     },
+    "First server" : {
+
+    },
     "Fixed IP address" : {
 
     },
@@ -878,6 +896,9 @@
 
     },
     "Follow the schedule" : {
+
+    },
+    "For example a Pi-hole at home, or a public DNS service. If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect." : {
 
     },
     "For visitors: they get the internet, but not your devices at home." : {
@@ -986,6 +1007,9 @@
 
     },
     "Icon" : {
+
+    },
+    "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect." : {
 
     },
     "If you're not sure, choose Both." : {
@@ -1460,10 +1484,16 @@
     "Opened by the device itself (UPnP)" : {
 
     },
+    "Optional" : {
+
+    },
     "Orientation sensor" : {
 
     },
     "Other" : {
+
+    },
+    "Other servers" : {
 
     },
     "Other speaker" : {
@@ -1695,6 +1725,9 @@
     "School nights" : {
 
     },
+    "Second server" : {
+
+    },
     "Security" : {
 
     },
@@ -1720,6 +1753,9 @@
 
     },
     "Sent. The device shows as connected once it's awake." : {
+
+    },
+    "Servers" : {
 
     },
     "Set a passcode for this iPhone first, in the Settings app under Face ID & Passcode." : {
@@ -1989,6 +2025,9 @@
 
     },
     "The password of your router's web page, internetbox.swisscom.ch." : {
+
+    },
+    "The router" : {
 
     },
     "The router chooses the channel, and may move to another one by itself." : {
@@ -2476,6 +2515,12 @@
 
     },
     "“%@” is exposed to the internet" : {
+
+    },
+    "“%@” isn't an IPv4 address, such as 192.168.1.53." : {
+
+    },
+    "“%@” isn't an IPv6 address, such as 2606:4700:4700::1111." : {
 
     },
     "“%@” to “%@”" : {

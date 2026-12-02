@@ -645,6 +645,19 @@ extension E2ETests {
                 #expect(try await firewall.dmz().status == [:])
             }
         }
+
+        @Test("The DNS servers for devices written back, for IPv4 and IPv6", arguments: Target.writes)
+        func deviceDNS(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let dns = router.box.dns
+                let ipv4 = DeviceDNSServers.list(in: try await dns.user().body)
+                let ipv6 = DeviceDNSServers.list(in: try await dns.userIPv6().body)
+                #expect(try await dns.setDeviceServers(ipv4).status == true)
+                #expect(try await dns.setDeviceServersIPv6(ipv6).status == true)
+                #expect(DeviceDNSServers.list(in: try await dns.user().body) == ipv4)
+                #expect(DeviceDNSServers.list(in: try await dns.userIPv6().body) == ipv6)
+            }
+        }
     }
 }
 

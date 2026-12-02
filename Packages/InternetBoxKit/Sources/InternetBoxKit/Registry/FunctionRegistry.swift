@@ -228,6 +228,15 @@ public enum FunctionRegistry {
             let pool = try InternetBox.DHCP.Pool(checking: arguments.optionalString("pool") ?? "default")
             return try await box.dhcp.staticLeases(pool: pool).json
         },
+        // dns
+        "dns.set_device_servers": { box, arguments in
+            try await box.dns.setDeviceServers(arguments.stringList("servers")).json
+        },
+        "dns.set_device_servers_ipv6": { box, arguments in
+            try await box.dns.setDeviceServersIPv6(arguments.stringList("servers")).json
+        },
+        "dns.user": { box, _ in try await box.dns.user().json },
+        "dns.user_ipv6": { box, _ in try await box.dns.userIPv6().json },
         // dyndns
         "dyndns.hosts": { box, _ in try await box.dyndns.hosts().json },
         // events

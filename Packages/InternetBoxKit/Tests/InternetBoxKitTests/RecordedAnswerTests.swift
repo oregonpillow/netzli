@@ -294,6 +294,13 @@ struct RecordedAnswerTests {
         #expect(!encoded.contains("password"), "the model doesn't keep the password")
     }
 
+    @Test("DNS servers for devices: the router over IPv4, a server over IPv6")
+    func deviceDNS() async throws {
+        let box = try Self.box()
+        #expect(DeviceDNSServers.list(in: try await box.dns.user().body) == [])
+        #expect(DeviceDNSServers.list(in: try await box.dns.userIPv6().body) == ["2001:db8::f"])
+    }
+
     @Test("Port forwarding rules")
     func portForwarding() async throws {
         let box = try Self.box()

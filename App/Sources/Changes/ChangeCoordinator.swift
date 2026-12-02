@@ -286,6 +286,8 @@ enum Reload: Hashable, Sendable {
     case portForwarding
     /// (A) The DMZ.
     case dmz
+    /// (A) The DNS servers for devices, for IPv4 and IPv6.
+    case deviceDNS
 
     /// Reads whose read-back the screen does itself: the speed test's screen reads its status every second while the
     /// test runs (03).
@@ -323,6 +325,7 @@ enum Reload: Hashable, Sendable {
         case "firewall.status": .firewallStatus
         case "firewall.port_forwarding": .portForwarding
         case "firewall.dmz": .dmz
+        case "dns.user", "dns.user_ipv6": .deviceDNS
         default: nil
         }
     }
@@ -346,6 +349,7 @@ enum Reload: Hashable, Sendable {
         case .firewallStatus: await router.more.loadFirewallStatus()
         case .portForwarding: await router.more.loadPortForwarding()
         case .dmz: await router.more.loadDMZ()
+        case .deviceDNS: await router.more.loadDeviceDNS()
         }
     }
 }

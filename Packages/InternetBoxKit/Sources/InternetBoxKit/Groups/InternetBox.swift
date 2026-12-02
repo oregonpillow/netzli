@@ -13,6 +13,8 @@ public struct InternetBox: Sendable {
     public var devices: Devices { Devices(connection: connection) }
     /// dhcp.py
     public var dhcp: DHCP { DHCP(connection: connection) }
+    /// dns.py
+    public var dns: DNS { DNS(connection: connection) }
     /// dyndns.py
     public var dyndns: DynDNS { DynDNS(connection: connection) }
     /// events.py

@@ -9,11 +9,19 @@ public struct IPv4Address: Sendable, Hashable, Comparable, Codable, CustomString
         self.value = value
     }
 
-    /// From dotted text, e.g. "192.168.1.1".
+    /// From dotted text, e.g. "192.168.1.1". Like Python's `ipaddress`: four numbers up to 255, without leading
+    /// zeros, which some systems read as octal. (`inet_pton` on Apple's systems accepts them.)
     public init?(_ text: String) {
-        var address = in_addr()
-        guard inet_pton(AF_INET, text, &address) == 1 else { return nil }
-        value = UInt32(bigEndian: address.s_addr)
+        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4 else { return nil }
+        var value: UInt32 = 0
+        for part in parts {
+            guard (1...3).contains(part.count), part.allSatisfy({ ("0"..."9").contains($0) }),
+                part == "0" || part.first != "0", let byte = UInt8(part)
+            else { return nil }
+            value = value << 8 | UInt32(byte)
+        }
+        self.value = value
     }
 
     init(_ address: in_addr) {

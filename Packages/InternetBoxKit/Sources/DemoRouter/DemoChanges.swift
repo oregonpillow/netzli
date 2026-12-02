@@ -76,6 +76,10 @@ extension DemoRouter {
             return try setDMZ(parameters)
         case .sysbus("Firewall:deleteDMZ"):
             return deleteDMZ(parameters)
+        case .sysbus("NMC/DHCPv4/DNSServers/User:set"):
+            return try setDeviceDNS(.ipv4, parameters)
+        case .sysbus("NMC/DHCPv6/DNSServers/User:set"):
+            return try setDeviceDNS(.ipv6, parameters)
         case .sysbus("SSW/Steering:set"):
             return try setSteering(parameters)
         case .sysbus("NMC:reboot"):
@@ -902,6 +906,24 @@ extension DemoRouter {
         var hosts = fixture.entry(for: Self.dmz)?.answer?["status"]?.objectValue ?? [:]
         hosts[parameters["id"]?.stringValue ?? ""] = nil
         setAnswer(["status": .object(hosts)], for: Self.dmz, function: "firewall.dmz")
+        return ["status": true]
+    }
+
+    // MARK: - DNS
+
+    /// The DNS servers for devices, as the router keeps them: checked as the kit checks them, which an E2E test's
+    /// refusal relies on.
+    func setDeviceDNS(_ version: InternetBox.DNS.Version, _ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let servers = parameters["DNSServers"]?.stringValue else { throw Self.failed("set") }
+        let list = servers.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+        guard (try? InternetBox.DNS.checkedServers(servers.isEmpty ? [] : list, version: version)) == servers else {
+            throw Self.failed("set")
+        }
+        let ipv4 = version == .ipv4
+        setAnswer(
+            ["status": ["DNSServers": .string(servers), "Source": "User"]],
+            for: .sysbus(ipv4 ? "NMC/DHCPv4/DNSServers/User:get" : "NMC/DHCPv6/DNSServers/User:get"),
+            function: ipv4 ? "dns.user" : "dns.user_ipv6")
         return ["status": true]
     }
 

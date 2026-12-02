@@ -327,6 +327,11 @@ public enum DemoHousehold {
                 return rule.setting("Enable", false).setting("Status", "Disabled")
             }
             .setting(path: ["status", "upnp_32400"], upnpRule)
+        case "dns.user":
+            // A Pi-hole on the Raspberry Pi; over IPv6, devices ask the router.
+            return answer.setting(path: ["status", "DNSServers"], "192.168.0.53")
+        case "dns.user_ipv6":
+            return answer.setting(path: ["status", "DNSServers"], "")
         case "firewall.status":
             return answer.setting(path: ["status", "UpnpPortForwardingEnable"], true)
                 .setting(path: ["status", "UpnpPortForwardingStatus"], true)
