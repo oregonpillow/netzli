@@ -67,7 +67,7 @@ public struct WireGuardServer: Sendable, Hashable, Codable {
     }
 }
 
-/// A VPN client, from `wireguard.clients()`. Its keys aren't kept: only its name and state.
+/// A VPN client, from `wireguard.clients()`: its name, state and public key. Its pre-shared key isn't kept.
 public struct WireGuardClient: Sendable, Hashable, Codable, Identifiable {
     /// Its name, 3–16 letters, digits, - or _: also its ID in the router's calls.
     public var alias: String
@@ -78,6 +78,9 @@ public struct WireGuardClient: Sendable, Hashable, Codable, Identifiable {
     public var privateIPAddress: String?
     /// e.g. "Enabled" or "Disabled".
     public var status: String?
+    /// The public key of its configuration, in base 64 (`WireGuard.publicKey(ofConfiguration:)`); nil until the
+    /// configuration is made. Not a secret.
+    public var publicKey: String?
 
     public var id: String { alias }
 
@@ -87,6 +90,7 @@ public struct WireGuardClient: Sendable, Hashable, Codable, Identifiable {
         intranetAccess = json["IntranetAccess"]?.boolValue ?? false
         privateIPAddress = json["PrivateIPAddress"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
         status = json["Status"]?.stringValue
+        publicKey = json["PublicKey"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// The clients in the answer's body, which is keyed by the router's paths, e.g. "WireGuard.Server.1.Client.1.",

@@ -459,6 +459,8 @@ struct DemoChangesTests {
         #expect(clients.map(\.alias) == ["Anna-iPhone", "Thomas-Laptop", "Lena-iPad"])
         let lena = try #require(clients.last)
         #expect(lena.isEnabled && lena.intranetAccess && lena.privateIPAddress == "10.0.1.4")
+        #expect(lena.publicKey != nil)
+        #expect(lena.publicKey == InternetBox.WireGuard.publicKey(ofConfiguration: configuration))
         let status = WireGuardClientStatus.first(in: try await box.wireguard.clientStatus(alias: "Lena-iPad").body)
         #expect(status?.isConnected == false)
         #expect(await routerError { try await box.wireguard.addClient(name: "Lena-iPad") }?.kind == "invalidInput")

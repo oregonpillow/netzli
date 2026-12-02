@@ -137,6 +137,29 @@ struct DemoHouseholdTests {
         #expect(hosts.map(\.hostname) == ["muellers.example.net"])
     }
 
+    @Test("The VPN configurations the app keeps: Thomas's laptop was added on this iPhone, Anna's iPhone wasn't")
+    func keptVPNConfiguration() async throws {
+        let (box, router) = try Self.box(now: Self.tuesday(at: 12))
+        let clients = WireGuardClient.list(in: try await box.wireguard.clients().body)
+        let thomas = try #require(clients.first { $0.alias == DemoHousehold.vpnDeviceAddedHere })
+        let configuration = try #require(await router.vpnConfiguration(of: "Thomas-Laptop"))
+        #expect(thomas.publicKey != nil)
+        #expect(InternetBox.WireGuard.publicKey(ofConfiguration: configuration) == thomas.publicKey)
+        #expect(configuration.contains("Address = 10.0.1.3/32\nDNS = 192.168.0.254\n"))
+        #expect(configuration.contains("Endpoint = muellers.example.net:51820\n"), "where it was told the router is")
+        #expect(await router.vpnConfiguration(of: "Anna-iPhone") == nil)
+        #expect(await router.vpnConfiguration(of: "Lena-iPad") == nil)
+
+        // One added since: what the add gave.
+        let added = try #require(
+            try await box.wireguard.addClient(name: "Lena-iPad", endpoint: "muellers.example.net").status?.stringValue)
+        #expect(await router.vpnConfiguration(of: "Lena-iPad") == added)
+        let fromPublicAddress = try #require(try await box.wireguard.addClient(name: "Max-iPad").status?.stringValue)
+        #expect(await router.vpnConfiguration(of: "Max-iPad") == fromPublicAddress)
+        try await box.wireguard.deleteClient(name: "Thomas-Laptop")
+        #expect(await router.vpnConfiguration(of: "Thomas-Laptop") == nil)
+    }
+
     @Test("The router's dates move with the demo's now")
     func dates() async throws {
         let now = Self.tuesday(at: 12)

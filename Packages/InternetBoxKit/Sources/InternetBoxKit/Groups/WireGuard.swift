@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 extension InternetBox {
@@ -15,8 +16,8 @@ extension InternetBox {
             try await connection.call(.sysbus("WireGuard/Server:_get"))
         }
 
-        /// The VPN's clients: name (`Alias`), on or off, whether they may reach devices at home (`IntranetAccess`) and
-        /// their address in the VPN (`WireGuardClient`). (wireguard.py: clients)
+        /// The VPN's clients: name (`Alias`), on or off, whether they may reach devices at home (`IntranetAccess`), their
+        /// address in the VPN and the public key of their configuration (`WireGuardClient`). (wireguard.py: clients)
         public func clients() async throws -> RouterAnswer {
             try await connection.call(.sysbus("WireGuard/Server/default/Client:_get"))
         }
@@ -60,9 +61,10 @@ extension InternetBox {
         ///
         /// The configuration goes into the WireGuard app on the phone or computer, as a file or a QR code. **It's a
         /// secret** (`secretResult` in the catalog): it holds the device's private key, which the router doesn't keep.
-        /// Never log or store it. The device can only connect while the server is on (`setServerEnabled(_:)`): unlike
-        /// the web UI, this doesn't turn the server on, but like the web UI it creates the server if the router has
-        /// none yet.
+        /// Never log it, or store it anywhere but the Keychain. Its public key is then the device's `PublicKey` in
+        /// `clients()` (`publicKey(ofConfiguration:)`). The device can only connect while the server is on
+        /// (`setServerEnabled(_:)`): unlike the web UI, this doesn't turn the server on, but like the web UI it creates
+        /// the server if the router has none yet.
         ///
         /// - Parameters:
         ///   - name: 3 to 16 letters, digits, - or _, starting with a letter, e.g. "phone".
@@ -267,6 +269,29 @@ extension InternetBox {
         /// Whether `endpoint` can be where a VPN device finds the router: an IPv4 address or a host name.
         public static func isEndpoint(_ endpoint: String) -> Bool {
             endpoint.wholeMatch(of: /[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?/) != nil
+        }
+
+        /// The public key that goes with a VPN device's configuration (`addClient(name:endpoint:intranetAccess:)`):
+        /// the key of its `PrivateKey`, in base 64, as the router keeps it for the device (`PublicKey` in `clients()`).
+        /// A configuration kept since then belongs to the router's VPN device of that name only while the two are the
+        /// same: after the web UI deleted the device and added it again, the router has another key. nil without a
+        /// private key of 32 bytes. Never log the configuration: it's a secret.
+        public static func publicKey(ofConfiguration configuration: String) -> String? {
+            for line in configuration.split(whereSeparator: \.isNewline) {
+                let parts = line.split(separator: "=", maxSplits: 1)
+                guard parts.count == 2, parts[0].trimmingCharacters(in: .whitespaces).lowercased() == "privatekey"
+                else { continue }
+                return publicKey(ofPrivateKey: parts[1].trimmingCharacters(in: .whitespaces))
+            }
+            return nil
+        }
+
+        /// The public key of a WireGuard private key (X25519), both in base 64. nil if it isn't 32 bytes.
+        public static func publicKey(ofPrivateKey privateKey: String) -> String? {
+            guard let data = Data(base64Encoded: privateKey), data.count == 32,
+                let key = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: data)
+            else { return nil }
+            return key.publicKey.rawRepresentation.base64EncodedString()
         }
     }
 }

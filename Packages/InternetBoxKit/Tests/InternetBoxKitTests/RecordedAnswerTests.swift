@@ -258,6 +258,7 @@ struct RecordedAnswerTests {
         #expect(clients.map(\.alias) == ["Device 43", "Device 44"])
         #expect(clients.allSatisfy { $0.isEnabled && $0.intranetAccess })
         #expect(clients.map(\.privateIPAddress) == ["10.0.1.2", "10.0.1.3"])
+        #expect(clients.allSatisfy { $0.publicKey != nil })
         let status = try #require(
             WireGuardClientStatus.first(in: try await box.wireguard.clientStatus(alias: "Device 43").body))
         #expect(!status.isConnected)
