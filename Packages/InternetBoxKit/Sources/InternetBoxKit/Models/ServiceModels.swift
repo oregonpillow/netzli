@@ -146,6 +146,16 @@ enum WireGuardEntries {
     }
 }
 
+/// The DNS servers the router gives devices on the home network, from `dns.user()` or `dns.userIPv6()`: e.g.
+/// ["192.168.1.53"] for a Pi-hole. None: the router itself.
+public enum DeviceDNSServers {
+    /// The addresses in the answer's "DNSServers", e.g. "1.1.1.1,9.9.9.9", in order.
+    public static func list(in body: JSONValue) -> [String] {
+        (body["DNSServers"]?.stringValue ?? "").split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+}
+
 /// A DynDNS host name, from `dyndns.hosts()`. Its password isn't kept.
 public struct DynDNSHost: Sendable, Hashable, Codable {
     /// e.g. "myhome.ddns.net".

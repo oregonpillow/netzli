@@ -99,7 +99,6 @@ struct GoldenRequestTests {
     /// The catalog's functions that `FunctionRegistry` doesn't have yet. Until P4 this list may shrink but never grow;
     /// in P4 it must become empty (07 › P0.9). Take a function off it in the change that registers it.
     static let notYetRegistered: Set<String> = [
-        "dns.set_device_servers", "dns.set_device_servers_ipv6", "dns.user", "dns.user_ipv6",
         "nmc.backup", "nmc.restore",
     ]
 
