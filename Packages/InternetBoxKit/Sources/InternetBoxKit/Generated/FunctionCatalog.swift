@@ -304,7 +304,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .advanced,
-            screen: "Live, Wi-Fi > Radio"
+            screen: "Live, Wi-Fi, Wi-Fi > Radio"
         ),
         CatalogFunction(
             name: "wifi.scan",
@@ -313,7 +313,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .advanced,
-            screen: "Wi-Fi > Neighbours",
+            screen: "Wi-Fi > Nearby networks",
             readBack: .init("Nothing to read back: it returns the scan and changes nothing.", functions: [])
         ),
         CatalogFunction(
@@ -338,7 +338,7 @@ extension FunctionCatalog {
             screen: "Wi-Fi > Radio",
             question: "Change the Wi-Fi channel? Devices on this band lose their connection for a moment, and for about a minute on 5 GHz channels 52 to 112, where the router first listens for radar.",
             askWhen: .always,
-            readBack: .init("Read back: `wifi.radio(id)` of the band's radio.", functions: ["wifi.radio"])
+            readBack: .init("Read back: `wifi.radio(id)` of the band's radio, and `wifi.summary`, whose networks show their channel.", functions: ["wifi.radio", "wifi.summary"])
         ),
         CatalogFunction(
             name: "wifi.set_enabled",
