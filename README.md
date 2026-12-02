@@ -69,6 +69,8 @@ xcodebuild test -project Netzli.xcodeproj -scheme Netzli -destination 'platform=
 find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.swift' -print0 | xargs -0 xcrun swift-format lint --strict
 ```
 
+Before pushing, `tools/ci-local.sh` runs all of CI's checks on a clean copy of the current commit, with the Xcode and the simulator CI uses (it needs XcodeGen, uv and jq, and about half an hour). Put its summary in the pull request: CI's macOS job only runs when started by hand ([docs/02-architecture.md](docs/02-architecture.md) › *CI*).
+
 `xcrun swift-format format --in-place` formats a file; leave `Generated/FunctionCatalog.swift` alone, as its generator writes it.
 
 **Text.** The app's text is in `App/Resources/Localizable.xcstrings`. Xcode adds new strings to it when it builds; `xcodebuild` doesn't, so after a build on the command line run `tools/sync-strings.sh` (it builds the app first) or `tools/sync-strings.sh <DerivedData folder>`. CI fails if the catalog is out of date.
