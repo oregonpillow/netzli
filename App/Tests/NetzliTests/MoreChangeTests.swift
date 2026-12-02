@@ -32,11 +32,28 @@ struct MoreChangeTests {
         #expect(LightRow.key(.status) != LightRow.key(.wireless), "each light's slider waits for its own change")
     }
 
-    @Test("A light's brightness in words")
+    @Test("A light's brightness in words: below 30 %, it's off (08 › H24)")
     func lightWords() {
         #expect(LightRow.words(0) == "Off")
+        #expect(LightRow.words(20) == "Off")
+        #expect(LightRow.words(30) == Words.percent(0.3))
         #expect(LightRow.words(70) == Words.percent(0.7))
         #expect(LightRow.words(100) == Words.percent(1))
+    }
+
+    @Test("A light's slider: off, then 30 to 100 %; the router's brightness below 30 shows as off (08 › H24)")
+    func lightSlider() {
+        #expect(LightRow.offPosition == 20)
+        #expect(LightRow.brightness(at: 20) == 0, "off")
+        #expect(LightRow.brightness(at: 24.9) == 0)
+        #expect(LightRow.brightness(at: 30) == 30)
+        #expect(LightRow.brightness(at: 60.2) == 60)
+        #expect(LightRow.brightness(at: 100) == 100)
+        #expect(LightRow.position(0) == 20)
+        #expect(LightRow.position(10) == 20)
+        #expect(LightRow.position(29) == 20)
+        #expect(LightRow.position(30) == 30)
+        #expect(LightRow.position(100) == 100)
     }
 
     // MARK: - Internet blocking

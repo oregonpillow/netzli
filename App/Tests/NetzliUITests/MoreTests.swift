@@ -75,7 +75,8 @@ final class MoreTests: XCTestCase {
         expect("Running for", in: app)
     }
 
-    /// The lights: a slider each, in steps of 10 %, sent when it's let go. The router has them when Router opens again.
+    /// The lights: a slider each, off and then 30 to 100 % in steps of 10 %, sent when it's let go. The router has them
+    /// when Router opens again.
     @MainActor
     func testLights() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "router")
@@ -86,7 +87,7 @@ final class MoreTests: XCTestCase {
         status.adjust(toNormalizedSliderPosition: 0)
         expect(status, value: "Off")
         expectEnabled(status)
-        // Where the middle is depends on the slider's frame: about 50 %.
+        // Where the middle is depends on the slider's frame: about 60 %, halfway from off to 100 %.
         status.adjust(toNormalizedSliderPosition: 0.5)
         let dimmed = NSPredicate(format: "value != %@ AND value != %@", "Off", 1.0.formatted(.percent))
         wait(for: [XCTNSPredicateExpectation(predicate: dimmed, object: status)], timeout: 10)
