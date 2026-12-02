@@ -35,6 +35,8 @@ extension InternetBox {
 
         /// Sets a light's brightness.
         ///
+        /// 30 is the dimmest the lights get on an Internet Box 4: below it, they're off (08 › H24).
+        ///
         /// - Parameters:
         ///   - light: the status light or the Wi-Fi light.
         ///   - brightness: 0 (off) to 100.

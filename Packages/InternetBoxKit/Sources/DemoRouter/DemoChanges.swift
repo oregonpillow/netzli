@@ -785,6 +785,12 @@ extension DemoRouter {
         Data(repeating: UInt8(truncatingIfNeeded: byte), count: 32).base64EncodedString()
     }
 
+    /// The private key the demo gives the VPN device at `WireGuard.Server.1.Client.<number>.`: made up, and its
+    /// public key is the device's `PublicKey`, as on a router.
+    static func vpnPrivateKey(_ number: Int) -> String {
+        fakeKey(0x80 + number)
+    }
+
     /// The number in a WireGuard path, e.g. 2 in "WireGuard.Server.1.Client.2.".
     static func number(in path: String) -> Int? {
         path.split(separator: ".").last.flatMap { Int($0) }
@@ -884,9 +890,10 @@ extension DemoRouter {
             clients[path] = nil
             removeEntries(for: Self.vpnClientStatus(name))
         case "GeneratePrivateKeyAndGetQRConfig":
-            let number = Self.number(in: path) ?? 0
-            clients[path] = client.setting("PublicKey", .string(Self.fakeKey(0x40 + number)))
-            answer = ["status": .string(vpnConfiguration(client, privateKey: Self.fakeKey(0x80 + number)))]
+            let privateKey = Self.vpnPrivateKey(Self.number(in: path) ?? 0)
+            clients[path] = client.setting(
+                "PublicKey", .string(InternetBox.WireGuard.publicKey(ofPrivateKey: privateKey) ?? ""))
+            answer = ["status": .string(vpnConfiguration(client, privateKey: privateKey))]
         default:
             throw RouterError.notAvailable("The demo can't change \(Self.vpnClientPath)\(name):\(method).")
         }
@@ -913,6 +920,29 @@ extension DemoRouter {
             Endpoint = \(publicIP):\(server?["ListenPort"]?.intValue ?? 51820)
 
             """
+    }
+
+    /// The configuration a VPN device got when it was added, as the app keeps it (07 › P3.8): for one whose keys the
+    /// demo made, e.g. the household's `DemoHousehold.vpnDeviceAddedHere`, with where it finds the router as it was
+    /// added (`ExtraData`). nil for another, e.g. one of the recording's.
+    public func vpnConfiguration(of name: String) -> String? {
+        guard let clients = fixture.entry(for: Self.vpnClients)?.answer?["status"]?.objectValue,
+            let path = clients.keys.sorted().first(where: { clients[$0]?["Alias"]?.stringValue == name }),
+            let client = clients[path], let number = Self.number(in: path)
+        else { return nil }
+        let privateKey = Self.vpnPrivateKey(number)
+        guard let key = client["PublicKey"]?.stringValue,
+            key == InternetBox.WireGuard.publicKey(ofPrivateKey: privateKey)
+        else { return nil }
+        var configuration = vpnConfiguration(client, privateKey: privateKey)
+        // As `WireGuard.addClient(name:endpoint:intranetAccess:)` did.
+        if let endpoint = client["ExtraData"]?.stringValue?.split(separator: ";", omittingEmptySubsequences: false)
+            .first, !endpoint.isEmpty,
+            let match = configuration.firstMatch(of: /Endpoint = \d+\.\d+\.\d+\.\d+/.asciiOnlyDigits())
+        {
+            configuration.replaceSubrange(match.range, with: "Endpoint = \(endpoint)")
+        }
+        return configuration
     }
 
     // MARK: - Restart

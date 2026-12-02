@@ -4,8 +4,8 @@ import LiveMetrics
 import os
 
 /// Everything the app keeps (02 › The app): the router profiles, and a snapshot and the speed test results for each
-/// router as JSON files in Application Support, the passwords in the Keychain, and the settings in UserDefaults. One
-/// type, so moving the data, e.g. into an App Group, is one change.
+/// router as JSON files in Application Support, the passwords and VPN configurations in the Keychain, and the settings
+/// in UserDefaults. One type, so moving the data, e.g. into an App Group, is one change.
 @MainActor
 final class Storage {
     private static let logger = Logger(subsystem: "netzli", category: "storage")
@@ -26,7 +26,8 @@ final class Storage {
         URL.applicationSupportDirectory.appending(path: "Netzli", directoryHint: .isDirectory)
     }
 
-    /// Deletes everything: profiles, snapshots, passwords and settings. For UI tests that start afresh (`-reset`).
+    /// Deletes everything: profiles, snapshots, passwords, VPN configurations and settings. For UI tests that start
+    /// afresh (`-reset`).
     func reset() {
         try? FileManager.default.removeItem(at: directory)
         keychain.deleteAll()
@@ -93,15 +94,54 @@ final class Storage {
     // MARK: - Passwords
 
     func password(serialNumber: String) -> String? {
-        keychain.password(for: serialNumber)
+        keychain.string(.routerPassword, for: serialNumber)
     }
 
     func setPassword(_ password: String, serialNumber: String) throws {
-        try keychain.setPassword(password, for: serialNumber)
+        try keychain.set(password, as: .routerPassword, for: serialNumber)
     }
 
     func deletePassword(serialNumber: String) {
-        keychain.deletePassword(for: serialNumber)
+        keychain.delete(.routerPassword, for: serialNumber)
+    }
+
+    // MARK: - VPN configurations
+
+    /// The router's VPN devices whose configuration this iPhone kept when it added them (07 › P3.8), with their public
+    /// keys: without reading the configurations. Empty while the iPhone is locked.
+    func vpnPublicKeys(serialNumber: String) -> [String: String] {
+        let start = Self.vpnAccount(serialNumber, name: "")
+        var keys: [String: String] = [:]
+        for (account, key) in keychain.accounts(.vpnConfiguration) where account.hasPrefix(start) {
+            keys[String(account.dropFirst(start.count))] = key
+        }
+        return keys
+    }
+
+    /// A VPN device's configuration: a secret, shown only after Face ID or the passcode (01 › *Secrets*).
+    func vpnConfiguration(_ name: String, serialNumber: String) -> String? {
+        keychain.string(.vpnConfiguration, for: Self.vpnAccount(serialNumber, name: name))
+    }
+
+    func setVPNConfiguration(_ configuration: String, publicKey: String, name: String, serialNumber: String) throws {
+        try keychain.set(
+            configuration, comment: publicKey, as: .vpnConfiguration, for: Self.vpnAccount(serialNumber, name: name))
+    }
+
+    func deleteVPNConfiguration(_ name: String, serialNumber: String) {
+        keychain.delete(.vpnConfiguration, for: Self.vpnAccount(serialNumber, name: name))
+    }
+
+    /// Deletes every VPN configuration of the router, e.g. when it's removed from the app.
+    func deleteVPNConfigurations(serialNumber: String) {
+        for name in vpnPublicKeys(serialNumber: serialNumber).keys {
+            deleteVPNConfiguration(name, serialNumber: serialNumber)
+        }
+    }
+
+    /// "SN0000000001/Anna-iPhone": a VPN device's name has no "/" (`InternetBox.WireGuard.isClientName`).
+    nonisolated static func vpnAccount(_ serialNumber: String, name: String) -> String {
+        "\(serialNumber)/\(name)"
     }
 
     // MARK: - Settings

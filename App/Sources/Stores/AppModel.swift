@@ -148,9 +148,10 @@ final class AppModel {
         if router?.profile.serialNumber == serialNumber { router?.rename(name) }
     }
 
-    /// Forgets a router: its profile, password, snapshot and speed test results.
+    /// Forgets a router: its profile, password, VPN configurations, snapshot and speed test results.
     func remove(_ serialNumber: String) {
         storage.deletePassword(serialNumber: serialNumber)
+        storage.deleteVPNConfigurations(serialNumber: serialNumber)
         storage.deleteSnapshot(serialNumber: serialNumber)
         storage.deleteSpeedTests(serialNumber: serialNumber)
         profiles.removeAll { $0.serialNumber == serialNumber }
@@ -219,9 +220,13 @@ final class AppModel {
         let faults = faults
         do {
             let demo = try await Task.detached { try DemoRouter.household() }.value
+            // Thomas's laptop was added on this iPhone: its configuration is kept, in memory as long as the demo.
+            let kept = await demo.vpnConfiguration(of: DemoHousehold.vpnDeviceAddedHere)
             let connection: any RouterConnection = faults.isEmpty ? demo : FaultyConnection(demo, faults: faults)
             navigator.reset()
-            mode = .router(RouterStore(profile: Self.demoProfile(), link: .demo(connection), app: self))
+            let store = RouterStore(profile: Self.demoProfile(), link: .demo(connection), app: self)
+            if let kept { store.more.vpnConfigurations.keep(kept, for: DemoHousehold.vpnDeviceAddedHere) }
+            mode = .router(store)
             openLaunchNavigation()
         } catch {
             Self.logger.fault("The demo can't start: \(error, privacy: .public)")

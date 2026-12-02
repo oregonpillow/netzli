@@ -109,7 +109,7 @@ Phase P6. Each action has a `parameterSummary` that reads as a sentence in Short
 | **Share Wi-Fi** | network: *Home* or *Guest*; by default the guest network when it's on, otherwise home | shows the QR code, the name and the password; returns the QR code as an image | `wifi.summary` |
 | **Get Wi-Fi password** | network | the password, as text | `wifi.summary` |
 | **Wake device** | device | — | `devices.wake_on_lan` |
-| **Set router lights** | light (`RouterLight`), brightness in % | — | `led.set` |
+| **Set router lights** | light (`RouterLight`), brightness in % | — Below 30 %, the lights are off (08 › H24). | `led.set` |
 | **Run speed test** | router | `SpeedTestResult`. "Download 940 Mbit/s, upload 910, ping 3 ms." | `speedtest.start`, `speedtest.status` |
 | **Get last speed test** | router | `SpeedTestResult`, from the app's own list (no router needed) | — |
 | **Turn Wi-Fi on or off** | on, ask first | — | `wifi.set_enabled` |

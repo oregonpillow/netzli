@@ -3,7 +3,7 @@ import InternetBoxKit
 
 /// The Müllers' household (01 › Demo mode): the recorded Internet Box 4 with made-up names, about 18 devices, two
 /// kids' iPads with schedules and time limits, a game console blocked all week, the guest Wi-Fi on with a visitor, and
-/// two VPN devices.
+/// two VPN devices, one of them added on this iPhone.
 ///
 /// It's made from the fixture when the demo starts, so the answers keep the router's real shape. The recorded MAC
 /// addresses stay, so every entry keyed by one still fits. Dates move with `now`: the recording's last moment becomes
@@ -15,6 +15,9 @@ public enum DemoHousehold {
     public static let newDevices: Set<String> = ["02:00:00:00:00:0F", "02:00:00:00:00:16"]
     /// The household's devices, by MAC address.
     public static var devices: [String] { members.map(\.mac) }
+    /// The VPN device that this iPhone added, so the app keeps its configuration (07 › P3.8): Thomas's laptop.
+    /// Anna's iPhone was added in the web interface, so it has none.
+    public static let vpnDeviceAddedHere = "Thomas-Laptop"
 
     static let homePassword = "Sonnenblume-42"
     static let guestPassword = "Willkommen bei Müllers"
@@ -307,6 +310,15 @@ public enum DemoHousehold {
                 let last = now.addingTimeInterval(-(2 * day + 3 * hour))
                 return stats.setting("LastConnectTimestamp", .string(last.formatted(.iso8601)))
             }
+        case "wireguard.clients":
+            // The key of the configuration that this iPhone kept (`DemoRouter.vpnConfiguration(of:)`).
+            guard var clients = answer["status"]?.objectValue else { return answer }
+            for (path, client) in clients where client["Alias"]?.stringValue == vpnDeviceAddedHere {
+                let key = DemoRouter.number(in: path).map(DemoRouter.vpnPrivateKey)
+                    .flatMap(InternetBox.WireGuard.publicKey(ofPrivateKey:))
+                clients[path] = client.setting("PublicKey", key.map(JSONValue.string) ?? "")
+            }
+            return answer.setting("status", .object(clients))
         default:
             return answer
         }

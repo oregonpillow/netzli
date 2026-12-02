@@ -882,6 +882,12 @@
     "Its port's traffic, from the router, every 15 s." : {
 
     },
+    "Keep it safe. It's kept on this iPhone only, so you can show it again on the VPN device's screen." : {
+
+    },
+    "Keep it safe. It's kept on this iPhone only: the router doesn't keep the private key." : {
+
+    },
     "Keep it safe. It's shown only now: the router doesn't keep the private key." : {
 
     },
@@ -1463,6 +1469,9 @@
     "Show" : {
 
     },
+    "Show configuration" : {
+
+    },
     "Show password" : {
 
     },
@@ -1759,6 +1768,9 @@
 
     },
     "This iPhone" : {
+
+    },
+    "This iPhone kept it when it added the VPN device." : {
 
     },
     "This iPhone lost its connection to the router, as expected." : {

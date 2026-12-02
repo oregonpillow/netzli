@@ -126,9 +126,14 @@ private struct HealthSection: View {
     }
 }
 
-/// A light's brightness, with a slider in steps of 10 %. The change goes to the router when the slider is let go, or
-/// at once when VoiceOver moves it.
+/// A light's brightness, with a slider: off, then 30 to 100 % in steps of 10 %, as below 30 the lights are off (08 ›
+/// H24). The change goes to the router when the slider is let go, or at once when VoiceOver moves it.
 struct LightRow: View {
+    /// The dimmest the lights get.
+    static let dimmest = 30
+    /// The slider's lowest position, a step below `dimmest`: off.
+    static let offPosition = Double(dimmest - 10)
+
     var title: LocalizedStringKey
     var light: InternetBox.LED.Light
     var loaded: Loaded<LightStatus>
@@ -148,12 +153,12 @@ struct LightRow: View {
             let phase = changes.phase(of: Self.key(light))
             VStack(alignment: .leading) {
                 LabeledContent {
-                    Text(Self.words(Int(brightness.rounded())))
+                    Text(Self.words(Self.brightness(at: position)))
                         .monospacedDigit()
                 } label: {
                     ChangeLabel(title, phase: phase)
                 }
-                Slider(value: binding, in: 0...100, step: 10) {
+                Slider(value: binding, in: Self.offPosition...100, step: 10) {
                     Text(title)
                 } minimumValueLabel: {
                     Image(systemName: "sun.min")
@@ -168,20 +173,20 @@ struct LightRow: View {
                     if !editing, let asked { set(asked) }
                 }
                 .disabled(phase != nil || isOffline || loaded.value?.brightness == nil)
-                .accessibilityValue(Self.words(Int(brightness.rounded())))
+                .accessibilityValue(Self.words(Self.brightness(at: position)))
                 .accessibilityIdentifier("\(light.rawValue)Light")
             }
             .loadState(loaded)
         }
     }
 
-    private var brightness: Double {
-        asked ?? Double(loaded.value?.brightness ?? 100)
+    private var position: Double {
+        asked ?? Self.position(loaded.value?.brightness ?? 100)
     }
 
     private var binding: Binding<Double> {
         Binding {
-            brightness
+            position
         } set: { value in
             asked = value
             // VoiceOver moves it without editing.
@@ -190,8 +195,9 @@ struct LightRow: View {
     }
 
     private func set(_ value: Double) {
-        let brightness = Int(value.rounded())
-        guard brightness != loaded.value?.brightness else {
+        let brightness = Self.brightness(at: value)
+        // The same, e.g. off when the router's 10 % is off too.
+        guard brightness != loaded.value?.brightness.map({ Self.brightness(at: Self.position($0)) }) else {
             asked = nil
             return
         }
@@ -201,9 +207,20 @@ struct LightRow: View {
         }
     }
 
+    /// Where the slider shows the router's brightness: below `dimmest`, at off.
+    static func position(_ brightness: Int) -> Double {
+        brightness < dimmest ? offPosition : Double(brightness)
+    }
+
+    /// The brightness for the slider's position: 0 at off.
+    static func brightness(at position: Double) -> Int {
+        let brightness = Int(position.rounded())
+        return brightness < dimmest ? 0 : brightness
+    }
+
     /// "Off", or the brightness in percent.
     static func words(_ brightness: Int) -> String {
-        brightness > 0 ? Words.percent(Double(brightness) / 100) : Words.onOff(false)
+        brightness >= dimmest ? Words.percent(Double(brightness) / 100) : Words.onOff(false)
     }
 
     static func key(_ light: InternetBox.LED.Light) -> String {

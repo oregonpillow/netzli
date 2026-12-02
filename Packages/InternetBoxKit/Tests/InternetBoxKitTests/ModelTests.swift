@@ -400,4 +400,25 @@ struct ModelTests {
         #expect(unmet("Willkommen bei Müllers") == [.digit, .plainCharacters], "ü is a symbol, but not plain")
         #expect(unmet("") == [.length, .lowercase, .uppercase, .digit, .symbol])
     }
+
+    @Test("A VPN configuration's public key: X25519, as the router keeps it for the device (07 › P3.8)")
+    func vpnPublicKey() {
+        // RFC 7748 § 6.1, Alice's keys.
+        let privateKey = "dwdtCnMYpX08FsFyUbJmRd9ML4frwJkqsXf7pR25LCo="
+        let publicKey = "hSDwCYkwp1R0i33ctD73Wg2/Og0mOBr066SpjqqbTmo="
+        #expect(InternetBox.WireGuard.publicKey(ofPrivateKey: privateKey) == publicKey)
+        let configuration =
+            "[Interface]\nPrivateKey = \(privateKey)\nAddress = 10.0.1.3/32\nDNS = 192.168.1.1\n\n"
+            + "[Peer]\nPublicKey = cHVibGljLWtleQ==\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.5:51820\n"
+        let keyOf = InternetBox.WireGuard.publicKey(ofConfiguration:)
+        #expect(keyOf(configuration) == publicKey, "not the router's key")
+        #expect(keyOf("[Interface]\r\nPrivateKey=\(privateKey)\r\n") == publicKey)
+        #expect(keyOf("[Interface]\nPrivateKey = cHJpdmF0ZS1rZXk=\n") == nil, "11 bytes")
+        #expect(keyOf("[Peer]\nPublicKey = \(publicKey)\n") == nil)
+
+        let client = WireGuardClient(alias: "laptop", json: ["Alias": "laptop", "PublicKey": .string(publicKey)])
+        #expect(client.publicKey == publicKey)
+        #expect(WireGuardClient(alias: "phone", json: ["Alias": "phone", "PublicKey": ""]).publicKey == nil)
+        #expect(WireGuardClient(alias: "phone", json: ["Alias": "phone"]).publicKey == nil)
+    }
 }

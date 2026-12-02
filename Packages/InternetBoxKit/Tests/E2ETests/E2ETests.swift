@@ -421,6 +421,12 @@ extension E2ETests {
                     #expect(device?["Enable"] == true)
                     #expect(device?["IntranetAccess"] == false)
                     #expect(device?["ExtraData"]?.stringValue == "\(endpoint);\(lanIP)")
+                    // The app keeps the configuration while the router has its public key (07 › P3.8). Compared
+                    // without printing either.
+                    let keyMatches =
+                        InternetBox.WireGuard.publicKey(ofConfiguration: configuration)
+                        == device?["PublicKey"]?.stringValue
+                    #expect(keyMatches, "The router's PublicKey isn't the configuration's")
                     try await wireguard.setClient(name: name, enabled: false, intranetAccess: true)
                     let changed = try await router.vpnDevices()[name]
                     #expect(changed?["Enable"] == false)

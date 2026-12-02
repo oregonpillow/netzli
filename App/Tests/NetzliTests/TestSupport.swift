@@ -13,7 +13,7 @@ struct TestStorage {
     init() {
         storage = Storage(
             directory: URL.temporaryDirectory.appending(path: name, directoryHint: .isDirectory),
-            defaults: UserDefaults(suiteName: name)!, keychain: Keychain(service: name))
+            defaults: UserDefaults(suiteName: name)!, keychain: Keychain(prefix: name))
     }
 
     func remove() {
