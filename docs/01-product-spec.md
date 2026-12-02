@@ -159,12 +159,13 @@ All of it needs Advanced mode.
 
 ### Remote access
 
-- **VPN (WireGuard)**: the server switch, with a plain explanation ("Use your home network from anywhere, and reach your devices at home"). The clients (VPN devices): name, connected or not, data sent and received. Each opens its screen: *Can connect*, *Can reach devices at home*, and *Delete VPN device*, which is also a swipe in the list.
+- **VPN (WireGuard)**: the server switch, with a plain explanation ("Use your home network from anywhere, and reach your devices at home"). The clients (VPN devices): name, connected or not, data sent and received. Each opens its screen: *Can connect*, *Can reach devices at home*, *Show configuration* when this iPhone added it (below), and *Delete VPN device*, which is also a swipe in the list.
 - **The VPN's port**, with port forwarding (07 › P4.2): the VPN takes UDP port 51820 from the internet (the router's `ListenPort`), which a port forwarding rule may already send to a device, e.g. to a VPN server of one's own. The router doesn't reliably stop the clash: one of the two can stop working without a word (08 › H23). So, also without Advanced mode:
   - Turning the VPN on while a rule that's on forwards that port asks first, naming the rule and its device: "Port 51820 is forwarded to “Raspberry Pi” (“WireGuard”). Turn off this rule and turn on the VPN? Whatever uses the rule from outside, e.g. a VPN server of your own, stops working." The red button: *Turn off rule and turn on VPN*. If the VPN doesn't come on, the rule is turned on again.
   - A port that a device opened itself (UPnP) is turned off the same way, as in the web interface, but the device may open it again while UPnP is on, and the VPN or the rule may then stop working: the question says so. Its words come with P4.2 (08).
   - A clash that exists already, e.g. from the web interface, shows on Remote access, with the rule.
-- **Add a VPN device**: a name (3–16 letters, digits, `-` or `_`), whether it may reach devices at home (on by default), and where it finds the router: the public IP address by default, or a DynDNS host name when there is one; suggest it. Face ID or the passcode first (*Secrets*). The result shows **once**: a QR code to scan with the WireGuard app on another device, and *Send to WireGuard*, which shares the `.conf` file to the WireGuard app on this iPhone. "Keep it safe. It's shown only now: the router doesn't keep the private key."
+- **Add a VPN device**: a name (3–16 letters, digits, `-` or `_`), whether it may reach devices at home (on by default), and where it finds the router: the public IP address by default, or a DynDNS host name when there is one; suggest it. Face ID or the passcode first (*Secrets*). The result: a QR code to scan with the WireGuard app on another device, and *Send to WireGuard*, which shares the `.conf` file to the WireGuard app on this iPhone. "Keep it safe. It's kept on this iPhone only, so you can show it again on the VPN device's screen."
+- **The configuration, again**: the router doesn't keep a VPN device's private key, so its configuration comes only once, when it's added. The app keeps the one it got, in the Keychain on this iPhone only (*Secrets*), and the device's screen offers *Show configuration*: after Face ID or the passcode, the same QR code and *Send to WireGuard*, which close in the background. "Keep it safe. It's kept on this iPhone only: the router doesn't keep the private key." VPN devices added elsewhere, e.g. in the web interface or on another iPhone, have none. Deleting the VPN device deletes it, and so does removing the router from the app. So does reading the VPN devices when one is gone from the router, e.g. deleted in the web interface, or when the router has another key for its name, e.g. after the web interface deleted it and added it again: its configuration no longer works. If the Keychain doesn't take it, the result says "Keep it safe. It's shown only now: the router doesn't keep the private key."
 
 ### Network
 
@@ -174,7 +175,7 @@ The router's address, the network and the range of addresses it gives out (each 
 
 ### Router
 
-Model, firmware, uptime, number of starts and why it last started ("after a power cut"); *Restart* (asks first; then a "Restarting…" screen that waits until the router answers again, about 3 minutes). Lights: the brightness of the status and Wi-Fi lights. Temperatures.
+Model, firmware, uptime, number of starts and why it last started ("after a power cut"); *Restart* (asks first; then a "Restarting…" screen that waits until the router answers again, about 3 minutes). Lights: the brightness of the status and Wi-Fi lights, a slider each: off, then 30 to 100 % in steps of 10 %, as below 30 % the lights are off (08 › H24). Temperatures.
 
 **(A) Backups**: save the settings to a file (Files or share sheet), and restore from a file (asks first; the router restarts).
 
@@ -207,7 +208,7 @@ Model, firmware, uptime, number of starts and why it last started ("after a powe
 
 - Wi-Fi passwords, the WireGuard configuration and backups show only after Face ID or the passcode (LocalAuthentication), for 1 minute.
 - *Copy* puts them on this device's pasteboard only (not Handoff), for 2 minutes.
-- The router password lives in the Keychain (02). Backups and WireGuard configurations aren't kept by the app.
+- The router password lives in the Keychain (02), and so do the configurations of the VPN devices this iPhone added (*Remote access*): on this iPhone only, so they don't move to another iPhone or to iCloud. Backups aren't kept by the app.
 - Screenshots of secret screens are allowed (people share Wi-Fi that way), but the app hides them in the app switcher.
 
 ## Connection states
@@ -258,7 +259,7 @@ Stock iOS, so it feels at home and stays easy to build:
 
 Required for App Review, and used by previews and UI tests (02 › *Demo*).
 
-- A made-up household, the Müllers: an Internet Box 4 on fibre, about 18 devices (phones, laptops, a TV, a NAS, two kids' iPads with schedules and time limits, smart plugs, a printer), a guest network, a port forward to the NAS, two WireGuard clients.
+- A made-up household, the Müllers: an Internet Box 4 on fibre, about 18 devices (phones, laptops, a TV, a NAS, two kids' iPads with schedules and time limits, smart plugs, a printer), a guest network, a port forward to the NAS, two WireGuard clients (this iPhone added Thomas's laptop, so its configuration shows again; Anna's iPhone was added in the web interface).
 - Live traffic is simulated: a TV streaming, a laptop downloading, quiet periods, so every chart moves believably.
 - Changes work, in memory, and are gone when the demo is left.
 - A "Demo" banner is always visible. Entered from Welcome or Settings.

@@ -176,7 +176,7 @@ MAP = {
     "static.settings": (L, "—", ""),
     "static.translations": (L, "—", ""),
     # wireguard
-    "wireguard.add_client": (E, "Remote access", "Shows the configuration as a QR code, or shares it as a .conf file to the WireGuard app. Secret: the router doesn't keep the private key, so warn that it's shown only once."),
+    "wireguard.add_client": (E, "Remote access", "Shows the configuration as a QR code, or shares it as a .conf file to the WireGuard app. Secret: the router doesn't keep the private key, so the app keeps the configuration in the Keychain, on this iPhone only, to show it again on the VPN device's screen."),
     "wireguard.app_status": (I, "Remote access", "Whether WireGuard is available."),
     "wireguard.client_status": (E, "Remote access", "Connected, and data sent and received."),
     "wireguard.clients": (E, "Remote access", ""),
