@@ -146,8 +146,8 @@ Every change in the Everyday tier, made safely.
 - Every Everyday function of 05 can be used from its screen. *2026-12-01: they can, with P3.4. `scheduler.enable_device_schedule` is Internal now, as no control turns a schedule on or off alone (08).*
 - Every disruptive change asks first; unit tests cover the cases of 01 › *Safety* where the *This iPhone* warning shows. *2026-11-30: the four cases are in `ChangeTests`; the Wi-Fi tab and the device screen ask through `ChangeCoordinator`, and More's changes come with P3.4.* *2026-12-01: More's changes ask through `ChangeCoordinator` too, and the VPN turned off is a fifth case (`ChangeTests`, `MoreChangeTests`).*
 - **[owner]** The E2E tests pass on the Internet Box 4, with `IB_E2E_WRITES=1` and with `IB_E2E_DISRUPTIVE=1`. *2026-12-02: they do, run by the agent with the owner's permission (P3.7).*
-- **[owner]** Changing the Wi-Fi password from an iPhone on that Wi-Fi: the app shows "Reconnecting…", offers *Share new Wi-Fi*, and shows the new settings once the iPhone has joined again. Both bands must get the new password (08 › H21).
-- **[owner]** *Send to WireGuard* gives a new VPN device to the WireGuard app on an iPhone (08 › H22). *2026-12-02: then, after Remote access opens again, the device's screen still offers *Show configuration* (H26).*
+- **[owner]** Changing the Wi-Fi password from an iPhone on that Wi-Fi: the app shows "Reconnecting…", offers *Share new Wi-Fi*, and shows the new settings once the iPhone has joined again. Both bands must get the new password (08 › H21). *2026-12-02: as expected, the owner reported (08 › H21).*
+- **[owner]** *Send to WireGuard* gives a new VPN device to the WireGuard app on an iPhone (08 › H22). *2026-12-02: then, after Remote access opens again, the device's screen still offers *Show configuration* (H26).* *2026-12-02: both as expected, the owner reported (08 › H22). P3 is done.*
 
 ## P4 · Advanced mode
 
