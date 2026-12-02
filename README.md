@@ -2,7 +2,7 @@
 
 Netzli, Swiss German for "little network", is an iPhone app to look after a Swisscom Internet Box: see what's on the network and what the internet is doing right now, and change the router's settings. It's built on what [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) learned about the router, rewritten in Swift.
 
-> **Status: P1, the read-only app, is built**: it finds an Internet Box 4, logs in, and shows what's on the network, the Wi-Fi, the internet connection and the router, without changing anything. A demo household works without a router. Live comes with P2, and changing settings with P3 ([docs/07-roadmap.md](docs/07-roadmap.md)).
+> **Status: P3, the everyday controls, is built.** It finds an Internet Box 4, logs in, and shows what's on the network, the Wi-Fi, the internet connection and the router, with live traffic. It changes the everyday settings, and asks first when a change could cut someone off: devices (names, blocking, schedules, time limits, fixed IPs), the Wi-Fi and the guest Wi-Fi, the VPN and its devices, restarts and the lights. It runs speed tests too. A demo household works without a router. Advanced mode comes with P4 ([docs/07-roadmap.md](docs/07-roadmap.md)).
 
 ## What it will do
 
