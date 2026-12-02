@@ -2,7 +2,8 @@ import Foundation
 import InternetBoxKit
 
 /// Home's alerts (01 › Home, *Alerts*), most important first: IP address conflicts, a restart in the last day, Wi-Fi
-/// off by its schedule, devices blocked now by their schedule, a weak fibre signal.
+/// off by its schedule, devices blocked now by their schedule, a weak fibre signal; in Advanced mode, a DMZ device and
+/// UPnP on.
 struct HomeAlert: Identifiable, Equatable {
     enum Kind: Equatable {
         /// Devices that use the same IP address: their list, searched for the address.
@@ -11,6 +12,10 @@ struct HomeAlert: Identifiable, Equatable {
         case wifiOff
         case blocked
         case weakFibre
+        /// (A) A device gets every connection from the internet that no rule forwards.
+        case dmz
+        /// (A) Devices can open ports to the internet by themselves.
+        case upnp
     }
 
     var kind: Kind
@@ -26,6 +31,8 @@ struct HomeAlert: Identifiable, Equatable {
         case .wifiOff: "wifiOff"
         case .blocked: "blocked"
         case .weakFibre: "weakFibre"
+        case .dmz: "dmz"
+        case .upnp: "upnp"
         }
     }
 }
@@ -44,6 +51,10 @@ extension HomeAlert {
         var devices: [DeviceSummary] = []
         var blocked: Set<String> = []
         var fibre: FibreLine?
+        /// (A) The name of the DMZ's device, or its address; nil without one, or out of Advanced mode.
+        var exposed: String?
+        /// (A) Whether UPnP is on; false out of Advanced mode.
+        var isUPnPEnabled = false
     }
 
     static func list(_ facts: Facts, now: Date = .now) -> [HomeAlert] {
@@ -100,6 +111,21 @@ extension HomeAlert {
                             "The router receives \(Words.dBm(power)). Check that the fibre cable isn't bent or loose."),
                     symbol: "exclamationmark.triangle.fill", level: .attention))
         }
+        if let exposed = facts.exposed {
+            alerts.append(
+                HomeAlert(
+                    kind: .dmz, title: String(localized: "“\(exposed)” is exposed to the internet"),
+                    detail: String(
+                        localized: "It gets every connection from the internet that no rule forwards (DMZ)."),
+                    symbol: "exclamationmark.shield.fill", level: .attention))
+        }
+        if facts.isUPnPEnabled {
+            alerts.append(
+                HomeAlert(
+                    kind: .upnp, title: String(localized: "UPnP is on"),
+                    detail: String(localized: "Devices can open ports to the internet by themselves."),
+                    symbol: "shield.lefthalf.filled", level: .info))
+        }
         return alerts
     }
 }
@@ -111,8 +137,8 @@ extension RouterStore {
         return TimeInterval(upTime) + max(0, now.timeIntervalSince(updated))
     }
 
-    /// Home's alerts now.
-    func alerts(now: Date = .now) -> [HomeAlert] {
+    /// Home's alerts now, with the DMZ and UPnP in Advanced mode.
+    func alerts(now: Date = .now, advanced: Bool = false) -> [HomeAlert] {
         let off = wifi.offBySchedule(now: now)
         var facts = HomeAlert.Facts()
         facts.conflicts = conflicts.value ?? []
@@ -123,6 +149,12 @@ extension RouterStore {
         facts.devices = devices.all
         facts.blocked = devices.blocked
         facts.fibre = fibre.value
+        if advanced {
+            facts.exposed = more.exposedHost?.destinationIPAddress.map { ip in
+                devices.device(at: ip).map(DeviceRow.name) ?? ip
+            }
+            facts.isUPnPEnabled = more.firewallStatus.value?.isUPnPEnabled == true
+        }
         return HomeAlert.list(facts, now: now)
     }
 }

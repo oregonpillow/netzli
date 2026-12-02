@@ -3,13 +3,16 @@ import LiveMetrics
 import SwiftUI
 
 /// A device's screen (01 › Devices, *Device*): how it's connected, its speed now and data used, its internet blocking
-/// and its addresses, with the controls for them, and *Wake up* and *Forget device* while it's offline.
+/// and its addresses, with the controls for them, its port forwarding rules in Advanced mode, and *Wake up* and *Forget
+/// device* while it's offline.
 struct DeviceView: View {
     /// Upper case, like the router's lists and the changes' read-back.
     let mac: String
     @Environment(RouterStore.self) private var router
     @Environment(DevicesStore.self) private var devices
+    @Environment(MoreStore.self) private var more
     @Environment(\.isOffline) private var isOffline
+    @Environment(\.advancedMode) private var advancedMode
 
     init(mac: String) {
         self.mac = mac.uppercased()
@@ -31,6 +34,8 @@ struct DeviceView: View {
                     BlockingSection(mac: mac)
                     NetworkSection(device: device)
                         .loadState(devices.list)
+                    DevicePortForwardingSection(device: device)
+                        .advanced()
                     if !device.isConnected {
                         ActionsSection(device: device)
                     }
@@ -66,7 +71,7 @@ struct DeviceView: View {
             await devices.refresh()
             await load()
         }
-        .task { await load() }
+        .task(id: advancedMode) { await load() }
         .watchLive(topics)
     }
 
@@ -85,9 +90,15 @@ struct DeviceView: View {
         }
     }
 
+    /// In Advanced mode, the port forwarding rules too, and the VPN, whose port a rule mustn't take while it's on.
     private func load() async {
         async let limit: Void = devices.loadTimeLimit(for: mac)
         async let addresses: Void = devices.loadFixedAddresses()
+        if advancedMode {
+            async let rules: Void = more.loadPortForwarding()
+            async let vpn: Void = more.loadVPNServer()
+            _ = await (rules, vpn)
+        }
         _ = await (limit, addresses)
     }
 }
@@ -385,6 +396,47 @@ private struct NetworkSection: View {
                 LabeledContent("First seen", value: first.formatted(date: .abbreviated, time: .shortened))
             }
             FixedAddressRows(device: device)
+        }
+    }
+}
+
+/// (A) The device's port forwarding rules, as in Security (01 › Security (A)), and *Add a rule* for it when port
+/// forwarding can send it connections (`DevicesStore.forwardingTarget`).
+private struct DevicePortForwardingSection: View {
+    var device: DeviceSummary
+    @Environment(MoreStore.self) private var more
+    @Environment(DevicesStore.self) private var devices
+    @Environment(\.isOffline) private var isOffline
+    @State private var editing: PortForwardingEditor.Target?
+
+    var body: some View {
+        let rules = more.shownRules.filter { rule in
+            device.mac != nil && rule.destinationIPAddress.flatMap(devices.device(at:))?.mac == device.mac
+        }
+        let canAdd = devices.forwardingTarget(device) != nil
+        if !more.portForwarding.isHidden, !rules.isEmpty || canAdd {
+            Section {
+                LoadedRows(more.portForwarding, retry: { await more.loadPortForwarding() }) {
+                    if more.portForwarding.value == nil {
+                        PortForwardingRow.placeholder
+                    }
+                    ForEach(rules) { rule in
+                        PortForwardingRow(rule: rule, showsDevice: false) { editing = $0 }
+                    }
+                }
+                if canAdd {
+                    Button("Add a rule", systemImage: "plus") { editing = .new(mac: device.mac) }
+                        .disabled(isOffline || more.portForwarding.value == nil)
+                        .accessibilityIdentifier("addRule")
+                }
+            } header: {
+                Text("Port forwarding")
+            } footer: {
+                Text("Sends connections from the internet to this device, e.g. to a game server.")
+            }
+            .sheet(item: $editing) { target in
+                PortForwardingEditor(target: target)
+            }
         }
     }
 }
