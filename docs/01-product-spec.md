@@ -182,7 +182,7 @@ All of it needs Advanced mode.
 
 The router's address, the network and the range of addresses it gives out (each copies, *Look*; read only: changing them is left out on purpose). Fixed IP addresses, on the home network and on the guest network: listed by device, and deleted here. They're added and changed on a device's screen (*Always use the same IP address*).
 
-**(A) DNS servers for devices**: the DNS servers the router gives devices, for IPv4 and IPv6, e.g. a Pi-hole. Up to two addresses each, or *The router* (the default). Say under it: "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect."
+**(A) DNS servers for devices**: the DNS servers the router gives devices, for IPv4 and IPv6, e.g. a Pi-hole. Up to two addresses each, or *The router* (the default). Say under it: "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect." A row for each version shows *The router* or the addresses, which its menu copies; tapping it opens an editor: *The router* or *Other servers*, with two fields checked as they're typed, as the web page's are (03). Saving doesn't ask.
 
 ### Router
 
