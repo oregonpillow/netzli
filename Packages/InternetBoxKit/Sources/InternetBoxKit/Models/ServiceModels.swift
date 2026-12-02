@@ -251,6 +251,23 @@ public struct PortForwardingRule: Sendable, Hashable, Codable, Identifiable {
         isEnabled && forwardsUDP && externalPorts?.contains(port) == true
     }
 
+    /// TCP, UDP or both; nil if it forwards neither, e.g. another protocol.
+    public var portProtocol: InternetBox.Firewall.PortProtocol? {
+        switch (forwardsTCP, forwardsUDP) {
+        case (true, true): .both
+        case (true, false): .tcp
+        case (false, true): .udp
+        case (false, false): nil
+        }
+    }
+
+    /// Whether it forwards one of these external ports, with one of the protocols, on or off: the router's web page
+    /// forwards each port only once.
+    public func shares(_ ports: ClosedRange<Int>, protocol portProtocol: InternetBox.Firewall.PortProtocol) -> Bool {
+        guard let own = externalPorts, own.overlaps(ports) else { return false }
+        return (forwardsTCP && portProtocol != .udp) || (forwardsUDP && portProtocol != .tcp)
+    }
+
     /// Whether the router's web page shows it: rules made there, or by an app, and those devices opened.
     public var isShownOnWebPage: Bool { origin == .webUI || origin == .upnp }
 
@@ -268,6 +285,115 @@ public struct PortForwardingRule: Sendable, Hashable, Codable, Identifiable {
         case .string(let text)? where !text.isEmpty: text
         case .int(let number)?: String(number)
         default: nil
+        }
+    }
+}
+
+/// The firewall's state, from `firewall.status()`.
+public struct FirewallStatus: Sendable, Hashable, Codable {
+    /// Whether devices may open ports to the internet themselves, with UPnP.
+    public var isUPnPEnabled: Bool
+
+    public init(json: JSONValue) {
+        isUPnPEnabled = json["UpnpPortForwardingEnable"]?.boolValue ?? false
+    }
+}
+
+/// The firewall's mode, as the router's web page sets it: one choice for the IPv4 and the IPv6 level together. The page
+/// shows the mode by the IPv6 level alone (03).
+public enum FirewallMode: String, Sendable, Hashable, Codable, CaseIterable {
+    /// IPv4 "Low" and IPv6 "Off".
+    case off
+    /// "Medium" for both.
+    case standard
+    /// "High" for both.
+    case strict
+
+    public var level: InternetBox.Firewall.Level {
+        switch self {
+        case .off: .low
+        case .standard: .medium
+        case .strict: .high
+        }
+    }
+
+    public var ipv6Level: InternetBox.Firewall.IPv6Level {
+        switch self {
+        case .off: .off
+        case .standard: .medium
+        case .strict: .high
+        }
+    }
+
+    /// The mode the web page shows for an IPv6 level; nil for "Custom".
+    public init?(ipv6Level: InternetBox.Firewall.IPv6Level) {
+        guard let mode = Self.allCases.first(where: { $0.ipv6Level == ipv6Level }) else { return nil }
+        self = mode
+    }
+
+    /// The mode whose IPv4 level this is; nil for "Custom".
+    public init?(level: InternetBox.Firewall.Level) {
+        guard let mode = Self.allCases.first(where: { $0.level == level }) else { return nil }
+        self = mode
+    }
+}
+
+/// The firewall's levels, from `firewall.level()` and `firewall.ipv6Level()`.
+public struct FirewallLevels: Sendable, Hashable, Codable {
+    /// e.g. "High"; a level the app doesn't know stays as the router says it.
+    public var level: String?
+    public var ipv6Level: String?
+
+    public init(level: String?, ipv6Level: String?) {
+        self.level = level
+        self.ipv6Level = ipv6Level
+    }
+
+    /// From the bodies of the two answers, e.g. "High".
+    public init(level: JSONValue, ipv6Level: JSONValue) {
+        self.init(level: level.stringValue, ipv6Level: ipv6Level.stringValue)
+    }
+
+    /// The mode, as the router's web page shows it: by the IPv6 level. nil while a level is "Custom", which the app
+    /// leaves out (05), or one it doesn't know.
+    public var mode: FirewallMode? {
+        guard let level = level.flatMap(InternetBox.Firewall.Level.init(rawValue:)), level != .custom,
+            let ipv6Level = ipv6Level.flatMap(InternetBox.Firewall.IPv6Level.init(rawValue:))
+        else { return nil }
+        return FirewallMode(ipv6Level: ipv6Level)
+    }
+
+    /// The mode of the IPv4 level when it isn't the IPv6 level's, e.g. after only one of them was set: choosing a mode
+    /// sets both.
+    public var otherIPv4Mode: FirewallMode? {
+        guard let mode, let level = level.flatMap(InternetBox.Firewall.Level.init(rawValue:)),
+            let other = FirewallMode(level: level), other != mode
+        else { return nil }
+        return other
+    }
+}
+
+/// The device that gets every connection from the internet that no port forwarding rule handles, from
+/// `firewall.dmz()`.
+public struct DMZHost: Sendable, Hashable, Codable, Identifiable {
+    /// "webui" for the one set in the web UI or with `firewall.setDMZ(destinationIP:)`.
+    public var id: String
+    /// The device's address, e.g. "192.168.1.20".
+    public var destinationIPAddress: String?
+    public var isEnabled: Bool
+
+    public init(id: String, json: JSONValue) {
+        self.id = id
+        destinationIPAddress = json["DestinationIPAddress"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+        isEnabled = json["Enable"]?.boolValue ?? true
+    }
+
+    /// The hosts in the answer's body, which is keyed by their IDs: "webui" first.
+    public static func list(in body: JSONValue) -> [DMZHost] {
+        guard let hosts = body.objectValue else { return [] }
+        return hosts.keys.sorted { ($0 == "webui" ? 0 : 1, $0) < ($1 == "webui" ? 0 : 1, $1) }.compactMap { id in
+            guard let host = hosts[id], host.objectValue != nil else { return nil }
+            return DMZHost(id: id, json: host)
         }
     }
 }

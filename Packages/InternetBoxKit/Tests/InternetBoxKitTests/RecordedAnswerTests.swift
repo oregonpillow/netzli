@@ -327,6 +327,19 @@ struct RecordedAnswerTests {
         #expect(rules.filter { $0.forwards(udpPort: 443) }.isEmpty, "TCP only")
     }
 
+    @Test("The firewall: its levels, UPnP and no DMZ")
+    func firewall() async throws {
+        let box = try Self.box()
+        let firewall = box.firewall
+        let levels = FirewallLevels(
+            level: try await firewall.level().body, ipv6Level: try await firewall.ipv6Level().body)
+        #expect(levels == FirewallLevels(level: "High", ipv6Level: "High"))
+        #expect(levels.mode == .strict)
+        #expect(levels.otherIPv4Mode == nil)
+        #expect(FirewallStatus(json: try await firewall.status().body).isUPnPEnabled == false)
+        #expect(DMZHost.list(in: try await firewall.dmz().body).isEmpty)
+    }
+
     @Test("Schedules and time limits, typed")
     func typedSchedules() async throws {
         let box = try Self.box()

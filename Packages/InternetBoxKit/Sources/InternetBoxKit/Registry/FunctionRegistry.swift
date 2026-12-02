@@ -92,6 +92,21 @@ public struct Arguments: Sendable {
         return try band(name)
     }
 
+    /// A port or a range as text, e.g. "443" or "8000-8010": Python takes a number too, as `str(port)`. (firewall.py:
+    /// set_port_forwarding)
+    public func port(_ name: String) throws -> String {
+        switch value(name) {
+        case .string(let text)?: text
+        case .int(let number)?: String(number)
+        default: throw wrong(name, "a port such as 443, or a range such as “8000-8010”")
+        }
+    }
+
+    public func optionalPort(_ name: String) throws -> String? {
+        guard value(name) != nil else { return nil }
+        return try port(name)
+    }
+
     /// A Wi-Fi channel: a whole number, or "auto" for the router's choice. (wifi.py: set_channel)
     public func channel(_ name: String) throws -> WiFiChannel {
         switch value(name) {
@@ -234,12 +249,42 @@ public enum FunctionRegistry {
             try await box.events.unsubscribe(events: arguments.objectList("events"), id: arguments.int("id")).json
         },
         // firewall
+        "firewall.delete_dmz": { box, _ in try await box.firewall.deleteDMZ().json },
+        "firewall.delete_port_forwarding": { box, arguments in
+            try await box.firewall.deletePortForwarding(name: arguments.string("name")).json
+        },
+        "firewall.dmz": { box, _ in try await box.firewall.dmz().json },
         "firewall.enable_port_forwarding": { box, arguments in
             try await box.firewall.enablePortForwarding(
                 name: arguments.string("name"), enable: arguments.bool("enable", default: true)
             ).json
         },
+        "firewall.ipv6_level": { box, _ in try await box.firewall.ipv6Level().json },
+        "firewall.level": { box, _ in try await box.firewall.level().json },
         "firewall.port_forwarding": { box, _ in try await box.firewall.portForwarding().json },
+        "firewall.set_dmz": { box, arguments in
+            try await box.firewall.setDMZ(destinationIP: arguments.string("destination_ip")).json
+        },
+        "firewall.set_ipv6_level": { box, arguments in
+            try await box.firewall.setIPv6Level(InternetBox.Firewall.IPv6Level(checking: arguments.string("level")))
+                .json
+        },
+        "firewall.set_level": { box, arguments in
+            try await box.firewall.setLevel(InternetBox.Firewall.Level(checking: arguments.string("level"))).json
+        },
+        "firewall.set_port_forwarding": { box, arguments in
+            try await box.firewall.setPortForwarding(
+                name: arguments.string("name"), destinationIP: arguments.string("destination_ip"),
+                externalPort: arguments.port("external_port"), internalPort: arguments.optionalPort("internal_port"),
+                protocol: InternetBox.Firewall.PortProtocol(
+                    checking: arguments.optionalString("protocol") ?? InternetBox.Firewall.PortProtocol.both.rawValue),
+                enabled: arguments.bool("enabled", default: true)
+            ).json
+        },
+        "firewall.set_upnp_enabled": { box, arguments in
+            try await box.firewall.setUPnPEnabled(arguments.bool("enable")).json
+        },
+        "firewall.status": { box, _ in try await box.firewall.status().json },
         // http_service
         "http_service.current_user": { box, _ in try await box.httpService.currentUser().json },
         // lan

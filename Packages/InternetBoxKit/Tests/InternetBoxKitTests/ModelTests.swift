@@ -421,4 +421,61 @@ struct ModelTests {
         #expect(WireGuardClient(alias: "phone", json: ["Alias": "phone", "PublicKey": ""]).publicKey == nil)
         #expect(WireGuardClient(alias: "phone", json: ["Alias": "phone"]).publicKey == nil)
     }
+
+    @Test("The firewall's mode, as the router's web page shows it: by the IPv6 level, without Custom (03)")
+    func firewallMode() {
+        #expect(FirewallMode.allCases.map(\.level) == [.low, .medium, .high])
+        #expect(FirewallMode.allCases.map(\.ipv6Level) == [.off, .medium, .high])
+        #expect(FirewallLevels(level: "High", ipv6Level: "High").mode == .strict)
+        #expect(FirewallLevels(level: "Low", ipv6Level: "Off").mode == .off)
+        #expect(FirewallLevels(level: "Medium", ipv6Level: "Medium").otherIPv4Mode == nil)
+        // Set one at a time, e.g. with pyinternetbox: the IPv6 level shows, and the IPv4 one is told apart.
+        let mixed = FirewallLevels(level: "High", ipv6Level: "Off")
+        #expect(mixed.mode == .off)
+        #expect(mixed.otherIPv4Mode == .strict)
+        // Custom, either of them, or a level the app doesn't know: no mode.
+        #expect(FirewallLevels(level: "Custom", ipv6Level: "High").mode == nil)
+        #expect(FirewallLevels(level: "High", ipv6Level: "Custom").mode == nil)
+        #expect(FirewallLevels(level: "Medium_High", ipv6Level: "High").mode == nil)
+        #expect(FirewallLevels(level: nil, ipv6Level: nil).mode == nil)
+        #expect(FirewallLevels(level: "High", ipv6Level: "Custom").otherIPv4Mode == nil)
+        #expect(
+            FirewallLevels(level: .string("Low"), ipv6Level: .int(3)) == FirewallLevels(level: "Low", ipv6Level: nil))
+    }
+
+    @Test(
+        "Port forwarding rules: their protocol, and the ports they share with another (the web page forwards each once)"
+    )
+    func portForwardingRules() {
+        func rule(_ protocols: String, _ port: String, enabled: Bool = true) -> PortForwardingRule {
+            PortForwardingRule(
+                id: "webui_game",
+                json: ["Protocol": .string(protocols), "ExternalPort": .string(port), "Enable": .bool(enabled)])
+        }
+        #expect(rule("6", "80").portProtocol == .tcp)
+        #expect(rule("17", "80").portProtocol == .udp)
+        #expect(rule("6,17", "80").portProtocol == .both)
+        #expect(rule("47", "80").portProtocol == nil)
+
+        let range = rule("17", "27015-27030", enabled: false)
+        #expect(range.shares(27030...27040, protocol: .udp), "on or off")
+        #expect(range.shares(27000...27015, protocol: .both))
+        #expect(!range.shares(27015...27030, protocol: .tcp))
+        #expect(!range.shares(27031...27031, protocol: .udp))
+        #expect(rule("6,17", "443").shares(443...443, protocol: .tcp))
+        #expect(!rule("6", "").shares(443...443, protocol: .tcp), "no port")
+    }
+
+    @Test("The DMZ: the web UI's host first")
+    func dmzHosts() {
+        #expect(DMZHost.list(in: [:]).isEmpty)
+        let hosts = DMZHost.list(in: [
+            "api": ["DestinationIPAddress": "192.168.1.30", "Enable": false],
+            "webui": ["DestinationIPAddress": "192.168.1.20", "SourceInterface": "data"], "odd": "text",
+        ])
+        #expect(hosts.map(\.id) == ["webui", "api"])
+        #expect(hosts.first?.destinationIPAddress == "192.168.1.20")
+        #expect(hosts.first?.isEnabled == true, "on, unless it says it's off")
+        #expect(hosts.last?.isEnabled == false)
+    }
 }
