@@ -78,6 +78,17 @@ struct DemoHouseholdTests {
         #expect((10_790...10_800).contains(left), "3 hours left, counting down")
     }
 
+    @Test("Nearby networks: the neighbours' names, not the Müllers', and hidden ones without a name")
+    func neighbours() async throws {
+        let (box, _) = try Self.box(now: Self.tuesday(at: 12))
+        for id in [0, 1] {
+            let networks = NeighbourNetwork.list(in: try await box.wifi.scan(id: id).body)
+            #expect(networks.count > 10)
+            #expect(networks.allSatisfy { $0.isHidden || DemoHousehold.neighbours.contains($0.ssid) })
+            #expect(networks.contains { $0.isHidden })
+        }
+    }
+
     @Test("Schedules block at the right times", arguments: [(12, false, false), (21, true, false), (22, true, true)])
     func schedules(hour: Int, lenaBlocked: Bool, noahBlocked: Bool) async throws {
         let (box, _) = try Self.box(now: Self.tuesday(at: hour, minute: 30))

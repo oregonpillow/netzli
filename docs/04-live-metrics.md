@@ -195,6 +195,7 @@ On the Normal pace, Live › Now makes about 2.2 requests a second on an Interne
 | Live › Top devices | Wi-Fi: S7 (main networks only: *Guest Wi-Fi*). Wired: S5 for each port, named after the device when it's alone on the port (S14). A device alone on the guest Wi-Fi: S3 of the guest access points. |
 | Live › Router health | S8, S10 |
 | Live › Wi-Fi radios (A) | S11 |
+| Wi-Fi › a radio (A) | S11, every 30 s on *Gentle* and 15 s otherwise (`LivePace.radiosInterval`), while the screen is on show: its *Now* and, when Live has read the radio after the screen did, its channel and width (`WiFiStore.takeLive`). |
 | Live › Usage | S13 |
 | Live › a band | S7 of the band's main access points; S3 for the band's total |
 | Device › Now | Wi-Fi: S6 (history), then S7 (live) for speed and signal. Guest Wi-Fi: S6 every 15 s, and S3 of the guest access points if it's alone there. Wired: S5 of its port, if it's alone on it. |

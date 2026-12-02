@@ -63,9 +63,11 @@ enum CutOff: Hashable, Sendable {
     /// Every Wi-Fi network during the Wi-Fi schedule's off periods: the schedule turned on. It warns like `.wifi`, but
     /// the connection goes at once only if Wi-Fi is off now (`offNow`).
     case wifiSchedule(offNow: Bool)
-    /// The home Wi-Fi on these bands: a new name or password, a new channel, or band steering. New settings for
-    /// 5 GHz also go to 6 GHz, for WLAN-Boxes (03 › Quirks to keep, *Wi-Fi settings*).
+    /// The home Wi-Fi on these bands: a new name or password, or band steering. New settings for 5 GHz also go to
+    /// 6 GHz, for WLAN-Boxes (03 › Quirks to keep, *Wi-Fi settings*).
     case homeWiFi(bands: Set<WiFiBand>)
+    /// Every Wi-Fi network on a band, the guest Wi-Fi's too, as they share the band's radio: a new channel.
+    case radio(WiFiBand)
     /// The guest Wi-Fi: off, or new settings.
     case guestWiFi
     /// The VPN: its server turned off. It cuts off a device that isn't connected to the router itself, as it may be
@@ -101,6 +103,9 @@ enum CutOff: Hashable, Sendable {
             guard case .wifi(let band, let guest) = connection, !guest else { return false }
             // A band it doesn't know could be any of them.
             return band.map(bands.contains) ?? !bands.isEmpty
+        case .radio(let radioBand):
+            guard case .wifi(let band, _) = connection else { return false }
+            return band.map { $0 == radioBand } ?? true
         case .guestWiFi:
             guard case .wifi(_, let guest) = connection else { return false }
             return guest

@@ -147,6 +147,28 @@ struct RecordedAnswerTests {
         #expect(limits.contains { $0["enable"] == true && $0["allowedTime"]?["Mon"] == 15 })
     }
 
+    @Test("Nearby networks from the recorded scans: the strongest first, hidden ones without a name")
+    func scans() async throws {
+        let box = try Self.box()
+        let fiveGHz = NeighbourNetwork.list(in: try await box.wifi.scan(id: 0).body)
+        #expect(fiveGHz.count == 19)
+        #expect(zip(fiveGHz, fiveGHz.dropFirst()).allSatisfy { ($0.signalDBm ?? 0) >= ($1.signalDBm ?? 0) })
+        let strongest = try #require(fiveGHz.first)
+        #expect(strongest.ssid == "Network 12" && strongest.bssid == "02:00:00:00:00:0F")
+        #expect(strongest.signalDBm == -58 && strongest.signalQuality == .good)
+        #expect(strongest.channel == 116 && strongest.centreChannel == 122 && strongest.widthMHz == 80)
+        #expect(strongest.security == "WPA2-Personal" && strongest.wifiGeneration == 5)
+        #expect(fiveGHz.filter(\.isHidden).count == 2)
+
+        let twoGHz = NeighbourNetwork.list(in: try await box.wifi.scan(id: 1).body)
+        #expect(twoGHz.count == 18)
+        #expect(twoGHz.first?.signalDBm == -47 && twoGHz.first?.wifiGeneration == 4)
+        #expect(twoGHz.filter(\.isHidden).count == 4)
+        #expect(twoGHz.allSatisfy { ($0.channel ?? 0) <= 13 })
+
+        #expect(BandSteering(json: try await box.wifi.steering().body).isEnabled == true)
+    }
+
     @Test("The devices' Wi-Fi details and addresses")
     func deviceDetails() async throws {
         let devices = try await Self.box().devices.summary()

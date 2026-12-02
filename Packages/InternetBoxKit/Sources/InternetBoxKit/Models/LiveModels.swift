@@ -166,8 +166,14 @@ public struct RadioStatus: Sendable, Hashable, Codable {
     public var band: WiFiBand?
     public var channel: Int64?
     public var isAutoChannel: Bool?
+    /// Whether it's looking for a better channel now (`AutoChannelSelecting`), after `WiFi.searchChannel(band:)`.
+    public var isSearchingChannel: Bool?
+    /// The channels it can use (`PossibleChannels`).
+    public var possibleChannels: [Int]?
     /// e.g. "160MHz" (`CurrentOperatingChannelBandwidth`).
     public var channelWidth: String?
+    /// The width it's set to, e.g. "20MHz", or "Auto" (`OperatingChannelBandwidth`).
+    public var channelWidthSetting: String?
     /// How much of the time the channel is busy, in % (`ChannelLoad`).
     public var channelLoad: Int64?
     /// In % (`Interference`).
@@ -181,8 +187,11 @@ public struct RadioStatus: Sendable, Hashable, Codable {
         band = json["OperatingFrequencyBand"]?.stringValue.flatMap(WiFiBand.init(rawValue:))
         channel = json["Channel"]?.intValue
         isAutoChannel = json["AutoChannelEnable"]?.boolValue
+        isSearchingChannel = json["AutoChannelSelecting"]?.boolValue
+        possibleChannels = json["PossibleChannels"].map(InternetBox.WiFi.channels(in:))
         channelWidth = (json["CurrentOperatingChannelBandwidth"] ?? json["OperatingChannelBandwidth"])?.stringValue
             .flatMap { $0.isEmpty ? nil : $0 }
+        channelWidthSetting = json["OperatingChannelBandwidth"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
         channelLoad = json["ChannelLoad"]?.intValue
         interference = json["Interference"]?.intValue
         noiseDBm = json["Noise"]?.intValue

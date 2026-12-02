@@ -28,6 +28,11 @@ public enum DemoHousehold {
     ]
     /// Text replaced inside values, e.g. the DynDNS name in a VPN client's "host;address".
     static let replacedText = ["host1.example.net": "muellers.example.net"]
+    /// The neighbours' networks, for the recorded scans' "Network 1", "Network 2" and so on.
+    public static let neighbours = [
+        "Huber", "Keller-WLAN", "WG Sonnenhof", "Brunner 5G", "Praxis Dr. Frei", "Bäckerei Gerber", "Weber",
+        "Fischer Home", "Zimmermann", "Gasser", "Meier", "Steiner", "Baumann", "Moser", "Graf", "Schneider",
+    ]
 
     // MARK: - Devices
 
@@ -121,6 +126,11 @@ public enum DemoHousehold {
         var copy = fixture
         copy.entries = fixture.entries.map { entry in
             var entry = entry
+            // Each scan was recorded on its own, so its "Network 1" isn't the household's network.
+            if entry.function == "wifi.scan" {
+                entry.answer = entry.answer.map(neighbourhood)
+                return entry
+            }
             entry.call = entry.call.mapped { renamed($0, inPaths: true) }
             entry.arguments = entry.arguments.mapValues { $0.mapped { renamed($0, inPaths: false) } }
             guard var answer = entry.answer else { return entry }
@@ -160,6 +170,17 @@ public enum DemoHousehold {
             for (old, new) in names { text = text.replacingOccurrences(of: "/\(old)/", with: "/\(new)/") }
         }
         return .string(text)
+    }
+
+    /// A scan with the neighbours' names (`neighbours`) for the recorded "Network 1" and so on. Hidden networks stay
+    /// without one.
+    static func neighbourhood(_ scan: JSONValue) -> JSONValue {
+        scan.mapped { network in
+            guard network["BSSID"] != nil, let ssid = network["SSID"]?.stringValue, ssid.hasPrefix("Network "),
+                let number = Int(ssid.dropFirst("Network ".count)), number > 0
+            else { return network }
+            return network.setting("SSID", .string(neighbours[(number - 1) % neighbours.count]))
+        }
     }
 
     /// Lists without the recorded devices that aren't the household's, e.g. their fixed addresses.

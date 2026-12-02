@@ -125,9 +125,13 @@ How much each **Wi-Fi** device received and sent over the last day, week and mon
 - **Edit network**: the name, a new password, and for the home network *Hidden network* (the guest network can't be hidden: `wifi.set_guest_network` has no such setting). The current password doesn't show: the field is for a new one, shown as it's typed, and left empty it keeps the current one. The password rules show as a live checklist: 12 to 63 characters, a lower-case letter, an upper-case letter, a digit, a symbol, no accents or emoji. A new name is checked too (2 to 32 characters, without accents or emoji, no space at either end), neither may be the other network's, and bands with the same name need the same password. A network without encryption has no password field. Save asks first, and sends only what changed. After a new name or password, a page says whether it worked ("Reconnecting…" while this iPhone reconnects, then "Saved"), how devices join again ("Devices must now join “Müller” with the new password."), "This iPhone too: open Settings › Wi-Fi and choose “Müller”." when the change cut it off, and offers *Share new Wi-Fi* so devices can join again quickly.
 - **Wi-Fi schedule**: when Wi-Fi is off, e.g. at night. With one: its switch, its times ("Wi-Fi off: Every night, 21:00–07:00"), which open the week editor (*Schedule editor*), and *Delete schedule*, which asks first ("Delete the Wi-Fi schedule? Wi-Fi then stays on."). Without one: *Set a schedule*. Turning it on, and saving times, asks first. A schedule without times can't be turned on.
 - **(A)**:
-  - Each radio: channel (or automatic, and *Find a better channel now*), channel width, and live channel load, interference and noise.
-  - Neighbouring networks: a scan.
-  - Band steering on or off: the router moves devices between 2.4 and 5 GHz. Turning it on needs the same name and password on both bands, and asks first.
+  - **Radios**: a row for each band, with its channel and width ("Channel 52, automatic · 160 MHz"). Tap: the band's radio screen, which Live's *Wi-Fi radios* open too:
+    - The channel (or automatic) and the channel width. *Change channel* opens a sheet: *Automatic* or one of the channels the web interface offers (5 GHz: 36 to 64 and 100 to 112; 2.4 GHz: the radio's, usually 1 to 13), and its widths (2.4 GHz: 20 or 40 MHz; 5 GHz: 80 MHz or *Automatic*, 80 or 160 MHz). A channel or width the router has that isn't offered, e.g. one it chose itself, is listed too. *Save* asks first, and sends the width only when it changed. A new channel affects every network on the band, the guest Wi-Fi's too, as they share the band's radio.
+    - *Find a better channel now*, while the channel is automatic: the router looks for the least busy channel, and moves there if it finds a better one. It asks first. "Finding a better channel…" shows while the router looks.
+    - On a 5 GHz channel from 52 to 144, the router listens for radar, and moves to another channel by itself when it hears one: a note says so.
+    - *Now*: how busy the channel is (%), interference (%), noise (dBm) and the devices connected, from Live while the screen is on show (S11, 04).
+  - **Nearby networks**: a scan with a band's radio when it opens, 2.4 or 5 GHz in a segmented control: the strongest first, each with its name or "Hidden network", its channel and width, and its signal with a word and in dBm. The footer has this router's channel and width, to compare. *Scan again* scans once more; a band scanned in the last minute shows as it was.
+  - **Band steering**: a switch, "Moves devices between 2.4 and 5 GHz, to the band that suits them best." Turning it on asks first; it needs the same name and password on 2.4 and 5 GHz, and until they have them, the switch is off and says "Give 2.4 and 5 GHz the same name and password first." Turning it off doesn't ask.
 
 ## More
 
@@ -194,7 +198,8 @@ Model, firmware, uptime, number of starts and why it last started ("after a powe
 1. **Ask before disruptive changes.** 05 › *Questions to ask first* has each question and when to ask it, from pyinternetbox. The sheet shows the question, what will change (secrets masked) and a red confirm button, kept in sight at its bottom.
 2. **Warn when this iPhone will be cut off.** The app knows which network this iPhone is on (*This iPhone*, 02). Add "This iPhone will lose its connection to the router too." when the change affects it:
    - Wi-Fi off, or the Wi-Fi schedule turned on, while the iPhone is on Wi-Fi
-   - A new name or password, or a new channel or band steering, on the iPhone's network or band
+   - A new name or password on the iPhone's network or band, or band steering turned on while the iPhone is on the home Wi-Fi
+   - A new channel, or a search for one, on the iPhone's band, also on the guest Wi-Fi
    - Guest Wi-Fi off, or its settings changed, while the iPhone is on the guest network
    - The VPN turned off, while the iPhone isn't on the home network: it may be connected through the VPN
    - A restart or a restore, always

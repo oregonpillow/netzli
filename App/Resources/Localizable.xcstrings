@@ -120,6 +120,9 @@
         }
       }
     },
+    "%@, automatic" : {
+      "comment" : "A Wi-Fi channel width the router chooses"
+    },
     "%@, channel %lld" : {
       "localizations" : {
         "en" : {
@@ -136,6 +139,9 @@
     "%@, half duplex" : {
 
     },
+    "%lld MHz" : {
+
+    },
     "%lld connected · %lld on Wi-Fi, %lld wired" : {
       "localizations" : {
         "en" : {
@@ -150,6 +156,12 @@
 
     },
     "%lld new since you last looked" : {
+
+    },
+    "%lld, automatic" : {
+      "comment" : "A Wi-Fi channel the router chooses"
+    },
+    "%lld, set by hand" : {
 
     },
     "1 day" : {
@@ -210,6 +222,9 @@
 
     },
     "A symbol, such as - or !" : {
+
+    },
+    "A wider channel is faster, but shares the air with more of your neighbours' networks." : {
 
     },
     "AV player" : {
@@ -321,10 +336,19 @@
         }
       }
     },
+    "Automatic" : {
+      "comment" : "A Wi-Fi channel, or channel width, that the router chooses"
+    },
+    "Automatic: 80 or 160 MHz, as the router chooses." : {
+
+    },
     "Away from home? Set up a VPN in More › Remote access." : {
 
     },
     "Band" : {
+
+    },
+    "Band steering" : {
 
     },
     "Bands" : {
@@ -378,6 +402,9 @@
     "Busy" : {
 
     },
+    "Busy: how much of the time the channel is in use, by your Wi-Fi and your neighbours'." : {
+
+    },
     "By its schedule" : {
 
     },
@@ -414,7 +441,16 @@
     "Chandelier" : {
 
     },
+    "Change channel" : {
+
+    },
     "Changes it" : {
+
+    },
+    "Channel" : {
+
+    },
+    "Channel %@" : {
 
     },
     "Channel %lld" : {
@@ -577,6 +613,9 @@
     "Devices must now join “%@”, with the same password." : {
 
     },
+    "Devices on %@ lose their connection for a moment when the channel changes." : {
+
+    },
     "Devices show up here once they connect to your router." : {
 
     },
@@ -693,6 +732,15 @@
     "Fibre type" : {
 
     },
+    "Find a better channel now" : {
+
+    },
+    "Find a better channel now: the router looks for the least busy channel, and moves there if it finds a better one." : {
+
+    },
+    "Finding a better channel…" : {
+
+    },
     "Finds your router at" : {
 
     },
@@ -757,6 +805,9 @@
 
     },
     "Gigaset phone" : {
+
+    },
+    "Give 2.4 and 5 GHz the same name and password first." : {
 
     },
     "Good" : {
@@ -829,6 +880,9 @@
 
     },
     "Interface" : {
+
+    },
+    "Interference" : {
 
     },
     "Internet" : {
@@ -1038,6 +1092,9 @@
     "Motion sensor" : {
 
     },
+    "Moves devices between 2.4 and 5 GHz, to the band that suits them best." : {
+
+    },
     "Name" : {
 
     },
@@ -1045,6 +1102,9 @@
 
     },
     "Name, IP or MAC address" : {
+
+    },
+    "Nearby networks" : {
 
     },
     "Need a setting that isn't here? The router's web page and pyinternetbox have the rest." : {
@@ -1174,6 +1234,9 @@
     "No limit" : {
 
     },
+    "No networks found." : {
+
+    },
     "No other devices" : {
 
     },
@@ -1190,6 +1253,9 @@
 
     },
     "No traffic measured yet." : {
+
+    },
+    "Noise" : {
 
     },
     "None" : {
@@ -1244,6 +1310,12 @@
 
     },
     "On the home network, %@. The device gets this address when it next connects." : {
+
+    },
+    "On this channel, the router first listens for radar for about a minute: devices can't connect on 5 GHz meanwhile. It moves to another channel by itself when it hears radar." : {
+
+    },
+    "On this channel, the router listens for radar, and moves to another one by itself when it hears one." : {
 
     },
     "Once a day's time is used up, the router blocks the device's internet until the next day." : {
@@ -1333,6 +1405,9 @@
     "Quick actions" : {
 
     },
+    "Radios" : {
+
+    },
     "Reconnecting to %@…" : {
 
     },
@@ -1414,7 +1489,13 @@
     "Saved" : {
 
     },
+    "Scan again" : {
+
+    },
     "Scan it with the WireGuard app on the other device, or send it to the WireGuard app on this iPhone." : {
+
+    },
+    "Scanning…" : {
 
     },
     "Schedule" : {
@@ -1686,6 +1767,9 @@
     "The password of your router's web page, internetbox.swisscom.ch." : {
 
     },
+    "The router chooses the channel, and may move to another one by itself." : {
+
+    },
     "The router didn't accept the password." : {
 
     },
@@ -1792,6 +1876,9 @@
 
     },
     "This router can't make this change." : {
+
+    },
+    "This router has no %@ Wi-Fi." : {
 
     },
     "This router has no speed test." : {
@@ -2022,6 +2109,19 @@
     "Yes" : {
 
     },
+    "Your Wi-Fi: channel %lld, %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your Wi-Fi: channel %1$lld, %2$@."
+          }
+        }
+      }
+    },
+    "Your Wi-Fi: channel %lld." : {
+
+    },
     "Your home network" : {
 
     },
@@ -2047,6 +2147,9 @@
 
     },
     "^[%lld device](inflect: true) connected" : {
+
+    },
+    "^[%lld network](inflect: true)" : {
 
     },
     "^[%lld offline device](inflect: true)" : {

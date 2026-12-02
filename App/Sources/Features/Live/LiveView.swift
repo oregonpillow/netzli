@@ -412,8 +412,8 @@ struct HealthRows: View {
     }
 }
 
-/// (A) Each radio's channel, how busy the channel is, interference and noise (01 › Live). The radio screen comes with
-/// P4.
+/// (A) Each radio's channel, how busy the channel is, interference and noise (01 › Live). Each opens its radio's
+/// screen.
 private struct RadiosSection: View {
     @Environment(LiveStore.self) private var live
 
@@ -424,16 +424,26 @@ private struct RadiosSection: View {
         if !radios.isEmpty {
             Section("Wi-Fi radios") {
                 ForEach(radios, id: \.key) { name, radio in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(radio.band.map { String(localized: "Wi-Fi \(Words.band($0))") } ?? name)
-                        Text(Self.details(radio))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    if let band = radio.band {
+                        NavigationLink(value: Route.radio(band)) {
+                            row(name: name, radio: radio)
+                        }
+                    } else {
+                        row(name: name, radio: radio)
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
         }
+    }
+
+    private func row(name: String, radio: RadioStatus) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(radio.band.map { String(localized: "Wi-Fi \(Words.band($0))") } ?? name)
+            Text(Self.details(radio))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// "Channel 36 · 12 % busy · 3 % interference · −95 dBm noise".

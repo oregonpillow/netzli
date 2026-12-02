@@ -325,6 +325,53 @@
      "Upper": "4F9C2A7E-1B3D-4C5E-9F00-0A1B2C3D4E5F"
     }
    ]
+  },
+  {
+   "status": [
+    {
+     "BSSID": "B0:BE:76:12:34:56",
+     "Bandwidth": 80,
+     "CentreChannel": 42,
+     "Channel": 36,
+     "EncryptionMode": "AES",
+     "MFPConfig": "Optional",
+     "Noise": -92,
+     "OperatingStandards": "a,n,ac,ax",
+     "RSSI": -71,
+     "SSID": "Huber",
+     "SecurityModeEnabled": "WPA2-WPA3-Personal",
+     "SignalNoiseRatio": 21,
+     "SignalStrength": -71,
+     "VendorIEs": [
+      {
+       "Data": "04104a00011010440001021011000948756265722d426f78104200084842313233343536",
+       "OUI": "00:50:F2"
+      },
+      {
+       "Data": "0210b0be76123456",
+       "OUI": "00:10:18"
+      }
+     ],
+     "WPSConfigMethodsSupported": "PushButton"
+    },
+    {
+     "BSSID": "B2:BE:76:12:34:57",
+     "Bandwidth": 80,
+     "CentreChannel": 42,
+     "Channel": 36,
+     "EncryptionMode": "AES",
+     "MFPConfig": "Optional",
+     "Noise": -92,
+     "OperatingStandards": "a,n,ac,ax",
+     "RSSI": -84,
+     "SSID": "",
+     "SecurityModeEnabled": "WPA2-WPA3-Personal",
+     "SignalNoiseRatio": 8,
+     "SignalStrength": -84,
+     "VendorIEs": [],
+     "WPSConfigMethodsSupported": "None"
+    }
+   ]
   }
  ],
  "output": [
@@ -650,6 +697,44 @@
      "Nil": "00000000-0000-0000-0000-000000000000",
      "NotUUID": "4f9c2a7e-1b3d-4c5e-9f00-0a1b2c3d4e5f0",
      "Upper": "00000000-0000-0000-0000-000000000001"
+    }
+   ]
+  },
+  {
+   "status": [
+    {
+     "BSSID": "02:00:00:00:00:0C",
+     "Bandwidth": 80,
+     "CentreChannel": 42,
+     "Channel": 36,
+     "EncryptionMode": "AES",
+     "MFPConfig": "Optional",
+     "Noise": -92,
+     "OperatingStandards": "a,n,ac,ax",
+     "RSSI": -71,
+     "SSID": "Network 3",
+     "SecurityModeEnabled": "WPA2-WPA3-Personal",
+     "SignalNoiseRatio": 21,
+     "SignalStrength": -71,
+     "VendorIEs": [],
+     "WPSConfigMethodsSupported": "PushButton"
+    },
+    {
+     "BSSID": "02:00:00:00:00:0D",
+     "Bandwidth": 80,
+     "CentreChannel": 42,
+     "Channel": 36,
+     "EncryptionMode": "AES",
+     "MFPConfig": "Optional",
+     "Noise": -92,
+     "OperatingStandards": "a,n,ac,ax",
+     "RSSI": -84,
+     "SSID": "",
+     "SecurityModeEnabled": "WPA2-WPA3-Personal",
+     "SignalNoiseRatio": 8,
+     "SignalStrength": -84,
+     "VendorIEs": [],
+     "WPSConfigMethodsSupported": "None"
     }
    ]
   }

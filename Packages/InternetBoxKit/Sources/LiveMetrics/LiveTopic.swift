@@ -67,6 +67,9 @@ public enum LivePace: String, Sendable, Hashable, Codable, CaseIterable {
         case .fast: 2
         }
     }
+
+    /// How often the Wi-Fi radios are read (S11), in seconds.
+    public var radiosInterval: Double { self == .gentle ? 30 : 15 }
 }
 
 /// A source the engine reads (04 › Sources), for marking it unavailable: after "not found" (404) or "Permission

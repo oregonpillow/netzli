@@ -13,6 +13,13 @@ final class WiFiStore {
     var guestTimer: Loaded<Int>
     /// The Wi-Fi schedule: when Wi-Fi is off. nil when there's none.
     var schedule: Loaded<Schedule?>
+    /// (A) Each radio's channel, width and load, by the radio's name, e.g. "wifi0_bcm" (`wifi.radio`). Read for the
+    /// Advanced section and after a change; while the radio screen is on show, Live's reads come in too (`takeLive`).
+    var radios = Loaded<[String: RadioStatus]>()
+    /// (A) Whether band steering is on (`wifi.steering`).
+    var steering = Loaded<BandSteering>()
+    /// (A) The networks around the router, from each band's last scan (`wifi.scan`).
+    var neighbours: [WiFiBand: Loaded<[NeighbourNetwork]>] = [:]
 
     init(snapshot: Snapshot?) {
         summary = Loaded(snapshot?.wifi)
@@ -38,6 +45,87 @@ final class WiFiStore {
         self.guest.apply(results.1)
         guestTimer.apply(results.2)
         self.schedule.apply(results.3)
+    }
+
+    // MARK: - Radios (A)
+
+    /// The radios and band steering, for the Advanced section.
+    func loadAdvanced() async {
+        async let radios: Void = loadRadios()
+        async let steering: Void = loadSteering()
+        _ = await (radios, steering)
+    }
+
+    /// Reads every radio of the main Wi-Fi.
+    func loadRadios() async {
+        guard let router else { return }
+        let names = radioNames
+        radios.start()
+        radios.apply(
+            await router.read("wifi.radio") { box in
+                var radios: [String: RadioStatus] = [:]
+                for name in names {
+                    guard let id = InternetBox.WiFi.radioID(radio: name) else { continue }
+                    radios[name] = RadioStatus(json: try await box.wifi.radio(id: id).body)
+                }
+                return radios
+            })
+    }
+
+    func loadSteering() async {
+        guard let router else { return }
+        steering.start()
+        steering.apply(await router.read("wifi.steering") { BandSteering(json: try await $0.wifi.steering().body) })
+    }
+
+    /// Scans for the networks around the router on a band. It changes nothing.
+    func scan(_ band: WiFiBand) async {
+        guard let router, let name = radioName(for: band), let id = InternetBox.WiFi.radioID(radio: name) else {
+            return
+        }
+        neighbours[band, default: Loaded()].start()
+        let result = await router.read("wifi.scan") { NeighbourNetwork.list(in: try await $0.wifi.scan(id: id).body) }
+        neighbours[band, default: Loaded()].apply(result)
+    }
+
+    /// A radio as Live read it, while the radio screen is on show: it came after the store's own read.
+    func takeLive(_ radio: RadioStatus, named name: String, at date: Date = .now) {
+        guard radios.value?[name] != radio else { return }
+        var all = radios.value ?? [:]
+        all[name] = radio
+        radios.value = all
+        radios.updated = date
+        if radios.didFail { radios.phase = .idle }
+    }
+
+    /// The main Wi-Fi's radios, e.g. "wifi0_bcm" and "wifi1_bcm", from the router's capabilities.
+    var radioNames: [String] {
+        let accessPoints = router?.capabilities?.accessPoints ?? []
+        return Set(accessPoints.filter { !$0.isGuest }.compactMap(\.radio)).sorted()
+    }
+
+    /// The radio of a band of the main Wi-Fi, e.g. "wifi0_bcm" for 5 GHz.
+    func radioName(for band: WiFiBand) -> String? {
+        router?.capabilities?.accessPoints.first { !$0.isGuest && $0.band == band }?.radio
+    }
+
+    /// The bands that have a radio, e.g. 2.4 and 5 GHz.
+    var radioBands: [WiFiBand] {
+        WiFiBand.allCases.filter { radioName(for: $0) != nil }
+    }
+
+    func radio(for band: WiFiBand) -> RadioStatus? {
+        radioName(for: band).flatMap { radios.value?[$0] }
+    }
+
+    /// Whether band steering can be turned on: the 2.4 and 5 GHz networks have the same name and password, as the
+    /// router needs (wifi.py: set_steering_enabled). True when a band is missing, or the passwords aren't known yet:
+    /// the router then says whether it works.
+    var bandsSuitSteering: Bool {
+        let low = homeNetworks.last { $0.band == .twoPointFourGHz }
+        let high = homeNetworks.last { $0.band == .fiveGHz }
+        guard let low, let high else { return true }
+        return low.ssid == high.ssid && low.password == high.password
     }
 
     /// The home network's bands, e.g. 5 GHz and 2.4 GHz.

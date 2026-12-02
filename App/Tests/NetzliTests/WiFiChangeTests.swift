@@ -272,4 +272,118 @@ struct WiFiChangeTests {
         #expect(WeekGridView.state(of: 12, on: .monday, in: grid, kind: .wifi) == "Wi-Fi on")
         #expect(WeekGridView.state(of: 22, on: .monday, in: grid) == "Blocked")
     }
+
+    // MARK: - Radios (A)
+
+    @Test("The radios: each band's channel and width, in words")
+    func radios() async throws {
+        let home = try await ChangeTests.Household()
+        let wifi = home.router.wifi
+        await wifi.loadAdvanced()
+        #expect(wifi.radioBands == [.twoPointFourGHz, .fiveGHz])
+        let fiveGHz = try #require(wifi.radio(for: .fiveGHz))
+        #expect(Words.radio(fiveGHz) == "Channel 52, automatic · 160 MHz")
+        #expect(Words.radioWidth(fiveGHz) == "160 MHz, automatic")
+        let twoGHz = try #require(wifi.radio(for: .twoPointFourGHz))
+        #expect(Words.radio(twoGHz) == "Channel 13, set by hand · 20 MHz")
+        #expect(Words.radioWidth(twoGHz) == "20 MHz")
+        #expect(RadioView.footer(band: .fiveGHz, radio: fiveGHz)?.contains("radar") == true, "52 is a DFS channel")
+        #expect(RadioView.footer(band: .twoPointFourGHz, radio: twoGHz) == nil)
+
+        let editor = ChannelEditor(band: .twoPointFourGHz, radio: twoGHz)
+        #expect(ChannelEditor.channel(of: twoGHz) == .number(13))
+        #expect(editor.channels == Array(1...13))
+        #expect(editor.widths == ["20MHz", "40MHz"])
+        let fiveGHzEditor = ChannelEditor(band: .fiveGHz, radio: fiveGHz)
+        #expect(ChannelEditor.channel(of: fiveGHz) == .automatic)
+        #expect(fiveGHzEditor.channels == InternetBox.WiFi.fiveGHzChannels, "not 116 to 140, as in the web UI")
+        #expect(fiveGHzEditor.widths.map(Words.channelWidth) == ["80 MHz", "Automatic"])
+    }
+
+    @Test("A new channel: asked first, with the warning on this iPhone's band; read back into the radio and the cards")
+    func newChannel() async throws {
+        let home = try await ChangeTests.Household()
+        let wifi = home.router.wifi
+        await wifi.loadAdvanced()
+        let change = ChannelEditor.change(band: .fiveGHz, channel: .number(36), width: "80MHz")
+        #expect(change.cutsOff == .radio(.fiveGHz))
+        #expect(change.arguments == ["band": "5GHz", "channel": 36, "bandwidth": "80MHz"])
+
+        let (question, outcome) = await home.perform(change)
+        #expect(question?.text == FunctionCatalog.function(named: "wifi.set_channel")?.question)
+        #expect(question?.warning == ChangeCoordinator.thisIPhoneWarning, "the demo's iPhone is on 5 GHz")
+        #expect(question?.confirm == "Save")
+        #expect(question?.details.map(\.value) == ["36", "80 MHz"])
+        #expect(outcome.result != nil)
+        #expect(home.waits.states.first == .reconnecting)
+        let radio = try #require(wifi.radio(for: .fiveGHz))
+        #expect(radio.channel == 36 && radio.isAutoChannel == false && radio.channelWidth == "80MHz")
+        #expect(wifi.homeNetworks.first { $0.band == .fiveGHz }?.channel == 36, "the card shows it too")
+
+        let automatic = ChannelEditor.change(band: .twoPointFourGHz, channel: .automatic, width: nil)
+        #expect(automatic.arguments == ["band": "2.4GHz", "channel": "auto"])
+        let (autoQuestion, auto) = await home.perform(automatic)
+        #expect(autoQuestion?.warning == nil, "the demo's iPhone isn't on 2.4 GHz")
+        #expect(autoQuestion?.details.map(\.value) == ["Automatic"])
+        #expect(auto.result != nil && wifi.radio(for: .twoPointFourGHz)?.isAutoChannel == true)
+    }
+
+    @Test("Find a better channel now: asked first; refused while the channel is set by hand")
+    func searchChannel() async throws {
+        let home = try await ChangeTests.Household()
+        let (question, outcome) = await home.perform(RadioView.search(.fiveGHz))
+        #expect(question?.text == FunctionCatalog.function(named: "wifi.search_channel")?.question)
+        #expect(question?.warning == ChangeCoordinator.thisIPhoneWarning)
+        #expect(question?.confirm == "Continue")
+        #expect(outcome.result != nil)
+
+        let (_, refused) = await home.perform(RadioView.search(.twoPointFourGHz))
+        guard case .failed(let failure) = refused else {
+            Issue.record("Expected a failure, got \(refused)")
+            return
+        }
+        #expect(failure.message == "The 2.4 GHz channel is set by hand (channel 13). Let the router choose it first.")
+        home.changes.failure = nil
+    }
+
+    @Test("Band steering: on asks first, with the warning, and needs the same name and password; off doesn't ask")
+    func steering() async throws {
+        let home = try await ChangeTests.Household()
+        let wifi = home.router.wifi
+        await wifi.loadSteering()
+        #expect(wifi.steering.value?.isEnabled == true)
+        #expect(wifi.bandsSuitSteering)
+
+        let (offQuestion, off) = await home.perform(SteeringSwitch.change(false))
+        #expect(offQuestion == nil)
+        #expect(off.result != nil && wifi.steering.value?.isEnabled == false)
+        let (onQuestion, on) = await home.perform(SteeringSwitch.change(true))
+        #expect(onQuestion?.text == FunctionCatalog.function(named: "wifi.set_steering_enabled")?.question)
+        #expect(onQuestion?.warning == ChangeCoordinator.thisIPhoneWarning)
+        #expect(onQuestion?.confirm == "Turn on")
+        #expect(on.result != nil && wifi.steering.value?.isEnabled == true)
+
+        let other = WiFiStore(snapshot: nil)
+        other.summary.value = Self.summary([Self.home5, Self.home24, Self.guest])
+        #expect(other.bandsSuitSteering, "the guest Wi-Fi's name doesn't count")
+        other.summary.value = Self.summary(
+            [Self.home5, Self.network("wl1", band: .twoPointFourGHz, ssid: "Home", password: "Other-Password-7")],
+            bandsShareSettings: false)
+        #expect(!other.bandsSuitSteering)
+    }
+
+    @Test("Nearby networks: a scan of each band, the strongest first, with the neighbours' names")
+    func scan() async throws {
+        let home = try await ChangeTests.Household()
+        let wifi = home.router.wifi
+        let before = await home.demo.requests.count
+        await wifi.scan(.twoPointFourGHz)
+        let networks = try #require(wifi.neighbours[.twoPointFourGHz]?.value)
+        #expect(networks.count == 18)
+        #expect(networks.first?.ssid == DemoHousehold.neighbours[2], "Network 3 is the strongest")
+        #expect(networks.filter(\.isHidden).count == 4)
+        #expect(wifi.neighbours[.fiveGHz] == nil, "only the band asked for")
+        #expect(await home.calls(since: before) == ["NeMo/Intf/wifi1_bcm:scan"])
+        #expect(NeighboursView.yours(channel: 13, width: "20MHz") == "Your Wi-Fi: channel 13, 20 MHz.")
+    }
 }

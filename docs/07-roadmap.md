@@ -153,11 +153,11 @@ Every change in the Everyday tier, made safely.
 
 The handful of Advanced settings (D3), behind Advanced mode. Nothing that 05 leaves out.
 
-- [ ] **P4.1 Wi-Fi radios** (01 › *Wi-Fi*): each radio's channel and width, its live load, interference and noise, *Find a better channel now*; the neighbouring networks scan; band steering on or off.
+- [x] **P4.1 Wi-Fi radios** (01 › *Wi-Fi*): each radio's channel and width, its live load, interference and noise, *Find a better channel now*; the neighbouring networks scan; band steering on or off. *2026-12-02: done, on the Wi-Fi tab while Advanced mode is on: a radio's screen, which Live's radios open too, *Change channel*, *Nearby networks* and band steering, in the demo too, whose neighbours have made-up names. The scans are fixtures of their own, recorded with the owner's permission, and the anonymizer empties the vendor data in them (rule 10). The E2E tests write each band's channel and band steering back, and find a better channel, on the demos. Left: **[owner]** the run on the router, with `IB_E2E_WRITES=1` for the scan and `IB_E2E_DISRUPTIVE=1` for the rest, which answers H27 (08).*
 - [ ] **P4.2 Security** (01 › *Security (A)*): the firewall levels for IPv4 and IPv6 (showing *Custom* without offering it), UPnP, port forwarding (add, edit, delete; offer a fixed IP first; also on the device screen), DMZ, and Home's alerts for the DMZ and UPnP. The VPN and port forwarding don't take each other's port (01 › *Remote access*, *Security (A)*; 08 › H23): the question on each side, which turns the other off first; a clash that exists already, on Remote access; and `firewall.enable_port_forwarding`, which turns a rule on or off and is ported already (P3.7), on each rule's switch. `firewall.set_port_forwarding` is ported here, with its check of the VPN's port. Rules that a device opened itself with UPnP can be turned off too, as in the web interface, but the device may open them again while UPnP is on: what the app says then is decided here (08).
 - [ ] **P4.3 DNS servers for devices** (01 › *Network*), for IPv4 and IPv6.
 - [ ] **P4.4 Backups** (01 › *Router*): save to a file; restore from a file, with the "Restarting…" screen. They use the download and upload of 02 › *Connections*.
-- [ ] **P4.5 Port** the Advanced functions (05: tier Advanced), and any function of 05 not ported yet.
+- [ ] **P4.5 Port** the Advanced functions (05: tier Advanced), and any function of 05 not ported yet. The app's read-back test then covers every change: its list of Advanced changes still to come (`ChangeTests.laterInP4`) is empty.
 
 **Done when**
 

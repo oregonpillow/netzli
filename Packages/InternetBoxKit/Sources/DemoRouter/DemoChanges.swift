@@ -66,6 +66,8 @@ extension DemoRouter {
             return try setPortForwarding(parameters)
         case .sysbus("Firewall:commit"):
             return ["status": true]
+        case .sysbus("SSW/Steering:set"):
+            return try setSteering(parameters)
         case .sysbus("NMC:reboot"):
             return restart(reason: parameters["reason"]?.stringValue ?? "", at: now)
         case .ws(InternetBox.SpeedTest.service, "TestStart"):
@@ -74,6 +76,11 @@ extension DemoRouter {
             if let key = service.between("Devices.Device.", "") { return try setDevice(key, settings) }
         case .sysbus(let path):
             if let name = path.between("NeMo/Intf/", ":setWLANConfig") { return try setWLANConfig(name, parameters) }
+            if path.between("NeMo/Intf/", ":scan") != nil, let answer = fixture.entry(for: call)?.answer {
+                // A scan changes nothing: it finds the networks recorded around the router.
+                return answer
+            }
+            if let radio = path.between("NeMo/Intf/", ":startAutoChannelSelection") { return try searchChannel(radio) }
             if let name = path.between(Self.networkEntryPath, ":set") { return try setNetworkEntry(name, parameters) }
             if let light = path.between("LEDs/LED/", ":set") { return try setLight(light, parameters) }
             if let pool = path.between("DHCPv4/Server/Pool/", ":addStaticLease") {
@@ -599,7 +606,48 @@ extension DemoRouter {
         if let settings = mibs["wlanvap"]?[accessPoint] {
             copyToNetworkEntry(accessPoint, settings)
         }
+        for (radio, settings) in mibs["wlanradio"]?.objectValue ?? [:] {
+            setRadio(radio, settings)
+        }
         return ["status": .null]
+    }
+
+    /// Saves a radio's settings into its own answer too (`NeMo/Intf/wifi0_bcm:get`), and the width it then uses into
+    /// every answer that has the radio: the width it's set to, or its widest for "Auto". A radio that chooses its
+    /// channel keeps the one it has.
+    func setRadio(_ name: String, _ settings: JSONValue) {
+        let radioStatus = RouterCall.sysbus("NeMo/Intf/\(name):get")
+        editAnswers(to: radioStatus) { answer in
+            answer.setting("status", Self.deepMerged(settings, into: answer["status"] ?? [:]))
+        }
+        guard let width = settings["OperatingChannelBandwidth"]?.stringValue else { return }
+        let inUse: (JSONValue) -> JSONValue = { radio in
+            let widest = width == "Auto" ? radio["MaxChannelBandwidth"] : nil
+            return radio.setting("CurrentOperatingChannelBandwidth", widest ?? .string(width))
+        }
+        editAnswers(to: radioStatus) { $0.setting("status", inUse($0["status"] ?? [:])) }
+        editMIBs { status in
+            guard let radio = status["wlanradio"]?[name] else { return status }
+            return status.setting(path: ["wlanradio", name], inUse(radio))
+        }
+    }
+
+    /// Lets a radio choose its channel again: in the demo, it finds the one it has to be the best.
+    func searchChannel(_ radio: String) throws -> JSONValue {
+        guard fixture.entry(for: .sysbus("NeMo/Intf/\(radio):get")) != nil else {
+            throw Self.notFound("startAutoChannelSelection")
+        }
+        return ["status": true]
+    }
+
+    /// Turns band steering on or off.
+    func setSteering(_ parameters: [String: JSONValue]) throws -> JSONValue {
+        guard let enable = parameters["Enable"]?.boolValue else { throw Self.failed("set") }
+        let found = editAnswers(to: .sysbus("SSW/Steering:get")) { answer in
+            answer.setting(path: ["status", "Enable"], .bool(enable))
+        }
+        guard found else { throw Self.notFound("set") }
+        return ["status": true]
     }
 
     /// Settings merged into a `getMIBs` answer's status: into the access points and radios it has, e.g. "wlanvap" ›

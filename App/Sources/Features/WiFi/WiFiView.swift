@@ -2,7 +2,7 @@ import InternetBoxKit
 import SwiftUI
 
 /// The Wi-Fi tab (01 › Wi-Fi): Wi-Fi on or off, the home and guest networks with *Share* and *Edit*, the guest Wi-Fi's
-/// switch, and the Wi-Fi schedule.
+/// switch, and the Wi-Fi schedule; in Advanced mode also the radios, nearby networks and band steering.
 struct WiFiView: View {
     /// What the tab edits in a sheet. It's shown from here, so that it stays while the networks' cards change, e.g.
     /// when two bands get the same name and password, and become one card.
@@ -21,6 +21,7 @@ struct WiFiView: View {
 
     @Environment(RouterStore.self) private var router
     @Environment(WiFiStore.self) private var wifi
+    @Environment(\.advancedMode) private var advancedMode
     @State private var editor: Editor?
 
     var body: some View {
@@ -51,9 +52,18 @@ struct WiFiView: View {
             }
             GuestSection(edit: edit)
             WiFiScheduleSection { editor = .schedule($0) }
+            RadioSections()
+                .advanced()
         }
         .navigationTitle("Wi-Fi")
-        .refreshable { await router.refresh() }
+        .refreshable {
+            await router.refresh()
+            if advancedMode { await wifi.loadAdvanced() }
+        }
+        // Again once the router's radios are known, e.g. on the first start.
+        .task(id: advancedMode ? wifi.radioNames : nil) {
+            if advancedMode { await wifi.loadAdvanced() }
+        }
         .sheet(item: $editor) { editor in
             switch editor {
             case .network(let target): NetworkEditor(target: target)
@@ -266,6 +276,15 @@ private struct GuestSection: View {
     DemoPreview {
         NavigationStack {
             WiFiView()
+        }
+    }
+}
+
+#Preview("Advanced") {
+    DemoPreview(advanced: true) {
+        NavigationStack {
+            WiFiView()
+                .withRoutes()
         }
     }
 }

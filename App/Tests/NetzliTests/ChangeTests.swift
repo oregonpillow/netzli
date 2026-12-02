@@ -175,7 +175,7 @@ struct ChangeTests {
         #expect(!CutOff.wifiSchedule(offNow: false).isImmediate, "Wi-Fi goes off later, by the schedule")
     }
 
-    @Test("The This iPhone warning: a new name, password or channel on this iPhone's network and band")
+    @Test("The This iPhone warning: a new name or password, or band steering, on this iPhone's network and band")
     func homeWiFi() {
         let fiveGHz = CutOff.homeWiFi(bands: [.fiveGHz, .sixGHz])
         #expect(fiveGHz.cutsOff(.wifi(band: .fiveGHz, guest: false)))
@@ -191,6 +191,19 @@ struct ChangeTests {
         #expect(CutOff.homeWiFi(band: nil) == .allHomeWiFi)
         #expect(CutOff.homeWiFi(band: .fiveGHz) == fiveGHz)
         #expect(CutOff.homeWiFi(band: .twoPointFourGHz) == .homeWiFi(bands: [.twoPointFourGHz]))
+    }
+
+    @Test("The This iPhone warning: a new channel on this iPhone's band, on the home or the guest Wi-Fi")
+    func radio() {
+        let fiveGHz = CutOff.radio(.fiveGHz)
+        #expect(fiveGHz.cutsOff(.wifi(band: .fiveGHz, guest: false)))
+        #expect(fiveGHz.cutsOff(.wifi(band: .fiveGHz, guest: true)), "the guest Wi-Fi uses the same radio")
+        #expect(fiveGHz.cutsOff(.wifi(band: nil, guest: true)), "a band it doesn't know could be 5 GHz")
+        #expect(!fiveGHz.cutsOff(.wifi(band: .twoPointFourGHz, guest: false)))
+        #expect(!fiveGHz.cutsOff(.wifi(band: .sixGHz, guest: false)), "6 GHz has a radio of its own")
+        #expect(!fiveGHz.cutsOff(.ethernet(port: "ETH1")))
+        #expect(!fiveGHz.cutsOff(nil))
+        #expect(fiveGHz.isImmediate)
     }
 
     @Test("The This iPhone warning: the guest Wi-Fi off or changed, while this iPhone is on it")
@@ -505,9 +518,18 @@ struct ChangeTests {
         #expect(devices.allTimeLimits.value?["02:00:00:00:00:0E"]?.limit?.hasLimit == true)
     }
 
-    @Test("Every Everyday change says what to read back, and the stores can read it")
+    /// Advanced changes whose screens come later in P4 (07 › P4.2, P4.3): P4.5 takes this to nothing.
+    static let laterInP4: Set<String> = [
+        "dns.set_device_servers", "dns.set_device_servers_ipv6", "firewall.delete_dmz",
+        "firewall.delete_port_forwarding", "firewall.enable_port_forwarding", "firewall.set_dmz",
+        "firewall.set_ipv6_level", "firewall.set_level", "firewall.set_port_forwarding", "firewall.set_upnp_enabled",
+    ]
+
+    @Test("Every Everyday and Advanced change says what to read back, and the stores can read it")
     func readBack() throws {
-        let changes = FunctionCatalog.functions.filter { $0.tier == .everyday && $0.changesSomething }
+        let changes = FunctionCatalog.functions.filter {
+            [.everyday, .advanced].contains($0.tier) && $0.changesSomething && !Self.laterInP4.contains($0.name)
+        }
         #expect(changes.count > 20)
         let arguments: [String: JSONValue] = ["mac": "02:00:00:00:00:06"]
         for function in changes {
@@ -520,10 +542,12 @@ struct ChangeTests {
             #expect(
                 !Reload.after(function, arguments: arguments).isEmpty
                     || reads.contains(where: Reload.readByScreens.contains)
-                    || function.name == "devices.wake_on_lan",
+                    || ["devices.wake_on_lan", "wifi.scan"].contains(function.name),
                 "\(function.name) reads nothing back")
         }
         let block = try #require(FunctionCatalog.function(named: "devices.block"))
         #expect(Reload.after(block, arguments: arguments) == [.schedules, .timeLimit(mac: "02:00:00:00:00:06")])
+        let channel = try #require(FunctionCatalog.function(named: "wifi.set_channel"))
+        #expect(Reload.after(channel, arguments: ["band": "5GHz", "channel": 36]) == [.radios, .wifi])
     }
 }
