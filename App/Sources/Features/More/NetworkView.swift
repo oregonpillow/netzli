@@ -2,11 +2,14 @@ import InternetBoxKit
 import SwiftUI
 
 /// More › Network (01): the router's address and the addresses it gives out, on the home and the guest network, and
-/// the fixed IP addresses, which can be deleted here. Changing the rest is left out on purpose.
+/// the fixed IP addresses, which can be deleted here; in Advanced mode, the DNS servers for devices. Changing the rest is
+/// left out on purpose.
 struct NetworkView: View {
     @Environment(DevicesStore.self) private var devices
     @Environment(WiFiStore.self) private var wifi
     @Environment(MoreStore.self) private var more
+    @Environment(\.advancedMode) private var advancedMode
+    @State private var dnsEditor: DNSServersEditor.Target?
 
     var body: some View {
         List {
@@ -28,6 +31,8 @@ struct NetworkView: View {
                 }
                 .loadState(wifi.guest)
             }
+            DeviceDNSSection { dnsEditor = $0 }
+                .advanced()
             LeasesSection(title: "Fixed IP addresses", leases: devices.homeLeases, pool: .default)
             if !(devices.guestLeases.value ?? []).isEmpty {
                 LeasesSection(
@@ -35,8 +40,69 @@ struct NetworkView: View {
             }
         }
         .navigationTitle("Network")
-        .refreshable { await more.loadNetwork() }
+        .refreshable {
+            await more.loadNetwork()
+            if advancedMode { await more.loadDeviceDNS() }
+        }
         .task { await more.loadNetwork() }
+        .task(id: advancedMode) {
+            if advancedMode { await more.loadDeviceDNS() }
+        }
+        .sheet(item: $dnsEditor) { DNSServersEditor(target: $0) }
+    }
+}
+
+/// (A) The DNS servers the router gives devices, for IPv4 and IPv6: *The router*, or their addresses, which the menu
+/// copies. A row opens the editor.
+private struct DeviceDNSSection: View {
+    var edit: (DNSServersEditor.Target) -> Void
+    @Environment(MoreStore.self) private var more
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+
+    var body: some View {
+        if !more.deviceDNS.isHidden || !more.deviceDNSIPv6.isHidden {
+            Section {
+                ForEach(InternetBox.DNS.Version.allCases, id: \.self) { version in
+                    let loaded = more.deviceDNS(version)
+                    LoadedRows(loaded, retry: { await more.loadDeviceDNS() }) {
+                        let servers = loaded.value ?? []
+                        let phase = changes.phase(of: DNSServersEditor.key(version))
+                        OpeningRow {
+                            edit(DNSServersEditor.Target(version: version, servers: servers))
+                        } label: {
+                            LabeledContent {
+                                Group {
+                                    if servers.isEmpty {
+                                        Text("The router")
+                                    } else {
+                                        Text(verbatim: servers.joined(separator: "\n"))
+                                    }
+                                }
+                                .multilineTextAlignment(.trailing)
+                            } label: {
+                                ChangeLabel(verbatim: version == .ipv4 ? "IPv4" : "IPv6", phase: phase)
+                            }
+                        }
+                        .disabled(phase != nil || isOffline || loaded.value == nil)
+                        .contextMenu {
+                            if !servers.isEmpty {
+                                Button("Copy IP addresses", systemImage: "doc.on.doc") {
+                                    Pasteboard.copy(servers.joined(separator: "\n"))
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("dns-ipv\(version.rawValue)")
+                    }
+                }
+            } header: {
+                Text("DNS servers for devices")
+            } footer: {
+                Text(
+                    "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect."
+                )
+            }
+        }
     }
 }
 
@@ -130,6 +196,15 @@ private struct LeasesSection: View {
 
 #Preview {
     DemoPreview {
+        NavigationStack {
+            NetworkView()
+                .withRoutes()
+        }
+    }
+}
+
+#Preview("Advanced") {
+    DemoPreview(advanced: true) {
         NavigationStack {
             NetworkView()
                 .withRoutes()

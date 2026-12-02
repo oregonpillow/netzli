@@ -28,6 +28,9 @@ final class MoreStore {
     var portForwarding = Loaded<[PortForwardingRule]>()
     /// The DMZ hosts: the router's web page sets one at most.
     var dmz = Loaded<[DMZHost]>()
+    /// (A) The DNS servers the router gives devices (01 › Network): none for the router itself.
+    var deviceDNS = Loaded<[String]>()
+    var deviceDNSIPv6 = Loaded<[String]>()
 
     init(snapshot: Snapshot?, vpnConfigurations: VPNConfigurations) {
         vpnServer = Loaded(snapshot?.vpnServer)
@@ -197,6 +200,23 @@ final class MoreStore {
         async let lan: Void = loadLAN()
         async let leases: Void = router.devices.loadFixedAddresses()
         _ = await (lan, leases)
+    }
+
+    /// (A) The DNS servers the router gives devices, for IPv4 and IPv6.
+    func loadDeviceDNS() async {
+        guard let router else { return }
+        deviceDNS.start()
+        deviceDNSIPv6.start()
+        async let ipv4 = router.read("dns.user") { DeviceDNSServers.list(in: try await $0.dns.user().body) }
+        async let ipv6 = router.read("dns.user_ipv6") { DeviceDNSServers.list(in: try await $0.dns.userIPv6().body) }
+        let results = await (ipv4, ipv6)
+        deviceDNS.apply(results.0)
+        deviceDNSIPv6.apply(results.1)
+    }
+
+    /// The servers for an IP version.
+    func deviceDNS(_ version: InternetBox.DNS.Version) -> Loaded<[String]> {
+        version == .ipv4 ? deviceDNS : deviceDNSIPv6
     }
 
     /// The router's address on the home network and the range it gives out, e.g. to check a fixed IP address against.
