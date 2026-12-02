@@ -34,6 +34,8 @@ import Foundation
 ///    replaced whole: the last half of an address is often made from the device's MAC address.
 /// 8. Public keys (keys ending in `PublicKey`): 32 bytes of the stand-in's number, in base64.
 /// 9. User agents (values of `UserAgent`), which tell what apps a household uses: "Agent 1".
+/// 10. Vendor data in Wi-Fi scans (values of `VendorIEs`): `[]`. Access points send it raw, and it can name a
+///     neighbour's device, its maker, model and serial number.
 ///
 /// Stand-ins are numbered in the order the values first appear, reading objects by their sorted keys, so they're
 /// numbered the same way in Swift and Python.
@@ -218,6 +220,7 @@ public struct Anonymizer: Sendable {
     // MARK: - Transforming
 
     private mutating func transform(_ value: JSONValue, key: String?) -> JSONValue {
+        if key == "VendorIEs" { return .array([]) }
         switch value {
         case .object(let object):
             var result: [String: JSONValue] = [:]
