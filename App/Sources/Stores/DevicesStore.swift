@@ -244,6 +244,50 @@ final class DevicesStore {
         return (leases(in: pool).value ?? []).first { $0.mac == mac }
     }
 
+    // MARK: - Port forwarding and the DMZ (A)
+
+    /// Whether port forwarding and the DMZ may send connections to a device, as on the router's web page (01 ›
+    /// Security (A)): on the home network, and not a VPN device, whose MAC address starts with "76:70:6E" ("vpn"), nor
+    /// a TV box, which the provider runs.
+    static func takesForwarding(_ device: DeviceSummary) -> Bool {
+        if case .wifi(_, guest: true) = device.connection { return false }
+        if device.mac?.uppercased().hasPrefix("76:70:6E:") == true { return false }
+        return device.type?.lowercased().hasPrefix("tv box") != true
+    }
+
+    /// Where port forwarding and the DMZ send a device's connections: its fixed IP address on the home network, or else,
+    /// while it's connected, its IPv4 address now. nil for a device they can't send them to.
+    func forwardingTarget(_ device: DeviceSummary) -> ForwardingTarget? {
+        guard Self.takesForwarding(device) else { return nil }
+        if let mac = device.mac, let lease = fixedAddress(of: mac, in: .default) {
+            return ForwardingTarget(device: device, address: lease.ipAddress, isFixed: true)
+        }
+        guard device.isConnected, let ip = device.ip, IPv4Address(ip) != nil else { return nil }
+        return ForwardingTarget(device: device, address: ip, isFixed: false)
+    }
+
+    /// The devices that port forwarding and the DMZ can send connections to: connected ones by name, then offline ones
+    /// with a fixed IP address, by when they were last seen.
+    var forwardingTargets: [ForwardingTarget] {
+        DeviceList.sorted(all, by: .name).compactMap(forwardingTarget)
+    }
+
+    /// The device at an address on the home network, e.g. a rule's: the one with this fixed IP address, or else the
+    /// one that has it now, or last had it.
+    func device(at ip: String) -> DeviceSummary? {
+        if let lease = homeLeases.value?.first(where: { $0.ipAddress == ip }), let device = device(lease.mac) {
+            return device
+        }
+        let home = all.filter { $0.ip == ip && Self.takesForwarding($0) }
+        return home.first(where: \.isConnected) ?? home.first
+    }
+
+    /// The name of the device that a port forwarding rule sends connections to, or else the rule's address.
+    func deviceName(for rule: PortForwardingRule) -> String {
+        guard let ip = rule.destinationIPAddress else { return "–" }
+        return device(at: ip).map(DeviceRow.name) ?? ip
+    }
+
     func addToSnapshot(_ snapshot: inout Snapshot) {
         snapshot.devices = list.cached
         snapshot.schedules = schedules.cached

@@ -1,7 +1,7 @@
 import InternetBoxKit
 import SwiftUI
 
-/// The More tab (01 › More). Security (A) comes with P4.
+/// The More tab (01 › More), with Security in Advanced mode.
 struct MoreView: View {
     @Environment(RouterStore.self) private var router
 
@@ -19,6 +19,10 @@ struct MoreView: View {
                 NavigationLink(value: Route.blocking) {
                     Label("Internet blocking", systemImage: "hand.raised")
                 }
+                NavigationLink(value: Route.security) {
+                    Label("Security", systemImage: "shield.lefthalf.filled")
+                }
+                .advanced()
                 if router.capabilities?.hasWireGuard != false {
                     NavigationLink(value: Route.remoteAccess) {
                         Label("Remote access", systemImage: "lock.shield")

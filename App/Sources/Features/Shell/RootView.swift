@@ -161,6 +161,7 @@ extension View {
                     case .blocking: BlockingView()
                     case .remoteAccess: RemoteAccessView()
                     case .vpnClient(let name): VPNClientView(name: name)
+                    case .security: SecurityView()
                     case .network: NetworkView()
                     case .router: RouterView()
                     case .settings: SettingsView()
