@@ -788,13 +788,15 @@ extension E2ETests {
                     #expect(newest?.bootReason == .restart)
                     #expect(history.dropLast().last?.shutdownReason == "Netzli")
                     if target == .router {
+                        func listed(_ notes: Set<String>) -> String {
+                            notes.isEmpty ? "nothing failed" : notes.sorted().joined(separator: ", ")
+                        }
                         print(
                             """
                             08 › H4, a restart, in seconds after asking for it: gone after \(wentAway), \
                             DeviceInfo:get answered after \(answered), logging in worked after \(loginWorked), \
                             the internet was up after \(internet). The session from before \(oldSession). \
-                            While it was gone: \(whileAway.sorted().joined(separator: ", ")). \
-                            While logging in: \(whileLoggingIn.sorted().joined(separator: ", ")).
+                            While it was gone: \(listed(whileAway)). While logging in: \(listed(whileLoggingIn)).
                             """)
                     }
                 } finally: {
