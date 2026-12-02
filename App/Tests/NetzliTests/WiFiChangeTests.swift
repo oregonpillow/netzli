@@ -196,17 +196,20 @@ struct WiFiChangeTests {
         let (onQuestion, on) = await home.perform(GuestSwitch.change(true, hours: 24))
         #expect(onQuestion == nil)
         #expect(on.result != nil && wifi.isGuestOn == true)
-        #expect(wifi.guestTimer.value == 24)
+        #expect(wifi.guestTimer.value.map(Words.guestTimer(seconds:)) == "After 1 day")
     }
 
-    @Test("When the guest Wi-Fi turns off by itself, in words")
+    @Test("When the guest Wi-Fi turns off by itself, in words: the time left on its timer")
     func guestTimerWords() {
-        #expect(Words.guestTimer(hours: 0) == "Stays on")
-        #expect(Words.guestTimer(hours: 1) == "After 1 hour")
-        #expect(Words.guestTimer(hours: 4) == "After 4 hours")
-        #expect(Words.guestTimer(hours: 24) == "After 1 day")
-        #expect(Words.guestTimer(hours: 48) == "After 2 days")
-        #expect(Words.guestTimer(hours: 36) == "After 36 hours")
+        #expect(Words.guestTimer(seconds: 0) == "Stays on")
+        #expect(Words.guestTimer(seconds: 30) == "After 1 minute")
+        #expect(Words.guestTimer(seconds: 2400) == "After 40 minutes")
+        #expect(Words.guestTimer(seconds: 3540) == "After 59 minutes")
+        #expect(Words.guestTimer(seconds: 3595) == "After 1 hour")
+        #expect(Words.guestTimer(seconds: 12_000) == "After 3 hours", "3 hours and 20 minutes")
+        #expect(Words.guestTimer(seconds: 86_399) == "After 1 day")
+        #expect(Words.guestTimer(seconds: 172_800) == "After 2 days")
+        #expect(Words.guestTimer(seconds: 129_600) == "After 36 hours")
     }
 
     // MARK: - Wi-Fi schedule

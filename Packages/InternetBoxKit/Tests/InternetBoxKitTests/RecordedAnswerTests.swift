@@ -240,10 +240,10 @@ struct RecordedAnswerTests {
         let box = try Self.box()
         let guest = GuestNetwork(json: try await box.wifi.guest().body)
         #expect(guest.isEnabled)
-        #expect(guest.activationTimeoutHours == 0)
+        #expect(guest.turnsOffAt == nil)
         #expect(guest.network.contains(IPv4Address("10.128.0.12")!))
         #expect(!guest.network.contains(IPv4Address("192.168.0.12")!))
-        #expect(GuestNetwork.timerHours(in: try await box.wifi.activationTimer().body) == 0)
+        #expect(GuestNetwork.secondsLeft(in: try await box.wifi.activationTimer().body) == 0)
         #expect(Schedule.single(in: try await box.scheduler.wifiSchedule().body) == nil, "no Wi-Fi schedule")
     }
 

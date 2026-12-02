@@ -32,7 +32,7 @@ struct Snapshot: Codable, Sendable {
     // Wi-Fi
     var wifi: Cached<WiFiSummary>?
     var guest: Cached<GuestNetwork>?
-    var guestTimerHours: Cached<Int>?
+    var guestTimerSeconds: Cached<Int>?
     var wifiSchedule: Cached<Schedule?>?
     // Remote access
     var vpnServer: Cached<WireGuardServer>?

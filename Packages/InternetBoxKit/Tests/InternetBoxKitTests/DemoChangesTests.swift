@@ -322,7 +322,7 @@ struct DemoChangesTests {
 
     @Test("Wi-Fi off takes every network down and turns the guest Wi-Fi off; it stays off when Wi-Fi comes back")
     func wifiOnOff() async throws {
-        let (box, router, _) = try Self.household(at: 12)
+        let (box, router, time) = try Self.household(at: 12)
         try await box.wifi.setEnabled(false)
         var summary = try await box.wifi.summary()
         #expect(summary.enabled == false)
@@ -346,8 +346,11 @@ struct DemoChangesTests {
         try await box.wifi.setGuestEnabled(true, hours: 2)
         #expect(try await box.wifi.summary().networks.allSatisfy(\.isUp))
         let guest = GuestNetwork(json: try await box.wifi.guest().body)
-        #expect(guest.isEnabled && guest.status == "Enabled" && guest.activationTimeoutHours == 2)
-        #expect(GuestNetwork.timerHours(in: try await box.wifi.activationTimer().body) == 2)
+        #expect(guest.isEnabled && guest.status == "Enabled")
+        #expect(guest.turnsOffAt == time.now.addingTimeInterval(7200))
+        #expect(GuestNetwork.secondsLeft(in: try await box.wifi.activationTimer().body) == 7200)
+        time.advance(1800)
+        #expect(GuestNetwork.secondsLeft(in: try await box.wifi.activationTimer().body) == 5400, "it counts down")
     }
 
     @Test("Names and passwords go to the access points and the network list, the 5 GHz one also to 6 GHz")

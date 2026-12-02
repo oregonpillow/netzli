@@ -245,8 +245,9 @@ private struct GuestSection: View {
                 LoadedRows(wifi.guest, retry: { await wifi.refresh() }) {
                     GuestSwitch()
                     if wifi.isGuestOn == true {
-                        let hours = wifi.guestTimer.value ?? wifi.guest.value?.activationTimeoutHours ?? 0
-                        LabeledContent("Turns off", value: Words.guestTimer(hours: hours))
+                        if let seconds = wifi.guestTimer.value {
+                            LabeledContent("Turns off", value: Words.guestTimer(seconds: seconds))
+                        }
                         ForEach(Array(wifi.guestCards.enumerated()), id: \.offset) { _, card in
                             NetworkRows(card: card, edit: edit)
                         }

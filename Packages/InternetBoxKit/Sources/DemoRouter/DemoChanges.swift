@@ -55,7 +55,7 @@ extension DemoRouter {
         case .sysbus("NMC/Guest:set"):
             return try setGuestWiFi(parameters)
         case .sysbus("NMC/WlanTimer:setActivationTimer"):
-            return try setGuestTimer(parameters)
+            return try setGuestTimer(parameters, at: now)
         case .sysbus("WireGuard/Server/default:_set"):
             return try setVPNServer(settings)
         case .sysbus("WireGuard/Server:_add"):
@@ -128,6 +128,12 @@ extension DemoRouter {
             return nil
         case .ws(InternetBox.SpeedTest.service, "TestStatus"):
             return speedTestStatus(at: now)
+        case .sysbus("NMC/WlanTimer:getActivationTimer") where call.parameters["InterfaceName"] == "guest":
+            // It counts down to `ActivationTimeout`, as on the router (08 › H25).
+            guard let end = fixture.entry(for: Self.guestStatus)?.answer?["data"]?["ActivationTimeout"]?.intValue,
+                end > 0
+            else { return nil }
+            return ["status": .int(max(0, end - Int64(now.timeIntervalSince1970)))]
         default:
             return nil
         }
@@ -564,15 +570,20 @@ extension DemoRouter {
         return ["status": true]
     }
 
-    /// Sets the hours after which the guest Wi-Fi turns off. The demo doesn't turn it off.
-    func setGuestTimer(_ parameters: [String: JSONValue]) throws -> JSONValue {
+    /// Sets the hours after which the guest Wi-Fi turns off, and turns it on, as the router does, also with 0.
+    /// `ActivationTimeout` is then when it turns off, a Unix time, and the timer counts down to it in seconds
+    /// (`workedOut(_:)`, 08 › H25). The demo doesn't turn it off when the time is up.
+    func setGuestTimer(_ parameters: [String: JSONValue], at now: Date) throws -> JSONValue {
         guard let hours = parameters["Timeout"]?.intValue else { throw Self.failed("setActivationTimer") }
         let interface = parameters["InterfaceName"] ?? "guest"
         setAnswer(
-            ["status": .int(hours)], for: .sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": interface]),
+            ["status": .int(hours * 3600)],
+            for: .sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": interface]),
             function: "wifi.activation_timer")
         if interface == "guest" {
-            editAnswers(to: Self.guestStatus) { $0.setting(path: ["data", "ActivationTimeout"], .int(hours)) }
+            let end = hours > 0 ? Int64(now.timeIntervalSince1970) + hours * 3600 : 0
+            editAnswers(to: Self.guestStatus) { $0.setting(path: ["data", "ActivationTimeout"], .int(end)) }
+            _ = try setGuestWiFi(["Enable": true])
         }
         return ["status": true]
     }

@@ -9,7 +9,7 @@ final class WiFiStore {
 
     var summary: Loaded<WiFiSummary>
     var guest: Loaded<GuestNetwork>
-    /// The hours after which the guest Wi-Fi turns off, 0 if it stays on (`wifi.activation_timer`).
+    /// The seconds left until the guest Wi-Fi turns off by itself, 0 if it stays on (`wifi.activation_timer`).
     var guestTimer: Loaded<Int>
     /// The Wi-Fi schedule: when Wi-Fi is off. nil when there's none.
     var schedule: Loaded<Schedule?>
@@ -17,7 +17,7 @@ final class WiFiStore {
     init(snapshot: Snapshot?) {
         summary = Loaded(snapshot?.wifi)
         guest = Loaded(snapshot?.guest)
-        guestTimer = Loaded(snapshot?.guestTimerHours)
+        guestTimer = Loaded(snapshot?.guestTimerSeconds)
         schedule = Loaded(snapshot?.wifiSchedule)
     }
 
@@ -28,7 +28,7 @@ final class WiFiStore {
         async let summary = router.read("wifi.summary") { try await $0.wifi.summary() }
         async let guest = router.read("wifi.guest") { GuestNetwork(json: try await $0.wifi.guest().body) }
         async let timer = router.read("wifi.activation_timer") {
-            GuestNetwork.timerHours(in: try await $0.wifi.activationTimer().body)
+            GuestNetwork.secondsLeft(in: try await $0.wifi.activationTimer().body)
         }
         async let schedule = router.read("scheduler.wifi_schedule") {
             Schedule.single(in: try await $0.scheduler.wifiSchedule().body)
@@ -73,7 +73,7 @@ final class WiFiStore {
     func addToSnapshot(_ snapshot: inout Snapshot) {
         snapshot.wifi = summary.cached
         snapshot.guest = guest.cached
-        snapshot.guestTimerHours = guestTimer.cached
+        snapshot.guestTimerSeconds = guestTimer.cached
         snapshot.wifiSchedule = schedule.cached
     }
 }

@@ -493,29 +493,68 @@ extension E2ETests {
     /// `IB_E2E_DISRUPTIVE=1` too.
     @Suite("Disruptive changes")
     struct DisruptiveChangeTests {
-        @Test("The guest Wi-Fi: on with a timer, then off, and the timer as it was", arguments: Target.disruptive)
+        @Test(
+            "The guest Wi-Fi: on for 1 hour, off while its timer counts down, and no timer again",
+            arguments: Target.disruptive)
         func guestOnOff(_ target: Target) async throws {
             try await Router.with(target) { router in
                 let wifi = router.box.wifi
                 func isOn() async throws -> Bool { GuestNetwork(json: try await wifi.guest().body).isEnabled }
+                func timer() async throws -> JSONValue { try await wifi.activationTimer().body }
                 if try await isOn() {
                     try router.skip("The guest Wi-Fi is on: not touching it")
                 }
-                let timer = try await wifi.activationTimer().body
+                // It goes on counting down once the guest Wi-Fi is off (08 › H25).
+                if GuestNetwork.secondsLeft(in: try await timer()) > 0 {
+                    try router.skip("The guest Wi-Fi's timer still runs, which this test couldn't set again")
+                }
+                // What the router answers, for 08 › H25.
+                var seen: [String] = []
                 try await run {
+                    let asked = router.now
                     try await wifi.setGuestEnabled(true, hours: 1)
                     #expect(try await isOn())
-                    #expect(GuestNetwork.timerHours(in: try await wifi.activationTimer().body) == 1)
-                } finally: {
+                    let set = try await timer()
+                    #expect((3540...3600).contains(GuestNetwork.secondsLeft(in: set)), "The timer isn't set to 1 hour")
+                    let guest = try await wifi.guest().body
+                    let turnsOffAt = GuestNetwork(json: guest).turnsOffAt
+                    let inAnHour = turnsOffAt.map { abs($0.timeIntervalSince(asked) - 3600) < 120 } ?? false
+                    #expect(inAnHour, "It doesn't turn off in an hour")
+                    let timeout = guest["ActivationTimeout"] ?? .null
+                    seen.append("on for 1 hour, getActivationTimer answers \(set) and ActivationTimeout is \(timeout)")
+                    // The timer counts down, while it's on and once it's off.
+                    try await router.wait(.seconds(5))
+                    let later = try await timer()
+                    #expect(GuestNetwork.secondsLeft(in: later) < GuestNetwork.secondsLeft(in: set))
+                    seen.append("5 s later \(later)")
+                    // As the app turns it off: while its timer runs.
                     try await wifi.setGuestEnabled(false)
-                    if try await wifi.activationTimer().body != timer {
-                        // Turning the guest Wi-Fi off keeps its timer; only turning it on sets one.
+                    let off = try await isOn() == false
+                    #expect(off, "Turned off while its timer runs, it stays on")
+                    let afterOff = try await timer()
+                    try await router.wait(.seconds(5))
+                    let afterOffLater = try await timer()
+                    let timeoutAfterOff = try await wifi.guest().body["ActivationTimeout"] ?? .null
+                    seen.append(
+                        "turned off, it's \(off ? "off" : "on"), getActivationTimer answers \(afterOff) and 5 s later "
+                            + "\(afterOffLater), and ActivationTimeout is \(timeoutAfterOff)")
+                } finally: {
+                    // Setting the timer turns the guest Wi-Fi on, also with 0 (08 › H25), so it goes first.
+                    if GuestNetwork.secondsLeft(in: try await timer()) > 0 {
                         _ = try await router.box.connection.call(
-                            .sysbus("NMC/WlanTimer:setActivationTimer", ["InterfaceName": "guest", "Timeout": timer]))
+                            .sysbus("NMC/WlanTimer:setActivationTimer", ["InterfaceName": "guest", "Timeout": 0]))
+                        let on = try await isOn()
+                        seen.append("setting the timer to 0, it's \(on ? "on" : "off")")
+                    }
+                    if try await isOn() {
+                        try await wifi.setGuestEnabled(false)
+                    }
+                    if target == .router {
+                        print("08 › H25, the guest Wi-Fi's timer: \(seen.joined(separator: "; ")).")
                     }
                 }
                 #expect(try await isOn() == false)
-                #expect(try await wifi.activationTimer().body == timer)
+                #expect(GuestNetwork.secondsLeft(in: try await timer()) == 0)
             }
         }
 
@@ -532,7 +571,7 @@ extension E2ETests {
                     try router.skip("Wi-Fi is off: not touching it")
                 }
                 let guestWasOn = try await guestIsOn()
-                if guestWasOn, GuestNetwork.timerHours(in: try await wifi.activationTimer().body) != 0 {
+                if guestWasOn, GuestNetwork.secondsLeft(in: try await wifi.activationTimer().body) > 0 {
                     try router.skip("The guest Wi-Fi is on with a timer, which this test couldn't set again")
                 }
                 try await run {

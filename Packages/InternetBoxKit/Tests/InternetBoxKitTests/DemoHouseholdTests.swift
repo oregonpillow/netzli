@@ -71,8 +71,11 @@ struct DemoHouseholdTests {
         let ssids = try await box.wifi.ssid().body.jsonString()
         #expect(!ssids.contains(Secrets.hidden))
         #expect(!ssids.contains("Network 1"))
-        #expect(GuestNetwork(json: try await box.wifi.guest().body).isEnabled)
-        #expect(GuestNetwork.timerHours(in: try await box.wifi.activationTimer().body) == 4)
+        let guest = GuestNetwork(json: try await box.wifi.guest().body)
+        #expect(guest.isEnabled)
+        #expect(guest.turnsOffAt == Self.tuesday(at: 15), "on for 4 hours since 11:00")
+        let left = GuestNetwork.secondsLeft(in: try await box.wifi.activationTimer().body)
+        #expect((10_790...10_800).contains(left), "3 hours left, counting down")
     }
 
     @Test("Schedules block at the right times", arguments: [(12, false, false), (21, true, false), (22, true, true)])
