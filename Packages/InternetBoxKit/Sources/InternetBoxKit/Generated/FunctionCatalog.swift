@@ -259,7 +259,7 @@ extension FunctionCatalog {
             requiresPassword: true,
             tier: .advanced,
             screen: "Network > DNS",
-            readBack: .init("Read back: `dns.user_ipv6`.", functions: [])
+            readBack: .init("Read back: `dns.user_ipv6`.", functions: ["dns.user_ipv6"])
         ),
         CatalogFunction(
             name: "dns.user",
@@ -622,7 +622,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .advanced,
-            screen: "Security > DMZ"
+            screen: "Security > DMZ, Home (alerts)"
         ),
         CatalogFunction(
             name: "firewall.enable_port_forwarding",
@@ -631,7 +631,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .advanced,
-            screen: "Security > Port forwarding, Remote access",
+            screen: "Security > Port forwarding, Device, Remote access",
             readBack: .init("Read back: `firewall.port_forwarding`.", functions: ["firewall.port_forwarding"])
         ),
         CatalogFunction(
@@ -659,7 +659,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .advanced,
-            screen: "Security > Port forwarding, Device"
+            screen: "Security > Port forwarding, Device, Remote access"
         ),
         CatalogFunction(
             name: "firewall.set_dmz",
@@ -679,7 +679,7 @@ extension FunctionCatalog {
             requiresPassword: true,
             tier: .advanced,
             screen: "Security",
-            readBack: .init("Read back: `firewall.ipv6_level`.", functions: [])
+            readBack: .init("Read back: `firewall.ipv6_level`.", functions: ["firewall.ipv6_level"])
         ),
         CatalogFunction(
             name: "firewall.set_level",
@@ -708,7 +708,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .advanced,
-            screen: "Security > Port forwarding",
+            screen: "Security",
             readBack: .init("Read back: `firewall.status`.", functions: ["firewall.status"])
         ),
         CatalogFunction(
@@ -718,7 +718,7 @@ extension FunctionCatalog {
             secretResult: false,
             requiresPassword: true,
             tier: .advanced,
-            screen: "Security"
+            screen: "Security, Home (alerts)"
         ),
         CatalogFunction(
             name: "led.set",
