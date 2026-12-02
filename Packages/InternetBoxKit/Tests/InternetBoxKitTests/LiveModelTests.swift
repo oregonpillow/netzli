@@ -104,13 +104,21 @@ struct LiveModelTests {
         #expect(fiveGHz.band == .fiveGHz)
         #expect(fiveGHz.channel == 52)
         #expect(fiveGHz.channelWidth == "160MHz")
+        #expect(fiveGHz.channelWidthSetting == "Auto")
         #expect(fiveGHz.channelLoad == 3)
         #expect(fiveGHz.interference == 0)
         #expect(fiveGHz.isAutoChannel == true)
+        #expect(fiveGHz.isSearchingChannel == false)
+        #expect(
+            fiveGHz.possibleChannels == [
+                36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140,
+            ])
 
         let twoGHz = RadioStatus(json: try await box.wifi.radio(id: 1).body)
         #expect(twoGHz.band == .twoPointFourGHz)
         #expect(twoGHz.channel == 13)
+        #expect(twoGHz.channelWidthSetting == "20MHz")
+        #expect(twoGHz.possibleChannels == Array(1...13))
         #expect(twoGHz.channelLoad == 11)
         #expect(twoGHz.noiseDBm == -95)
         #expect(twoGHz.isAutoChannel == false)

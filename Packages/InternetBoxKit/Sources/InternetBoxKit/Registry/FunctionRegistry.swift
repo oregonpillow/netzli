@@ -78,6 +78,33 @@ public struct Arguments: Sendable {
         value(name)
     }
 
+    /// A Wi-Fi band, e.g. "2.4GHz".
+    public func band(_ name: String) throws -> WiFiBand {
+        let text = try string(name)
+        guard let band = WiFiBand(rawValue: text) else {
+            throw RouterError.invalidInput("The band must be “2.4GHz” or “5GHz”, not “\(text)”.")
+        }
+        return band
+    }
+
+    public func optionalBand(_ name: String) throws -> WiFiBand? {
+        guard value(name) != nil else { return nil }
+        return try band(name)
+    }
+
+    /// A Wi-Fi channel: a whole number, or "auto" for the router's choice. (wifi.py: set_channel)
+    public func channel(_ name: String) throws -> WiFiChannel {
+        switch value(name) {
+        case .string("auto")?:
+            return .automatic
+        case .int(let number)?:
+            if let whole = Int(exactly: number) { return .number(whole) }
+        default:
+            break
+        }
+        throw wrong(name, "a whole number or “auto”")
+    }
+
     /// A list of texts, e.g. MAC addresses.
     public func stringList(_ name: String) throws -> [String] {
         guard let items = value(name)?.arrayValue else { throw wrong(name, "a list of texts") }
@@ -320,6 +347,16 @@ public enum FunctionRegistry {
         "wifi.activation_timer": { box, _ in try await box.wifi.activationTimer().json },
         "wifi.guest": { box, _ in try await box.wifi.guest().json },
         "wifi.radio": { box, arguments in try await box.wifi.radio(id: arguments.int("id")).json },
+        "wifi.scan": { box, arguments in try await box.wifi.scan(id: arguments.int("id")).json },
+        "wifi.search_channel": { box, arguments in
+            try await box.wifi.searchChannel(band: arguments.band("band")).json
+        },
+        "wifi.set_channel": { box, arguments in
+            try await box.wifi.setChannel(
+                band: arguments.band("band"), channel: arguments.channel("channel"),
+                width: arguments.optionalString("bandwidth")
+            ).json
+        },
         "wifi.set_enabled": { box, arguments in try await box.wifi.setEnabled(arguments.bool("enable")).json },
         "wifi.set_guest_enabled": { box, arguments in
             try await box.wifi.setGuestEnabled(arguments.bool("enable"), hours: arguments.int("hours", default: 0)).json
@@ -330,16 +367,13 @@ public enum FunctionRegistry {
             ).json
         },
         "wifi.set_network": { box, arguments in
-            let band = try arguments.optionalString("band").map { name in
-                guard let band = WiFiBand(rawValue: name) else {
-                    throw RouterError.invalidInput("The band must be “2.4GHz” or “5GHz”, not “\(name)”.")
-                }
-                return band
-            }
-            return try await box.wifi.setNetwork(
+            try await box.wifi.setNetwork(
                 ssid: arguments.optionalString("ssid"), password: arguments.optionalString("password"),
-                visible: arguments.optionalBool("visible"), band: band
+                visible: arguments.optionalBool("visible"), band: arguments.optionalBand("band")
             ).json
+        },
+        "wifi.set_steering_enabled": { box, arguments in
+            try await box.wifi.setSteeringEnabled(arguments.bool("enable")).json
         },
         "wifi.ssid": { box, _ in try await box.wifi.ssid().json },
         "wifi.station_stats": { box, arguments in
@@ -349,6 +383,7 @@ public enum FunctionRegistry {
             return try await box.wifi.stationStats(accessPoint: isNumber ? "wl\(id)" : id).json
         },
         "wifi.status": { box, _ in try await box.wifi.status().json },
+        "wifi.steering": { box, _ in try await box.wifi.steering().json },
         "wifi.summary": { box, _ in try JSONValue(encoding: await box.wifi.summary()) },
         // wireguard
         // The result of `wireguard.add_client` is a secret: the VPN device's configuration, with its private key.

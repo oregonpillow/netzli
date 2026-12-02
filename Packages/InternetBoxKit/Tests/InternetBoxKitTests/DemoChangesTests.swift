@@ -385,6 +385,43 @@ struct DemoChangesTests {
         #expect(entries["guest2g"]?["PassPhrase"] == "Herzlich-Willkommen-1")
     }
 
+    @Test("A channel and width go to the radio and its networks; a radio that chooses its channel keeps the one it has")
+    func channels() async throws {
+        let (box, _, _) = try Self.household(at: 12)
+        try await box.wifi.setChannel(band: .fiveGHz, channel: .number(36), width: "80MHz")
+        var radio = RadioStatus(json: try await box.wifi.radio(id: 0).body)
+        #expect(radio.channel == 36 && radio.isAutoChannel == false)
+        #expect(radio.channelWidthSetting == "80MHz" && radio.channelWidth == "80MHz")
+        let networks = try await box.wifi.summary().networks
+        #expect(networks.filter { $0.band == .fiveGHz }.map(\.channel) == [36])
+
+        try await box.wifi.setChannel(band: .fiveGHz, channel: .automatic, width: "Auto")
+        radio = RadioStatus(json: try await box.wifi.radio(id: 0).body)
+        #expect(radio.channel == 36 && radio.isAutoChannel == true)
+        #expect(radio.channelWidthSetting == "Auto" && radio.channelWidth == "160MHz", "its widest")
+        try await box.wifi.searchChannel(band: .fiveGHz)
+
+        // The recording's 2.4 GHz channel is set by hand.
+        await #expect(throws: RouterError.self) { try await box.wifi.searchChannel(band: .twoPointFourGHz) }
+        try await box.wifi.setChannel(band: .twoPointFourGHz, channel: .number(6))
+        radio = RadioStatus(json: try await box.wifi.radio(id: 1).body)
+        #expect(radio.channel == 6 && radio.channelWidth == "20MHz", "the width stays")
+    }
+
+    @Test("Band steering's switch; a scan changes nothing")
+    func steeringAndScans() async throws {
+        let (box, router, _) = try Self.household(at: 12)
+        try await box.wifi.setSteeringEnabled(false)
+        #expect(BandSteering(json: try await box.wifi.steering().body).isEnabled == false)
+        try await box.wifi.setSteeringEnabled(true)
+        #expect(BandSteering(json: try await box.wifi.steering().body).isEnabled == true)
+
+        let before = await router.fixture
+        #expect(NeighbourNetwork.list(in: try await box.wifi.scan(id: 1).body).count == 18)
+        #expect(await router.fixture == before)
+        await #expect(throws: RouterError.self) { try await box.wifi.scan(id: 2) }
+    }
+
     // MARK: - More
 
     @Test("A light's brightness")

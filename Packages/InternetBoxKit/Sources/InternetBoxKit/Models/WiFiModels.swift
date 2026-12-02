@@ -153,3 +153,71 @@ public enum WiFiQRCode {
         return result
     }
 }
+
+/// A band's channel, for `WiFi.setChannel(band:channel:width:)`.
+public enum WiFiChannel: Sendable, Hashable {
+    /// The router chooses it, and may move to another one by itself.
+    case automatic
+    /// Set by hand.
+    case number(Int)
+}
+
+/// A Wi-Fi network near the router, from a radio's scan (`WiFi.scan(id:)`, 01 › Wi-Fi). A router with several access
+/// points, e.g. a mesh, shows as several networks with the same name.
+public struct NeighbourNetwork: Sendable, Hashable, Codable, Identifiable {
+    /// Empty for a hidden network.
+    public var ssid: String
+    /// The access point's MAC address.
+    public var bssid: String
+    public var channel: Int64?
+    /// The channel in the middle of those it uses, e.g. 42 for channel 36 at 80 MHz (`CentreChannel`).
+    public var centreChannel: Int64?
+    /// e.g. 80 (`Bandwidth`, in MHz).
+    public var widthMHz: Int64?
+    /// e.g. −71 (`RSSI`).
+    public var signalDBm: Int64?
+    /// e.g. "WPA2-Personal" (`SecurityModeEnabled`); "None" for an open network.
+    public var security: String?
+    /// e.g. "a,n,ac,ax" (`OperatingStandards`).
+    public var standards: String?
+
+    public init(json: JSONValue) {
+        ssid = json["SSID"]?.stringValue ?? ""
+        bssid = json["BSSID"]?.stringValue ?? ""
+        channel = json["Channel"]?.intValue
+        centreChannel = json["CentreChannel"]?.intValue
+        widthMHz = json["Bandwidth"]?.intValue
+        signalDBm = (json["RSSI"] ?? json["SignalStrength"])?.intValue
+        security = json["SecurityModeEnabled"]?.stringValue
+        standards = json["OperatingStandards"]?.stringValue
+    }
+
+    /// The networks in a scan's answer (its `status`), the strongest first.
+    public static func list(in json: JSONValue) -> [NeighbourNetwork] {
+        (json.arrayValue ?? []).map(NeighbourNetwork.init(json:)).sorted { first, second in
+            let (a, b) = (first.signalDBm ?? .min, second.signalDBm ?? .min)
+            return a != b ? a > b : first.bssid < second.bssid
+        }
+    }
+
+    public var id: String { bssid }
+    public var isHidden: Bool { ssid.isEmpty }
+    public var signalQuality: SignalQuality? { signalDBm.map(SignalQuality.init(dBm:)) }
+
+    /// The newest Wi-Fi generation it supports: 6 for "a,n,ac,ax", 7 with "be"; nil for older ones.
+    public var wifiGeneration: Int? {
+        let names = Set(
+            (standards ?? "").lowercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+        return [("be", 7), ("ax", 6), ("ac", 5), ("n", 4)].first { names.contains($0.0) }?.1
+    }
+}
+
+/// Band steering, from `WiFi.steering()`: whether the router moves wireless devices between 2.4 and 5 GHz.
+public struct BandSteering: Sendable, Hashable, Codable {
+    /// `Enable`: the web UI's switch.
+    public var isEnabled: Bool?
+
+    public init(json: JSONValue) {
+        isEnabled = json["Enable"]?.boolValue
+    }
+}

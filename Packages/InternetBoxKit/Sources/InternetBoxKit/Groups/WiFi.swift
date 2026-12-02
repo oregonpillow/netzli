@@ -81,6 +81,21 @@ extension InternetBox {
             try await connection.call(.sysbus("NeMo/Intf/wifi\(id)_bcm:get"))
         }
 
+        /// Scans for nearby networks with a radio. It changes no setting.
+        ///
+        /// - Parameter id: the radio's number, as in its name "wifi{id}_bcm". Which band a radio serves differs
+        ///   between routers: `OperatingFrequencyBand` in `radio(id:)` shows it.
+        ///
+        /// (wifi.py: scan)
+        public func scan(id: Int) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NeMo/Intf/wifi\(id)_bcm:scan"))
+        }
+
+        /// Whether band steering is on (`Enable`): `BandSteering`. (wifi.py: steering)
+        public func steering() async throws -> RouterAnswer {
+            try await connection.call(.sysbus("SSW/Steering:get"))
+        }
+
         /// Every device connected to an access point now: its traffic counters, link rates, signal and Wi-Fi
         /// standard (`StationStats`). The counters are the access point's: what it sent is the device's download
         /// (04 › Directions). They start again when a device reconnects.
@@ -144,6 +159,62 @@ extension InternetBox {
         /// (wifi.py: _radio_name)
         static func radioName(_ mibs: JSONValue, accessPoint: String) -> String? {
             mibs["base"]?[accessPoint]?["LLIntf"]?.objectValue?.keys.sorted().first
+        }
+
+        /// The Wi-Fi access point on a band, e.g. "wl0", its radio, e.g. "wifi0_bcm", and the radio's settings.
+        ///
+        /// Throws `invalidInput` for 6 GHz, or a band the router has no Wi-Fi network on. (wifi.py: _radio)
+        func radio(band: WiFiBand) async throws -> (accessPoint: String, name: String, settings: JSONValue) {
+            guard band != .sixGHz else {
+                throw RouterError.invalidInput("The band must be 2.4 GHz or 5 GHz, not 6 GHz.")
+            }
+            let mibs = try await self.mibs("lan")
+            let radios = mibs["wlanradio"]?.objectValue ?? [:]
+            for accessPoint in (mibs["wlanvap"]?.objectValue ?? [:]).keys.sorted() {
+                guard let name = Self.radioName(mibs, accessPoint: accessPoint), let radio = radios[name],
+                    radio["OperatingFrequencyBand"] == .string(band.rawValue)
+                else { continue }
+                return (accessPoint, name, radio)
+            }
+            throw RouterError.invalidInput("This router has no \(Self.words(band.rawValue)) Wi-Fi network.")
+        }
+
+        /// The 5 GHz channels the web UI offers, though the radio supports more. 52 to 112 are DFS channels: the
+        /// router first listens for radar there. (wifi.py: _5GHZ_CHANNELS)
+        public static let fiveGHzChannels = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112]
+
+        /// The channels `setChannel(band:channel:width:)` takes on a band: on 5 GHz those the web UI offers
+        /// (`fiveGHzChannels`); on 2.4 GHz the radio's (`RadioStatus.possibleChannels`), or 1 to 13 if it lists none.
+        /// None on 6 GHz. (wifi.py: set_channel)
+        public static func channels(_ band: WiFiBand, possible: [Int]) -> [Int] {
+            switch band {
+            case .fiveGHz: fiveGHzChannels
+            case .twoPointFourGHz: possible.isEmpty ? Array(1...13) : possible
+            case .sixGHz: []
+            }
+        }
+
+        /// The whole numbers in a radio's `PossibleChannels`, e.g. "1,2,3". (wifi.py: set_channel)
+        public static func channels(in possible: JSONValue?) -> [Int] {
+            guard let possible, possible.isTruthy else { return [] }
+            let text = possible.stringValue ?? possible.jsonString()
+            return text.split(separator: ",", omittingEmptySubsequences: false).compactMap { part in
+                let digits = part.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !digits.isEmpty, digits.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }) else {
+                    return nil
+                }
+                return Int(digits)
+            }
+        }
+
+        /// The channel widths the web UI offers on a band, as the router writes them: 2.4 GHz "20MHz" or "40MHz";
+        /// 5 GHz "80MHz", or "Auto" for 80 or 160 MHz. None on 6 GHz. (wifi.py: _BANDWIDTHS)
+        public static func channelWidths(_ band: WiFiBand) -> [String] {
+            switch band {
+            case .twoPointFourGHz: ["20MHz", "40MHz"]
+            case .fiveGHz: ["80MHz", "Auto"]
+            case .sixGHz: []
+            }
         }
 
         // MARK: - Changes
@@ -348,6 +419,92 @@ extension InternetBox {
             return response
         }
 
+        /// Sets a band's Wi-Fi channel, or lets the router choose it, like the channel settings in the web UI.
+        ///
+        /// Devices on the band lose their connection for a moment while the radio changes channel. On 5 GHz channels 52
+        /// to 112 (DFS), the router first listens for radar for about a minute, and moves to another channel by itself
+        /// when it hears one. The guest Wi-Fi uses the same radios, so it changes too.
+        ///
+        /// - Parameters:
+        ///   - band: 2.4 or 5 GHz.
+        ///   - channel: a channel, or `.automatic` to let the router choose: `channels(_:possible:)`. 2.4 GHz: one
+        ///     of the radio's `PossibleChannels`, usually 1 to 13. 5 GHz: 36 to 64 or 100 to 112, like the web UI.
+        ///   - width: the channel width: `channelWidths(_:)`. 2.4 GHz: "20MHz" or "40MHz". 5 GHz: "80MHz", or "Auto"
+        ///     for 80 or 160 MHz. nil: it stays as it is.
+        ///
+        /// Throws `invalidInput` if the router has no such band, the channel or width isn't one the web UI offers, or
+        /// the router doesn't accept the change. (wifi.py: set_channel)
+        @discardableResult
+        public func setChannel(band: WiFiBand, channel: WiFiChannel, width: String? = nil) async throws -> RouterAnswer
+        {
+            let widths = Self.channelWidths(band)
+            if let width, !widths.isEmpty, !widths.contains(width) {
+                throw RouterError.invalidInput(
+                    "The \(Self.words(band.rawValue)) channel width must be \(Self.either(widths)), not “\(width)”.")
+            }
+            let radio = try await self.radio(band: band)
+            var settings: [String: JSONValue]
+            switch channel {
+            case .automatic:
+                settings = ["AutoChannelEnable": true]
+            case .number(let number):
+                let allowed = Self.channels(band, possible: Self.channels(in: radio.settings["PossibleChannels"]))
+                guard allowed.contains(number) else {
+                    let list = allowed.map(String.init).joined(separator: ", ")
+                    throw RouterError.invalidInput(
+                        "The \(Self.words(band.rawValue)) channel must be automatic or one of \(list), not \(number).")
+                }
+                settings = ["Channel": JSONValue(number), "AutoChannelEnable": false]
+            }
+            if let width { settings["OperatingChannelBandwidth"] = .string(width) }
+            return try await setWLANMIBs(radio.accessPoint, ["wlanradio": .object([radio.name: .object(settings)])])
+        }
+
+        /// Lets the router choose a band's channel again now, like "Search again" in the web UI's Wi-Fi settings.
+        ///
+        /// Only when the band's channel is automatic (`setChannel(band:channel:width:)`). Finding a channel may take a
+        /// minute; if the router moves to another one, devices on the band lose their connection for a moment.
+        ///
+        /// Throws `invalidInput` if the router has no such band, or its channel is set by hand.
+        /// (wifi.py: search_channel)
+        @discardableResult
+        public func searchChannel(band: WiFiBand) async throws -> RouterAnswer {
+            let radio = try await self.radio(band: band)
+            guard radio.settings["AutoChannelEnable"]?.isTruthy == true else {
+                let channel = radio.settings["Channel"]?.intValue.map(String.init) ?? "unknown"
+                throw RouterError.invalidInput(
+                    "The \(Self.words(band.rawValue)) channel is set by hand (channel \(channel)). Let the router choose it first."
+                )
+            }
+            return try await connection.call(.sysbus("NeMo/Intf/\(radio.name):startAutoChannelSelection"))
+        }
+
+        /// Turns band steering on or off, like the WLAN steering switch in the web UI.
+        ///
+        /// With band steering on, the router moves wireless devices to the band, or WLAN-Box, that suits them best,
+        /// e.g. by signal strength and load. Devices may lose their connection for a moment when they're moved. It only
+        /// works if the 2.4 and 5 GHz networks have the same name and password.
+        ///
+        /// Throws `invalidInput` when turning it on while the 2.4 and 5 GHz networks have different names or
+        /// passwords, like the web UI: `setNetwork(ssid:password:visible:band:)` gives them the same.
+        /// (wifi.py: set_steering_enabled)
+        @discardableResult
+        public func setSteeringEnabled(_ enable: Bool) async throws -> RouterAnswer {
+            if enable {
+                let main = try await accessPoints().filter { !$0.isGuest }
+                // As in pyinternetbox, the last access point on a band stands for it.
+                let bands = Dictionary(main.map { ($0.settings["Band"] ?? .null, $0) }, uniquingKeysWith: { $1 })
+                if let low = bands["2.4GHz"], let high = bands["5GHz"],
+                    low.settings["SSID"] != high.settings["SSID"] || Self.passphrase(low) != Self.passphrase(high)
+                {
+                    throw RouterError.invalidInput(
+                        "Band steering only works if the 2.4 and 5 GHz networks have the same name and password. Give them the same first."
+                    )
+                }
+            }
+            return try await connection.call(.sysbus("SSW/Steering:set", ["Enable": .bool(enable)]))
+        }
+
         /// An access point's settings to save: the new name and password, or its own, and its encryption.
         private static func settings(
             of accessPoint: AccessPoint, ssid: String?, password: String?
@@ -489,6 +646,13 @@ extension InternetBox {
         /// A band as the app writes it, e.g. "2.4 GHz" for "2.4GHz".
         private static func words(_ band: String?) -> String {
             (band ?? "?").replacingOccurrences(of: "GHz", with: " GHz")
+        }
+
+        /// Choices as the app writes them, e.g. "“20MHz” or “40MHz”".
+        private static func either(_ choices: [String]) -> String {
+            let quoted = choices.map { "“\($0)”" }
+            guard let last = quoted.last, quoted.count > 1 else { return quoted.first ?? "" }
+            return quoted.dropLast().joined(separator: ", ") + " or " + last
         }
     }
 }

@@ -72,11 +72,22 @@ public actor DemoRouter: RouterConnection {
         fixture.entry(for: .sysbus("DeviceInfo:get").withoutLogin())?.answer?["status"]?["UpTime"]?.intValue
     }
 
+    /// The answers recorded from a model of router, e.g. "IB4-00": `<model>.json`, which `tools/capture_fixtures.py`
+    /// writes, with the entries of the `<model>-*.json` next to it. Those are recorded one call at a time with
+    /// `ibox-probe call --record`, e.g. the Wi-Fi scans (`<model>-scan-0.json`), which the capture doesn't make, as it
+    /// only reads.
     public static func bundledFixture(model: String = "IB4-00") throws -> Fixture {
         guard let url = Bundle.module.url(forResource: model, withExtension: "json", subdirectory: "Fixtures") else {
             throw RouterError.notAvailable("No demo answers for \(model).")
         }
-        return try Fixture(data: Data(contentsOf: url))
+        var fixture = try Fixture(data: Data(contentsOf: url))
+        let more = (Bundle.module.urls(forResourcesWithExtension: "json", subdirectory: "Fixtures") ?? [])
+            .filter { $0.deletingPathExtension().lastPathComponent.hasPrefix("\(model)-") }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        for url in more {
+            fixture.entries += try Fixture(data: Data(contentsOf: url)).entries
+        }
+        return fixture
     }
 
     /// The requests that change something on a router (`isRead` is false).

@@ -402,6 +402,83 @@ struct WiFiChangeTests {
     }
 }
 
+@Suite("Wi-Fi radios")
+struct RadioChangeTests {
+    @Test(
+        "Channels and widths the web UI doesn't offer are refused before anything changes",
+        arguments: [
+            ("wifi.set_channel", ["band": "6GHz", "channel": 37], "The band must be 2.4 GHz or 5 GHz, not 6 GHz."),
+            (
+                "wifi.set_channel", ["band": "5GHz", "channel": 36, "bandwidth": "40MHz"],
+                "The 5 GHz channel width must be “80MHz” or “Auto”, not “40MHz”."
+            ),
+            (
+                "wifi.set_channel", ["band": "2.4GHz", "channel": "auto", "bandwidth": "80MHz"],
+                "The 2.4 GHz channel width must be “20MHz” or “40MHz”, not “80MHz”."
+            ),
+            (
+                "wifi.set_channel", ["band": "5GHz", "channel": 140],
+                "The 5 GHz channel must be automatic or one of 36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, not 140."
+            ),
+            (
+                "wifi.set_channel", ["band": "2.4GHz", "channel": 14],
+                "The 2.4 GHz channel must be automatic or one of 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, not 14."
+            ),
+            (
+                "wifi.set_channel", ["band": "2.4GHz", "channel": "6"],
+                "wifi.set_channel: channel must be a whole number or “auto”, got \"6\"."
+            ),
+            (
+                "wifi.set_channel", ["band": "2.4GHz", "channel": true],
+                "wifi.set_channel: channel must be a whole number or “auto”, got true."
+            ),
+            (
+                "wifi.search_channel", ["band": "2.4GHz"],
+                "The 2.4 GHz channel is set by hand (channel 6). Let the router choose it first."
+            ),
+        ] as [(String, [String: JSONValue], String)]
+    )
+    func refuses(_ function: String, _ arguments: [String: JSONValue], _ expected: String) async throws {
+        let router = WiFiRouter.router()
+        let message = await inputCheck { try await InternetBox(connection: router).call(function, arguments) }
+        #expect(message == expected)
+        #expect(await router.changes.isEmpty)
+    }
+
+    @Test("The channels a band takes: on 5 GHz the web UI's, on 2.4 GHz the radio's, or else 1 to 13")
+    func channels() {
+        #expect(InternetBox.WiFi.channels(.fiveGHz, possible: [36, 140]) == InternetBox.WiFi.fiveGHzChannels)
+        #expect(InternetBox.WiFi.channels(.twoPointFourGHz, possible: [1, 6, 11]) == [1, 6, 11])
+        #expect(InternetBox.WiFi.channels(.twoPointFourGHz, possible: []) == Array(1...13))
+        #expect(InternetBox.WiFi.channels(.sixGHz, possible: [5]).isEmpty)
+        #expect(InternetBox.WiFi.channelWidths(.sixGHz).isEmpty)
+    }
+
+    @Test("A radio's channels are the whole numbers in its PossibleChannels, as pyinternetbox reads them")
+    func possibleChannels() {
+        #expect(InternetBox.WiFi.channels(in: "1,2, 3,,x,-4,+5,13") == [1, 2, 3, 13])
+        #expect(InternetBox.WiFi.channels(in: 6) == [6])
+        #expect(InternetBox.WiFi.channels(in: "").isEmpty)
+        #expect(InternetBox.WiFi.channels(in: 0).isEmpty)
+        #expect(InternetBox.WiFi.channels(in: nil).isEmpty)
+    }
+
+    @Test("Band steering needs the same name and password on both bands; the guest Wi-Fi's don't count")
+    func steering() async throws {
+        var wl1 = WiFiRouter.wl1
+        wl1.password = "Other-Password-2"
+        let lan = WiFiRouter.mibs(["wl0": WiFiRouter.wl0, "wl1": wl1])
+        let router = WiFiRouter.router(lan: lan)
+        let message = await inputCheck { try await InternetBox(connection: router).wifi.setSteeringEnabled(true) }
+        #expect(message?.hasPrefix("Band steering only works if the 2.4 and 5 GHz networks") == true)
+        #expect(await router.changes.isEmpty)
+
+        let same = WiFiRouter.router()
+        try await InternetBox(connection: same).wifi.setSteeringEnabled(true)
+        #expect(await same.changes.map(\.endpoint) == ["SSW/Steering:set"])
+    }
+}
+
 @Suite("VPN devices")
 struct WireGuardChangeTests {
     static let client = "WireGuard/Server/default/Client"

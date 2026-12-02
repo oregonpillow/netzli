@@ -104,7 +104,6 @@ struct GoldenRequestTests {
         "firewall.level", "firewall.set_dmz", "firewall.set_ipv6_level", "firewall.set_level",
         "firewall.set_port_forwarding", "firewall.set_upnp_enabled", "firewall.status",
         "nmc.backup", "nmc.restore",
-        "wifi.scan", "wifi.search_channel", "wifi.set_channel", "wifi.set_steering_enabled", "wifi.steering",
     ]
 
     @Test("Same requests as pyinternetbox", arguments: GoldenRequests.registered)
