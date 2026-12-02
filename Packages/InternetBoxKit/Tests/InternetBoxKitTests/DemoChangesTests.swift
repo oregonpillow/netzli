@@ -614,6 +614,25 @@ struct DemoChangesTests {
         #expect(DMZHost.list(in: try await firewall.dmz().body).isEmpty)
     }
 
+    @Test("DNS servers for devices: set, read back, and the router again")
+    func deviceDNS() async throws {
+        let (box, router, _) = try Self.household(at: 12)
+        let dns = box.dns
+        #expect(DeviceDNSServers.list(in: try await dns.user().body) == ["192.168.0.53"], "the Pi-hole")
+        #expect(DeviceDNSServers.list(in: try await dns.userIPv6().body) == [])
+        try await dns.setDeviceServers(["1.1.1.1", "9.9.9.9"])
+        #expect(DeviceDNSServers.list(in: try await dns.user().body) == ["1.1.1.1", "9.9.9.9"])
+        try await dns.setDeviceServersIPv6(["2606:4700:4700:0:0:0:0:1111"])
+        #expect(DeviceDNSServers.list(in: try await dns.userIPv6().body) == ["2606:4700:4700::1111"])
+        try await dns.setDeviceServers([])
+        #expect(DeviceDNSServers.list(in: try await dns.user().body) == [])
+        let refused = await routerError {
+            try await router.call(.sysbus("NMC/DHCPv4/DNSServers/User:set", ["DNSServers": "01.1.1.1"]))
+        }
+        #expect(refused?.kind == "rejected")
+        #expect(DeviceDNSServers.list(in: try await dns.userIPv6().body) == ["2606:4700:4700::1111"])
+    }
+
     @Test("A restart: no answer for 30 s, then the router counts the start and keeps the reason")
     func restart() async throws {
         let (box, _, time) = try Self.household(at: 12)
