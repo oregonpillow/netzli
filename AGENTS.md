@@ -47,6 +47,7 @@ For every phase:
 
 - `xcodegen generate` and a clean build succeed, with no warnings in our code.
 - `swift test` in `Packages/InternetBoxKit` and the app's tests pass.
+- `tools/ci-local.sh` passes on the commit you push, and its summary is in the pull request (02 › *CI*).
 - New router functions have a golden-request test (02 › *Testing*) and a decoder test with a fixture.
 - The new screens work in demo mode and have SwiftUI previews.
 - What you learned about the router goes into the docs: into [docs/03-router-protocol.md](docs/03-router-protocol.md) or [docs/04-live-metrics.md](docs/04-live-metrics.md), and the checks you did in [docs/08-open-questions.md](docs/08-open-questions.md) have their answers there.
