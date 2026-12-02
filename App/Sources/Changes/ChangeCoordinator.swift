@@ -208,7 +208,7 @@ final class ChangeCoordinator {
         switch function?.name {
         case "nmc.reboot": return String(localized: "Restart")
         case "nmc.restore": return String(localized: "Restore")
-        case "wifi.set_network", "wifi.set_guest_network": return String(localized: "Save")
+        case "wifi.set_network", "wifi.set_guest_network", "wifi.set_channel": return String(localized: "Save")
         default: break
         }
         switch function?.askWhen {
@@ -270,6 +270,10 @@ enum Reload: Hashable, Sendable {
     case timeLimit(mac: String)
     /// Wi-Fi, the guest Wi-Fi and the Wi-Fi schedule.
     case wifi
+    /// (A) The Wi-Fi radios: their channels and widths.
+    case radios
+    /// (A) Band steering.
+    case steering
     case fixedAddresses
     /// The VPN server and its devices.
     case remoteAccess
@@ -302,6 +306,8 @@ enum Reload: Hashable, Sendable {
         case "scheduler.device_schedule": .schedules
         case "mst.get", "mst.config": arguments["mac"]?.stringValue.map { .timeLimit(mac: $0) }
         case "wifi.status", "wifi.summary", "wifi.guest", "wifi.activation_timer", "scheduler.wifi_schedule": .wifi
+        case "wifi.radio": .radios
+        case "wifi.steering": .steering
         case "dhcp.static_leases": .fixedAddresses
         case "wireguard.clients", "wireguard.server_status": .remoteAccess
         case "led.status": .lights
@@ -319,6 +325,8 @@ enum Reload: Hashable, Sendable {
         case .schedules: await router.devices.reloadSchedules()
         case .timeLimit(let mac): await router.devices.loadTimeLimit(for: mac)
         case .wifi: await router.wifi.refresh()
+        case .radios: await router.wifi.loadRadios()
+        case .steering: await router.wifi.loadSteering()
         case .fixedAddresses: await router.devices.loadFixedAddresses()
         case .remoteAccess: await router.more.loadRemoteAccess()
         case .lights: await router.more.loadLights()

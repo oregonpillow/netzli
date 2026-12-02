@@ -1,7 +1,7 @@
+import DemoRouter
 import Foundation
 import Testing
 
-@testable import DemoRouter
 @testable import InternetBoxKit
 
 /// The Müllers' household (01 › Demo mode), made from the recorded Internet Box 4.

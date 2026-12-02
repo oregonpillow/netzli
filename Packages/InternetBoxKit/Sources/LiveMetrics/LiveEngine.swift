@@ -344,7 +344,7 @@ public actor LiveEngine {
         case .guestDeviceHistory, .portHistory: return 15
         case .portLinks: return 60
         case .temperatures, .fibre: return pace == .gentle ? 60 : 30
-        case .radios: return pace == .gentle ? 30 : 15
+        case .radios: return pace.radiosInterval
         }
     }
 

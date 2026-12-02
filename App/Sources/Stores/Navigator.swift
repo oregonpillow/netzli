@@ -35,6 +35,9 @@ final class Navigator {
         case .band, .ports, .port, .routerHealth:
             tab = .live
             livePath = [route]
+        case .radio, .neighbours:
+            tab = .wifi
+            wifiPath = [route]
         }
     }
 
@@ -68,6 +71,10 @@ enum Route: Hashable {
     case port(String)
     /// The router's load, processor, memory and temperatures, as gathered while the app is open (01 › Live).
     case routerHealth
+    /// (A) A band's radio: its channel and width, and how busy the channel is (01 › Wi-Fi).
+    case radio(WiFiBand)
+    /// (A) The Wi-Fi networks around the router, from a scan, starting on a band (01 › Wi-Fi).
+    case neighbours(WiFiBand)
     case internet
     case speedTest
     case blocking

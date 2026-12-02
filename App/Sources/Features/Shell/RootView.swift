@@ -154,6 +154,8 @@ extension View {
                     case .ports: PortsView()
                     case .port(let name): PortView(name: name)
                     case .routerHealth: RouterHealthView()
+                    case .radio(let band): RadioView(band: band)
+                    case .neighbours(let band): NeighboursView(band: band)
                     case .internet: InternetView()
                     case .speedTest: SpeedTestView()
                     case .blocking: BlockingView()

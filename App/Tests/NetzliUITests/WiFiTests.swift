@@ -198,6 +198,86 @@ final class WiFiTests: XCTestCase {
         XCTAssertFalse(schedule.exists)
     }
 
+    /// (A) The radios (07 › P4.1): hidden while Advanced mode is off. With it on: the 5 GHz radio's screen, a new
+    /// channel and width, asked first with the *This iPhone* warning, as the demo's iPhone is on 5 GHz; the nearby
+    /// networks on each band; and band steering, which asks first only when it's turned on.
+    @MainActor
+    func testRadios() {
+        let everyday = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
+        everyday.launch()
+        XCTAssertTrue(everyday.switches["wifiSwitch"].waitForExistence(timeout: 10))
+        everyday.scrollToEnd()
+        for identifier in ["radio-5GHz", "neighbours", "steeringSwitch"] {
+            XCTAssertFalse(everyday.element(identifier).exists, "\(identifier) shows without Advanced mode")
+        }
+
+        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced", "-tab", "wifi")
+        app.launch()
+        let radio = app.buttons["radio-5GHz"]
+        app.scroll(to: radio)
+        expect("Channel 52, automatic · 160 MHz", in: app)
+        radio.tap()
+        XCTAssertTrue(app.navigationBars["Wi-Fi 5 GHz"].waitForExistence(timeout: 5))
+        expect("52, automatic", in: app)
+        expect("160 MHz, automatic", in: app)
+        expect("Busy", in: app)
+        XCTAssertTrue(app.buttons["searchChannel"].exists, "the router chooses the channel")
+        screenshot("5 GHz radio", of: app)
+
+        let change = app.buttons["changeChannel"]
+        expectEnabled(change)
+        change.tap()
+        let save = app.buttons["saveChannel"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled, "nothing changed yet")
+        app.buttons["channelPicker"].tap()
+        app.buttons["36"].tap()
+        app.buttons["widthPicker"].tap()
+        app.buttons["80 MHz"].tap()
+        expect("Devices on 5 GHz lose their connection for a moment when the channel changes.", in: app)
+        screenshot("Change channel", of: app)
+        expectEnabled(save)
+        save.tap()
+
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Save")
+        expectNow("Change the Wi-Fi channel?", in: app)
+        expectNow("This iPhone will lose its connection to the router too.", in: app)
+        confirm.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 30))
+        expect("36, set by hand", in: app)
+        expect("80 MHz", in: app)
+        XCTAssertFalse(app.buttons["searchChannel"].exists, "the channel is set by hand now")
+
+        app.open("Nearby networks")
+        XCTAssertTrue(app.navigationBars["Nearby networks"].waitForExistence(timeout: 5))
+        expect("Steiner", in: app)
+        expect("Your Wi-Fi: channel 36, 80 MHz.", in: app, scrolling: true)
+        let twoGHz = app.buttons["2.4 GHz"]
+        app.scrollUp(to: twoGHz)
+        twoGHz.tap()
+        expect("WG Sonnenhof", in: app)
+        expect("Hidden network", in: app, scrolling: true)
+        screenshot("Nearby networks", of: app)
+        app.goBack()
+        app.goBack()
+
+        let steering = app.switches["steeringSwitch"]
+        app.scroll(to: steering)
+        expect(steering, value: "1")
+        steering.flip()
+        XCTAssertFalse(confirm.waitForExistence(timeout: 2), "turning it off doesn't ask")
+        expect(steering, value: "0")
+        steering.flip()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Turn on")
+        expectNow("Turn band steering on?", in: app)
+        expectNow("This iPhone will lose its connection to the router too.", in: app)
+        confirm.tap()
+        expect(steering, value: "1", timeout: 30)
+    }
+
     /// A rule of the new password's checklist: its value is "Met" or "Not met".
     @MainActor
     private func rule(_ label: String) -> XCUIElement {

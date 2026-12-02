@@ -196,6 +196,56 @@ enum Words {
         fraction.formatted(.percent.precision(.fractionLength(0)))
     }
 
+    // MARK: - Wi-Fi radios
+
+    /// A channel width as the router writes it, in words: "20 MHz" for "20MHz", "Automatic" for "Auto".
+    static func channelWidth(_ width: String) -> String {
+        if width == "Auto" { return automatic }
+        guard width.hasSuffix("MHz"), let mhz = Int(width.dropLast(3)) else { return width }
+        return megahertz(Int64(mhz))
+    }
+
+    static func megahertz(_ value: Int64) -> String {
+        String(localized: "\(value) MHz")
+    }
+
+    /// "Automatic", or the channel, e.g. "36".
+    static func channel(_ channel: WiFiChannel) -> String {
+        switch channel {
+        case .automatic: automatic
+        case .number(let number): String(number)
+        }
+    }
+
+    private static var automatic: String {
+        String(localized: "Automatic", comment: "A Wi-Fi channel, or channel width, that the router chooses")
+    }
+
+    /// A radio's channel, and who chooses it: "52, automatic" or "13, set by hand".
+    static func radioChannel(_ radio: RadioStatus) -> String? {
+        guard let channel = radio.channel, channel > 0 else { return nil }
+        switch radio.isAutoChannel {
+        case true?: return String(localized: "\(channel), automatic", comment: "A Wi-Fi channel the router chooses")
+        case false?: return String(localized: "\(channel), set by hand")
+        case nil: return String(channel)
+        }
+    }
+
+    /// The width a radio uses, and whether the router chooses it: "160 MHz, automatic" or "20 MHz".
+    static func radioWidth(_ radio: RadioStatus) -> String? {
+        guard let width = radio.channelWidth.map(channelWidth) else { return nil }
+        guard radio.channelWidthSetting == "Auto", radio.channelWidth != "Auto" else { return width }
+        return String(localized: "\(width), automatic", comment: "A Wi-Fi channel width the router chooses")
+    }
+
+    /// A radio in a row: "Channel 52, automatic · 160 MHz".
+    static func radio(_ radio: RadioStatus) -> String {
+        var parts: [String] = []
+        if let channel = radioChannel(radio) { parts.append(String(localized: "Channel \(channel)")) }
+        if let width = radio.channelWidth.map(channelWidth) { parts.append(width) }
+        return parts.joined(separator: " · ")
+    }
+
     // MARK: - Times
 
     /// A length of time in its largest unit, e.g. "3 days" or "20 minutes".

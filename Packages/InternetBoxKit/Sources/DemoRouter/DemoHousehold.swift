@@ -29,7 +29,7 @@ public enum DemoHousehold {
     /// Text replaced inside values, e.g. the DynDNS name in a VPN client's "host;address".
     static let replacedText = ["host1.example.net": "muellers.example.net"]
     /// The neighbours' networks, for the recorded scans' "Network 1", "Network 2" and so on.
-    static let neighbours = [
+    public static let neighbours = [
         "Huber", "Keller-WLAN", "WG Sonnenhof", "Brunner 5G", "Praxis Dr. Frei", "Bäckerei Gerber", "Weber",
         "Fischer Home", "Zimmermann", "Gasser", "Meier", "Steiner", "Baumann", "Moser", "Graf", "Schneider",
     ]
