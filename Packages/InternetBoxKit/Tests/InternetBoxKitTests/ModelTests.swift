@@ -466,6 +466,50 @@ struct ModelTests {
         #expect(!rule("6", "").shares(443...443, protocol: .tcp), "no port")
     }
 
+    @Test("A rule's checks before it's saved, as the router's web page makes them (03)")
+    func portForwardingChecks() {
+        let rules = PortForwardingRule.list(in: [
+            "webui_ssh": ["Description": "ssh", "Origin": "webui", "Protocol": "6", "ExternalPort": "14999"],
+            "webui_1700000000000_1": [
+                "Description": "games", "Origin": "webui", "Protocol": "17", "ExternalPort": "27015",
+            ],
+            "webui_web": ["Description": "web", "Origin": "webui", "SourcePrefix": "198.51.100.0/24", "Protocol": "6"],
+            "upnp_3074": ["Description": "Xbox", "Origin": "upnp", "Protocol": "17", "ExternalPort": "3074"],
+            "internal_toolkit": ["Origin": "internal", "Protocol": "6", "ExternalPort": "29351", "Enable": false],
+            "cwmp_1": ["Origin": "cwmp", "Protocol": "6", "ExternalPort": "8080"],
+        ])
+        // Changed in place by its name: only a rule whose ID the router made from it, open to every address.
+        #expect(rules.filter(\.isEditable).map(\.id) == ["webui_ssh"])
+
+        let check = PortForwardingNameProblem.check
+        #expect(check("minecraft", rules) == nil)
+        #expect(check(" minecraft ", rules) == nil, "without the spaces at its ends")
+        #expect(check(String(repeating: "a", count: 40), rules) == nil)
+        for wrong in ["", "   ", String(repeating: "a", count: 41), "Grüezi", "game 🎮", "tab\there"] {
+            #expect(check(wrong, rules) == .characters, "\(wrong)")
+        }
+        #expect(check("ssh", rules) == .taken)
+        #expect(check("games", rules) == .taken, "by its name")
+        #expect(check("1700000000000_1", rules) == .taken, "by the ID it would get")
+        #expect(check("SSH", rules) == nil, "as the web page compares them")
+
+        func sharing(_ ports: ClosedRange<Int>, _ portProtocol: InternetBox.Firewall.PortProtocol) -> String? {
+            PortForwardingRule.sharing(ports, protocol: portProtocol, in: rules)?.id
+        }
+        #expect(sharing(14990...15000, .both) == "webui_ssh")
+        #expect(sharing(14999...14999, .udp) == nil)
+        #expect(sharing(3074...3074, .udp) == "upnp_3074", "a device's")
+        #expect(sharing(29351...29351, .tcp) == "internal_toolkit", "the router's own, off")
+        #expect(sharing(8080...8080, .tcp) == nil, "not the provider's")
+        #expect(PortForwardingRule.sharing(14999...14999, protocol: .tcp, in: rules, except: "webui_ssh") == nil)
+
+        let ports = InternetBox.Firewall.ports(in:)
+        #expect(ports("8000-8010") == .success(8000...8010))
+        #expect(ports("http") == .failure(.notAPort))
+        #expect(ports("70000") == .failure(.outOfRange))
+        #expect(ports("8010-8000") == .failure(.backwards))
+    }
+
     @Test("The DMZ: the web UI's host first")
     func dmzHosts() {
         #expect(DMZHost.list(in: [:]).isEmpty)

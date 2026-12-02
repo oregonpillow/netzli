@@ -327,23 +327,42 @@ extension InternetBox {
             }
         }
 
-        /// A port, e.g. "443", or a range, e.g. "8000-8010", as its first and last port. Throws `invalidInput` for
-        /// anything else, and for ports outside 1 to 65535. (firewall.py: _port_range)
-        public static func portRange(_ port: String) throws -> ClosedRange<Int> {
+        /// Why a port or a range isn't one, e.g. "80-" (`ports(in:)`).
+        public enum PortProblem: Error, Sendable, Hashable {
+            /// Not a number such as 443, or a range such as 8000-8010.
+            case notAPort
+            /// Outside 1 to 65535.
+            case outOfRange
+            /// A range that doesn't go from a lower to a higher port.
+            case backwards
+        }
+
+        /// A port, e.g. "443", or a range, e.g. "8000-8010", as its first and last port; or why it isn't one.
+        /// (firewall.py: _port_range)
+        public static func ports(in port: String) -> Result<ClosedRange<Int>, PortProblem> {
             let text = port.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let match = text.wholeMatch(of: /(\d{1,5})(?:\s*-\s*(\d{1,5}))?/.asciiOnlyDigits()),
                 let first = Int(match.1), let last = Int(match.2 ?? match.1)
-            else {
+            else { return .failure(.notAPort) }
+            guard (1...65535).contains(first), (1...65535).contains(last) else { return .failure(.outOfRange) }
+            guard match.2 == nil || last > first else { return .failure(.backwards) }
+            return .success(first...last)
+        }
+
+        /// A port, e.g. "443", or a range, e.g. "8000-8010", as its first and last port. Throws `invalidInput` for
+        /// anything else, and for ports outside 1 to 65535. (firewall.py: _port_range)
+        public static func portRange(_ port: String) throws -> ClosedRange<Int> {
+            switch ports(in: port) {
+            case .success(let range):
+                return range
+            case .failure(.notAPort):
                 throw RouterError.invalidInput(
                     "A port must be a number such as 443, or a range such as 8000-8010, not “\(port)”.")
-            }
-            guard (1...65535).contains(first), (1...65535).contains(last) else {
+            case .failure(.outOfRange):
                 throw RouterError.invalidInput("Ports must be between 1 and 65535, not “\(port)”.")
-            }
-            guard match.2 == nil || last > first else {
+            case .failure(.backwards):
                 throw RouterError.invalidInput("A range of ports must go from a lower to a higher port, not “\(port)”.")
             }
-            return first...last
         }
 
         /// A rule's port or range, e.g. "ExternalPort", or nil if it isn't one. (firewall.py: _ports)

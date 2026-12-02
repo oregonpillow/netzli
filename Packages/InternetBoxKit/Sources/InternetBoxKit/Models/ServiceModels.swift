@@ -206,6 +206,8 @@ public struct PortForwardingRule: Sendable, Hashable, Codable, Identifiable {
         case upnp
         /// The router: its web page doesn't show these.
         case `internal`
+        /// The provider's remote management (TR-069), which the web page leaves out too.
+        case cwmp
     }
 
     /// The router's ID, e.g. "webui_minecraft".
@@ -271,6 +273,27 @@ public struct PortForwardingRule: Sendable, Hashable, Codable, Identifiable {
     /// Whether the router's web page shows it: rules made there, or by an app, and those devices opened.
     public var isShownOnWebPage: Bool { origin == .webUI || origin == .upnp }
 
+    /// Whether `setPortForwarding` changes it in place, given its name: a rule from the web page or an app whose ID is
+    /// "webui_" and its name, as the router makes it from the name (03), and that takes connections from anywhere, as
+    /// `setPortForwarding` sets it.
+    public var isEditable: Bool {
+        origin == .webUI && id == "webui_\(name)" && sourcePrefix == nil
+    }
+
+    /// The port the router keeps for itself, which the web page refuses to forward: the provider's remote management
+    /// (TR-069).
+    public static let reservedPort = 7547
+
+    /// The rule of another that forwards one of these external ports with one of the protocols, as the router's web
+    /// page checks before saving a rule (03): any but the provider's, on or off, also those devices opened and the
+    /// router's own. `except` is the ID of the rule that's changed.
+    public static func sharing(
+        _ ports: ClosedRange<Int>, protocol portProtocol: InternetBox.Firewall.PortProtocol,
+        in rules: [PortForwardingRule], except id: String? = nil
+    ) -> PortForwardingRule? {
+        rules.first { $0.id != id && $0.origin != .cwmp && $0.shares(ports, protocol: portProtocol) }
+    }
+
     /// The rules in the answer's body, which is keyed by their IDs, sorted by ID.
     public static func list(in body: JSONValue) -> [PortForwardingRule] {
         guard let rules = body.objectValue else { return [] }
@@ -286,6 +309,25 @@ public struct PortForwardingRule: Sendable, Hashable, Codable, Identifiable {
         case .int(let number)?: String(number)
         default: nil
         }
+    }
+}
+
+/// What's wrong with a new port forwarding rule's name, by the router's web page's rules (03). The app checks it as it's
+/// typed (01 › Security (A)).
+public enum PortForwardingNameProblem: Sendable, Hashable {
+    /// Not 1 to 40 letters, digits, spaces or symbols, or with accents or emoji: the web page takes printable ASCII only.
+    case characters
+    /// Another rule has this name, or the ID that the router would give the new rule: saving would change that rule.
+    case taken
+
+    /// The problem with `name`, without spaces at its ends, as a new rule's name among `rules`; nil if there's none.
+    public static func check(_ name: String, among rules: [PortForwardingRule]) -> PortForwardingNameProblem? {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        let scalars = name.unicodeScalars
+        guard (1...40).contains(scalars.count), scalars.allSatisfy(WiFiPasswordRule.isPrintableASCII) else {
+            return .characters
+        }
+        return rules.contains { $0.name == name || $0.id == "webui_\(name)" } ? .taken : nil
     }
 }
 
