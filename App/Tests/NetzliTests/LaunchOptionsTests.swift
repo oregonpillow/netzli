@@ -36,7 +36,7 @@ struct LaunchOptionsTests {
     }
 
     @MainActor
-    @Test("-tab and -open open a tab, a screen of More or Live, or a device")
+    @Test("-tab and -open open a tab, a screen of More, Live or Wi-Fi, or a device")
     func navigation() {
         let navigator = Navigator()
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-tab", "wifi"]))
@@ -58,6 +58,15 @@ struct LaunchOptionsTests {
         #expect(navigator.tab == .live && navigator.livePath == [.routerHealth])
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "port:ETH4"]))
         #expect(navigator.tab == .live && navigator.livePath == [.port("ETH4")])
+
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "band:5GHz"]))
+        #expect(navigator.tab == .live && navigator.livePath == [.band(.fiveGHz)])
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "radio:2.4GHz"]))
+        #expect(navigator.tab == .wifi && navigator.wifiPath == [.radio(.twoPointFourGHz)])
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "neighbours:6GHz"]))
+        #expect(navigator.tab == .wifi && navigator.wifiPath == [.neighbours(.sixGHz)])
+        navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-open", "radio:7GHz"]))
+        #expect(navigator.wifiPath == [.neighbours(.sixGHz)], "an unknown band opens nothing")
 
         navigator.open(launch: LaunchOptions(arguments: ["Netzli", "-tab", "nonsense"]))
         #expect(navigator.tab == .home)

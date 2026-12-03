@@ -1,4 +1,5 @@
 import Foundation
+import InternetBoxKit
 
 /// How the app was started. UI tests and screenshots start it in demo mode, with `-demo` (02 › Demo).
 ///
@@ -7,7 +8,8 @@ import Foundation
 /// - `-advanced`: Advanced mode on.
 /// - `-tab <home|live|devices|wifi|more>`, `-open <screen>`: a tab, or a screen of More (`Route`'s names, e.g.
 ///   `internet`, `speedTest`, `blocking`, `remoteAccess`, `vpnClient:<name>`, `security`, `network`, `router`,
-///   `settings`), of Live (`routerHealth`, `ports`, `port:<name>`), or a device (`device:<MAC>`).
+///   `settings`), of Live (`routerHealth`, `ports`, `port:<name>`, `band:<2.4GHz|5GHz|6GHz>`), of Wi-Fi
+///   (`radio:<band>`, `neighbours:<band>`), or a device (`device:<MAC>`).
 /// - `-demoFail <call>`, `-demoMissing <call>`, `-demoEmpty <call>`: the demo's calls whose path contains `<call>`
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
 /// - `-demoDelay <seconds>`: each of the demo's changes takes this long, as on a real router.
@@ -81,6 +83,12 @@ extension Navigator {
                     .port(String(screen.dropFirst("port:".count)))
                 } else if screen.hasPrefix("vpnClient:") {
                     .vpnClient(String(screen.dropFirst("vpnClient:".count)))
+                } else if screen.hasPrefix("band:") {
+                    WiFiBand(rawValue: String(screen.dropFirst("band:".count))).map(Route.band)
+                } else if screen.hasPrefix("radio:") {
+                    WiFiBand(rawValue: String(screen.dropFirst("radio:".count))).map(Route.radio)
+                } else if screen.hasPrefix("neighbours:") {
+                    WiFiBand(rawValue: String(screen.dropFirst("neighbours:".count))).map(Route.neighbours)
                 } else {
                     nil
                 }
