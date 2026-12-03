@@ -8,10 +8,12 @@ struct DemoFaults: Equatable, Sendable {
     var failing: [String] = []
     var missing: [String] = []
     var empty: [String] = []
+    /// Reads that take 10 s, e.g. to see a section's placeholder.
+    var slow: [String] = []
     /// How long each change takes, in seconds, as on a real router, where the demo answers at once.
     var changeDelay: Double?
 
-    var isEmpty: Bool { failing.isEmpty && missing.isEmpty && empty.isEmpty && changeDelay == nil }
+    var isEmpty: Bool { failing.isEmpty && missing.isEmpty && empty.isEmpty && slow.isEmpty && changeDelay == nil }
 }
 
 /// A connection that answers like another one, except for the calls `DemoFaults` names.
@@ -38,6 +40,9 @@ actor FaultyConnection: RouterConnection {
         }
         if faults.empty.contains(where: name.contains) {
             return RouterAnswer(json: Self.empty(name))
+        }
+        if faults.slow.contains(where: name.contains) {
+            try await Task.sleep(for: .seconds(10))
         }
         if let delay = faults.changeDelay, !DemoRouter.isRead(call) {
             try await Task.sleep(for: .seconds(delay))
