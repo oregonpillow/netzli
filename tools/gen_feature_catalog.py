@@ -140,7 +140,7 @@ MAP = {
     "wifi.spectrum_info": (L, "—", ""),
     "wifi.ssid": (I, "Wi-Fi", "6 GHz entries (WLAN-Boxes)."),
     "wifi.start_wps_pairing": (L, "—", ""),
-    "wifi.station_stats": (I, "Live, Device", "Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (wl<n>) or its name, e.g. \"wlguest2\". Live reads only the main access points: guest devices' live speeds come later, as a step of their own (04)."),
+    "wifi.station_stats": (I, "Live, Device", "Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (wl<n>) or its name, e.g. \"wlguest2\". Live reads every access point, the guest ones too (04 › Guest Wi-Fi)."),
     "wifi.status": (I, "Wi-Fi", "No password needed. Enable and ConfigurationMode."),
     "wifi.steering": (A, "Wi-Fi", ""),
     "wifi.steering_exception_list": (L, "—", ""),
