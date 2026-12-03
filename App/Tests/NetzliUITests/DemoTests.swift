@@ -91,8 +91,8 @@ final class DemoTests: XCTestCase {
         expect("02:00:00:00:00:06", in: app, scrolling: true)
     }
 
-    /// The router keeps no speeds for a device on the guest Wi-Fi (08 › H11), nor does the demo. But the demo's visitor
-    /// is alone there, so its speed is the guest Wi-Fi's (04 › Guest Wi-Fi).
+    /// The router keeps no history for a device on the guest Wi-Fi (08 › H11), nor does the demo, but its access point
+    /// lists it (S7): its speed, signal and link rate, as on the main Wi-Fi (04 › Guest Wi-Fi).
     @MainActor
     func testGuestDeviceScreen() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "device:02:00:00:00:00:0F")
@@ -100,15 +100,22 @@ final class DemoTests: XCTestCase {
         expect("Visitor's phone", in: app)
         let speed = app.element("deviceSpeed")
         XCTAssertTrue(speed.waitForExistence(timeout: 10))
-        // The guest access point's counters have no history: the first speed comes from a second read, 2 s later.
+        // Without a history, the first speed comes from the access point's second read, 2 s later.
         let measured = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label BEGINSWITH 'Download'"), object: speed)
         wait(for: [measured], timeout: 10)
         expect("Signal", in: app)
+        expect("Link rate", in: app, scrolling: true)
         screenshot("Guest device", of: app)
-        expect(
-            "The guest Wi-Fi's traffic, from the router, every 5 s. It's the only device there.", in: app,
-            scrolling: true)
+        expect("Live · every 5 s", in: app, scrolling: true)
+
+        // The 2.4 GHz band's screen lists its main Wi-Fi's devices, as its total, not the guest Wi-Fi's.
+        let band = XCUIApplication.netzli("-reset", "-demo", "-open", "band:2.4GHz")
+        band.launch()
+        expect("Lena's iPad", in: band)
+        let visitor = band.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Visitor's phone"))
+        XCTAssertEqual(visitor.count, 0)
     }
 
     /// Internet blocking (01): *On* with the *Blocked* badge while a device is blocked now, an override and a used-up
