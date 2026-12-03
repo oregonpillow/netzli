@@ -211,7 +211,7 @@ Since pyinternetbox 0.4.0, `wifi.station_stats(id)` takes an access point's name
 - The Internet Box 4 keeps no event log for guest devices: S6 is an empty list (08 › H11). So a guest device's screen reads S6 once, like any Wi-Fi device's, and its charts start when the screen opened. A router that keeps a log shows it.
 - The breakdown's *Guest* row stays S3 of the guest access points. A band's screen lists the band's main Wi-Fi only, as its total does: a device on a guest access point (`LiveSnapshot.isOnGuestWiFi`) isn't there.
 - Before, the guest access points' traffic (S3) stood in for a device alone on the guest Wi-Fi. S7 gives each guest device its own, so that's gone (08, 2026-12-03).
-- The tested box's guest access point (`wlguest2`, 2.4 GHz) answers S7 with an empty list while the guest Wi-Fi is off. What it says about a device on it: 08 › H29.
+- The tested box's guest access point (`wlguest2`, 2.4 GHz) answers S7 with an empty list while the guest Wi-Fi is off. With a device on it, it answers as the main access points do, with `DeviceType` "Guest" (08 › H29, recorded in `IB4-00-guest.json`). Its `RxBytes` can grow faster than the access point's S3, by a few kbit/s for a nearly idle phone: the app shows S7 as it is.
 
 ## Wired devices
 

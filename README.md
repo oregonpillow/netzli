@@ -100,7 +100,7 @@ cd ../pyinternetbox
 uv run python ../netzli/tools/capture_fixtures.py
 ```
 
-Next to it, `IB4-00-*.json` hold answers the capture doesn't record, as it only reads: the Wi-Fi scans (`IB4-00-scan-0.json` for the radio `wifi0_bcm`). The demo merges them into the model's. Each is one call, recorded with `ibox-probe call wifi.scan --arg id=0 --allow-writes --record <file>`; `--allow-writes` is the owner's (AGENTS).
+Next to it, `IB4-00-*.json` hold answers the capture doesn't record, as it only reads: the Wi-Fi scans (`IB4-00-scan-0.json` for the radio `wifi0_bcm`), and a device on the guest Wi-Fi (`IB4-00-guest.json`), which needs the guest Wi-Fi on. The demo merges them into the model's. Each is one call, recorded with `ibox-probe call wifi.scan --arg id=0 --allow-writes --record <file>`; `--allow-writes` is the owner's (AGENTS). The guest device's needs no `--allow-writes`: `ibox-probe call wifi.station_stats --arg id=wlguest2 --record <file>`.
 
 **Generated files.** `docs/05-feature-catalog.md`, `FunctionCatalog.swift`, `Fixtures/golden-requests.json` and `Fixtures/anonymizer-sample.json` are written by the scripts in `tools/`, in pyinternetbox's environment (`uv sync` in a checkout at `../pyinternetbox`). CI fails if they're out of date:
 

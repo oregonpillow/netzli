@@ -68,7 +68,8 @@ extension DemoRouter {
     // MARK: - Devices on an access point (S7)
 
     /// The devices on an access point now, each like the fixture's first, with the access point's counters since the
-    /// device connected. The recording has no device on a guest access point: those are like a main one's.
+    /// device connected. A guest access point's are like the device in its recording (`IB4-00-guest.json`), whose
+    /// `DeviceType` is "Guest"; an access point without a recorded device uses a main one's.
     func stations(on name: String, call: RouterCall, traffic: DemoTraffic, at now: Date) -> JSONValue? {
         let recorded =
             fixture.entry(for: call)

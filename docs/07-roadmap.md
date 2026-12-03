@@ -167,7 +167,7 @@ The handful of Advanced settings (D3), behind Advanced mode. Nothing that 05 lea
 
 **After P4**
 
-- [x] **Guest Wi-Fi speeds** (04 › *Guest Wi-Fi*): the live speed, signal and link rate of each device on the guest Wi-Fi, from S7 for the guest access points, in the engine, on the screens and in the demo. A step of its own after P4, as the owner chose on 2026-12-01 (08). pyinternetbox's `wifi.station_stats` takes the access points' names since 0.4.0, and so does the kit. *2026-12-03: done. The engine reads S7 on every access point, the guest ones too: guest devices have their speed, signal and link rates in the list, *Top devices* and on their screen, in the demo too; a band's screen keeps to the main Wi-Fi. The stand-in for a device alone on the guest Wi-Fi is gone (08). Left: **[owner]** a device on the guest Wi-Fi while the agent reads and records S7, which answers H29 (08).*
+- [x] **Guest Wi-Fi speeds** (04 › *Guest Wi-Fi*): the live speed, signal and link rate of each device on the guest Wi-Fi, from S7 for the guest access points, in the engine, on the screens and in the demo. A step of its own after P4, as the owner chose on 2026-12-01 (08). pyinternetbox's `wifi.station_stats` takes the access points' names since 0.4.0, and so does the kit. *2026-12-03: done. The engine reads S7 on every access point, the guest ones too: guest devices have their speed, signal and link rates in the list, *Top devices* and on their screen, in the demo too; a band's screen keeps to the main Wi-Fi. The stand-in for a device alone on the guest Wi-Fi is gone (08). A device on the guest Wi-Fi answers S7 like one on the main Wi-Fi, recorded for the demo and the decoder tests (08 › H29, 2026-12-03).*
 
 ## P5 · Release
 
