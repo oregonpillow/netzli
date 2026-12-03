@@ -64,4 +64,40 @@ struct BackupTests {
         #expect(calls.contains("Scheduler:getCompleteSchedules"), "the devices' schedules")
         #expect(home.changes.failure == nil)
     }
+
+    @Test(
+        "A restore after which the router doesn't restart says nothing was restored, with or without its answer (08 › H28)",
+        arguments: [true, false])
+    func notRestarted(answered: Bool) async throws {
+        let home = try await ChangeTests.Household()
+        let router = home.router
+        // The file doesn't reach the router, which goes away for a moment but doesn't restart.
+        await home.connection.set(
+            outage: .init(endpoint: "/restore", reachesRouter: false, answered: answered, calls: 3))
+        let task = Task { await BackupSection.restore(DemoRouter.backup, name: "internetbox.cfg", on: router) }
+        #expect(await ChangeTests.yield { home.changes.question != nil })
+        home.changes.answer(true)
+        let problem = await task.value
+        #expect(problem?.title == "Nothing was restored")
+        #expect(problem?.message.hasPrefix("The router didn't restart") == true)
+        #expect(await home.connection.uploads == ["/restore"])
+    }
+
+    @Test("A restore that restarts the router, and one that's cancelled, show no problem")
+    func restarted() async throws {
+        let home = try await ChangeTests.Household()
+        let router = home.router
+        await home.connection.set(
+            outage: .init(endpoint: "/restore", reachesRouter: false, answered: false, calls: 3, restarts: true))
+        let cancelled = Task { await BackupSection.restore(DemoRouter.backup, name: "internetbox.cfg", on: router) }
+        #expect(await ChangeTests.yield { home.changes.question != nil })
+        home.changes.answer(false)
+        #expect(await cancelled.value == nil)
+
+        let restored = Task { await BackupSection.restore(DemoRouter.backup, name: "internetbox.cfg", on: router) }
+        #expect(await ChangeTests.yield { home.changes.question != nil })
+        home.changes.answer(true)
+        #expect(await restored.value == nil)
+        #expect(await home.connection.uploads == ["/restore"])
+    }
 }

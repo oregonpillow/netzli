@@ -2069,6 +2069,9 @@
     "The router didn't give a backup" : {
 
     },
+    "The router didn't restart, as it does after a restore. This can happen in the first few minutes after it starts: try again in a few minutes." : {
+
+    },
     "The router didn't say its serial number, so Netzli can't remember it." : {
 
     },

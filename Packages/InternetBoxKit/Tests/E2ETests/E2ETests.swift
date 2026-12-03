@@ -1065,6 +1065,13 @@ extension E2ETests {
         func backupAndRestore(_ target: Target) async throws {
             try await Router.with(target) { router in
                 let before = try #require(RebootInfo(json: try await router.box.nmc.rebootInfo().body).bootCounter)
+                var upTime = DeviceInfo(json: try await router.box.devices.info().body).upTime
+                // A minute after it had started, e.g. after the restart's test, the router took a restore without
+                // restarting (08 › H28), which the app reports. Here it gets its first 3 minutes.
+                if target == .router, let started = upTime, started < 180 {
+                    try await router.wait(.seconds(180 - started))
+                    upTime = DeviceInfo(json: try await router.box.devices.info().body).upTime
+                }
                 let rules = try await router.portForwards()
                 let dns = DeviceDNSServers.list(in: try await router.box.dns.user().body)
                 // The file holds the router's passwords: it's only compared, never printed or written.
@@ -1075,10 +1082,12 @@ extension E2ETests {
                 try await run {
                     let asked = router.now
                     func seconds() -> Int { Int(router.now.timeIntervalSince(asked).rounded()) }
+                    var upload = "its page said restore-success"
                     do {
                         try await router.box.nmc.restore(file)
                     } catch RouterError.unreachable(_) {
                         // The connection may go before the answer comes.
+                        upload = "the connection went before an answer"
                     }
                     let answeredRestore = seconds()
                     let gone = try await router.waitFor(timeout: 300, every: .seconds(1)) {
@@ -1115,8 +1124,9 @@ extension E2ETests {
                     if target == .router {
                         print(
                             """
-                            08 › H28, a restore, in seconds after sending the file: the router answered after \
-                            \(answeredRestore), was gone after \(wentAway), DeviceInfo:get answered after \(answered), \
+                            08 › H28, a restore, sent \(upTime.map(String.init) ?? "?") s after the router started, \
+                            in seconds after sending the file: the upload ended after \(answeredRestore) (\(upload)), \
+                            was gone after \(wentAway), DeviceInfo:get answered after \(answered), \
                             logging in worked after \(loginWorked). The shutdown's reason: \(reason ?? "none"). \
                             The backup was \(file.count) bytes.
                             """)

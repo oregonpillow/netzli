@@ -16,6 +16,8 @@ actor TestConnection: RouterConnection {
         var reachesRouter: Bool
         var answered: Bool
         var calls: Int
+        /// When it doesn't reach the demo: whether the router counts a start anyway, as after a restart.
+        var restarts = false
     }
 
     let base: DemoRouter
@@ -30,6 +32,8 @@ actor TestConnection: RouterConnection {
     private(set) var unanswered = 0
     /// The paths of the files sent, e.g. "/restore".
     private(set) var uploads: [String] = []
+    /// The starts counted by outages that restart, added to the demo's (`NMC/Reboot:get`).
+    private var starts: Int64 = 0
 
     init(_ base: DemoRouter) {
         self.base = base
@@ -51,16 +55,27 @@ actor TestConnection: RouterConnection {
         }
         if let outage, call.endpoint == outage.endpoint {
             down = outage.calls
+            if outage.restarts, !outage.reachesRouter { starts += 1 }
             let answer = outage.reachesRouter ? try await base.call(call) : RouterAnswer(json: ["status": true])
             guard outage.answered else { throw RouterError.unreachable(underlying: URLError(.networkConnectionLost)) }
             return answer
         }
-        guard !DemoRouter.isRead(call) else { return try await base.call(call) }
+        guard !DemoRouter.isRead(call) else { return counted(try await base.call(call), for: call) }
         changesRunning += 1
         mostChangesRunning = max(mostChangesRunning, changesRunning)
         defer { changesRunning -= 1 }
         try await Task.sleep(for: changeTime)
         return try await base.call(call)
+    }
+
+    /// The answer with the starts of the outages that restart added to its count.
+    private func counted(_ answer: RouterAnswer, for call: RouterCall) -> RouterAnswer {
+        guard starts > 0, call.endpoint == "NMC/Reboot:get", var json = answer.json.objectValue,
+            var status = json["status"]?.objectValue, let counter = status["BootCounter"]?.intValue
+        else { return answer }
+        status["BootCounter"] = .int(counter + starts)
+        json["status"] = .object(status)
+        return RouterAnswer(json: .object(json))
     }
 
     func download(path: String) async throws -> Data {
@@ -71,6 +86,7 @@ actor TestConnection: RouterConnection {
         uploads.append(path)
         if let outage, path == outage.endpoint {
             down = outage.calls
+            if outage.restarts, !outage.reachesRouter { starts += 1 }
             let answer =
                 outage.reachesRouter
                 ? try await base.upload(path: path, field: field, filename: filename, data: data)
@@ -530,13 +546,10 @@ struct ChangeTests {
         #expect(devices.allTimeLimits.value?["02:00:00:00:00:0E"]?.limit?.hasLimit == true)
     }
 
-    /// Advanced changes whose screens come later in P4: none since P4.3 (07 › P4.5).
-    static let laterInP4: Set<String> = []
-
     @Test("Every Everyday and Advanced change says what to read back, and the stores can read it")
     func readBack() throws {
         let changes = FunctionCatalog.functions.filter {
-            [.everyday, .advanced].contains($0.tier) && $0.changesSomething && !Self.laterInP4.contains($0.name)
+            [.everyday, .advanced].contains($0.tier) && $0.changesSomething
         }
         #expect(changes.count > 20)
         let arguments: [String: JSONValue] = ["mac": "02:00:00:00:00:06"]

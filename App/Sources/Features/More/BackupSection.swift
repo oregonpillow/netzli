@@ -78,7 +78,7 @@ struct BackupSection: View {
         }
     }
 
-    private struct Problem {
+    struct Problem: Equatable {
         var title: String
         var message: String
     }
@@ -121,7 +121,32 @@ struct BackupSection: View {
             problem = Problem(title: Self.notRestored, message: message)
             return
         }
-        await changes.perform(Self.restore(file, name: url.lastPathComponent))
+        problem = await Self.restore(file, name: url.lastPathComponent, on: router)
+    }
+
+    /// Restores the file (`restore(_:name:)`), then says if the router didn't restart: then it didn't restore the file
+    /// either. A minute after it had started, the router took a restore without restarting (08 › H28).
+    static func restore(_ file: Data, name: String, on router: RouterStore) async -> Problem? {
+        let before = await starts(on: router)
+        switch await router.changes.perform(restore(file, name: name)) {
+        case .done, .unconfirmed:
+            guard let before, let after = await starts(on: router), after <= before else { return nil }
+            return Problem(
+                title: notRestored,
+                message: String(
+                    localized:
+                        "The router didn't restart, as it does after a restore. This can happen in the first few minutes after it starts: try again in a few minutes."
+                ))
+        case .cancelled, .failed:
+            return nil
+        }
+    }
+
+    /// How many times the router has started (`nmc.reboot_info`), or nil if it can't be read.
+    private static func starts(on router: RouterStore) async -> Int64? {
+        let read = await router.read("nmc.reboot_info") { RebootInfo(json: try await $0.nmc.rebootInfo().body) }
+        guard case .value(let info) = read else { return nil }
+        return info.bootCounter
     }
 
     /// `nmc.restore`: it asks first, and restarts the router, which cuts every device off, this iPhone too (01 ›
