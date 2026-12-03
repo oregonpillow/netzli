@@ -2,7 +2,7 @@ import InternetBoxKit
 import SwiftUI
 
 /// More › Router (01): model, firmware, uptime, starts and why it last started, *Restart*, the lights and the
-/// temperatures. Backups (A) come with P4.
+/// temperatures, and in Advanced mode, backups.
 struct RouterView: View {
     @Environment(RouterStore.self) private var router
     @Environment(MoreStore.self) private var more
@@ -41,6 +41,8 @@ struct RouterView: View {
             Section {
                 RestartButton()
             }
+            BackupSection()
+                .advanced()
             HealthSection()
             if LightRow.shows(more.statusLight) || LightRow.shows(more.wifiLight) {
                 Section("Lights") {
@@ -238,6 +240,14 @@ struct LightRow: View {
 
 #Preview {
     DemoPreview {
+        NavigationStack {
+            RouterView()
+        }
+    }
+}
+
+#Preview("Advanced") {
+    DemoPreview(advanced: true) {
         NavigationStack {
             RouterView()
         }
