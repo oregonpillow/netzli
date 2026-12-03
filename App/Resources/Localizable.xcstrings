@@ -2018,9 +2018,6 @@
     "The first reading can take up to 2 minutes." : {
 
     },
-    "The guest Wi-Fi's traffic, from the router, every %lld s. It's the only device there." : {
-
-    },
     "The guest network has this name. Choose another one." : {
 
     },
@@ -2091,9 +2088,6 @@
 
     },
     "The router isn't answering. Trying again…" : {
-
-    },
-    "The router keeps no speeds for this device on the guest Wi-Fi." : {
 
     },
     "The router keeps port %@ for itself." : {
