@@ -83,10 +83,11 @@ struct SpeedFigures: View {
 /// "↓ 12.3 Mbit/s" over "↑ 1.2 Mbit/s", at the end of a row; nothing without a speed.
 struct SpeedLabel: View {
     var speed: Speed?
+    var alignment = HorizontalAlignment.trailing
 
     var body: some View {
         if let speed {
-            VStack(alignment: .trailing, spacing: 1) {
+            VStack(alignment: alignment, spacing: 1) {
                 Text(verbatim: "↓ \(Words.speed(speed.down))")
                 Text(verbatim: "↑ \(Words.speed(speed.up))")
             }
@@ -144,9 +145,18 @@ struct SpeedChart: View {
         }
         .chartLegend(isCompact ? .hidden : .automatic)
         .frame(height: height)
+        .chartTextSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Speed over time")
         .accessibilityValue(Self.summary(of: points))
+        .accessibilityChartDescriptor(
+            ChartDescription(
+                title: String(localized: "Speed over time"), summary: Self.summary(of: points),
+                valueTitle: String(localized: "Speed"), format: { Words.speed($0) },
+                lines: [
+                    .init(name: String(localized: "Download"), points: points.map { ($0.date, $0.value.down) }),
+                    .init(name: String(localized: "Upload"), points: points.map { ($0.date, $0.value.up) }),
+                ]))
     }
 
     static func domain(of points: [SpeedPoint]) -> ClosedRange<Date> {
@@ -165,7 +175,7 @@ struct SpeedChart: View {
 /// Readings over time, e.g. the load or a signal, as a line broken where the router doesn't say.
 struct ReadingChart: View {
     var points: [ChartPoint<Double>]
-    var label: LocalizedStringKey
+    var label: LocalizedStringResource
     var format: (Double) -> String
     var domain: ClosedRange<Double>?
     /// The times to show; by default those of the points.
@@ -215,9 +225,14 @@ struct ReadingChart: View {
             ChartTimes.marks(in: times ?? ChartTimes.domain(of: points.map(\.date)))
         }
         .frame(height: height)
+        .chartTextSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
         .accessibilityValue(points.last.map { format($0.value) } ?? "")
+        .accessibilityChartDescriptor(
+            ChartDescription(
+                title: String(localized: label), summary: nil, valueTitle: String(localized: label), format: format,
+                lines: [.init(name: String(localized: label), points: points.map { ($0.date, $0.value) })]))
     }
 
     /// From 0 to a little above the highest reading, so small changes don't look large.
@@ -229,34 +244,92 @@ struct ReadingChart: View {
     }
 }
 
+/// A chart for VoiceOver's *Chart details* and audio graph (01 › *Accessibility and languages*): its lines over time,
+/// with the times and values in words.
+struct ChartDescription: AXChartDescriptorRepresentable {
+    struct Line {
+        var name: String
+        var points: [(date: Date, value: Double)]
+    }
+
+    var title: String
+    var summary: String?
+    var valueTitle: String
+    var format: (Double) -> String
+    var lines: [Line]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let dates = lines.flatMap { $0.points.map(\.date) }
+        let start = dates.min() ?? .now
+        let length = max((dates.max() ?? start).timeIntervalSince(start), 1)
+        let values = lines.flatMap { $0.points.map(\.value) }
+        let low = min(values.min() ?? 0, 0)
+        let high = max(values.max() ?? 1, low + 1)
+        let time = AXNumericDataAxisDescriptor(
+            title: String(localized: "Time"), range: 0...length, gridlinePositions: []
+        ) { seconds in
+            start.addingTimeInterval(seconds).formatted(date: .omitted, time: .standard)
+        }
+        let value = AXNumericDataAxisDescriptor(
+            title: valueTitle, range: low...high, gridlinePositions: [], valueDescriptionProvider: format)
+        let series = lines.map { line in
+            AXDataSeriesDescriptor(
+                name: line.name, isContinuous: true,
+                dataPoints: line.points.map { AXDataPoint(x: $0.date.timeIntervalSince(start), y: $0.value) })
+        }
+        return AXChartDescriptor(
+            title: title, summary: summary, xAxis: time, yAxis: value, additionalAxes: [], series: series)
+    }
+}
+
 /// A device's icon, name and a line under it, with its speed at the end: in *Top devices* and on a band.
 struct LiveDeviceRow: View {
     var symbol: String
     var name: String
     var detail: String?
     var speed: Speed?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        // At the accessibility text sizes, the icon goes above the name and the speed under it: the text has the width,
+        // and nothing is cut.
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             Image(systemName: symbol)
                 .font(.title3)
                 .foregroundStyle(.tint)
-                .frame(width: 32)
+                .frame(width: isLarge ? nil : 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .lineLimit(1)
+                    .lineLimit(isLarge ? nil : 1)
                 if let detail {
                     Text(detail)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(isLarge ? nil : 2)
+                }
+                if isLarge {
+                    SpeedLabel(speed: speed, alignment: .leading)
                 }
             }
-            Spacer(minLength: 8)
-            SpeedLabel(speed: speed)
+            if !isLarge {
+                Spacer(minLength: 8)
+                SpeedLabel(speed: speed)
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension View {
+    /// A chart's axis labels and legend grow with the text size up to the largest size before the accessibility ones:
+    /// beyond, they'd cover each other in the chart's fixed height. VoiceOver reads the chart's summary instead, and
+    /// its audio graph (`ChartDescription`).
+    func chartTextSize() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 

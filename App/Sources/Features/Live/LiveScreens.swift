@@ -76,21 +76,27 @@ private struct UsageRow: View {
     var device: DeviceSummary
     var amount: UsageTotals.Amount
     var largest: Int64
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let counters = CounterSource.usageTotals.counters(amount)
+        // At the accessibility text sizes, the amounts go under the name, which then has the width.
+        let isLarge = dynamicTypeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 Image(systemName: DeviceIcons.symbol(for: device.type))
                     .foregroundStyle(.tint)
-                    .frame(width: 28)
+                    .frame(width: isLarge ? nil : 28)
                     .accessibilityHidden(true)
                 Text(DeviceRow.name(device))
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                Text(Words.amounts(amount))
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .lineLimit(isLarge ? nil : 1)
+                if !isLarge {
+                    Spacer(minLength: 8)
+                    amounts
+                }
+            }
+            if isLarge {
+                amounts
             }
             Chart {
                 BarMark(xStart: .value("Start", 0), xEnd: .value("Downloaded", Double(counters.down)))
@@ -112,6 +118,12 @@ private struct UsageRow: View {
         .accessibilityLabel(DeviceRow.name(device))
         .accessibilityValue(Words.spokenAmounts(amount))
     }
+
+    private var amounts: some View {
+        Text(Words.amounts(amount))
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+    }
 }
 
 /// The devices on a band of the main Wi-Fi, with their speeds, signal and link rate (01 › Live).
@@ -119,6 +131,7 @@ struct BandView: View {
     let band: WiFiBand
     @Environment(LiveStore.self) private var live
     @Environment(DevicesStore.self) private var devices
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let snapshot = live.snapshot
@@ -150,7 +163,8 @@ struct BandView: View {
                         LiveDeviceRow(
                             symbol: DeviceIcons.symbol(for: devices.device(mac)?.type),
                             name: devices.device(mac).map(DeviceRow.name) ?? mac,
-                            detail: Self.details(item.station.stats), speed: item.speed)
+                            detail: Self.details(item.station.stats, whole: !dynamicTypeSize.isAccessibilitySize),
+                            speed: item.speed)
                     }
                 }
             } header: {
@@ -165,14 +179,16 @@ struct BandView: View {
     }
 
     /// "Excellent signal · Link 600 Mbit/s": the signal, and the link's rate towards the device. A line breaks only
-    /// between the two.
-    static func details(_ stats: StationStats) -> String {
+    /// between the two, after the dot; with `whole` false, as at the accessibility text sizes where neither fits a
+    /// line, inside them too.
+    static func details(_ stats: StationStats, whole: Bool = true) -> String {
         var parts: [String] = []
         if let quality = stats.signalQuality { parts.append(String(localized: "\(Words.signal(quality)) signal")) }
         if let rate = stats.downlinkRateKbps, rate > 0 {
             parts.append(String(localized: "Link \(Words.bitRate(kbps: rate))"))
         }
-        return parts.map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: " · ")
+        return parts.map { whole ? $0.replacingOccurrences(of: " ", with: "\u{00A0}") : $0 }
+            .joined(separator: "\u{00A0}· ")
     }
 }
 

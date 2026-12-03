@@ -40,7 +40,7 @@ struct DevicesView: View {
                         DeviceRow(device: nil, badges: [])
                     }
                 }
-                .redacted(reason: .placeholder)
+                .placeholder()
             }
             if !connected.isEmpty {
                 Section("Connected") {
@@ -159,42 +159,63 @@ struct DeviceRow: View {
     /// Its download speed now, in bit/s, if the router measures it.
     var download: Double?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 12) {
+        // At the accessibility text sizes, nothing is cut: the icon, the name, the marks and the speed each get a line.
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             Image(systemName: DeviceIcons.symbol(for: device?.type))
                 .font(.title2)
                 .foregroundStyle(device?.isConnected == false ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
-                .frame(width: 36)
+                .frame(width: isLarge ? nil : 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                // The speed or "Blocked" ends the first line, as a date does in Mail, so the second has the width.
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if isLarge {
                     Text(device.map(Self.name) ?? "Device name")
-                        .lineLimit(1)
-                    if badges.contains(.thisDevice) {
-                        Badge("This iPhone")
-                    }
-                    if badges.contains(.new) {
-                        Badge("New", tint: .green)
-                    }
-                    Spacer(minLength: 0)
-                    if badges.contains(.blocked) {
-                        Badge("Blocked", tint: .orange)
-                    } else if let download {
-                        Text(verbatim: "↓ \(Words.speed(download))")
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                            .accessibilityLabel(String(localized: "Download \(Words.speed(download))"))
+                    marks
+                    end
+                } else {
+                    // The speed or "Blocked" ends the first line, as a date does in Mail, so the second has the width.
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(device.map(Self.name) ?? "Device name")
+                            .lineLimit(1)
+                        marks
+                        Spacer(minLength: 0)
+                        end
                     }
                 }
                 Text(device.map { Words.connection(of: $0) } ?? "Wi-Fi 5 GHz · Excellent signal")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(isLarge ? nil : 1)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var marks: some View {
+        if badges.contains(.thisDevice) {
+            Badge("This iPhone")
+        }
+        if badges.contains(.new) {
+            Badge("New", tint: .green)
+        }
+    }
+
+    /// "Blocked", or the speed.
+    @ViewBuilder private var end: some View {
+        if badges.contains(.blocked) {
+            Badge("Blocked", tint: .orange)
+        } else if let download {
+            Text(verbatim: "↓ \(Words.speed(download))")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .accessibilityLabel(String(localized: "Download \(Words.speed(download))"))
+        }
     }
 
     /// The device's name, or its MAC address if it has none.

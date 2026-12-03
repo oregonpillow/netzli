@@ -18,7 +18,7 @@ struct BlockingView: View {
                         BlockingRow(blocking: .placeholder)
                     }
                 }
-                .redacted(reason: .placeholder)
+                .placeholder()
             }
             section("On", all.filter(\.isOn))
             section("Off", all.filter { !$0.isOn })
@@ -126,7 +126,7 @@ struct AddBlockedDeviceSheet: View {
                         DeviceRow(device: nil, badges: [])
                     }
                 }
-                .redacted(reason: .placeholder)
+                .placeholder()
             }
             if !connected.isEmpty {
                 Section("Connected") {
