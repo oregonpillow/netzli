@@ -133,9 +133,11 @@ Some answers contain JSON as a string inside the JSON, e.g. the speed test's: `"
 
 ## Files
 
-**Backup** (`nmc.backup`): `GET /backup?context=<contextID>`, with the session's headers and cookie. The answer is the configuration file. It contains secrets, so it goes straight to the share sheet or Files and isn't kept.
+**Backup** (`nmc.backup`): `GET /backup?context=<contextID>`, with the session's headers and cookie. The answer is the configuration file: base 64 text, in lines. It contains the router's passwords, so it goes straight to Files' save dialog, after Face ID or the passcode, and isn't kept. The router keeps the dates of its last two backups.
 
-**Restore** (`nmc.restore`): `POST /restore` as `multipart/form-data`, with the field `context` (the context ID) **first**, then the file in the field `restore`, named `internetbox.cfg`, type `application/octet-stream`. The answer is an HTML page: it worked if it contains `restore-success`. The router then restarts. 200 s timeout for both.
+**Restore** (`nmc.restore`): `POST /restore` as `multipart/form-data`, with the field `context` (the context ID) **first**, then the file in the field `restore`, named `internetbox.cfg`, type `application/octet-stream`. The answer is an HTML page: it worked if it contains `restore-success`, which the page passes to the web UI (`parent.fire('sah:models:System:state', 'restore-success')`). The web UI counts any other state as a failure, and so does the kit (`unexpectedAnswer`, as pyinternetbox's ValueError). The router then restarts. 200 s timeout for both.
+
+Before sending, the file is checked as pyinternetbox's `_read_backup` checks it, and nothing is sent if it isn't a backup: "\r\n" becomes "\n", as files saved on Windows have them, and without its whitespace it must be base 64 as Python's `b64decode(validate=True)` takes it, and not empty: only base 64's letters, at most two "=" at the end, in groups of 4. Apple's decoder takes more, e.g. "TmV0emxp=", so the kit checks the letters itself. How long the router takes to restart after a restore, and whether the settings and the password come back as they were: 08 › H28.
 
 ## Event channels
 
