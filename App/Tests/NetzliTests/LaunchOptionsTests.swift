@@ -11,7 +11,7 @@ struct LaunchOptionsTests {
         #expect(!LaunchOptions(arguments: ["-demo"]).isDemo, "the first argument is the app itself")
     }
 
-    @Test("-reset, -advanced, and the demo's faults")
+    @Test("-reset, -advanced, and the demo's faults and delay")
     func flags() {
         let launch = LaunchOptions(arguments: [
             "Netzli", "-reset", "-advanced", "-demoFail", "Devices:get", "-demoFail", "NMC:getWANStatus",
@@ -22,6 +22,9 @@ struct LaunchOptionsTests {
             launch.faults
                 == DemoFaults(failing: ["Devices:get", "NMC:getWANStatus"], missing: ["LED"], empty: ["ToD:listMST"]))
         #expect(LaunchOptions(arguments: ["Netzli", "-demoFail"]).faults.isEmpty, "a flag without its value")
+        let slow = LaunchOptions(arguments: ["Netzli", "-demoDelay", "2"]).faults
+        #expect(slow == DemoFaults(changeDelay: 2) && !slow.isEmpty)
+        #expect(LaunchOptions(arguments: ["Netzli", "-demoDelay", "soon"]).faults.isEmpty)
     }
 
     @Test("Unit tests run inside the app, UI tests don't")
