@@ -530,13 +530,10 @@ struct ChangeTests {
         #expect(devices.allTimeLimits.value?["02:00:00:00:00:0E"]?.limit?.hasLimit == true)
     }
 
-    /// Advanced changes whose screens come later in P4: none since P4.3 (07 › P4.5).
-    static let laterInP4: Set<String> = []
-
     @Test("Every Everyday and Advanced change says what to read back, and the stores can read it")
     func readBack() throws {
         let changes = FunctionCatalog.functions.filter {
-            [.everyday, .advanced].contains($0.tier) && $0.changesSomething && !Self.laterInP4.contains($0.name)
+            [.everyday, .advanced].contains($0.tier) && $0.changesSomething
         }
         #expect(changes.count > 20)
         let arguments: [String: JSONValue] = ["mac": "02:00:00:00:00:06"]

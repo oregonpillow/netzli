@@ -96,10 +96,6 @@ enum GoldenRequests {
 
 @Suite("Golden requests")
 struct GoldenRequestTests {
-    /// The catalog's functions that `FunctionRegistry` doesn't have yet. Until P4 this list may shrink but never grow;
-    /// in P4 it must become empty (07 › P0.9). Take a function off it in the change that registers it.
-    static let notYetRegistered: Set<String> = []
-
     @Test("Same requests as pyinternetbox", arguments: GoldenRequests.registered)
     func sameRequests(_ golden: GoldenCase) async throws {
         let connection = ScriptedConnection(steps: golden.steps)
@@ -168,14 +164,14 @@ struct GoldenRequestTests {
         #expect(GoldenRequests.document["pyinternetbox"]?.stringValue?.count == 40, "pyinternetbox's commit")
     }
 
-    @Test("The registry has the catalog's functions, except those not registered yet")
+    /// Strict since P4.5 (07): every function of 05 that's in the app is ported, and nothing else.
+    @Test("The registry has exactly the catalog's functions")
     func registryMatchesCatalog() {
         let catalog = Set(FunctionCatalog.functions.map(\.name))
         let registered = FunctionRegistry.names
         #expect(registered.subtracting(catalog).sorted() == [], "registered, but not in the catalog")
         #expect(
-            catalog.subtracting(registered).sorted() == Self.notYetRegistered.sorted(),
-            "Update notYetRegistered: take off the functions you registered.")
+            catalog.subtracting(registered).sorted() == [], "in the catalog, but not registered")
     }
 
     @Test("Arguments a function doesn't have are an input error")
