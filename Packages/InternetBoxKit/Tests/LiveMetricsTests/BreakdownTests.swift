@@ -153,7 +153,7 @@ struct DeviceSpeedTests {
         return port
     }
 
-    @Test("Wi-Fi devices on the main networks, and wired devices alone on their port; not shared ports")
+    @Test("Wi-Fi devices, and wired devices alone on their port; not shared ports")
     func speeds() throws {
         var snapshot = LiveSnapshot()
         snapshot.ports["ETH3"] = Self.port(["AA:00:00:00:00:03", "AA:00:00:00:00:99"], mbps: 8)
@@ -164,7 +164,7 @@ struct DeviceSpeedTests {
         snapshot.stations["AA:00:00:00:00:01"]?.traffic = BreakdownTests.accessPoint(kbps: 500, at: [50, 55, 60])
         let devices = [
             Self.device("AA:00:00:00:00:01", interface: "wl0"),
-            // Alone on the guest Wi-Fi, whose access points weren't read.
+            // On the guest Wi-Fi, but its access point hasn't listed it yet.
             Self.device("aa:00:00:00:00:02", interface: "wlguest2"),
             // The other device behind ETH3 isn't connected: this one is alone there.
             Self.device("AA:00:00:00:00:03", interface: "ETH3"),
@@ -183,27 +183,25 @@ struct DeviceSpeedTests {
         #expect(snapshot.devices(behind: "ETH9", connected: nil).isEmpty)
     }
 
-    @Test("A device alone on the guest Wi-Fi has the guest Wi-Fi's speed, in the list and in Top devices; not two")
-    func guest() {
+    @Test("A device on the guest Wi-Fi has its own speed (S7), in the list and in Top devices")
+    func guest() throws {
         var snapshot = LiveSnapshot()
         snapshot.accessPoints = BreakdownTests.accessPoints
         snapshot.interfaces["wlguest2"] = BreakdownTests.accessPoint(kbps: 2_000, at: [50, 55, 60])
+        let stats = try #require(StationStats(json: ["MACAddress": "AA:00:00:00:00:02", "TxBytes": 0, "RxBytes": 0]))
+        snapshot.stations["AA:00:00:00:00:02"] = LiveSnapshot.Station(
+            accessPoint: "wlguest2", band: .twoPointFourGHz, stats: stats, lastSeen: BreakdownTests.date(60))
+        snapshot.stations["AA:00:00:00:00:02"]?.traffic = BreakdownTests.accessPoint(kbps: 500, at: [50, 55, 60])
         let devices = [
-            Self.device("AA:00:00:00:00:01", interface: "wl0"),
             Self.device("aa:00:00:00:00:02", interface: "wlguest2"),
-            Self.device("AA:00:00:00:00:06", interface: "wlguest2", connected: false),
+            Self.device("AA:00:00:00:00:07", interface: "wlguest2"),
         ]
         let now = BreakdownTests.date(60)
-        let speed = Speed(down: 2_000_000, up: 1_000)
-        #expect(snapshot.guestSpeed(now: now) == speed)
+        let speed = Speed(down: 500_000, up: 1_000)
         #expect(snapshot.speeds(of: devices, now: now) == ["AA:00:00:00:00:02": speed])
-        let alone = DeviceList.aloneOnGuestWiFi(devices)
-        #expect(snapshot.topUsers(now: now, aloneOnGuestWiFi: alone).map(\.user) == [.guest(mac: "AA:00:00:00:00:02")])
-        #expect(snapshot.guestSpeeds(now: now, step: 5).map(\.value) == [speed, speed, speed])
-
-        // Another device joins the guest Wi-Fi: the router can't tell their traffic apart.
-        let joined = devices + [Self.device("AA:00:00:00:00:07", interface: "wlguest2")]
-        #expect(DeviceList.aloneOnGuestWiFi(joined) == nil)
-        #expect(snapshot.speeds(of: joined, now: now).isEmpty)
+        #expect(snapshot.topUsers(now: now).map(\.user) == [.wifi(mac: "AA:00:00:00:00:02")])
+        #expect(snapshot.isOnGuestWiFi(try #require(snapshot.station("AA:00:00:00:00:02"))))
+        // The guest Wi-Fi's total stays its access points' (S3).
+        #expect(snapshot.guestSpeed(now: now) == Speed(down: 2_000_000, up: 1_000))
     }
 }

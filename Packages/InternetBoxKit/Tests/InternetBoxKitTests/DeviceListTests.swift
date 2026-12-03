@@ -84,19 +84,6 @@ struct DeviceListTests {
         #expect(DeviceList.thisDevice(in: Self.devices, address: nil, remembered: "AA:BB:CC:00:00:99") == nil)
     }
 
-    @Test("Alone on the guest Wi-Fi: the only connected device there")
-    func aloneOnGuestWiFi() {
-        #expect(DeviceList.aloneOnGuestWiFi(Self.devices) == "AA:BB:CC:00:00:03")
-        let visitor = Self.device("Visitor", mac: "aa:bb:cc:00:00:06", interface: "wlguest2")
-        #expect(DeviceList.aloneOnGuestWiFi(Self.devices + [visitor]) == nil)
-        // A device that left the guest Wi-Fi doesn't count.
-        var left = visitor
-        left.isConnected = false
-        #expect(DeviceList.aloneOnGuestWiFi(Self.devices + [left]) == "AA:BB:CC:00:00:03")
-        #expect(DeviceList.aloneOnGuestWiFi([visitor]) == "AA:BB:CC:00:00:06", "in upper case, like the router's lists")
-        #expect(DeviceList.aloneOnGuestWiFi(Self.devices.filter { !$0.isOnGuestWiFi }) == nil)
-    }
-
     @Test("Share Wi-Fi: the QR code's text, escaped")
     func qrCode() {
         #expect(
