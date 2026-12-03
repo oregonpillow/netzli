@@ -116,16 +116,33 @@ public actor DemoRouter: RouterConnection {
         throw entry.error?.routerError ?? RouterError.notAvailable(call.method)
     }
 
+    /// A made-up backup, base 64 text like the router's, which only the demo restores.
+    public static let backup = Data(
+        (Data("Netzli demo: the Müllers' router settings. Not a real configuration backup.".utf8)
+            .base64EncodedString(options: [.lineLength64Characters, .endLineWithLineFeed]) + "\n").utf8)
+
+    /// The backup (`backup`); other files aren't available.
     public func download(path: String) async throws -> Data {
         requests.append(.download(path: path))
         try checkAnswering()
-        throw RouterError.notAvailable("The demo has no files.")
+        guard path == "/backup" else { throw RouterError.notAvailable("The demo has no file \(path).") }
+        return Self.backup
     }
 
+    /// A restore: the router's page for a file that's base 64 text, as the kit checks it, then a restart; for another
+    /// file, a page without "restore-success", which the web page counts as a failure. The demo keeps its settings,
+    /// whatever the file.
     public func upload(path: String, field: String, filename: String, data: Data) async throws -> String {
         requests.append(.upload(path: path, field: field, filename: filename, data: data))
         try checkAnswering()
-        throw RouterError.notAvailable("The demo has no files.")
+        guard path == "/restore", field == "restore" else {
+            throw RouterError.notAvailable("The demo can't take a file at \(path).")
+        }
+        guard (try? InternetBox.NMC.checkedBackup(data)) != nil else {
+            return "<script>parent.fire('sah:models:System:state', 'restore-error');</script>"
+        }
+        _ = restart(reason: "Netzli", at: clock())
+        return "<script>parent.fire('sah:models:System:state', 'restore-success');</script>"
     }
 
     /// Throws as for a router that can't be reached while it restarts.
