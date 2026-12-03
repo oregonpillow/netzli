@@ -67,10 +67,13 @@ extension DemoRouter {
 
     // MARK: - Devices on an access point (S7)
 
-    /// The devices on a main access point now, each like the fixture's first, with the access point's counters since
-    /// the device connected.
+    /// The devices on an access point now, each like the fixture's first, with the access point's counters since the
+    /// device connected. The recording has no device on a guest access point: those are like a main one's.
     func stations(on name: String, call: RouterCall, traffic: DemoTraffic, at now: Date) -> JSONValue? {
-        guard let template = fixture.entry(for: call)?.answer?["status"]?[0]?.objectValue else { return nil }
+        let recorded =
+            fixture.entry(for: call)
+            ?? fixture.entries.first { $0.function == "wifi.station_stats" && $0.answer?["status"]?[0] != nil }
+        guard let template = recorded?.answer?["status"]?[0]?.objectValue else { return nil }
         let stations = traffic.devices.filter { $0.place == name }.map { device -> JSONValue in
             var station = template
             let bytes = traffic.bytesSinceConnecting(device, at: now)
