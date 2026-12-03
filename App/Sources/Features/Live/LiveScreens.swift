@@ -124,12 +124,15 @@ struct BandView: View {
         let snapshot = live.snapshot
         let now = Date.now
         let total = snapshot.breakdown(now: now).first { $0.part == .wifi(band) }?.speed
-        let stations = snapshot.stations.values.filter { $0.band == band && $0.stats.isActive }
-            .map { (station: $0, speed: $0.traffic.currentSpeed(now: now)) }
-            .sorted {
-                (($0.speed?.down ?? -1) + ($0.speed?.up ?? 0), $1.station.stats.mac)
-                    > (($1.speed?.down ?? -1) + ($1.speed?.up ?? 0), $0.station.stats.mac)
-            }
+        // The band's main Wi-Fi, as its total: the guest Wi-Fi is a part of its own (04 › What each view uses).
+        let stations = snapshot.stations.values.filter {
+            $0.band == band && $0.stats.isActive && !snapshot.isOnGuestWiFi($0)
+        }
+        .map { (station: $0, speed: $0.traffic.currentSpeed(now: now)) }
+        .sorted {
+            (($0.speed?.down ?? -1) + ($0.speed?.up ?? 0), $1.station.stats.mac)
+                > (($1.speed?.down ?? -1) + ($1.speed?.up ?? 0), $0.station.stats.mac)
+        }
         List {
             Section {
                 SpeedFigures(speed: total)

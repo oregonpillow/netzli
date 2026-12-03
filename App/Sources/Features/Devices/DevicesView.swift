@@ -89,8 +89,7 @@ struct DevicesView: View {
         .onChange(of: app.navigator.tab, initial: true) { _, tab in
             if tab == .devices { devices.listAppeared() }
         }
-        .watchLive(
-            devices.aloneOnGuestWiFi == nil ? [.wifiDevices, .ports] : [.wifiDevices, .ports, .guestNetwork])
+        .watchLive([.wifiDevices, .ports])
     }
 
     private func row(_ device: DeviceSummary, blocked: Set<String>, speed: Speed? = nil) -> some View {

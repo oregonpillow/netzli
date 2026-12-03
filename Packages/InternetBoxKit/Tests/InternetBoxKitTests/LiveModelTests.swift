@@ -82,6 +82,25 @@ struct LiveModelTests {
         #expect(StationStats(json: ["MACAddress": "aa:bb:cc:dd:ee:ff"])?.mac == "AA:BB:CC:DD:EE:FF")
     }
 
+    @Test("A device on the guest Wi-Fi: the same fields as on the main Wi-Fi (08 › H29)")
+    func guestStation() async throws {
+        let box = try RecordedAnswerTests.box()
+        let guests = StationStats.list(in: try await box.wifi.stationStats(accessPoint: "wlguest2").body)
+        let phone = try #require(guests.first)
+        #expect(guests.count == 1)
+        #expect(phone.mac == "02:00:00:00:00:01")
+        #expect(phone.isActive)
+        #expect(phone.downlinkRateKbps == 216_660)
+        #expect(phone.uplinkRateKbps == 229_410)
+        #expect(phone.signalDBm == -58)
+        #expect(phone.signalQuality == .good)
+        #expect(phone.standard == "ax")
+        #expect(phone.channelWidth == "20MHz")
+        #expect(phone.connectedSeconds == 264)
+        #expect(phone.txBytes == 70_116)
+        #expect(phone.rxBytes == 166_081)
+    }
+
     @Test("Access point names, and radios by number")
     func numbers() {
         #expect(InternetBox.WiFi.isAccessPointName("wl0"))

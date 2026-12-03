@@ -170,12 +170,12 @@ struct DemoTrafficTests {
             .device(mac: Self.visitor, connection: .wifi(band: .twoPointFourGHz, guest: true)),
         ])
         let listener = Task { for await _ in stream {} }
-        // Internet, networks, guest networks, Wi-Fi devices, ports, ETH3's and ETH4's history, temperatures, the
-        // visitor's history, and the event poll.
-        #expect(await eventually { clock.sleeping == 10 }, "\(clock.sleeping) sleeping")
+        // Internet, networks, guest networks, Wi-Fi devices, ports, ETH3's and ETH4's history, temperatures, and the
+        // event poll.
+        #expect(await eventually { clock.sleeping == 9 }, "\(clock.sleeping) sleeping")
         for _ in 0..<10 {
             clock.advance(by: .seconds(2))
-            #expect(await eventually { clock.sleeping == 10 }, "\(clock.sleeping) sleeping")
+            #expect(await eventually { clock.sleeping == 9 }, "\(clock.sleeping) sleeping")
         }
         let now = Self.start.addingTimeInterval(clock.seconds)
         let snapshot = await engine.snapshot
@@ -200,17 +200,17 @@ struct DemoTrafficTests {
         let phone = try #require(snapshot.device(Self.phone))
         #expect(phone.traffic.runs.map(\.isHistory) == [true, false])
         #expect(phone.signal.points.count > 100)
-        // Like the Internet Box 4, the demo keeps no log for a device on the guest Wi-Fi (08 › H11).
-        #expect(snapshot.hasNoSamples(Self.visitor))
-        #expect(!snapshot.hasNoSamples(Self.phone))
-        // The visitor is alone there, so it has the guest Wi-Fi's speed: its own traffic.
+        // Like the Internet Box 4, the demo keeps no log for a device on the guest Wi-Fi (08 › H11), but its access
+        // point lists it (S7): the visitor's speed is its own, and alone there, the guest Wi-Fi's.
+        let visitorTraffic = try #require(snapshot.device(Self.visitor)?.traffic)
+        #expect(visitorTraffic.runs.map(\.isHistory) == [false])
         let list = try await box.devices.summary()
-        #expect(DeviceList.aloneOnGuestWiFi(list) == Self.visitor)
         let visitor = try #require(snapshot.speeds(of: list, now: now)[Self.visitor])
-        #expect(visitor == snapshot.guestSpeed(now: now))
         #expect(visitor.down > visitor.up && visitor.up > 0)
-        let users = snapshot.topUsers(now: now, aloneOnGuestWiFi: Self.visitor)
-        #expect(users.contains { $0.user == .guest(mac: Self.visitor) })
+        let guestWiFi = try #require(snapshot.guestSpeed(now: now))
+        #expect(abs(visitor.down - guestWiFi.down) < 1 && abs(visitor.up - guestWiFi.up) < 1)
+        #expect(snapshot.station(Self.visitor).map(snapshot.isOnGuestWiFi) == true)
+        #expect(snapshot.topUsers(now: now).contains { $0.user == .wifi(mac: Self.visitor) })
         #expect(snapshot.load.points.count >= 4)
         #expect(snapshot.temperatures?.isEmpty == false)
 

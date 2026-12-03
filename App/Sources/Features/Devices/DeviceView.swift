@@ -76,14 +76,12 @@ struct DeviceView: View {
     }
 
     /// What *Now* shows (04 › What each view uses): the device; for a wired one, the port's devices, to tell whether
-    /// it's alone there; for one alone on the guest Wi-Fi, the guest Wi-Fi's traffic.
+    /// it's alone there.
     private var topics: Set<LiveTopic> {
         guard let device = devices.device(mac), device.isConnected, let connection = device.connection else {
             return []
         }
         switch connection {
-        case .wifi(_, guest: true) where devices.aloneOnGuestWiFi == mac.uppercased():
-            return [.device(mac: mac, connection: connection), .guestNetwork]
         case .wifi: return [.device(mac: mac, connection: connection)]
         case .ethernet: return [.device(mac: mac, connection: connection), .ports]
         case .other: return []
@@ -215,8 +213,8 @@ private struct Header: View {
 }
 
 /// A connected device now (01 › Devices, *Now*). On Wi-Fi: its speed with the router's last ~25 minutes, extended
-/// live, and its signal; the link's rates from its access point (S7), not on the guest Wi-Fi (04 › Guest Wi-Fi), where
-/// the router keeps no speeds, so a device alone there has the guest Wi-Fi's. Wired: its port, and the port's traffic
+/// live, and its signal; the link's rates from its access point (S7). On the guest Wi-Fi the same, but the router keeps
+/// no history, so the chart starts when the screen opened (04 › Guest Wi-Fi). Wired: its port, and the port's traffic
 /// if it's alone there.
 private struct NowSection: View {
     var device: DeviceSummary
@@ -228,23 +226,13 @@ private struct NowSection: View {
         let now = Date.now
         let mac = device.mac ?? ""
         switch device.connection {
-        case .wifi(_, let guest):
+        case .wifi:
             let watched = snapshot.device(mac)
-            let station = guest ? nil : snapshot.station(mac)
-            // 08 › H11: the router keeps no history for guest devices; a router that does is used first.
-            let hasLog = watched?.traffic.isEmpty == false && !snapshot.hasNoSamples(mac)
-            let alone = guest && !hasLog && devices.aloneOnGuestWiFi == mac.uppercased()
-            let noSpeeds = guest && !alone && snapshot.hasNoSamples(mac)
+            let station = snapshot.station(mac)
             Section {
-                if alone {
-                    SpeedFigures(speed: snapshot.guestSpeed(now: now))
-                        .accessibilityIdentifier("deviceSpeed")
-                    SpeedChart(points: snapshot.guestSpeeds(now: now, step: snapshot.pace.networksInterval))
-                } else if !noSpeeds {
-                    SpeedFigures(speed: watched?.traffic.currentSpeed(now: now))
-                        .accessibilityIdentifier("deviceSpeed")
-                    SpeedChart(points: watched?.traffic.speeds() ?? [])
-                }
+                SpeedFigures(speed: watched?.traffic.currentSpeed(now: now))
+                    .accessibilityIdentifier("deviceSpeed")
+                SpeedChart(points: watched?.traffic.speeds() ?? [])
                 SignalRows(device: device, station: station, signal: watched?.signal)
                 if let station {
                     LinkRows(stats: station.stats)
@@ -261,16 +249,7 @@ private struct NowSection: View {
             } header: {
                 Text("Now")
             } footer: {
-                if alone {
-                    let seconds = Int(snapshot.pace.networksInterval.rounded())
-                    Text("The guest Wi-Fi's traffic, from the router, every \(seconds) s. It's the only device there.")
-                } else if noSpeeds {
-                    Text("The router keeps no speeds for this device on the guest Wi-Fi.")
-                } else if guest {
-                    Text("From the router, every 15 s.")
-                } else {
-                    Text(Words.liveEvery(snapshot.pace.stationsInterval))
-                }
+                Text(Words.liveEvery(snapshot.pace.stationsInterval))
             }
         case .ethernet(let port):
             let connected = devices.connectedMACs

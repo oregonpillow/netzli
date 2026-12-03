@@ -267,15 +267,15 @@ private struct BreakdownRow: View {
     }
 }
 
-/// The devices and ports using the network most right now (01 › Live, *Top devices*): Wi-Fi devices on the main
-/// networks, the device alone on the guest Wi-Fi, and ports, named after their device when it's alone there.
+/// The devices and ports using the network most right now (01 › Live, *Top devices*): Wi-Fi devices, the guest Wi-Fi's
+/// too, and ports, named after their device when it's alone there.
 private struct TopDevicesSection: View {
     @Environment(LiveStore.self) private var live
     @Environment(DevicesStore.self) private var devices
 
     var body: some View {
         let snapshot = live.snapshot
-        let users = Array(snapshot.topUsers(now: .now, aloneOnGuestWiFi: devices.aloneOnGuestWiFi).prefix(10))
+        let users = Array(snapshot.topUsers(now: .now).prefix(10))
         let connected = devices.connectedMACs
         let shared = users.contains { item in
             if case .port(let name) = item.user {
@@ -294,14 +294,7 @@ private struct TopDevicesSection: View {
                     NavigationLink(value: Route.device(mac)) {
                         LiveDeviceRow(
                             symbol: DeviceIcons.symbol(for: devices.device(mac)?.type), name: name(of: mac),
-                            detail: snapshot.station(mac)?.band.map { String(localized: "Wi-Fi \(Words.band($0))") },
-                            speed: item.speed)
-                    }
-                case .guest(let mac):
-                    NavigationLink(value: Route.device(mac)) {
-                        LiveDeviceRow(
-                            symbol: DeviceIcons.symbol(for: devices.device(mac)?.type), name: name(of: mac),
-                            detail: String(localized: "Guest Wi-Fi"), speed: item.speed)
+                            detail: detail(snapshot.station(mac), in: snapshot), speed: item.speed)
                     }
                 case .port(let port):
                     PortRow(
@@ -319,6 +312,13 @@ private struct TopDevicesSection: View {
 
     private func name(of mac: String) -> String {
         devices.device(mac).map(DeviceRow.name) ?? mac
+    }
+
+    /// "Guest Wi-Fi", or the main Wi-Fi's band.
+    private func detail(_ station: LiveSnapshot.Station?, in snapshot: LiveSnapshot) -> String? {
+        guard let station else { return nil }
+        if snapshot.isOnGuestWiFi(station) { return String(localized: "Guest Wi-Fi") }
+        return station.band.map { String(localized: "Wi-Fi \(Words.band($0))") }
     }
 }
 

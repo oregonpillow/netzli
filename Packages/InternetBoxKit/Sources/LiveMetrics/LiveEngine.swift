@@ -16,12 +16,10 @@ public actor LiveEngine {
         case networks
         /// S3 of the guest access points.
         case guestNetworks
-        /// S7.
+        /// S7, on every access point.
         case stations
         /// S6 once: then S7 adds the device's samples.
         case deviceHistory(String)
-        /// S6 every 15 s, for a device on guest Wi-Fi.
-        case guestDeviceHistory(String)
         /// S14.
         case portLinks
         /// S5.
@@ -41,7 +39,6 @@ public actor LiveEngine {
             switch self {
             case .internet: .internetCounters
             case .internetHistory: .internetHistory
-            case .guestDeviceHistory(let mac): .deviceHistory(mac)
             case .portHistory(let port): .portHistory(port)
             case .events: .events
             case .temperatures: .temperatures
@@ -193,8 +190,6 @@ public actor LiveEngine {
                 if !topics.contains(.internet) { jobs.insert(.internetHistory) }
             case .networks:
                 jobs.formUnion([.networks, .guestNetworks])
-            case .guestNetwork:
-                jobs.insert(.guestNetworks)
             case .wifiDevices:
                 jobs.insert(.stations)
             case .ports:
@@ -202,8 +197,7 @@ public actor LiveEngine {
                 jobs.formUnion(portsWithLink.map(Job.portHistory))
             case .device(let mac, let connection):
                 switch connection {
-                case .wifi(_, guest: false): jobs.formUnion([.deviceHistory(mac), .stations])
-                case .wifi(_, guest: true): jobs.insert(.guestDeviceHistory(mac))
+                case .wifi: jobs.formUnion([.deviceHistory(mac), .stations])
                 case .ethernet(let port): jobs.insert(.portHistory(port))
                 case .other: break
                 }
@@ -341,7 +335,7 @@ public actor LiveEngine {
         case .internet: return pace.internetInterval
         case .networks, .guestNetworks: return pace.networksInterval
         case .stations: return pace.stationsInterval
-        case .guestDeviceHistory, .portHistory: return 15
+        case .portHistory: return 15
         case .portLinks: return 60
         case .temperatures, .fibre: return pace == .gentle ? 60 : 30
         case .radios: return pace.radiosInterval
@@ -371,8 +365,6 @@ public actor LiveEngine {
                 try historyFailed(error, source: .deviceHistory(mac))
             }
             if !Task.isCancelled { devicesReady.insert(mac) }
-        case .guestDeviceHistory(let mac):
-            try await readDeviceHistory(mac)
         case .portLinks:
             try await readPortLinks(&progress)
         case .portHistory(let port):
@@ -446,10 +438,10 @@ public actor LiveEngine {
         }
     }
 
-    /// S7 on each main access point: every device's speed, and the watched devices' speed and signal.
+    /// S7 on each access point, the guest ones too: every device's speed, and the watched devices' speed and signal.
     private func readStations(_ progress: inout Progress) async throws {
         let points = capabilities.accessPoints.filter {
-            !$0.isGuest && InternetBox.WiFi.isAccessPointName($0.name)
+            InternetBox.WiFi.isAccessPointName($0.name)
                 && !snapshot.unavailable.contains(.stations($0.name))
         }
         guard !points.isEmpty else { throw Done() }
@@ -720,7 +712,6 @@ extension LiveEngine.Job {
         case .guestNetworks: "guest networks"
         case .stations: "Wi-Fi devices"
         case .deviceHistory: "a device's history"
-        case .guestDeviceHistory: "a guest device's history"
         case .portLinks: "ports"
         case .portHistory(let port): "\(port)'s history"
         case .events: "events"

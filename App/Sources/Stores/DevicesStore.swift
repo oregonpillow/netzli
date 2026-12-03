@@ -68,10 +68,6 @@ final class DevicesStore {
         list.value.map { Set($0.filter(\.isConnected).compactMap { $0.mac?.uppercased() }) }
     }
 
-    /// The device alone on the guest Wi-Fi, if there is one, in upper case: its speed is the guest Wi-Fi's (04 › Guest
-    /// Wi-Fi).
-    var aloneOnGuestWiFi: String? { DeviceList.aloneOnGuestWiFi(all) }
-
     /// The device with this MAC address, in any case: the router's lists don't all write them alike.
     func device(_ mac: String) -> DeviceSummary? {
         let mac = mac.uppercased()
