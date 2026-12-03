@@ -188,7 +188,7 @@ The router's address, the network and the range of addresses it gives out (each 
 
 Model, firmware, uptime, number of starts and why it last started ("after a power cut"); *Restart* (asks first; then a "Restarting…" screen that waits until the router answers again, about 3 minutes). Lights: the brightness of the status and Wi-Fi lights, a slider each: off, then 30 to 100 % in steps of 10 %, as below 30 % the lights are off (08 › H24). Temperatures.
 
-**(A) Backups**: save the settings to a file (Files or share sheet), and restore from a file (asks first; the router restarts).
+**(A) Backups**: save the settings to a file in Files, after Face ID or the passcode (*Secrets*), e.g. "internetbox-2026-12-03.cfg"; and restore from a file. A file that isn't a backup is refused before anything is sent; then it asks, naming the file, and the router restarts, with the "Restarting…" screen. Say under them: "A backup holds all the router's settings, with its passwords. Keep it somewhere safe. Restoring one replaces every setting, and the router restarts."
 
 ### Settings
 

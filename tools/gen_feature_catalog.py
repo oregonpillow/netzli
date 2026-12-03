@@ -72,7 +72,7 @@ MAP = {
     "sysbus.veip_mibs": (L, "—", ""),
     "mitigation.status": (I, "Router health", "Thermal mitigation: one sign for \"Hot\" (08, Q7)."),
     # nmc
-    "nmc.backup": (A, "Router > Backups", "Secret: the file holds passwords. Behind Face ID. Save it through the share sheet or Files."),
+    "nmc.backup": (A, "Router > Backups", "Secret: the file holds passwords. Behind Face ID. Saved in Files."),
     "nmc.backup_to_swisscom": (L, "—", ""),
     "nmc.bdd": (L, "—", ""),
     "nmc.delete_static_route": (L, "—", ""),

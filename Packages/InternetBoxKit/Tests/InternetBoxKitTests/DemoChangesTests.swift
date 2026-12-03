@@ -633,6 +633,23 @@ struct DemoChangesTests {
         #expect(DeviceDNSServers.list(in: try await dns.userIPv6().body) == ["2606:4700:4700::1111"])
     }
 
+    @Test("A backup, restored: the demo's router restarts; another file isn't confirmed by its page")
+    func backupAndRestore() async throws {
+        let (box, router, time) = try Self.household(at: 12)
+        let file = try await box.nmc.backup()
+        #expect(file == DemoRouter.backup)
+        let before = RebootInfo(json: try await box.nmc.rebootInfo().body).bootCounter
+        try await box.nmc.restore(file)
+        #expect(await routerError { try await box.devices.info() }?.kind == "unreachable")
+        time.advance(31)
+        #expect(RebootInfo(json: try await box.nmc.rebootInfo().body).bootCounter == before.map { $0 + 1 })
+
+        let page = try await router.upload(
+            path: "/restore", field: "restore", filename: "internetbox.cfg", data: Data("Not a backup!".utf8))
+        #expect(!page.contains("restore-success"))
+        #expect(await routerError { try await box.nmc.restore(Data("Not a backup!".utf8)) }?.kind == "invalidInput")
+    }
+
     @Test("A restart: no answer for 30 s, then the router counts the start and keeps the reason")
     func restart() async throws {
         let (box, _, time) = try Self.household(at: 12)

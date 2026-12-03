@@ -129,6 +129,14 @@ public struct Arguments: Sendable {
         }
     }
 
+    /// A file's bytes, given as base64 for Python's file path (02 › The API groups).
+    public func base64(_ name: String) throws -> Data {
+        guard let text = value(name)?.stringValue, let data = Data(base64Encoded: text) else {
+            throw wrong(name, "a file's bytes as base64")
+        }
+        return data
+    }
+
     public func optionalStringList(_ name: String) throws -> [String]? {
         guard value(name) != nil else { return nil }
         return try stringList(name)
@@ -326,6 +334,7 @@ public enum FunctionRegistry {
         "mst.stats": { box, arguments in try await box.mst.stats(id: arguments.string("id")).json },
         "mst.status": { box, _ in try await box.mst.status().json },
         // nmc
+        "nmc.backup": { box, _ in .string(String(decoding: try await box.nmc.backup(), as: UTF8.self)) },
         "nmc.ip_conflicts": { box, _ in try await box.nmc.ipConflicts().json },
         "nmc.lan_ip": { box, _ in try await box.nmc.lanIP().json },
         // Python's default reason; the app sends "Netzli".
@@ -334,6 +343,7 @@ public enum FunctionRegistry {
         },
         "nmc.reboot_history": { box, _ in try await box.nmc.rebootHistory().json },
         "nmc.reboot_info": { box, _ in try await box.nmc.rebootInfo().json },
+        "nmc.restore": { box, arguments in .string(try await box.nmc.restore(arguments.base64("file_base64"))) },
         "nmc.status": { box, _ in try await box.nmc.status().json },
         "nmc.wan_status": { box, arguments in
             try await box.nmc.wanStatus(details: arguments.bool("details", default: false)).json

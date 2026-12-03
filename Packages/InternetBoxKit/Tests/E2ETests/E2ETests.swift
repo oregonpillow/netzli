@@ -1059,6 +1059,73 @@ extension E2ETests {
                 }
             }
         }
+
+        @Test(
+            "A backup, restored: the router restarts with the same settings (08 › H28)", arguments: Target.disruptive)
+        func backupAndRestore(_ target: Target) async throws {
+            try await Router.with(target) { router in
+                let before = try #require(RebootInfo(json: try await router.box.nmc.rebootInfo().body).bootCounter)
+                let rules = try await router.portForwards()
+                let dns = DeviceDNSServers.list(in: try await router.box.dns.user().body)
+                // The file holds the router's passwords: it's only compared, never printed or written.
+                let file = try await router.box.nmc.backup()
+                #expect(try InternetBox.NMC.checkedBackup(file) == file, "The router's own backup isn't base 64 text")
+                let fresh = target == .router ? try E2E.connection() : nil
+                let box = fresh.map { InternetBox(connection: $0) } ?? router.box
+                try await run {
+                    let asked = router.now
+                    func seconds() -> Int { Int(router.now.timeIntervalSince(asked).rounded()) }
+                    do {
+                        try await router.box.nmc.restore(file)
+                    } catch RouterError.unreachable(_) {
+                        // The connection may go before the answer comes.
+                    }
+                    let answeredRestore = seconds()
+                    let gone = try await router.waitFor(timeout: 300, every: .seconds(1)) {
+                        await router.deviceInfoError() != nil
+                    }
+                    try #require(gone, "The router still answers 5 minutes after the restore")
+                    let wentAway = seconds()
+                    let back = try await router.waitFor(timeout: 600, every: .seconds(1)) {
+                        await router.deviceInfoError() == nil
+                    }
+                    try #require(back, "The router didn't answer again within 10 minutes")
+                    let answered = seconds()
+                    var after: RebootInfo?
+                    let loggedIn = try await router.waitFor(timeout: 600, every: .seconds(2)) {
+                        do {
+                            after = RebootInfo(json: try await box.nmc.rebootInfo().body)
+                            return true
+                        } catch let error as RouterError {
+                            switch error {
+                            case .wrongPassword, .loginBlocked, .certificate: throw error
+                            default: return false
+                            }
+                        }
+                    }
+                    try #require(loggedIn, "Logging in didn't work within 10 minutes of the router answering")
+                    let loginWorked = seconds()
+                    #expect(after?.bootCounter == before + 1)
+                    let history = BootRecord.history(in: try await box.nmc.rebootHistory().body)
+                    let reason = history.dropLast().last?.shutdownReason
+                    if target != .router { #expect(reason == "Netzli") }
+                    #expect(DeviceDNSServers.list(in: try await box.dns.user().body) == dns)
+                    let kept = try await router.portForwards() == rules
+                    #expect(kept, "The rules changed")
+                    if target == .router {
+                        print(
+                            """
+                            08 › H28, a restore, in seconds after sending the file: the router answered after \
+                            \(answeredRestore), was gone after \(wentAway), DeviceInfo:get answered after \(answered), \
+                            logging in worked after \(loginWorked). The shutdown's reason: \(reason ?? "none"). \
+                            The backup was \(file.count) bytes.
+                            """)
+                    }
+                } finally: {
+                    await fresh?.logout()
+                }
+            }
+        }
     }
 }
 
