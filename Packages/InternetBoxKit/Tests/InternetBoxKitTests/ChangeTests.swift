@@ -1,3 +1,4 @@
+import DemoRouter
 import Foundation
 import Testing
 
@@ -863,6 +864,49 @@ struct DNSChangeTests {
         #expect(DeviceDNSServers.list(in: ["DNSServers": "1.1.1.1,9.9.9.9"]) == ["1.1.1.1", "9.9.9.9"])
         #expect(DeviceDNSServers.list(in: ["DNSServers": "2620:fe::fe, 2606:4700:4700::1111,"]).count == 2)
         #expect(DeviceDNSServers.list(in: [:]) == [])
+    }
+}
+
+@Suite("Backups")
+struct BackupTests {
+    static let backup = Data("TmV0emxpIGdvbGRlbiB0ZXN0\nOiBub3QgYSBiYWNrdXAu\n".utf8)
+
+    @Test("A backup is base 64 text; Windows' line endings become the router's")
+    func checked() async throws {
+        #expect(try InternetBox.NMC.checkedBackup(Self.backup) == Self.backup)
+        let windows = Data("TmV0emxpIGdvbGRlbiB0ZXN0\r\nOiBub3QgYSBiYWNrdXAu\r\n".utf8)
+        #expect(try InternetBox.NMC.checkedBackup(windows) == Self.backup)
+        #expect(try InternetBox.NMC.checkedBackup(DemoRouter.backup) == DemoRouter.backup)
+        let message =
+            "This file isn't a backup of the router's settings. Use a file saved with Netzli or the router's web page."
+        for file in [
+            "Not a backup!\n", "", "  \n", "TmV0emxp=", "TmV0emxp==", "TQ=", "TQ", "=", "TQ==TQ==", "TQ==\nTWE=",
+            "T===",
+            "{\"status\": true}",
+        ] {
+            let refused = await inputCheck { try InternetBox.NMC.checkedBackup(Data(file.utf8)) }
+            #expect(refused == message, "\(file)")
+        }
+    }
+
+    @Test("A restore: sent as the router's file; only a page that says it worked confirms it")
+    func restore() async throws {
+        let success = "<script>parent.fire('sah:models:System:state', 'restore-success');</script>"
+        let connection = ScriptedConnection(texts: [success])
+        try await InternetBox(connection: connection).nmc.restore(Self.backup)
+        let requests = await connection.requests
+        #expect(
+            requests == [.upload(path: "/restore", field: "restore", filename: "internetbox.cfg", data: Self.backup)])
+
+        let unknown = await routerError {
+            try await InternetBox(connection: ScriptedConnection(texts: ["<html>Login</html>"])).nmc.restore(
+                Self.backup)
+        }
+        #expect(unknown?.kind == "unexpectedAnswer")
+
+        let nothing = ScriptedConnection(texts: [])
+        #expect(await inputCheck { try await InternetBox(connection: nothing).nmc.restore(Data("x".utf8)) } != nil)
+        #expect(await nothing.requests.isEmpty, "a file that isn't a backup isn't sent")
     }
 }
 

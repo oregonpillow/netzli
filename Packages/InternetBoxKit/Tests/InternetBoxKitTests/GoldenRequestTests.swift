@@ -98,9 +98,7 @@ enum GoldenRequests {
 struct GoldenRequestTests {
     /// The catalog's functions that `FunctionRegistry` doesn't have yet. Until P4 this list may shrink but never grow;
     /// in P4 it must become empty (07 › P0.9). Take a function off it in the change that registers it.
-    static let notYetRegistered: Set<String> = [
-        "nmc.backup", "nmc.restore",
-    ]
+    static let notYetRegistered: Set<String> = []
 
     @Test("Same requests as pyinternetbox", arguments: GoldenRequests.registered)
     func sameRequests(_ golden: GoldenCase) async throws {
@@ -137,6 +135,9 @@ struct GoldenRequestTests {
                 #expect(
                     golden.routerRefused, "Swift failed with the router's error, but the router didn't refuse: \(error)"
                 )
+            case .unexpectedAnswer:
+                // Python's error about an answer, e.g. a restore that the router's page doesn't confirm.
+                #expect(!golden.answers.isEmpty, "Swift found an answer unexpected, but none came: \(error)")
             default:
                 Issue.record(
                     "Python failed with “\(expected)”, Swift with an error that isn't an input check: \(error)")
