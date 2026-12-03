@@ -9,8 +9,8 @@ import Testing
 /// The demo's router behind a connection a test can take down, as while the router restarts or this iPhone is off its
 /// Wi-Fi, and that makes changes take a while.
 actor TestConnection: RouterConnection {
-    /// A call that takes the connection down, e.g. "NMC:reboot": whether it reaches the demo, whether its answer comes
-    /// back, and for how many calls after it nothing answers (`Int.max`: it stays down).
+    /// A call that takes the connection down, e.g. "NMC:reboot", or an upload, e.g. "/restore": whether it reaches the
+    /// demo, whether its answer comes back, and for how many calls after it nothing answers (`Int.max`: it stays down).
     struct Outage {
         var endpoint: String
         var reachesRouter: Bool
@@ -28,6 +28,8 @@ actor TestConnection: RouterConnection {
     private(set) var mostChangesRunning = 0
     /// The calls that found the connection down.
     private(set) var unanswered = 0
+    /// The paths of the files sent, e.g. "/restore".
+    private(set) var uploads: [String] = []
 
     init(_ base: DemoRouter) {
         self.base = base
@@ -66,7 +68,17 @@ actor TestConnection: RouterConnection {
     }
 
     func upload(path: String, field: String, filename: String, data: Data) async throws -> String {
-        try await base.upload(path: path, field: field, filename: filename, data: data)
+        uploads.append(path)
+        if let outage, path == outage.endpoint {
+            down = outage.calls
+            let answer =
+                outage.reachesRouter
+                ? try await base.upload(path: path, field: field, filename: filename, data: data)
+                : "<script>parent.fire('sah:models:System:state', 'restore-success');</script>"
+            guard outage.answered else { throw RouterError.unreachable(underlying: URLError(.networkConnectionLost)) }
+            return answer
+        }
+        return try await base.upload(path: path, field: field, filename: filename, data: data)
     }
 }
 

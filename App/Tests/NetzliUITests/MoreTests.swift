@@ -132,6 +132,60 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(app.element(containing: "192.168.0.53").waitForNonExistence(timeout: 10))
     }
 
+    /// (A) More › Router's backups (07 › P4.4): not without Advanced mode. With it: *Save a backup*, after Face ID or the
+    /// passcode, in the system's save dialog; then *Restore a backup* with that file, which asks first with the *This
+    /// iPhone* warning, and "Restarting…" until the demo answers again.
+    @MainActor
+    func testBackups() {
+        let everyday = XCUIApplication.netzli("-reset", "-demo", "-open", "router")
+        everyday.launch()
+        expect("Running for", in: everyday)
+        XCTAssertFalse(everyday.buttons["saveBackup"].exists)
+        XCTAssertFalse(everyday.element(containing: "Backups").exists)
+
+        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced", "-open", "router")
+        app.launch()
+        let save = app.buttons["saveBackup"]
+        app.scroll(to: save)
+        expectEnabled(save)
+        screenshot("Router, Advanced", of: app)
+        save.tap()
+        enterPasscodeIfAsked()
+        // The system's save dialog, in On My iPhone.
+        let saveFile = app.buttons["DOCPicker.actionButton"]
+        XCTAssertTrue(saveFile.waitForExistence(timeout: 10))
+        let name = app.textFields["DOCPicker.filenameTextField"]
+        XCTAssertTrue((name.value as? String)?.hasPrefix("internetbox-") == true)
+        saveFile.tap()
+        // A file of an earlier run.
+        if app.buttons["Replace"].waitForExistence(timeout: 2) { app.buttons["Replace"].tap() }
+        XCTAssertTrue(saveFile.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.alerts.firstMatch.exists, "it was saved")
+
+        app.buttons["restoreBackup"].tap()
+        let file = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "internetbox-")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 10))
+        file.tap()
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        XCTAssertEqual(confirm.label, "Restore")
+        expectNow(
+            "Replace all settings with this backup? The router then restarts: internet and Wi-Fi will be down for a few minutes.",
+            in: app)
+        expectNow("This iPhone will lose its connection to the router too.", in: app)
+        expect("internetbox-", in: app)
+        screenshot("Restore a backup", of: app)
+        confirm.tap()
+
+        let restarting = app.element("restarting")
+        XCTAssertTrue(restarting.waitForExistence(timeout: 10))
+        app.buttons["Hide"].tap()
+        XCTAssertTrue(restarting.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.element(containing: "This takes a few minutes.").waitForNonExistence(timeout: 60))
+        expectEnabled(app.buttons["restoreBackup"])
+        expect("Running for", in: app)
+    }
+
     /// (A) More › Network's DNS servers for devices (07 › P4.3): not without Advanced mode. With it: the household's
     /// Pi-hole over IPv4 and the router over IPv6; an address checked as it's typed, saved without a question; a server
     /// for IPv6 in its short form; and the router again.
