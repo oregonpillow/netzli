@@ -45,7 +45,7 @@ public struct LiveSnapshot: Sendable {
 
     public init() {}
 
-    /// A device on a main access point (S7).
+    /// A device on an access point (S7), the guest Wi-Fi's too (`isOnGuestWiFi(_:)`).
     public struct Station: Sendable {
         /// e.g. "wl0".
         public var accessPoint: String
@@ -104,15 +104,6 @@ public struct LiveSnapshot: Sendable {
 
     /// A watched device, by its MAC address in any case.
     public func device(_ mac: String) -> Device? { devices[mac.uppercased()] }
-
-    /// Whether the router has no traffic samples for a watched device: its log (S6) is gone, or was read and had none,
-    /// and no access point has listed the device since (S7). On the guest Wi-Fi, where the log is a device's only
-    /// source, the Internet Box 4 keeps none (08 › H11).
-    public func hasNoSamples(_ mac: String) -> Bool {
-        let mac = mac.uppercased()
-        if unavailable.contains(.deviceHistory(mac)) { return true }
-        return devices[mac]?.traffic.isEmpty ?? false
-    }
 
     /// Adds a device an access point lists (S7) to the stations, and to the watched devices when `toDevice`. A
     /// device that moved to another access point starts a run: its counters start again there.
@@ -185,41 +176,31 @@ extension LiveSnapshot {
         return parts
     }
 
-    /// The guest Wi-Fi's speed now: its access points' together (S3), if known. It's a device's when the device is
-    /// alone on the guest Wi-Fi (`DeviceList.aloneOnGuestWiFi`, 04 › Guest Wi-Fi).
+    /// The guest Wi-Fi's speed now: its access points' together (S3), if known.
     public func guestSpeed(now: Date) -> Speed? {
         Self.sum(series(of: .guest), now: now)
     }
 
-    /// The guest Wi-Fi's speeds over the last 30 minutes, every `step` seconds, as the breakdown's chart has them: for
-    /// the chart of a device alone on the guest Wi-Fi.
-    public func guestSpeeds(now: Date, step: TimeInterval) -> [SpeedPoint] {
-        breakdownChart([.guest], now: now, step: step).map {
-            SpeedPoint(date: $0.date, value: $0.speed, segment: $0.segment)
-        }
+    /// Whether a device is on a guest access point (04 › Guest Wi-Fi).
+    public func isOnGuestWiFi(_ station: Station) -> Bool {
+        accessPoints.first { $0.name == station.accessPoint }?.isGuest == true
     }
 
     /// Who uses the network most right now (01 › Live, *Top devices*).
     public enum User: Hashable, Sendable {
-        /// A device on a main Wi-Fi network (S7).
+        /// A device on Wi-Fi, the guest Wi-Fi too (S7).
         case wifi(mac: String)
-        /// The device alone on the guest Wi-Fi: the guest access points' traffic (S3).
-        case guest(mac: String)
         /// An Ethernet port (S5): named after its device when it's the only one connected behind it.
         case port(String)
     }
 
-    /// The Wi-Fi devices on the main networks and the ports with a speed now, fastest first (download and upload
+    /// The Wi-Fi devices, the guest Wi-Fi's too, and the ports with a speed now, fastest first (download and upload
     /// together).
-    ///
-    /// - Parameter guest: the device alone on the guest Wi-Fi, if there is one (`DeviceList.aloneOnGuestWiFi`): it's
-    ///   listed too, with the guest Wi-Fi's speed.
-    public func topUsers(now: Date, aloneOnGuestWiFi guest: String? = nil) -> [(user: User, speed: Speed)] {
+    public func topUsers(now: Date) -> [(user: User, speed: Speed)] {
         var users: [(user: User, speed: Speed)] = []
         for (mac, station) in stations {
             if let speed = station.traffic.currentSpeed(now: now) { users.append((.wifi(mac: mac), speed)) }
         }
-        if let guest, let speed = guestSpeed(now: now) { users.append((.guest(mac: guest.uppercased()), speed)) }
         for (name, port) in ports {
             if let speed = port.traffic.currentSpeed(now: now) { users.append((.port(name), speed)) }
         }
@@ -237,20 +218,15 @@ extension LiveSnapshot {
     }
 
     /// The speeds now of the devices whose traffic the router measures (01 › Devices, 04 › What each view uses): those
-    /// on the main Wi-Fi networks (S7), wired devices alone on their port (S5), and the device alone on the guest Wi-Fi
-    /// (S3). By MAC address, in upper case.
+    /// on Wi-Fi, the guest Wi-Fi too (S7), and wired devices alone on their port (S5). By MAC address, in upper case.
     public func speeds(of devices: [DeviceSummary], now: Date) -> [String: Speed] {
         let connected = Set(devices.filter(\.isConnected).compactMap { $0.mac?.uppercased() })
-        let guest = DeviceList.aloneOnGuestWiFi(devices)
         var speeds: [String: Speed] = [:]
         for device in devices where device.isConnected {
             guard let mac = device.mac?.uppercased() else { continue }
             switch device.connection {
-            case .wifi(_, guest: false):
+            case .wifi:
                 speeds[mac] = station(mac)?.traffic.currentSpeed(now: now)
-            case .wifi(_, guest: true):
-                guard mac == guest else { continue }
-                speeds[mac] = guestSpeed(now: now)
             case .ethernet(let port):
                 guard self.devices(behind: port, connected: connected) == [mac] else { continue }
                 speeds[mac] = ports[port.uppercased()]?.traffic.currentSpeed(now: now)

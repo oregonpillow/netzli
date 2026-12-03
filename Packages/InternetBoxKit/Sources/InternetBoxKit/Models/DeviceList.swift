@@ -79,14 +79,6 @@ public enum DeviceList {
         return remembered
     }
 
-    /// The device alone on the guest Wi-Fi, if there is one: the only connected device there, by MAC address in upper
-    /// case. The router keeps no speeds for guest devices, but the guest access points' traffic is then this device's
-    /// (04 › Guest Wi-Fi).
-    public static func aloneOnGuestWiFi(_ devices: [DeviceSummary]) -> String? {
-        let guests = devices.filter { $0.isConnected && $0.isOnGuestWiFi }
-        guard guests.count == 1 else { return nil }
-        return guests.first?.mac?.uppercased()
-    }
 }
 
 extension DeviceSummary {
