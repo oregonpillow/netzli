@@ -29,7 +29,7 @@ struct RemoteAccessView: View {
                                     VPNClientRow(client: client, status: more.vpnStatus[client.alias])
                                 }
                                 .swipeActions {
-                                    DeleteVPNClientButton(name: client.alias)
+                                    DeleteVPNClientButton(name: client.alias, isSwipe: true)
                                 }
                                 .contextMenu {
                                     DeleteVPNClientButton(name: client.alias)
@@ -481,6 +481,7 @@ private struct KeptVPNConfigurationSheet: View {
 struct DeleteVPNClientButton: View {
     var name: String
     var isScreen = false
+    var isSwipe = false
     @Environment(MoreStore.self) private var more
     @Environment(ChangeCoordinator.self) private var changes
     @Environment(\.isOffline) private var isOffline
@@ -488,7 +489,9 @@ struct DeleteVPNClientButton: View {
 
     var body: some View {
         let phase = changes.phase(of: Self.change(name).key)
-        let button = Button(role: .destructive) {
+        // Not `.destructive` in swipe actions: the list would remove the row at once, before the change is asked about or
+        // made, and iOS 27's list crashes when the data then changes (08, 2026-12-03).
+        let button = Button(role: isSwipe ? nil : .destructive) {
             Task {
                 guard await changes.perform(Self.change(name)).result != nil else { return }
                 more.vpnConfigurations.delete(name)
@@ -502,6 +505,7 @@ struct DeleteVPNClientButton: View {
             }
         }
         .disabled(phase != nil || isOffline)
+        .tint(isSwipe ? .red : nil)
         if isScreen {
             button.accessibilityIdentifier("deleteVPNDevice")
         } else {

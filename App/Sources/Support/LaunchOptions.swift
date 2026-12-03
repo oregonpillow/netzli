@@ -10,6 +10,7 @@ import Foundation
 ///   `settings`), of Live (`routerHealth`, `ports`, `port:<name>`), or a device (`device:<MAC>`).
 /// - `-demoFail <call>`, `-demoMissing <call>`, `-demoEmpty <call>`: the demo's calls whose path contains `<call>`
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
+/// - `-demoDelay <seconds>`: each of the demo's changes takes this long, as on a real router.
 /// - `-uiTesting`: started by a UI test. In debug builds, onboarding then fills in the router's password from the
 ///   named pipe at the environment's `NETZLI_TEST_PASSWORD_PIPE`, for the UI test with a real router
 ///   (`tools/router-ui-test.sh`). A typed password could lose a character, and the router counts every wrong one
@@ -36,7 +37,9 @@ struct LaunchOptions: Equatable, Sendable {
         }
         tab = values("-tab").last
         screen = values("-open").last
-        faults = DemoFaults(failing: values("-demoFail"), missing: values("-demoMissing"), empty: values("-demoEmpty"))
+        faults = DemoFaults(
+            failing: values("-demoFail"), missing: values("-demoMissing"), empty: values("-demoEmpty"),
+            changeDelay: values("-demoDelay").last.flatMap(Double.init))
         isUnitTesting = environment["XCTestConfigurationFilePath"] != nil && !arguments.contains("-uiTesting")
         #if DEBUG
             if arguments.contains("-uiTesting") { testPasswordPipe = environment["NETZLI_TEST_PASSWORD_PIPE"] }

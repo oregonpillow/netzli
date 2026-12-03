@@ -158,7 +158,10 @@ private struct LeasesSection: View {
                             }
                             .swipeActions {
                                 if phase == nil, !isOffline {
-                                    Button("Delete", role: .destructive) { delete(lease) }
+                                    // Not `.destructive` in swipe actions: the list would remove the row at once, before the change is asked about or
+                                    // made, and iOS 27's list crashes when the data then changes (08, 2026-12-03).
+                                    Button("Delete") { delete(lease) }
+                                        .tint(.red)
                                 }
                             }
                             .contextMenu {

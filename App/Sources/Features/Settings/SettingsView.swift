@@ -126,7 +126,10 @@ struct RoutersView: View {
                         }
                     }
                     .swipeActions {
-                        Button("Remove", role: .destructive) { removing = profile }
+                        // Not `.destructive` in swipe actions: the list would remove the row at once, before the change is asked about or
+                        // made, and iOS 27's list crashes when the data then changes (08, 2026-12-03).
+                        Button("Remove") { removing = profile }
+                            .tint(.red)
                         Button("Rename") {
                             newName = profile.name
                             renaming = profile

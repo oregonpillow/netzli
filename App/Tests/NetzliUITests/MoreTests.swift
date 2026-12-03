@@ -271,6 +271,36 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(anna.exists)
     }
 
+    /// A VPN device whose *Can connect* is off, deleted with a swipe while changes take 2 s, as on a real router: on iOS
+    /// 27, a destructive swipe button made the list crash ("Invalid number of items in section"; 08, 2026-12-03). The
+    /// app keeps running, asks first, and the device goes.
+    @MainActor
+    func testVPNDeviceSwipeDelete() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-demoDelay", "2", "-open", "remoteAccess")
+        app.launch()
+        let confirm = app.buttons["confirmChange"]
+        app.open("Anna-iPhone")
+        let on = app.switches["vpnClientOn"]
+        expect(on, value: "1")
+        on.flip()
+        if confirm.waitForExistence(timeout: 3) { confirm.tap() }
+        expect(on, value: "0")
+        expectEnabled(on)
+        app.goBack()
+        let anna = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Anna-iPhone")).firstMatch
+        XCTAssertTrue(anna.waitForExistence(timeout: 5))
+        expect("Off", in: app)
+        anna.swipeLeft()
+        let swiped = app.buttons["Delete"]
+        if swiped.waitForExistence(timeout: 3), !confirm.exists { swiped.tap() }
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        expectNow("Delete “Anna-iPhone”? Its configuration stops working.", in: app)
+        confirm.tap()
+        XCTAssertTrue(anna.waitForNonExistence(timeout: 15))
+        XCTAssertEqual(app.state, .runningForeground)
+        expect("Thomas-Laptop", in: app)
+    }
+
     /// *Add a VPN device*: the name's rule, a name that's taken, then the configuration, as a QR code and *Send to
     /// WireGuard*. The new device is in the list, and its screen can show the configuration again.
     @MainActor

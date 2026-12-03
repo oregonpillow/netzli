@@ -276,7 +276,7 @@ struct PortForwardingRow: View {
         }
         .swipeActions {
             if rule.origin == .webUI {
-                DeletePortForwardingButton(rule: rule, device: name)
+                DeletePortForwardingButton(rule: rule, device: name, isSwipe: true)
             }
         }
         .contextMenu {
@@ -374,16 +374,20 @@ struct DeletePortForwardingButton: View {
     var rule: PortForwardingRule
     /// The device's name, or the rule's address.
     var device: String
+    var isSwipe = false
     @Environment(ChangeCoordinator.self) private var changes
     @Environment(\.isOffline) private var isOffline
 
     var body: some View {
-        Button(role: .destructive) {
+        // Not `.destructive` in swipe actions: the list would remove the row at once, before the change is asked about or
+        // made, and iOS 27's list crashes when the data then changes (08, 2026-12-03).
+        Button(role: isSwipe ? nil : .destructive) {
             Task { await changes.perform(Self.change(rule, device: device)) }
         } label: {
             Label("Delete", systemImage: "trash")
         }
         .disabled(changes.isBusy(PortForwardingSwitch.key(rule.id)) || isOffline)
+        .tint(isSwipe ? .red : nil)
     }
 
     /// By the rule's ID, which also deletes rules whose name isn't their ID (03).
