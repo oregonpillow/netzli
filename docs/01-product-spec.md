@@ -279,4 +279,6 @@ Required for App Review, and used by previews and UI tests (02 › *Demo*).
 ## Accessibility and languages
 
 - Dynamic Type everywhere, VoiceOver labels for every control, chart summaries for VoiceOver (Swift Charts' accessibility, and audio graphs where easy), information never by colour alone, Reduce Motion respected.
+  - At the accessibility text sizes, rows put what ends them, e.g. a speed, under the name rather than cut either. The charts' labels and the banner stop growing at a size where they still fit (08, 2026-12-03).
+  - Placeholders are hidden from VoiceOver too, as their sample values aren't real.
 - English in v1, German, French and Italian in P9. Every user-facing string is in a string catalog from the start. Numbers, dates and units use the formatters of the user's locale, e.g. de-CH writes 1’000. Names from the router (networks, devices) are never translated.
