@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Runs the UI test with the real router (App/Tests/NetzliUITests/RouterTests.swift): onboarding in the simulator, then
-# every tab. It only reads, and logs in once. Needs IB_PASSWORD, and IB_HOSTNAME if onboarding doesn't find the router
-# by itself.
+# every tab. It only reads, and logs in once. Then the launch test (LaunchTests.swift) starts the app 6 times with the
+# router saved, and logs in each time. Needs IB_PASSWORD, and IB_HOSTNAME if onboarding doesn't find the router by
+# itself.
 #
 #   tools/router-ui-test.sh [device]     the kind of simulator, 'iPhone 17' by default, with the newest iOS installed
 #
@@ -50,4 +51,10 @@ env -u IB_PASSWORD TEST_RUNNER_NETZLI_PASSWORD_PIPE="$work/password" ${IB_HOSTNA
     xcodebuild test -project Netzli.xcodeproj -scheme Netzli -destination "id=$udid" \
     -only-testing:NetzliUITests/RouterTests -resultBundlePath "$work/results.xcresult" >"$work/log" 2>&1 || result=$?
 grep -E "error:|Test Case|\*\* TEST" "$work/log" || tail -20 "$work/log"
+if (( result == 0 )); then
+    # The app keeps the router onboarding saved: the launch test starts it as it is.
+    xcodebuild test-without-building -project Netzli.xcodeproj -scheme Netzli -destination "id=$udid" \
+        -only-testing:NetzliUITests/LaunchTests -resultBundlePath "$work/launch.xcresult" >"$work/log" 2>&1 || result=$?
+    grep -E "error:|Test Case|\*\* TEST" "$work/log" || tail -20 "$work/log"
+fi
 exit $result
