@@ -231,6 +231,34 @@ final class DemoTests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 2))
     }
 
+    /// The share sheet offers *Save Image* for the QR code, and iOS asks to add it to Photos: only with Info.plist's
+    /// `NSPhotoLibraryAddUsageDescription`, without which iOS 27 doesn't offer it.
+    @MainActor
+    func testSaveQRCodeToPhotos() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
+        app.launch()
+        app.buttons["Share"].firstMatch.tap()
+        enterPasscodeIfAsked(timeout: 2)
+        XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["Share"].tap()
+        // The share sheet shows a few actions, and the others under View More.
+        let more = app.cells.matching(NSPredicate(format: "label == 'View More'")).firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 20), "no share sheet")
+        let save = app.cells.matching(NSPredicate(format: "label == 'Save Image'")).firstMatch
+        if !save.exists {
+            more.tap()
+        }
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "the share sheet doesn't offer Save Image")
+        save.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch
+        if allow.waitForExistence(timeout: 5) {
+            allow.tap()
+        }
+        sleep(2)
+        XCTAssertEqual(app.state, .runningForeground, "Netzli closed")
+    }
+
     /// The first change through `ChangeCoordinator` (07 › P3.1): turning Wi-Fi off asks first, with the warning, as the
     /// demo's iPhone is on Wi-Fi. Cancel changes nothing. After *Turn off*, the app waits for the router as this iPhone
     /// would lose its connection, then reads the setting back. Turning it on doesn't ask.
