@@ -117,6 +117,18 @@ final class MoreTests: XCTestCase {
         XCTAssertTrue(app.buttons["startSpeedTest"].waitForExistence(timeout: 5))
     }
 
+    /// Settings › About links to the privacy policy and support pages (07 › P5.4).
+    @MainActor
+    func testAboutLinksPrivacyAndSupport() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "about")
+        app.launch()
+        for name in ["Privacy policy", "Support"] {
+            let link = app.links[name]
+            app.scroll(to: link)
+            XCTAssertTrue(link.waitForExistence(timeout: 5), "no \(name) link")
+        }
+    }
+
     /// More › Network: a swipe deletes a fixed IP address, without asking.
     @MainActor
     func testDeleteFixedIP() {
