@@ -3,8 +3,9 @@
 # with a tidy status bar (9:41, full battery), in light mode. They're saved in build/app-store/<simulator>/ as
 # "1 Home.png" and so on, in the store's order, for App Store Connect. It takes about 5 minutes per simulator.
 #
-#   tools/app-store-screenshots.sh                     iPhone 18 Pro Max, for the 6.9-inch display App Store Connect asks for
-#   tools/app-store-screenshots.sh "iPhone Duo" ...    other simulators, by name
+#   tools/app-store-screenshots.sh                     the two App Store Connect asks for: iPhone 18 Pro Max (6.9-inch
+#                                                      display) and iPhone Duo (its outer display)
+#   tools/app-store-screenshots.sh "iPhone Duo" ...    some simulators, by name
 #
 # Needs XcodeGen and jq. The simulator is booted if it isn't, and left running.
 set -euo pipefail
@@ -20,7 +21,7 @@ done
 for variable in ${(k)parameters[(I)IB_*]}; do unset $variable; done
 
 simulators=("$@")
-(( $# )) || simulators=("iPhone 18 Pro Max")
+(( $# )) || simulators=("iPhone 18 Pro Max" "iPhone Duo")
 work=$(mktemp -d "${${TMPDIR:-/tmp}%/}/netzli-screenshots.XXXXXX")
 udid=
 failed=0

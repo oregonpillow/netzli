@@ -114,8 +114,11 @@ Showing a Wi-Fi password, a VPN configuration or a backup asks for Face ID or th
 | 6 | Share Wi-Fi, with the QR code |
 | 7 | Speed test, with its result |
 
-- **6.9-inch iPhone**, the size App Store Connect needs, which it scales down for the smaller iPhones: the script's
-  default, the iPhone 18 Pro Max simulator, 1320 × 2868 pixels.
-- **iPhone Duo**: `tools/app-store-screenshots.sh "iPhone Duo"`, 1398 × 2034 pixels (the outer display). App Store
-  Connect requires them from April 2027 for apps built with the iOS 27.1 SDK or later, as Netzli is. Netzli runs on
-  it as on any iPhone, without a layout of its own (P8).
+The script makes both sets App Store Connect asks for, about 3 minutes each:
+
+- **6.9-inch iPhone**, which App Store Connect scales down for the smaller iPhones: the iPhone 18 Pro Max simulator,
+  1320 × 2868 pixels.
+- **iPhone Duo**, its outer display: 1398 × 2034 pixels. App Store Connect requires them from April 2027 for apps
+  built with the iOS 27.1 SDK or later, as Netzli is, and the store then shows a "made for iPhone Duo" badge. Netzli
+  runs on it as on any iPhone, without a layout of its own (P8). **[owner]** try it on the Duo simulator before the
+  release.
