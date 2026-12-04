@@ -68,9 +68,12 @@ final class AppStoreScreenshots: XCTestCase {
         keep("Schedule", of: app)
 
         app = launch("-tab", "wifi")
-        app.buttons["Share"].firstMatch.tap()
-        enterPasscodeIfAsked(timeout: 2)
-        XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
+        let share = app.buttons["Share"].firstMatch
+        expectEnabled(share)
+        share.tap()
+        // A simulator that has just started asks later.
+        enterPasscodeIfAsked(timeout: 10)
+        XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 20))
         expect("QR code to join", in: app)
         sleep(1)
         keep("Share Wi-Fi", of: app)
