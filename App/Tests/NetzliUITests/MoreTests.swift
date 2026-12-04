@@ -167,6 +167,7 @@ final class MoreTests: XCTestCase {
         let saveFile = app.buttons["DOCPicker.actionButton"]
         XCTAssertTrue(saveFile.waitForExistence(timeout: 10))
         let name = app.textFields["DOCPicker.filenameTextField"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
         XCTAssertTrue((name.value as? String)?.hasPrefix("internetbox-") == true)
         saveFile.tap()
         // A file of an earlier run.
