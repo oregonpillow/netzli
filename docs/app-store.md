@@ -1,7 +1,7 @@
 # App Store
 
-What goes into App Store Connect for Netzli 1.0, in English (07 › P5.5, 02 › *Release*). The owner approves the texts
-and enters them. German, French and Italian come with P9.
+What goes into App Store Connect for Netzli 1.0, in English (07 › P5.5, 02 › *Release*). The owner approved the texts
+(2026-12-04) and enters them. German, French and Italian come with P9.
 
 Each text is in a code block, ready to copy. Apple's limits, in characters, are in brackets.
 
