@@ -187,14 +187,15 @@ public enum Discovery {
         }
     }
 
-    /// Asks `address` for `DeviceInfo:get`, without the password, for up to 3 s.
+    /// Asks `address` for `DeviceInfo:get`, without the password, for up to 3 s (`timeout`, longer in tests).
     public static func probe(
-        _ address: RouterAddress, pin: CertificatePin? = nil, configuration: URLSessionConfiguration = .ephemeral
+        _ address: RouterAddress, pin: CertificatePin? = nil, configuration: URLSessionConfiguration = .ephemeral,
+        timeout: Duration = probeTimeout
     ) async -> ProbeResult {
-        configuration.timeoutIntervalForResource = probeTimeout.seconds + 1
+        configuration.timeoutIntervalForResource = timeout.seconds + 1
         let connection = HTTPRouterConnection(address: address, password: nil, pin: pin, configuration: configuration)
         var call = InternetBox.Devices.infoCall
-        call.timeout = probeTimeout
+        call.timeout = timeout
         do {
             let info = DeviceInfo(json: try await connection.call(call).body)
             return info.isInternetBox ? .internetBox(info) : .nothing

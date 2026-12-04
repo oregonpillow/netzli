@@ -14,6 +14,7 @@ import InternetBoxKit
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
 /// - `-demoDelay <seconds>`: each of the demo's changes takes this long, as on a real router.
 /// - `-demoSlow <call>`: the demo's reads whose path contains `<call>` take 10 s, e.g. to see a section's placeholder.
+/// - `-screenshots`: the App Store's screenshots, in debug builds: the demo without its banner (02 › Release).
 /// - `-uiTesting`: started by a UI test. In debug builds, onboarding then fills in the router's password from the
 ///   named pipe at the environment's `NETZLI_TEST_PASSWORD_PIPE`, for the UI test with a real router
 ///   (`tools/router-ui-test.sh`). A typed password could lose a character, and the router counts every wrong one
@@ -29,6 +30,7 @@ struct LaunchOptions: Equatable, Sendable {
     /// Unit tests run inside the app, which then starts nothing of its own.
     var isUnitTesting: Bool
     var testPasswordPipe: String?
+    var hidesDemoBanner = false
 
     init(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
         let arguments = Array(arguments.dropFirst())
@@ -47,6 +49,7 @@ struct LaunchOptions: Equatable, Sendable {
         isUnitTesting = environment["XCTestConfigurationFilePath"] != nil && !arguments.contains("-uiTesting")
         #if DEBUG
             if arguments.contains("-uiTesting") { testPasswordPipe = environment["NETZLI_TEST_PASSWORD_PIPE"] }
+            hidesDemoBanner = arguments.contains("-screenshots")
         #endif
     }
 }

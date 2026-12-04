@@ -177,11 +177,13 @@ struct StoreTests {
             if case .busy = router.state { break }
             try await Task.sleep(for: .milliseconds(10))
         }
+        let seen = Date.now
         guard case .busy(let retryAt) = router.state else {
             Issue.record("state: \(router.state)")
             return
         }
-        #expect(retryAt.timeIntervalSince(start) >= 5 && retryAt.timeIntervalSince(start) < 7, "first after 5 s")
+        // From when it was busy, not from the start: on a busy Mac, getting there can take seconds.
+        #expect(retryAt.timeIntervalSince(start) >= 5 && retryAt.timeIntervalSince(seen) <= 5, "first after 5 s")
     }
 
     @Test("A refused password: Enter password, and the profile asks for it from then on")

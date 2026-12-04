@@ -32,6 +32,7 @@ Read in this order:
 | [docs/06-shortcuts-alerts.md](docs/06-shortcuts-alerts.md) | Shortcuts, automations and alerts (later phases) |
 | [docs/07-roadmap.md](docs/07-roadmap.md) | Phases, tasks and when each one is done |
 | [docs/08-open-questions.md](docs/08-open-questions.md) | Decisions still to make, things to check on a router, risks |
+| [docs/app-store.md](docs/app-store.md) | What goes into App Store Connect: texts, answers, App Review notes, screenshots |
 
 ## How to build it with an AI
 
@@ -69,7 +70,7 @@ xcodebuild test -project Netzli.xcodeproj -scheme Netzli -destination 'platform=
 find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.swift' -print0 | xargs -0 xcrun swift-format lint --strict
 ```
 
-Before pushing, `tools/ci-local.sh` runs all of CI's checks on a clean copy of the current commit, with the Xcode and the simulator CI uses (it needs XcodeGen, uv and jq, and about half an hour). Put its summary in the pull request: CI's macOS job only runs when started by hand ([docs/02-architecture.md](docs/02-architecture.md) › *CI*).
+Before pushing, `tools/ci-local.sh` runs all of CI's checks on a clean copy of the current commit, with the Xcode and the simulator CI uses (it needs XcodeGen, uv and jq, and about 40 minutes). Put its summary in the pull request: CI's macOS job only runs when started by hand ([docs/02-architecture.md](docs/02-architecture.md) › *CI*).
 
 `xcrun swift-format format --in-place` formats a file; leave `Generated/FunctionCatalog.swift` alone, as its generator writes it.
 

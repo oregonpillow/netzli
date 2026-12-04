@@ -50,6 +50,8 @@ final class AppModel {
     /// Onboarding for another router, as a sheet: from Settings, or *Add it* in the banner.
     var addingRouter: AddRouter?
 
+    /// For the App Store's screenshots (`-screenshots`).
+    @ObservationIgnored let hidesDemoBanner: Bool
     @ObservationIgnored private let faults: DemoFaults
     /// Where the launch options open the app, once: `-tab` and `-open`.
     @ObservationIgnored private var launchNavigation: LaunchOptions?
@@ -61,6 +63,7 @@ final class AppModel {
         if launch.advanced { storage.advancedMode = true }
         self.storage = storage
         faults = launch.faults
+        hidesDemoBanner = launch.hidesDemoBanner
         launchNavigation = launch
         advancedMode = storage.advancedMode
         livePace = storage.livePace
