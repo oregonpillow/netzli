@@ -59,7 +59,8 @@ netzli/
 ├── tools/                              # Python, run in pyinternetbox's environment (Tools and pyinternetbox);
 │                                       # and sync-strings.sh, ci-local.sh (CI), router-ui-test.sh (Testing),
 │                                       # memory-soak.sh (Release)
-├── .github/workflows/ci.yml            # CI
+├── site/                               # the privacy policy and support pages, on GitHub Pages (Release)
+├── .github/workflows/ci.yml            # CI; pages.yml publishes site/
 └── docs/
 ```
 
@@ -273,7 +274,7 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
   - one for each VPN device this iPhone added (07 › P3.8; service `netzli.vpn`, account = `<serial number>/<name>`): its configuration, which the router can't give again, as it doesn't keep the private key. `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, as it's only shown, after Face ID or the passcode. Its comment is its public key, which isn't secret: reading the VPN devices compares it with the router's `PublicKey` without reading the configuration, and deletes the configurations that no longer work (`VPNConfigurations`, 01 › *Remote access*). Never in a file or the snapshot. The demo keeps its configurations in memory, as long as its router.
 - **Secrets on screen**: Face ID or the passcode (`LAContext`, `.deviceOwnerAuthentication`) unlocks them for 1 minute. On an iPhone without a passcode there's nothing to check with, so they show without asking. The pasteboard gets them for this device only, for 2 minutes (`UIPasteboard.setItems(_:options:)` with `.localOnly` and `.expirationDate`). While they're unlocked, or a screen with a secret is open, e.g. *Share Wi-Fi* or a VPN device's configuration, a cover hides the app in the app switcher.
 - **Logging**: `os.Logger`, with values `.private` by default. JSON that's logged goes through `hideSecrets(_:)`, a port of pyinternetbox's `hide_secrets`, with its key pattern `\w*(password|passphrase|secret|presharedkey|psk|privatekey|wepkey|r0khkey|pin|puk|token)`, plus results labelled as secret. Full request logs only in debug builds.
-- **Privacy**: no tracking, no data collected (App Store: "Data Not Collected"). `PrivacyInfo.xcprivacy` declares the required-reason APIs used, e.g. `UserDefaults`. Info.plist: `NSLocalNetworkUsageDescription`, `NSFaceIDUsageDescription`, `ITSAppUsesNonExemptEncryption = NO` (HTTPS through Apple's APIs only).
+- **Privacy**: no tracking, no data collected (App Store: "Data Not Collected"): the app talks only to the router, and its links open in Safari. `PrivacyInfo.xcprivacy` declares the required-reason APIs used: only `UserDefaults` (CA92.1), as the Release build's symbols show (`nm -u`; 08, 2026-12-04). Info.plist: `NSLocalNetworkUsageDescription`, `NSFaceIDUsageDescription`, `NSPhotoLibraryAddUsageDescription` (*Save Image* for the Wi-Fi's QR code, which iOS doesn't offer without it), `ITSAppUsesNonExemptEncryption = NO` (HTTPS through Apple's APIs only). Their texts are in `InfoPlist.xcstrings`, which `tools/sync-strings.sh` doesn't update: a new key goes in by hand. The privacy policy and support pages are in `site/` (*Release*).
 - **App lock** (optional, 01): Face ID or the passcode on launch and when coming back after 1 minute. It needs a passcode on the iPhone. The lock and the app switcher's cover are in a window of their own, above the app's sheets and alerts.
 
 ## Demo
@@ -359,7 +360,7 @@ No router and no secrets in CI. macOS minutes cost more than Linux ones (10 time
 - **App Review notes**: "The app manages a home router on the local network. Without one, tap *Try the demo* on the first screen: every feature works with a simulated router."
 - Screenshots taken by a UI test in demo mode, so they're easy to make again.
 - Before a release, the checks that don't run in CI: the accessibility audit (`AccessibilityTests` with `TEST_RUNNER_NETZLI_ACCESSIBILITY=1`, and the largest text size's screenshots with `TEST_RUNNER_NETZLI_SCREENSHOTS=1`); the time to Home on an iPhone (`LaunchTests`, **[owner]**); and the memory with Live open (`tools/memory-soak.sh`).
-- A privacy policy page (one paragraph: no data collected) and a support URL (GitHub issues), e.g. on GitHub Pages.
+- The privacy policy and support pages, for App Store Connect: `site/`, at https://oregonpillow.github.io/netzli/privacy/ and https://oregonpillow.github.io/netzli/support/ (support is GitHub Issues), linked in Settings › About. GitHub Pages needs the repository public: **[owner]** when it is (07 › P5.8), turn on Pages with *GitHub Actions* as its source, and run the *Pages* workflow (`pages.yml`). Until then the links go nowhere.
 
 ## Tools and pyinternetbox
 

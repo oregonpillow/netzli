@@ -191,10 +191,12 @@ struct AboutView: View {
                 Text(
                     "Netzli collects no data. Everything stays between this iPhone and your router: no servers, no analytics."
                 )
+                Link("Privacy policy", destination: Links.privacy)
             } header: {
                 Text("Privacy")
             }
             Section {
+                Link("Support", destination: Links.support)
                 Link("Source code", destination: Links.sourceCode)
                 Link("Licence: MIT", destination: Links.licence)
                 Link("pyinternetbox", destination: Links.pyinternetbox)
@@ -226,6 +228,9 @@ struct AboutView: View {
 }
 
 enum Links {
+    /// The site's pages (`site/`), on GitHub Pages once the repository is public (02 › Release).
+    static let privacy = URL(string: "https://oregonpillow.github.io/netzli/privacy/")!
+    static let support = URL(string: "https://oregonpillow.github.io/netzli/support/")!
     static let sourceCode = URL(string: "https://github.com/oregonpillow/netzli")!
     static let licence = URL(string: "https://github.com/oregonpillow/netzli/blob/main/LICENSE")!
     static let pyinternetbox = URL(string: "https://github.com/oregonpillow/pyinternetbox")!
