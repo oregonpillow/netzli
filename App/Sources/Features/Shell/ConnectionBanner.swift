@@ -78,6 +78,8 @@ struct ConnectionBanner: View {
                 bar(symbol: nil) {
                     Text("Your router is restarting. This takes a few minutes.")
                 }
+            case .demo where app.hidesDemoBanner:
+                EmptyView()
             case .demo:
                 bar(symbol: "theatermasks") {
                     Text("Demo: these aren't real devices.")
