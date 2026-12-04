@@ -34,9 +34,7 @@ final class WiFiStore {
         guest.start()
         async let summary = router.read("wifi.summary") { try await $0.wifi.summary() }
         async let guest = router.read("wifi.guest") { GuestNetwork(json: try await $0.wifi.guest().body) }
-        async let timer = router.read("wifi.activation_timer") {
-            GuestNetwork.secondsLeft(in: try await $0.wifi.activationTimer().body)
-        }
+        async let timer = router.read("wifi.activation_timer") { try await $0.wifi.guestSecondsLeft() }
         async let schedule = router.read("scheduler.wifi_schedule") {
             Schedule.single(in: try await $0.scheduler.wifiSchedule().body)
         }

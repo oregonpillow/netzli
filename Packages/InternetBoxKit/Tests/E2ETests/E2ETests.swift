@@ -92,6 +92,12 @@ extension E2ETests {
                     do {
                         let result = try await FunctionRegistry.call(function.name, arguments: [:], on: box)
                         #expect(!result.isNull, "\(function.name) answered nothing")
+                    } catch RouterError.rejected(_, let reasons)
+                        where function.name == "wifi.activation_timer"
+                        && reasons.map(\.code).contains(InternetBox.WiFi.timerRanOut)
+                    {
+                        // The guest Wi-Fi's timer has run out: no timer (08 › H25).
+                        #expect((try? await box.wifi.guestSecondsLeft()) == 0)
                     } catch {
                         Issue.record("\(function.name): \(error)")
                     }
@@ -680,7 +686,7 @@ extension E2ETests {
                     try router.skip("The guest Wi-Fi is on: not touching it")
                 }
                 // It goes on counting down once the guest Wi-Fi is off (08 › H25).
-                if GuestNetwork.secondsLeft(in: try await timer()) > 0 {
+                if try await wifi.guestSecondsLeft() > 0 {
                     try router.skip("The guest Wi-Fi's timer still runs, which this test couldn't set again")
                 }
                 // What the router answers, for 08 › H25.
@@ -715,7 +721,7 @@ extension E2ETests {
                             + "\(afterOffLater), and ActivationTimeout is \(timeoutAfterOff)")
                 } finally: {
                     // Setting the timer turns the guest Wi-Fi on, also with 0 (08 › H25), so it goes first.
-                    if GuestNetwork.secondsLeft(in: try await timer()) > 0 {
+                    if try await wifi.guestSecondsLeft() > 0 {
                         _ = try await router.box.connection.call(
                             .sysbus("NMC/WlanTimer:setActivationTimer", ["InterfaceName": "guest", "Timeout": 0]))
                         let on = try await isOn()
@@ -729,7 +735,7 @@ extension E2ETests {
                     }
                 }
                 #expect(try await isOn() == false)
-                #expect(GuestNetwork.secondsLeft(in: try await timer()) == 0)
+                #expect(try await wifi.guestSecondsLeft() == 0)
             }
         }
 
