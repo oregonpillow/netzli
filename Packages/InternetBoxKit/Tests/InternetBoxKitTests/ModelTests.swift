@@ -374,6 +374,32 @@ struct ModelTests {
         #expect(GuestNetwork(json: ["Enable": true, "Status": "Enabled", "ActivationTimeout": 0]).turnsOffAt == nil)
     }
 
+    @Test("A guest Wi-Fi timer that has run out: the router refuses to read it, which is no timer (08 › H25)")
+    func guestTimerRanOut() async throws {
+        let router = FakeRouter()
+        // As an Internet Box 4 (15.21.36) answered on 2026-12-04, a day after its timer ran out.
+        await router.set { _, _ in
+            .json(
+                [
+                    "status": .null,
+                    "errors": [
+                        ["error": 1_245_187, "description": "Time left is not valid (<0)", "info": ""],
+                        ["error": 196_639, "description": "Function execution failed", "info": "getActivationTimer"],
+                    ],
+                ],
+                status: 500)
+        }
+        let wifi = InternetBox(connection: await router.connection()).wifi
+        #expect(try await wifi.guestSecondsLeft() == 0)
+
+        await router.set { _, _ in .json(["status": 3595]) }
+        #expect(try await wifi.guestSecondsLeft() == 3595)
+
+        let failed = StubResponse.reason(500, code: 196_639, "Function execution failed", info: "getActivationTimer")
+        await router.set { _, _ in failed }
+        await #expect(throws: RouterError.self) { try await wifi.guestSecondsLeft() }
+    }
+
     @Test("Wi-Fi names and passwords: the web UI's rules, for the editor's checks (01 › Wi-Fi)")
     func wifiRules() {
         #expect(WiFiNameProblem.check("Müller") == .characters, "no accents")

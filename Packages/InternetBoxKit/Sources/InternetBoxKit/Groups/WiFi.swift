@@ -24,6 +24,21 @@ extension InternetBox {
             try await connection.call(.sysbus("NMC/WlanTimer:getActivationTimer", ["InterfaceName": "guest"]))
         }
 
+        /// The seconds left until the guest Wi-Fi turns off by itself, 0 if it stays on: `activationTimer()`, decoded.
+        /// Once the timer has run out, the router refuses to read it, with HTTP 500 and "Time left is not valid (<0)"
+        /// (error 1245187). The web UI reads any answer without a `status` as no timer, and so does this, for that
+        /// refusal (08 › H25).
+        public func guestSecondsLeft() async throws -> Int {
+            do {
+                return GuestNetwork.secondsLeft(in: try await activationTimer().body)
+            } catch RouterError.rejected(_, let reasons) where reasons.map(\.code).contains(Self.timerRanOut) {
+                return 0
+            }
+        }
+
+        /// The router's error when the guest Wi-Fi's timer has run out (`guestSecondsLeft()`).
+        public static let timerRanOut: Int64 = 1_245_187
+
         /// The Wi-Fi networks of the router and its WLAN-Boxes, with each one's band, e.g. a 6 GHz entry.
         /// (wifi.py: ssid)
         public func ssid() async throws -> RouterAnswer {
