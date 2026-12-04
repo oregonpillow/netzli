@@ -107,7 +107,8 @@ first build for TestFlight (*Beta App Review*, usually within a day), and the la
 not.
 
 `tools/testflight.sh` uploads a build of `main`, version 1.0.0 with the number of commits on `main` as its build
-number (02 › *Release*). **[owner]** In App Store Connect › Netzli › TestFlight:
+number (02 › *Release*). The agent runs it after each merge that testers should get (08, 2026-12-04). **[owner]** In
+App Store Connect › Netzli › TestFlight:
 
 - **Test Information**: the texts below; the feedback e-mail is the owner's. *Privacy Policy URL* stays empty until
   the pages are online (P5.8): it isn't required for TestFlight.
