@@ -25,12 +25,39 @@ extension View {
         modifier(AdvancedOnly())
     }
 
+    /// A button's label at least 44 × 44 points, the size iOS asks for a target, where the label alone is smaller,
+    /// e.g. an icon. Inside the label: a frame outside a borderless button doesn't make it bigger.
+    func largeTarget() -> some View {
+        frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    }
+
+    /// A placeholder in the shape of what's coming, while `isOn`. Its sample values, e.g. "203.0.113.1", are hidden from
+    /// the eye (`.redacted`), and from VoiceOver, which would read them otherwise.
+    func placeholder(_ isOn: Bool = true) -> some View {
+        redacted(reason: isOn ? .placeholder : []).accessibilityHidden(isOn)
+    }
+
     /// A section's state (01 › *When something's missing*): its shape as a placeholder until there's something to
     /// show, and what it shows dimmed while the router can't be reached or its last read failed.
     func loadState<Value>(_ loaded: Loaded<Value>) -> some View {
         modifier(
             LoadStateModifier(
                 hasValue: loaded.value != nil, isPlaceholder: loaded.isPlaceholder, didFail: loaded.didFail))
+    }
+}
+
+/// Content laid out for the screen's height, e.g. between spacers, that scrolls when it doesn't fit, e.g. at the largest
+/// text sizes.
+struct FitOrScroll<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView {
+                content
+            }
+        }
     }
 }
 
@@ -43,7 +70,7 @@ struct LoadStateModifier: ViewModifier {
     func body(content: Content) -> some View {
         let look = SectionLook(hasValue: hasValue, isPlaceholder: isPlaceholder, didFail: didFail, isOffline: isOffline)
         content
-            .redacted(reason: look.isRedacted ? .placeholder : [])
+            .placeholder(look.isRedacted)
             .opacity(look.isDimmed ? 0.5 : 1)
     }
 }

@@ -8,6 +8,7 @@ struct ConnectionBanner: View {
     @Environment(RouterStore.self) private var router
     @State private var enteringPassword = false
     @State private var certificate: CertificateQuestion?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
@@ -22,13 +23,21 @@ struct ConnectionBanner: View {
                 bar(symbol: "wifi.exclamationmark") {
                     Text("Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN.")
                 } action: {
-                    Button("Try again") { Task { await router.refresh() } }
+                    Button {
+                        Task { await router.refresh() }
+                    } label: {
+                        Text("Try again").largeTarget()
+                    }
                 }
             case .wrongPassword:
                 bar(symbol: "key") {
                     Text("The router didn't accept the password.")
                 } action: {
-                    Button("Enter password") { enteringPassword = true }
+                    Button {
+                        enteringPassword = true
+                    } label: {
+                        Text("Enter password").largeTarget()
+                    }
                 }
             case .loginBlocked(let until):
                 bar(symbol: "hourglass") {
@@ -45,15 +54,21 @@ struct ConnectionBanner: View {
                 bar(symbol: "questionmark.circle") {
                     Text("This isn't \(router.name), it's another Internet-Box.")
                 } action: {
-                    Button("Add it") {
+                    Button {
                         app.addingRouter = AddRouter(found: FoundRouter(address: router.profile.address, info: info))
+                    } label: {
+                        Text("Add it").largeTarget()
                     }
                 }
             case .certificateFailed(let details):
                 bar(symbol: "exclamationmark.shield") {
                     Text("This router's certificate can't be checked.")
                 } action: {
-                    Button("Details") { certificate = CertificateQuestion(details: details) }
+                    Button {
+                        certificate = CertificateQuestion(details: details)
+                    } label: {
+                        Text("Details").largeTarget()
+                    }
                 }
             case .reconnecting:
                 bar(symbol: nil) {
@@ -67,7 +82,11 @@ struct ConnectionBanner: View {
                 bar(symbol: "theatermasks") {
                     Text("Demo: these aren't real devices.")
                 } action: {
-                    Button("Leave demo") { app.leaveDemo() }
+                    Button {
+                        app.leaveDemo()
+                    } label: {
+                        Text("Leave demo").largeTarget()
+                    }
                 }
             }
         }
@@ -88,16 +107,24 @@ struct ConnectionBanner: View {
     private func bar(
         symbol: String?, @ViewBuilder text: () -> some View, @ViewBuilder action: () -> some View = { EmptyView() }
     ) -> some View {
-        HStack(spacing: 12) {
-            if let symbol {
-                Image(systemName: symbol)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            } else {
-                ProgressView()
+        // At the accessibility text sizes, the action goes under the text, which needs the whole width: the symbol
+        // only repeats what the text says.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            if !isStacked {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                } else {
+                    ProgressView()
+                }
             }
             text()
                 .font(.subheadline)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("banner")
             action()
@@ -105,7 +132,8 @@ struct ConnectionBanner: View {
                 .buttonStyle(.borderless)
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
+        // It stays on screen while the screen scrolls: at the largest sizes, it would take a third of it.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         // Only behind the banner: into the safe area above, it would cover the screen's large title.
         .background(.bar, ignoresSafeAreaEdges: [])
     }

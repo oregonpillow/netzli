@@ -201,23 +201,32 @@ struct PasswordRow: View {
             if isOpen {
                 Text("None")
             } else if let password {
-                HStack(spacing: 12) {
+                HStack(spacing: 4) {
                     Text(isShown && app.secrets.isUnlocked ? password : "••••••••")
                         .monospaced()
                         .textSelection(.enabled)
                         .accessibilityIdentifier("password")
-                    Button(
-                        isShown && app.secrets.isUnlocked ? "Hide password" : "Show password",
-                        systemImage: isShown && app.secrets.isUnlocked ? "eye.slash" : "eye"
-                    ) {
+                        .padding(.trailing, 8)
+                    Button {
                         Task { await toggle() }
+                    } label: {
+                        Label(
+                            isShown && app.secrets.isUnlocked ? "Hide password" : "Show password",
+                            systemImage: isShown && app.secrets.isUnlocked ? "eye.slash" : "eye"
+                        )
+                        .largeTarget()
                     }
-                    Button(copied ? "Copied" : "Copy password", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                    Button {
                         Task { await copy(password) }
+                    } label: {
+                        Label(copied ? "Copied" : "Copy password", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            .largeTarget()
                     }
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+                // The buttons' targets reach into the row's margins: the row keeps the height of the others.
+                .padding(.vertical, -8)
             } else {
                 Text("Shown when connected")
             }

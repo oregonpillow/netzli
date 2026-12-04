@@ -58,7 +58,7 @@ struct DeviceView: View {
                         LabeledContent("MAC address", value: "00:00:00:00:00:00")
                     }
                 }
-                .redacted(reason: .placeholder)
+                .placeholder()
             } else {
                 ContentUnavailableView(
                     "This device isn't there", systemImage: "questionmark.circle",

@@ -24,6 +24,7 @@ struct ScheduleEditor: View {
     @State private var grid: WeekGrid
     @State private var saving = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         title: LocalizedStringKey, kind: Kind = .internet, initial: WeekGrid, note: String? = nil,
@@ -50,6 +51,29 @@ struct ScheduleEditor: View {
     /// Whether the Wi-Fi would be off all week, which its schedule can't do.
     private var isWiFiOffAllWeek: Bool { kind == .wifi && grid.isFull }
 
+    /// The summary, and how the grid works.
+    private var notes: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Self.summary(of: grid, kind: kind))
+                .font(.headline)
+                .accessibilityIdentifier("scheduleSummary")
+            if isWiFiOffAllWeek {
+                Text("Wi-Fi can't be off all week on a schedule. Its switch turns it off.")
+                    .foregroundStyle(.red)
+            }
+            switch kind {
+            case .internet: Text("Drag over times to block them, or over blocked times to allow them again.")
+            case .wifi: Text("Drag over times to turn Wi-Fi off then, or over off times to turn it on again.")
+            }
+            if let note {
+                Text(note)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
@@ -66,25 +90,20 @@ struct ScheduleEditor: View {
                     .buttonStyle(.bordered)
                 }
                 .scrollIndicators(.hidden)
-                WeekGridView(grid: $grid, kind: kind)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Self.summary(of: grid, kind: kind))
-                        .font(.headline)
-                        .accessibilityIdentifier("scheduleSummary")
-                    if isWiFiOffAllWeek {
-                        Text("Wi-Fi can't be off all week on a schedule. Its switch turns it off.")
-                            .foregroundStyle(.red)
+                if dynamicTypeSize.isAccessibilitySize {
+                    // The grid keeps a height a finger can drag over, and the text scrolls on its own: a drag over the
+                    // grid can't scroll.
+                    WeekGridView(grid: $grid, kind: kind)
+                        .frame(minHeight: 300)
+                    ScrollView {
+                        notes
                     }
-                    switch kind {
-                    case .internet: Text("Drag over times to block them, or over blocked times to allow them again.")
-                    case .wifi: Text("Drag over times to turn Wi-Fi off then, or over off times to turn it on again.")
-                    }
-                    if let note {
-                        Text(note)
-                    }
+                } else {
+                    WeekGridView(grid: $grid, kind: kind)
+                    notes
+                        // All of it: the grid takes the height that's left.
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
             }
             .padding([.horizontal, .bottom])
             .navigationTitle(title)
@@ -173,6 +192,8 @@ struct WeekGridView: View {
                     Text(Words.day(day))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -198,6 +219,8 @@ struct WeekGridView: View {
                 .accessibilityIdentifier("weekGrid")
             }
         }
+        // Its labels fit their columns up to this size; VoiceOver reads each hour in full (`hours`).
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func draw(in context: inout GraphicsContext, _ layout: Layout) {
@@ -249,8 +272,12 @@ struct WeekGridView: View {
                             .accessibilityValue(Self.state(of: hour, on: day, in: grid, kind: kind))
                             .accessibilityAddTraits(.isButton)
                             .accessibilityAction { toggle(hour, on: day) }
+                            .accessibilityIdentifier("hour")
                     }
                 }
+                // A day at a time, with VoiceOver's rotor (Containers), rather than 24 hours each.
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Words.dayName(day))
             }
         }
     }

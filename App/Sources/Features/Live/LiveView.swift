@@ -208,6 +208,7 @@ private struct BreakdownChart: View {
     /// Every part the router has, for colours that stay the same whatever the filter.
     var parts: [LiveSnapshot.Part]
     var domain: ClosedRange<Date>
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Chart {
@@ -220,6 +221,9 @@ private struct BreakdownChart: View {
             }
         }
         .chartForegroundStyleScale(domain: parts.map(Words.part), range: parts.map(Self.color))
+        // At the accessibility text sizes the legend doesn't fit the width. The rows under the chart show each part's
+        // colour with its name.
+        .chartLegend(dynamicTypeSize.isAccessibilitySize ? .hidden : .automatic)
         .chartXScale(domain: domain)
         .chartXAxis { ChartTimes.marks(in: domain) }
         .chartYAxis {
@@ -231,8 +235,19 @@ private struct BreakdownChart: View {
             }
         }
         .frame(height: 140)
+        .chartTextSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Downloads by part, over time")
+        .accessibilityChartDescriptor(
+            ChartDescription(
+                title: String(localized: "Downloads by part, over time"), summary: nil,
+                valueTitle: String(localized: "Download"), format: { Words.speed($0) },
+                lines: parts.map { part in
+                    .init(
+                        name: Words.part(part),
+                        points: points.filter { $0.part == part }.map { ($0.date, $0.speed.down) })
+                }
+                .filter { !$0.points.isEmpty }))
     }
 
     static func color(_ part: LiveSnapshot.Part) -> Color {

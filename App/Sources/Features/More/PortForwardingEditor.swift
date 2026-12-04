@@ -455,7 +455,7 @@ struct ForwardingDevicePicker: View {
                         DeviceRow(device: nil, badges: [])
                     }
                 }
-                .redacted(reason: .placeholder)
+                .placeholder()
             }
             if !connected.isEmpty {
                 Section("Connected") {

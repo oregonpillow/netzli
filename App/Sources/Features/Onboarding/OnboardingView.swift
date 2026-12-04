@@ -52,6 +52,13 @@ private struct WelcomeStep: View {
     @State private var startingDemo = false
 
     var body: some View {
+        FitOrScroll {
+            welcome
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var welcome: some View {
         VStack(spacing: 24) {
             Spacer()
             Image(systemName: "wifi.router")
@@ -90,7 +97,6 @@ private struct WelcomeStep: View {
             }
         }
         .padding()
-        .toolbar(.hidden, for: .navigationBar)
     }
 }
 
