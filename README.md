@@ -69,7 +69,7 @@ xcodebuild test -project Netzli.xcodeproj -scheme Netzli -destination 'platform=
 find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.swift' -print0 | xargs -0 xcrun swift-format lint --strict
 ```
 
-Before pushing, `tools/ci-local.sh` runs all of CI's checks on a clean copy of the current commit, with the Xcode and the simulator CI uses (it needs XcodeGen, uv and jq, and about half an hour). Put its summary in the pull request: CI's macOS job only runs when started by hand ([docs/02-architecture.md](docs/02-architecture.md) › *CI*).
+Xcode Cloud tests every pull request, and shows the result on it ([docs/02-architecture.md](docs/02-architecture.md) › *CI*). When it can't, `tools/ci-local.sh` runs all of CI's checks on a clean copy of the current commit, with the Xcode and the simulator CI uses (it needs XcodeGen, uv and jq, and about 40 minutes): put its summary in the pull request.
 
 `xcrun swift-format format --in-place` formats a file; leave `Generated/FunctionCatalog.swift` alone, as its generator writes it.
 

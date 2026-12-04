@@ -60,6 +60,7 @@ netzli/
 │                                       # and sync-strings.sh, ci-local.sh (CI), router-ui-test.sh (Testing),
 │                                       # memory-soak.sh (Release)
 ├── site/                               # the privacy policy and support pages, on GitHub Pages (Release)
+├── ci_scripts/                         # Xcode Cloud's scripts (CI)
 ├── .github/workflows/ci.yml            # CI; pages.yml publishes site/
 └── docs/
 ```
@@ -346,12 +347,14 @@ Since P2.9 the household's router (`DemoRouter.household(now:)`) answers Live's 
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`), and the same on a Mac with `tools/ci-local.sh`:
+Xcode Cloud tests every pull request; GitHub Actions (`.github/workflows/ci.yml`) checks the generated files, and can do Xcode Cloud's part too; `tools/ci-local.sh` does both on a Mac.
+
+- **Xcode Cloud**, on every pull request to `main`: Apple's Macs, with the 25 hours a month that come with the developer account, about 40 runs. Its workflow, *Pull requests*, is set up in App Store Connect (Xcode Cloud): start condition *Pull Request Changes* to `main`, Xcode 27.2, one *Test* action, scheme Netzli, on an iPhone 17 simulator with iOS 27.2. Its result shows on the pull request as a GitHub check, and the pull request is opened without waiting for it. The scripts in `ci_scripts/` do the rest of *Build and test* (below): `ci_post_clone.sh` installs XcodeGen with Homebrew, makes warnings errors (in `Local.xcconfig`) and generates the project; `ci_pre_xcodebuild.sh` checks the format and runs the package's tests; `ci_post_xcodebuild.sh`, once the tests' build has succeeded, checks the string catalog and builds for Release. Their output is in the build's logs in App Store Connect. The tests run one after another, as in the scheme: in parallel, the system's own screens got too slow for the UI tests (08, 2026-12-04).
 
 - **Build and test**, on GitHub's macOS runner with Xcode 27.2 (`runs-on: xcode-27`, then `xcode-select`): `swift-format lint --strict`, `swift test` in the package, XcodeGen and `xcodegen generate`, `xcodebuild test` for the app on an iPhone 17 simulator with iOS 27.2 (unit and demo UI tests; those with the real router or an iPhone skip themselves), and a Release build for a device, unsigned, as the tests build for Debug only. Warnings are errors (`-warnings-as-errors`, `SWIFT_TREAT_WARNINGS_AS_ERRORS`). Then `tools/sync-strings.sh` adds the build's new strings to `Localizable.xcstrings`, which `xcodebuild` doesn't do, and the check fails if that changed the catalog. If it fails, the test results are kept for 7 days. **Only when started by hand** (Actions › CI › *Run workflow*, or `gh workflow run ci.yml --ref <branch>`), as macOS minutes cost (below).
 - **Generated files**, on Linux, on pull requests and on `main`: checks out pyinternetbox at the commit in `golden-requests.json`, sets it up with `uv sync --locked`, checks `tools/` with ruff (lines of 140), runs the scripts that write 05, `FunctionCatalog.swift`, `golden-requests.json` and the anonymizer sample's output, and fails if anything differs from what's committed (07 › P0.2).
 
-No router and no secrets in CI. macOS minutes cost more than Linux ones (10 times, for a private repository), and the Mac this project is built on has the same Xcode and simulator. So before each push, `tools/ci-local.sh` runs both jobs there, on a clean copy of the commit, so a file that isn't committed fails as in CI. It reads Xcode's version and the simulator from `ci.yml`, refuses another Xcode, and unsets the `IB_` variables. Its summary goes into the pull request's *Tested*: the commit, Xcode, each step, and the number of tests. It takes about half an hour; it keeps the logs, and the app's test results, only if a step fails.
+No router and no secrets in CI. GitHub's macOS minutes cost more than Linux ones (10 times, for a private repository): its *Build and test* job is for when Xcode Cloud can't run, e.g. when its hours are used up, as is `tools/ci-local.sh`. That script runs both jobs on a Mac with the same Xcode and simulator, on a clean copy of the commit, so a file that isn't committed fails as in CI. It reads Xcode's version and the simulator from `ci.yml`, refuses another Xcode, and unsets the `IB_` variables. Its summary, when it's used instead of Xcode Cloud, goes into the pull request's *Tested*: the commit, Xcode, each step, and the number of tests. It takes about 40 minutes; it keeps the logs, and the app's test results, only if a step fails.
 
 ## Release
 
