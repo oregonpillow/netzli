@@ -162,14 +162,18 @@ struct DiscoveryTests {
                 ? .json(["status": .object(Self.box.json)]) : .reason(404, code: 196_618, "Not found", info: "")
         }
         let address = RouterAddress(host: router.host, port: nil)
-        let result = await Discovery.probe(address, configuration: StubURLProtocol.configuration())
+        // Longer than the app's 3 s: a busy machine, e.g. Xcode Cloud's, can take that.
+        func ask(_ address: RouterAddress) async -> Discovery.ProbeResult {
+            await Discovery.probe(address, configuration: StubURLProtocol.configuration(), timeout: .seconds(30))
+        }
+        let result = await ask(address)
         #expect(result == .internetBox(Self.box))
         let request = try #require(await router.requests.first)
         #expect(request.authorization == "X-Sah null")
         #expect(await router.requests.count == 1)
 
         await router.set { _, _ in .json(["status": ["Manufacturer": "Someone"]]) }
-        #expect(await Discovery.probe(address, configuration: StubURLProtocol.configuration()) == .nothing)
+        #expect(await ask(address) == .nothing)
 
         let nowhere = RouterAddress(host: "nowhere-\(UUID().uuidString.lowercased()).test", port: nil)
         #expect(await Discovery.probe(nowhere, configuration: StubURLProtocol.configuration()) == .nothing)
