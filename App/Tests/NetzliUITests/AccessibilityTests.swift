@@ -7,6 +7,9 @@ import XCTest
 /// aren't checked: the audit reports the system's own colours and text styles there (01 › *Look*), and the rows under
 /// the tab bar or the banner as clipped. The largest size is checked by eye instead, on the screenshots that
 /// `testLargestTextSize` makes with `TEST_RUNNER_NETZLI_SCREENSHOTS=1` (08, 2026-12-03).
+///
+/// The audits take about 22 minutes, for layouts that rarely change: they run only with
+/// `TEST_RUNNER_NETZLI_ACCESSIBILITY=1`, e.g. before a release (02 › *Release*). The other tests always run.
 final class AccessibilityTests: XCTestCase {
     static let checked: XCUIAccessibilityAuditType = [.sufficientElementDescription, .hitRegion, .trait]
     static let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -51,6 +54,7 @@ final class AccessibilityTests: XCTestCase {
 
     @MainActor
     func testEveryScreen() throws {
+        try Self.skipUnlessAsked()
         for screen in AdvancedModeTests.screens + AdvancedModeTests.advancedScreens {
             try audit(open(screen), name: screen.title)
         }
@@ -65,6 +69,7 @@ final class AccessibilityTests: XCTestCase {
 
     @MainActor
     func testLargestTextSize() throws {
+        try Self.skipUnlessAsked()
         for screen in AdvancedModeTests.screens where Self.largeScreens.contains(screen.title) {
             try audit(open(screen, arguments: Self.largest), name: screen.title, screenshots: true)
         }
@@ -110,6 +115,12 @@ final class AccessibilityTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private static func skipUnlessAsked() throws {
+        guard ProcessInfo.processInfo.environment["NETZLI_ACCESSIBILITY"] == "1" else {
+            throw XCTSkip("The accessibility audit runs with TEST_RUNNER_NETZLI_ACCESSIBILITY=1.")
+        }
+    }
 
     /// Launches the demo on the screen, with Advanced mode on, and waits for its title.
     @MainActor
