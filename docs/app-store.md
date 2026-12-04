@@ -24,8 +24,10 @@ Each text is in a code block, ready to copy. Apple's limits, in characters, are 
 
 ### Subtitle [30]
 
+Says which routers Netzli is for, the first thing people need to know.
+
 ```text
-Your home network at a glance
+For your Swisscom Internet-Box
 ```
 
 ### Promotional text [170]
@@ -39,11 +41,10 @@ See what's on your Wi-Fi and what the internet is doing right now. Block a devic
 ### Keywords [100]
 
 Comma-separated, without spaces. App Store search already uses the name and the subtitle, so their words aren't
-repeated. No trademarks, e.g. *Swisscom* or *Internet-Box*: Apple rejects them in keywords (App Review Guidelines
-2.3.7).
+repeated; *internetbox* catches the name written without its hyphen.
 
 ```text
-router,wifi,wlan,devices,guest,parental,bedtime,block,speed test,vpn,wireguard,qr code,fibre
+router,wifi,wlan,network,home,devices,guest,parental,speed test,vpn,wireguard,internetbox,fibre
 ```
 
 ### Description [4000]
