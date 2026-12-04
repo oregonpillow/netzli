@@ -99,6 +99,54 @@ Showing a Wi-Fi password, a VPN configuration or a backup asks for Face ID or th
 
 - **Contact**: the owner's name, e-mail and phone, which only Apple sees.
 
+## TestFlight
+
+For P5.7 (07): a few households test a build before the release, ideally one with a DSL line (Internet-Box 3 or 5),
+one with an Internet-Box 5, and one with WLAN-Boxes (08 › H12 to H15). They're *external* testers: Apple reviews the
+first build for TestFlight (*Beta App Review*, usually within a day), and the later ones of the same version mostly
+not.
+
+`tools/testflight.sh` uploads a build of `main`, version 1.0.0 with the number of commits on `main` as its build
+number (02 › *Release*). **[owner]** In App Store Connect › Netzli › TestFlight:
+
+- **Test Information**: the texts below; the feedback e-mail is the owner's. *Privacy Policy URL* stays empty until
+  the pages are online (P5.8): it isn't required for TestFlight.
+- **Beta App Review Information**: the contact, and the App Review notes above.
+- **External Testing**: a group, *Households*, with the build. Testers join by e-mail invitation or a public link;
+  each needs an iPhone with iOS 18 or later and the TestFlight app.
+
+### Beta App Description [4000]
+
+```text
+Netzli shows and manages your Swisscom Internet-Box from your iPhone: what's connected, your Wi-Fi and guest Wi-Fi, how fast the internet is right now, when your children's devices are online, and more.
+
+This test is for households with an Internet-Box. Netzli was built with an Internet-Box 4 on a fibre line: does it work just as well with yours?
+
+Without a router, tap "Try the demo" on the first screen.
+```
+
+### What to Test [4000]
+
+```text
+Thank you for testing Netzli!
+
+1. At home, on your Wi-Fi, open Netzli and log in with the password of your router's web page (internetbox.swisscom.ch).
+2. Look around: Home, Live, Devices, Wi-Fi and More. Is anything missing, wrong or hard to understand?
+3. Try something you can easily undo, such as the guest Wi-Fi on and off, or a new name for a device.
+
+Especially helpful: an Internet-Box 3 or 5, a DSL (copper) line, or WLAN-Boxes. Please send screenshots of Home, Live, and More > Router, which shows your model.
+
+To send feedback, take a screenshot in Netzli and tap "Share Beta Feedback", or open the TestFlight app > Netzli > "Send Beta Feedback". Screenshots show your devices' names: crop them out if you prefer.
+
+Netzli talks only to your router, and sends nothing anywhere else. TestFlight sends crash reports to the developer.
+```
+
+### Feedback
+
+TestFlight's feedback, with its screenshots, is in App Store Connect › TestFlight › *Feedback*, and crashes under
+*Crashes*. It shows testers' devices and networks: it stays there, and only what was learned about their routers goes
+into the docs (08), as for the owner's router, without names or addresses. The build number gives the commit.
+
 ## Screenshots
 
 `tools/app-store-screenshots.sh` makes them with the UI test `AppStoreScreenshots`: the demo without its banner

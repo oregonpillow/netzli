@@ -58,7 +58,7 @@ netzli/
 │   └── anonymizer-sample.json          # keeps anonymize.py and Swift's Anonymizer in step (Tools and pyinternetbox)
 ├── tools/                              # Python, run in pyinternetbox's environment (Tools and pyinternetbox);
 │                                       # and sync-strings.sh, ci-local.sh (CI), router-ui-test.sh (Testing),
-│                                       # memory-soak.sh and app-store-screenshots.sh (Release)
+│                                       # memory-soak.sh, app-store-screenshots.sh and testflight.sh (Release)
 ├── site/                               # the privacy policy and support pages, on GitHub Pages (Release)
 ├── .github/workflows/ci.yml            # CI; pages.yml publishes site/
 └── docs/
@@ -355,8 +355,8 @@ No router and no secrets in CI. macOS minutes cost more than Linux ones (10 time
 
 ## Release
 
-- The name under the icon (`CFBundleDisplayName`) and on the App Store: **Netzli** (08 › Q1). The developer account is the owner's personal one; the bundle ID is `io.github.oregonpillow.netzli` (08 › Q2). Version `MAJOR.MINOR.PATCH`; the build number from CI.
-- TestFlight first, then the App Store. Category *Utilities*, age 4+.
+- The name under the icon (`CFBundleDisplayName`) and on the App Store: **Netzli** (08 › Q1). The developer account is the owner's personal one; the bundle ID is `io.github.oregonpillow.netzli` (08 › Q2). Version `MAJOR.MINOR.PATCH` (`MARKETING_VERSION` in `project.yml`); the build number is the number of commits on `main`, so it grows with each build and names its commit.
+- TestFlight first, then the App Store. Category *Utilities*, age 4+. `tools/testflight.sh` archives `main` for Release, signed by Xcode with the owner's account, and uploads it to App Store Connect (`--check` only tries the signing); it keeps the archive in `build/testflight/`, for crash reports' symbols. TestFlight's texts are in [app-store.md](app-store.md) › *TestFlight*.
 - **App Review notes**: "The app manages a home router on the local network. Without one, tap *Try the demo* on the first screen: every feature works with a simulated router."
 - The store's texts, the answers to App Store Connect's questions and the App Review notes are in [app-store.md](app-store.md).
 - Screenshots taken by a UI test in demo mode, so they're easy to make again: `tools/app-store-screenshots.sh` runs `AppStoreScreenshots` on the simulators App Store Connect asks for, the 6.9-inch iPhone and the iPhone Duo, and saves them in `build/app-store/` (app-store.md › *Screenshots*). The demo hides its banner there (`-screenshots`, debug builds only): on the store, it would only puzzle people.
