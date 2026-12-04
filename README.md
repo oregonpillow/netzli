@@ -32,6 +32,7 @@ Read in this order:
 | [docs/06-shortcuts-alerts.md](docs/06-shortcuts-alerts.md) | Shortcuts, automations and alerts (later phases) |
 | [docs/07-roadmap.md](docs/07-roadmap.md) | Phases, tasks and when each one is done |
 | [docs/08-open-questions.md](docs/08-open-questions.md) | Decisions still to make, things to check on a router, risks |
+| [docs/app-store.md](docs/app-store.md) | What goes into App Store Connect: texts, answers, App Review notes, screenshots |
 
 ## How to build it with an AI
 
