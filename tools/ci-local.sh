@@ -126,6 +126,10 @@ step "Generate the Xcode project" xcodegen generate
 step "App tests (unit, and UI in demo mode)" xcodebuild test -quiet -project Netzli.xcodeproj -scheme Netzli \
     -destination "$destination" -derivedDataPath build/DerivedData -resultBundlePath build/Netzli.xcresult \
     SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+# What TestFlight and the App Store get: the tests build for debugging only.
+step "Release build" xcodebuild build -quiet -project Netzli.xcodeproj -scheme Netzli -configuration Release \
+    -destination 'generic/platform=iOS' -derivedDataPath build/Release CODE_SIGNING_ALLOWED=NO \
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 step "String catalog is up to date" eval 'tools/sync-strings.sh build/DerivedData &&
     git diff --exit-code App/Resources/Localizable.xcstrings'
 
