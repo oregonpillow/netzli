@@ -7,7 +7,7 @@
 #                                                      display) and iPhone Duo (its outer display)
 #   tools/app-store-screenshots.sh "iPhone Duo" ...    some simulators, by name
 #
-# Needs XcodeGen and jq. The simulator is booted if it isn't, and left running.
+# Needs XcodeGen and jq. A simulator that wasn't running is shut down again after, as each one keeps a few cores busy.
 set -euo pipefail
 repo=${0:A:h:h}
 cd "$repo"
@@ -24,9 +24,11 @@ simulators=("$@")
 (( $# )) || simulators=("iPhone 18 Pro Max" "iPhone Duo")
 work=$(mktemp -d "${${TMPDIR:-/tmp}%/}/netzli-screenshots.XXXXXX")
 udid=
+booted=()
 failed=0
 cleanup() {
     if [[ -n $udid ]]; then xcrun simctl status_bar $udid clear 2>/dev/null || true; fi
+    for id in $booted; do xcrun simctl shutdown $id 2>/dev/null || true; done
     if (( failed )); then
         print -u2 "The log and the test results are in $work. Delete it when you're done with them."
     else
@@ -45,7 +47,7 @@ for name in $simulators; do
         exit 1
     fi
     print "$name…"
-    xcrun simctl boot $udid 2>/dev/null || true
+    if xcrun simctl boot $udid 2>/dev/null; then booted+=($udid); fi
     xcrun simctl bootstatus $udid -b >/dev/null
     xcrun simctl ui $udid appearance light
     xcrun simctl status_bar $udid override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
