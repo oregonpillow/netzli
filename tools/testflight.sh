@@ -76,8 +76,9 @@ plutil -insert uploadSymbols -bool YES $export_options
 plutil -insert manageAppVersionAndBuildNumber -bool NO $export_options
 
 if (( upload )); then print "Upload…"; else print "Export, without uploading…"; fi
-xcodebuild -exportArchive -archivePath $out/Netzli.xcarchive -exportOptionsPlist $export_options -exportPath $out/export \
-    -allowProvisioningUpdates >$out/export.log 2>&1 || {
+# Only Apple's tools: /usr/bin/rsync, which packs the app, starts another rsync, and Homebrew's doesn't understand it.
+PATH=/usr/bin:/bin:/usr/sbin:/sbin xcodebuild -exportArchive -archivePath $out/Netzli.xcarchive \
+    -exportOptionsPlist $export_options -exportPath $out/export -allowProvisioningUpdates >$out/export.log 2>&1 || {
     grep -A1 "^error:" $out/export.log | sed 's/^/  /' >&2 || true
     print -u2 "It failed: $out/export.log"
     exit 1
