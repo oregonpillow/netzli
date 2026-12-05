@@ -7,8 +7,9 @@
 #   tools/testflight.sh            archive and upload
 #   tools/testflight.sh --check    archive and export, without uploading: to try the signing
 #
-# Needs XcodeGen, DEVELOPMENT_TEAM in App/Config/Local.xcconfig (README › Building), and main checked out, clean and
-# pushed, after tools/ci-local.sh passed on it. The archive stays in build/testflight/, for crash reports' symbols.
+# Needs XcodeGen, DEVELOPMENT_TEAM in App/Config/Local.xcconfig (README › Building), the owner's Apple Account in
+# Xcode › Settings › Accounts, with App Store Connect access for that team, and main checked out, clean and pushed,
+# after tools/ci-local.sh passed on it. The archive stays in build/testflight/, for crash reports' symbols.
 set -euo pipefail
 repo=${0:A:h:h}
 cd "$repo"
@@ -65,18 +66,19 @@ xcodebuild archive -quiet -project Netzli.xcodeproj -scheme Netzli -configuratio
 
 destination=export
 (( upload )) && destination=upload
-options=$out/ExportOptions.plist
-plutil -create xml1 $options
-plutil -insert method -string app-store-connect $options
-plutil -insert destination -string $destination $options
-plutil -insert teamID -string $team $options
-plutil -insert signingStyle -string automatic $options
-plutil -insert uploadSymbols -bool YES $options
-plutil -insert manageAppVersionAndBuildNumber -bool NO $options
+export_options=$out/ExportOptions.plist
+plutil -create xml1 $export_options
+plutil -insert method -string app-store-connect $export_options
+plutil -insert destination -string $destination $export_options
+plutil -insert teamID -string $team $export_options
+plutil -insert signingStyle -string automatic $export_options
+plutil -insert uploadSymbols -bool YES $export_options
+plutil -insert manageAppVersionAndBuildNumber -bool NO $export_options
 
 if (( upload )); then print "Upload…"; else print "Export, without uploading…"; fi
-xcodebuild -exportArchive -archivePath $out/Netzli.xcarchive -exportOptionsPlist $options -exportPath $out/export \
+xcodebuild -exportArchive -archivePath $out/Netzli.xcarchive -exportOptionsPlist $export_options -exportPath $out/export \
     -allowProvisioningUpdates >$out/export.log 2>&1 || {
+    grep -A1 "^error:" $out/export.log | sed 's/^/  /' >&2 || true
     print -u2 "It failed: $out/export.log"
     exit 1
 }
