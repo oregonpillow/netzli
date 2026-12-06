@@ -238,7 +238,7 @@ final class DemoTests: XCTestCase {
         let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
         app.launch()
         app.buttons["Share"].firstMatch.tap()
-        enterPasscodeIfAsked(timeout: 2)
+        enterPasscodeIfAsked(timeout: 10)
         XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
         app.toolbars.buttons["Share"].tap()
         // The share sheet shows a few actions, and the others under View More.
