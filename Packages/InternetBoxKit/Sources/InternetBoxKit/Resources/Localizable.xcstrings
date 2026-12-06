@@ -2,286 +2,1527 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ has no fixed IP address on the guest Wi-Fi. Set one first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keine feste IP-Adresse im Gast-WLAN. Lege zuerst eine fest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas d’adresse IP fixe sur le Wi-Fi invité. Définissez-en d’abord une."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha un indirizzo IP fisso sul Wi-Fi ospiti. Impostane prima uno."
+          }
+        }
+      }
     },
     "%@ has no fixed IP address on the home network. Set one first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keine feste IP-Adresse im Heimnetz. Lege zuerst eine fest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas d’adresse IP fixe sur le réseau domestique. Définissez-en d’abord une."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha un indirizzo IP fisso sulla rete domestica. Impostane prima uno."
+          }
+        }
+      }
     },
     "%@ has no internet access schedule. Set one first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keinen Zeitplan für den Internetzugang. Lege zuerst einen fest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de programmation d’accès à Internet. Définissez-en d’abord une."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha una programmazione dell’accesso a internet. Impostane prima una."
+          }
+        }
+      }
     },
     "%@ is connected. Only devices that aren't connected can be removed: a connected one would come back straight away." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist verbunden. Nur Geräte, die nicht verbunden sind, können entfernt werden: Ein verbundenes käme sofort zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est connecté. Seuls les appareils non connectés peuvent être supprimés: un appareil connecté réapparaîtrait aussitôt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è connesso. Si possono rimuovere solo i dispositivi non connessi: uno connesso ricomparirebbe subito."
+          }
+        }
+      }
     },
     "A device that opened the port itself may open it again while UPnP is on." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Gerät, das den Port selbst geöffnet hat, kann ihn wieder öffnen, solange UPnP eingeschaltet ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un appareil qui a ouvert le port lui-même peut le rouvrir tant qu’UPnP est activé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dispositivo che ha aperto la porta da solo potrebbe riaprirla finché UPnP è attivo."
+          }
+        }
+      }
     },
     "A port must be a number such as 443, or a range such as 8000-8010, not “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Port muss eine Zahl wie 443 oder ein Bereich wie 8000-8010 sein, nicht «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un port doit être un nombre comme 443, ou une plage comme 8000-8010, et non «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una porta dev’essere un numero come 443 o un intervallo come 8000-8010, non «%@»."
+          }
+        }
+      }
     },
     "A range of ports must go from a lower to a higher port, not “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Portbereich muss vom tieferen zum höheren Port gehen, nicht «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une plage de ports doit aller d’un port inférieur à un port supérieur, et non «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un intervallo di porte deve andare da una porta più bassa a una più alta, non «%@»."
+          }
+        }
+      }
     },
     "Band steering only works if the 2.4 and 5 GHz networks have the same name and password. Give them the same first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandsteering funktioniert nur, wenn die WLAN-Netze auf 2.4 und 5 GHz denselben Namen und dasselbe Passwort haben. Gleiche sie zuerst an."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le band steering ne fonctionne que si les réseaux 2.4 et 5 GHz ont le même nom et le même mot de passe. Donnez-leur d’abord les mêmes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il band steering funziona solo se le reti 2.4 e 5 GHz hanno lo stesso nome e la stessa password. Prima dai a entrambe lo stesso nome e la stessa password."
+          }
+        }
+      }
     },
     "Can't reach the router: %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Router nicht erreichbar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le routeur: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il router: %@"
+          }
+        }
+      }
     },
     "Forward a range of ports to one port on the device, or to the same range, not to “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leite einen Portbereich an einen einzelnen Port auf dem Gerät oder an denselben Bereich weiter, nicht an «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redirigez une plage de ports vers un seul port sur l’appareil, ou vers la même plage, et non vers «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inoltra un intervallo di porte a una sola porta del dispositivo o allo stesso intervallo, non a «%@»."
+          }
+        }
+      }
     },
     "Give at most 2 DNS servers, not %lld." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib höchstens 2 DNS-Server an, nicht %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indiquez au maximum 2 serveurs DNS, et non %lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica al massimo 2 server DNS, non %lld."
+          }
+        }
+      }
     },
     "Netzli uses the VPN server named “default”, but the router has no VPN servers." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli verwendet den VPN-Server namens «default», aber der Router hat keine VPN-Server."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli utilise le serveur VPN nommé «default», mais le routeur n’a aucun serveur VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli usa il server VPN di nome «default», ma il router non ha server VPN."
+          }
+        }
+      }
     },
     "Netzli uses the VPN server named “default”, but the router's servers are: %@." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli verwendet den VPN-Server namens «default», aber der Router hat diese Server: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli utilise le serveur VPN nommé «default», mais les serveurs du routeur sont: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli usa il server VPN di nome «default», ma i server del router sono: %@."
+          }
+        }
+      }
     },
     "Ports must be between 1 and 65535, not “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ports müssen zwischen 1 und 65535 liegen, nicht «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les ports doivent être compris entre 1 et 65535, et non «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le porte devono essere tra 1 e 65535, non «%@»."
+          }
+        }
+      }
     },
     "Several port forwarding rules are called “%@”. Give the ID of one of them: %@." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Portweiterleitungen heissen «%1$@». Gib die ID von einer davon an: %2$@."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Several port forwarding rules are called “%1$@”. Give the ID of one of them: %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs règles de redirection de port s’appellent «%1$@». Indiquez l’ID de l’une d’elles: %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diverse regole di inoltro porte si chiamano «%1$@». Indica l’ID di una di esse: %2$@."
           }
         }
       }
     },
     "The %@ and %@ networks would have the same name but different passwords. Give them the same password, or different names." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die WLAN-Netze auf %1$@ und %2$@ hätten denselben Namen, aber verschiedene Passwörter. Gib ihnen dasselbe Passwort oder verschiedene Namen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The %1$@ and %2$@ networks would have the same name but different passwords. Give them the same password, or different names."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réseaux %1$@ et %2$@ auraient le même nom mais des mots de passe différents. Donnez-leur le même mot de passe, ou des noms différents."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le reti %1$@ e %2$@ avrebbero lo stesso nome ma password diverse. Dai loro la stessa password o nomi diversi."
           }
         }
       }
     },
     "The %@ channel is set by hand (channel %@). Let the router choose it first." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kanal auf %1$@ ist manuell eingestellt (Kanal %2$@). Lass ihn zuerst den Router wählen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The %1$@ channel is set by hand (channel %2$@). Let the router choose it first."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le canal %1$@ est réglé manuellement (canal %2$@). Laissez d’abord le routeur le choisir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il canale a %1$@ è impostato manualmente (canale %2$@). Prima lascia che sia il router a sceglierlo."
           }
         }
       }
     },
     "The %@ channel must be automatic or one of %@, not %lld." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kanal auf %1$@ muss automatisch oder einer von %2$@ sein, nicht %3$lld."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The %1$@ channel must be automatic or one of %2$@, not %3$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le canal %1$@ doit être automatique ou l’un des canaux %2$@, et non %3$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il canale a %1$@ deve essere automatico o uno tra %2$@, non %3$lld."
           }
         }
       }
     },
     "The %@ channel width must be %@, not “%@”." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kanalbreite auf %1$@ muss %2$@ sein, nicht «%3$@»."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The %1$@ channel width must be %2$@, not “%3$@”."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La largeur de canal %1$@ doit être %2$@, et non «%3$@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La larghezza del canale a %1$@ deve essere %2$@, non «%3$@»."
+          }
         }
       }
     },
     "The VPN device's name must be 3 to 16 letters, digits, - or _, starting with a letter, not “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ist ungültig: Der Name des VPN-Geräts muss aus 3 bis 16 Buchstaben, Ziffern, - oder _ bestehen und mit einem Buchstaben beginnen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom de l’appareil VPN doit comporter 3 à 16 lettres, chiffres, - ou _, en commençant par une lettre, et non «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome del dispositivo VPN deve avere da 3 a 16 lettere, cifre, - o _, con una lettera all’inizio, non «%@»."
+          }
+        }
+      }
     },
     "The VPN is on and needs UDP port %@, so port forwarding can't send it to a device. Forward only TCP, or another port, or turn off the VPN first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das VPN ist eingeschaltet und braucht UDP-Port %@, deshalb kann die Portweiterleitung ihn nicht an ein Gerät schicken. Leite nur TCP oder einen anderen Port weiter, oder schalte zuerst das VPN aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le VPN est activé et a besoin du port UDP %@: la redirection de port ne peut donc pas l’envoyer à un appareil. Ne redirigez que TCP, ou un autre port, ou désactivez d’abord le VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VPN è attiva e richiede la porta UDP %@, quindi l’inoltro porte non può inviarla a un dispositivo. Inoltra solo TCP o un’altra porta, oppure disattiva prima la VPN."
+          }
+        }
+      }
     },
     "The VPN needs UDP port %@, but port forwarding sends it to a device: %@. The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rule off first." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das VPN braucht UDP-Port %1$@, aber die Portweiterleitung schickt ihn an ein Gerät: %2$@. Der Router lehnt das nicht zuverlässig ab: Das VPN oder die Regel funktioniert womöglich ohne Fehlermeldung nicht mehr. Schalte zuerst die Regel aus."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The VPN needs UDP port %1$@, but port forwarding sends it to a device: %2$@. The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rule off first."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le VPN a besoin du port UDP %1$@, mais la redirection de port l’envoie à un appareil: %2$@. Le routeur ne refuse pas cela de manière fiable: le VPN ou la règle risquent de cesser de fonctionner sans message d’erreur. Désactivez d’abord la règle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VPN richiede la porta UDP %1$@, ma l’inoltro porte la invia a un dispositivo: %2$@. Il router non sempre lo rifiuta: la VPN o la regola potrebbero smettere di funzionare senza un errore. Prima disattiva la regola."
           }
         }
       }
     },
     "The VPN needs UDP port %@, but port forwarding sends it to a device: %@. The router doesn't reliably refuse this: the VPN or the rules may stop working without an error. Turn the rules off first." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das VPN braucht UDP-Port %1$@, aber die Portweiterleitung schickt ihn an ein Gerät: %2$@. Der Router lehnt das nicht zuverlässig ab: Das VPN oder die Regeln funktionieren womöglich ohne Fehlermeldung nicht mehr. Schalte zuerst die Regeln aus."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The VPN needs UDP port %1$@, but port forwarding sends it to a device: %2$@. The router doesn't reliably refuse this: the VPN or the rules may stop working without an error. Turn the rules off first."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le VPN a besoin du port UDP %1$@, mais la redirection de port l’envoie à un appareil: %2$@. Le routeur ne refuse pas cela de manière fiable: le VPN ou les règles risquent de cesser de fonctionner sans message d’erreur. Désactivez d’abord les règles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VPN richiede la porta UDP %1$@, ma l’inoltro porte la invia a un dispositivo: %2$@. Il router non sempre lo rifiuta: la VPN o le regole potrebbero smettere di funzionare senza un errore. Prima disattiva le regole."
+          }
         }
       }
     },
     "The Wi-Fi bands share their settings, so a single band can't be changed." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die WLAN-Bänder teilen sich ihre Einstellungen, deshalb lässt sich ein einzelnes Band nicht ändern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bandes Wi-Fi partagent leurs réglages: une bande seule ne peut donc pas être modifiée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bande Wi-Fi condividono le impostazioni, quindi non si può modificare una sola banda."
+          }
+        }
+      }
     },
     "The Wi-Fi has no encryption, so it has no password. Choose an encryption on the router's web page first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das WLAN hat keine Verschlüsselung und deshalb kein Passwort. Wähle zuerst auf der Webseite des Routers eine Verschlüsselung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi n’est pas chiffré, il n’a donc pas de mot de passe. Choisissez d’abord un chiffrement sur la page web du routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi non ha cifratura, quindi non ha password. Prima scegli una cifratura sulla pagina web del router."
+          }
+        }
+      }
     },
     "The Wi-Fi name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ist ungültig: Der WLAN-Name muss aus 2 bis 32 Buchstaben, Ziffern, Leerzeichen oder Sonderzeichen bestehen, ohne Umlaute, Akzente oder Emoji."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom du Wi-Fi doit comporter 2 à 32 lettres, chiffres, espaces ou symboles, sans accents ni emoji, et non «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome della rete Wi-Fi deve avere da 2 a 32 lettere, cifre, spazi o simboli, senza accenti né emoji, non «%@»."
+          }
+        }
+      }
     },
     "The Wi-Fi name must be different from the guest Wi-Fi name." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der WLAN-Name muss sich vom Gast-WLAN-Namen unterscheiden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom du Wi-Fi doit être différent de celui du Wi-Fi invité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome della rete Wi-Fi deve essere diverso da quello del Wi-Fi ospiti."
+          }
+        }
+      }
     },
     "The Wi-Fi name must not start or end with a space." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der WLAN-Name darf nicht mit einem Leerzeichen beginnen oder enden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom du Wi-Fi ne doit ni commencer ni finir par un espace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome della rete Wi-Fi non deve iniziare o finire con uno spazio."
+          }
+        }
+      }
     },
     "The Wi-Fi password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das WLAN-Passwort muss aus 12 bis 63 Buchstaben, Ziffern, Leerzeichen oder Sonderzeichen bestehen, ohne Umlaute, Akzente oder Emoji."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe Wi-Fi doit comporter 12 à 63 lettres, chiffres, espaces ou symboles, sans accents ni emoji."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password Wi-Fi deve avere da 12 a 63 lettere, cifre, spazi o simboli, senza accenti né emoji."
+          }
+        }
+      }
     },
     "The Wi-Fi password must be different from the guest Wi-Fi password." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das WLAN-Passwort muss sich vom Gast-WLAN-Passwort unterscheiden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe Wi-Fi doit être différent de celui du Wi-Fi invité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password Wi-Fi deve essere diversa da quella del Wi-Fi ospiti."
+          }
+        }
+      }
     },
     "The Wi-Fi password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das WLAN-Passwort muss einen Kleinbuchstaben, einen Grossbuchstaben, eine Ziffer und ein Sonderzeichen wie - oder ! enthalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe Wi-Fi doit contenir une minuscule, une majuscule, un chiffre et un symbole comme «-» ou «!»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password Wi-Fi deve contenere una lettera minuscola, una lettera maiuscola, una cifra e un simbolo come - o !."
+          }
+        }
+      }
     },
     "The Wi-Fi schedule has no off periods, so it can't be turned on. Set some first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der WLAN-Zeitplan hat keine Aus-Zeiten und lässt sich deshalb nicht einschalten. Lege zuerst welche fest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmation du Wi-Fi n’a aucune période de désactivation: elle ne peut donc pas être activée. Définissez-en d’abord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmazione Wi-Fi non ha periodi di disattivazione, quindi non si può attivare. Prima impostane qualcuno."
+          }
+        }
+      }
     },
     "The band must be 2.4 GHz or 5 GHz, not 6 GHz." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Band muss 2.4 GHz oder 5 GHz sein, nicht 6 GHz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bande doit être 2.4 GHz ou 5 GHz, et non 6 GHz."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La banda deve essere 2.4 GHz o 5 GHz, non 6 GHz."
+          }
+        }
+      }
     },
     "The guest Wi-Fi has no encryption, so it has no password. Choose an encryption on the router's web page first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN hat keine Verschlüsselung und deshalb kein Passwort. Wähle zuerst auf der Webseite des Routers eine Verschlüsselung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi invité n’est pas chiffré, il n’a donc pas de mot de passe. Choisissez d’abord un chiffrement sur la page web du routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi ospiti non ha cifratura, quindi non ha password. Prima scegli una cifratura sulla pagina web del router."
+          }
+        }
+      }
     },
     "The guest Wi-Fi name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ist ungültig: Der Gast-WLAN-Name muss aus 2 bis 32 Buchstaben, Ziffern, Leerzeichen oder Sonderzeichen bestehen, ohne Umlaute, Akzente oder Emoji."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom du Wi-Fi invité doit comporter 2 à 32 lettres, chiffres, espaces ou symboles, sans accents ni emoji, et non «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome del Wi-Fi ospiti deve avere da 2 a 32 lettere, cifre, spazi o simboli, senza accenti né emoji, non «%@»."
+          }
+        }
+      }
     },
     "The guest Wi-Fi name must be different from the Wi-Fi name." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Gast-WLAN-Name muss sich vom WLAN-Namen unterscheiden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom du Wi-Fi invité doit être différent de celui du Wi-Fi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome del Wi-Fi ospiti deve essere diverso da quello della rete Wi-Fi."
+          }
+        }
+      }
     },
     "The guest Wi-Fi name must not start or end with a space." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Gast-WLAN-Name darf nicht mit einem Leerzeichen beginnen oder enden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom du Wi-Fi invité ne doit ni commencer ni finir par un espace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome del Wi-Fi ospiti non deve iniziare o finire con uno spazio."
+          }
+        }
+      }
     },
     "The guest Wi-Fi password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN-Passwort muss aus 12 bis 63 Buchstaben, Ziffern, Leerzeichen oder Sonderzeichen bestehen, ohne Umlaute, Akzente oder Emoji."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe du Wi-Fi invité doit comporter 12 à 63 lettres, chiffres, espaces ou symboles, sans accents ni emoji."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password del Wi-Fi ospiti deve avere da 12 a 63 lettere, cifre, spazi o simboli, senza accenti né emoji."
+          }
+        }
+      }
     },
     "The guest Wi-Fi password must be different from the Wi-Fi password." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN-Passwort muss sich vom WLAN-Passwort unterscheiden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe du Wi-Fi invité doit être différent de celui du Wi-Fi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password del Wi-Fi ospiti deve essere diversa dalla password Wi-Fi."
+          }
+        }
+      }
     },
     "The guest Wi-Fi password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN-Passwort muss einen Kleinbuchstaben, einen Grossbuchstaben, eine Ziffer und ein Sonderzeichen wie - oder ! enthalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe du Wi-Fi invité doit contenir une minuscule, une majuscule, un chiffre et un symbole comme «-» ou «!»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password del Wi-Fi ospiti deve contenere una lettera minuscola, una lettera maiuscola, una cifra e un simbolo come - o !."
+          }
+        }
+      }
     },
     "The internet access schedule of %@ is off, so overriding it does nothing. Turn it on first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zeitplan für den Internetzugang von %@ ist aus, deshalb bewirkt eine Ausnahme nichts. Schalte ihn zuerst ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmation d’accès à Internet de %@ est désactivée: la contourner n’a donc aucun effet. Activez-la d’abord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmazione dell’accesso a internet di %@ è disattivata, quindi un’eccezione non ha effetto. Prima attivala."
+          }
+        }
+      }
     },
     "The router didn't accept the Wi-Fi settings (%@)." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat die WLAN-Einstellungen nicht akzeptiert (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas accepté les réglages Wi-Fi (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha accettato le impostazioni Wi-Fi (%@)."
+          }
+        }
+      }
     },
     "The router didn't accept the Wi-Fi settings (%@): %@" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat die WLAN-Einstellungen nicht akzeptiert (%1$@): %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The router didn't accept the Wi-Fi settings (%1$@): %2$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas accepté les réglages Wi-Fi (%1$@): %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha accettato le impostazioni Wi-Fi (%1$@): %2$@"
+          }
         }
       }
     },
     "The router didn't return the VPN device's configuration." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat die Konfiguration des VPN-Geräts nicht geliefert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas renvoyé la configuration de l’appareil VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha restituito la configurazione del dispositivo VPN."
+          }
+        }
+      }
     },
     "The router didn't send a session cookie with the login." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat bei der Anmeldung kein Sitzungs-Cookie gesendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas envoyé de cookie de session lors de la connexion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha inviato un cookie di sessione con l’accesso."
+          }
+        }
+      }
     },
     "The router doesn't allow this: %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router erlaubt das nicht: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’autorise pas ceci: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non lo consente: %@"
+          }
+        }
+      }
     },
     "The router has no login here (HTTP 404)." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat hier keine Anmeldung (HTTP 404)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas de page de connexion à cette adresse (HTTP 404)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non offre un accesso a questo indirizzo (HTTP 404)."
+          }
+        }
+      }
     },
     "The router has no public IPv4 address. Enter an address where the VPN device can reach it, e.g. a DynDNS host name." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat keine öffentliche IPv4-Adresse. Gib eine Adresse an, unter der das VPN-Gerät ihn erreicht, z. B. einen DynDNS-Hostnamen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas d’adresse IPv4 publique. Indiquez une adresse à laquelle l’appareil VPN peut le joindre, p. ex. un nom d’hôte DynDNS."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha un indirizzo IPv4 pubblico. Indica un indirizzo a cui il dispositivo VPN può raggiungerlo, ad es. un nome host DynDNS."
+          }
+        }
+      }
     },
     "The router refused (HTTP %lld)." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat abgelehnt (HTTP %lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur a refusé (HTTP %lld)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router ha rifiutato la richiesta (HTTP %lld)."
+          }
+        }
+      }
     },
     "The router refused (HTTP %lld): %@" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat abgelehnt (HTTP %1$lld): %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The router refused (HTTP %1$lld): %2$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur a refusé (HTTP %1$lld): %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router ha rifiutato la richiesta (HTTP %1$lld): %2$@"
+          }
         }
       }
     },
     "The router refused the password." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat das Passwort abgelehnt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur a refusé le mot de passe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router ha rifiutato la password."
+          }
+        }
+      }
     },
     "The router's address must start with https://, not %@://." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Adresse des Routers muss mit https:// beginnen, nicht mit %@://."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse du routeur doit commencer par https://, et non %@://."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’indirizzo del router deve iniziare con https://, non con %@://."
+          }
+        }
+      }
     },
     "The router's certificate can't be checked. %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Zertifikat des Routers lässt sich nicht prüfen. %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le certificat du routeur ne peut pas être vérifié. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è possibile verificare il certificato del router. %@"
+          }
+        }
+      }
     },
     "The router's web page doesn't show the port forwarding rule “%@”: it wasn't made there or by a device itself (its origin is “%@”)." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Webseite des Routers zeigt die Portweiterleitung «%1$@» nicht: Sie wurde weder dort noch von einem Gerät selbst erstellt (ihre Herkunft ist «%2$@»)."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "The router's web page doesn't show the port forwarding rule “%1$@”: it wasn't made there or by a device itself (its origin is “%2$@”)."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page web du routeur n’affiche pas la règle de redirection de port «%1$@»: elle n’a été créée ni là, ni par un appareil lui-même (son origine est «%2$@»)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pagina web del router non mostra la regola di inoltro porte «%1$@»: non è stata creata lì né automaticamente da un dispositivo (la sua origine è «%2$@»)."
+          }
         }
       }
     },
     "The schedule would turn Wi-Fi off all week. To turn Wi-Fi off, use its switch instead." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zeitplan würde das WLAN die ganze Woche ausschalten. Verwende zum Ausschalten stattdessen den Schalter des WLAN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmation désactiverait le Wi-Fi toute la semaine. Pour désactiver le Wi-Fi, utilisez plutôt son interrupteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmazione disattiverebbe il Wi-Fi tutta la settimana. Per disattivare il Wi-Fi, usa invece il suo interruttore."
+          }
+        }
+      }
     },
     "There's already a VPN device named “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt bereits ein VPN-Gerät namens «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il existe déjà un appareil VPN nommé «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esiste già un dispositivo VPN di nome «%@»."
+          }
+        }
+      }
     },
     "There's no VPN device named “%@”. The VPN devices are: %@." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt kein VPN-Gerät namens «%1$@». Die VPN-Geräte sind: %2$@."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "There's no VPN device named “%1$@”. The VPN devices are: %2$@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a aucun appareil VPN nommé «%1$@». Les appareils VPN sont: %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non esiste un dispositivo VPN di nome «%1$@». I dispositivi VPN sono: %2$@."
+          }
         }
       }
     },
     "There's no VPN device named “%@”. There are no VPN devices." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt kein VPN-Gerät namens «%@». Es sind keine VPN-Geräte vorhanden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a aucun appareil VPN nommé «%@». Il n’y a aucun appareil VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non esiste un dispositivo VPN di nome «%@». Non ci sono dispositivi VPN."
+          }
+        }
+      }
     },
     "There's no Wi-Fi schedule. Set one first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keinen WLAN-Zeitplan. Lege zuerst einen fest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas de programmation du Wi-Fi. Définissez-en d’abord une."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è una programmazione Wi-Fi. Prima impostane una."
+          }
+        }
+      }
     },
     "There's no port forwarding rule called “%@”. The rules are: %@." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keine Portweiterleitung namens «%1$@». Die vorhandenen Regeln sind: %2$@."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "There's no port forwarding rule called “%1$@”. The rules are: %2$@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a aucune règle de redirection de port appelée «%1$@». Les règles sont: %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non esiste una regola di inoltro porte di nome «%1$@». Le regole sono: %2$@."
+          }
         }
       }
     },
     "There's no port forwarding rule called “%@”. There are no rules." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keine Portweiterleitung namens «%@». Es sind keine Regeln vorhanden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a aucune règle de redirection de port appelée «%@». Il n’y a aucune règle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non esiste una regola di inoltro porte di nome «%@». Non ci sono regole."
+          }
+        }
+      }
     },
     "This file isn't a backup of the router's settings. Use a file saved with Netzli or the router's web page." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist kein Backup der Router-Einstellungen. Verwende eine Datei, die mit Netzli oder auf der Webseite des Routers gespeichert wurde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’est pas une sauvegarde des réglages du routeur. Utilisez un fichier enregistré avec Netzli ou la page web du routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non è un backup delle impostazioni del router. Usa un file salvato con Netzli o dalla pagina web del router."
+          }
+        }
+      }
     },
     "This router doesn't have this: %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Router hat das nicht: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce routeur ne dispose pas de cette fonction: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo router non ha questa funzione: %@"
+          }
+        }
+      }
     },
     "This router has no %@ Wi-Fi network." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Router hat kein WLAN-Netz auf %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce routeur n’a pas de réseau Wi-Fi %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo router non ha una rete Wi-Fi %@."
+          }
+        }
+      }
     },
     "This router has no guest Wi-Fi network." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Router hat kein Gast-WLAN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce routeur n’a pas de réseau Wi-Fi invité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo router non ha una rete Wi-Fi ospiti."
+          }
+        }
+      }
     },
     "Too many wrong passwords. Try again in %lld seconds." : {
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zu viele falsche Passwörter. Versuche es in %lld Sekunde nochmals."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zu viele falsche Passwörter. Versuche es in %lld Sekunden nochmals."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -299,53 +1540,257 @@
               }
             }
           }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trop de mots de passe erronés. Réessayez dans %lld seconde."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trop de mots de passe erronés. Réessayez dans %lld secondes."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Troppe password errate. Riprova tra %lld secondo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Troppe password errate. Riprova tra %lld secondi."
+                }
+              }
+            }
+          }
         }
       }
     },
     "Unexpected answer from the router: %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unerwartete Antwort vom Router: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponse inattendue du routeur: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risposta inattesa dal router: %@"
+          }
+        }
+      }
     },
     "Where the VPN device finds the router must be an IPv4 address or a host name such as “myhome.ddns.net”, not “%@”." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ist ungültig: Wo das VPN-Gerät den Router findet, muss eine IPv4-Adresse oder ein Hostname wie «myhome.ddns.net» sein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse où l’appareil VPN trouve le routeur doit être une adresse IPv4 ou un nom d’hôte comme «myhome.ddns.net», et non «%@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’indirizzo a cui il dispositivo VPN trova il router deve essere un indirizzo IPv4 o un nome host come «myhome.ddns.net», non «%@»."
+          }
+        }
+      }
     },
     "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das WLAN ist aus, und das Gast-WLAN kann nur zusammen mit ihm eingeschaltet sein. Schalte zuerst das WLAN ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi est désactivé, et le Wi-Fi invité ne peut être activé qu’avec lui. Activez d’abord le Wi-Fi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi è disattivato e il Wi-Fi ospiti può essere attivo solo insieme a esso. Prima attiva il Wi-Fi."
+          }
+        }
+      }
     },
     "WireGuard is turned off on this router, so it has no VPN." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard ist auf diesem Router ausgeschaltet, deshalb hat er kein VPN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard est désactivé sur ce routeur: il n’a donc pas de VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard è disattivato su questo router, quindi non c’è una VPN."
+          }
+        }
+      }
     },
     "“%@” isn't a MAC address. Write it like AA:BB:CC:DD:EE:FF." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ist keine MAC-Adresse. Schreibe sie so: AA:BB:CC:DD:EE:FF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» n’est pas une adresse MAC. Écrivez-la sous la forme AA:BB:CC:DD:EE:FF."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» non è un indirizzo MAC. Scrivilo come AA:BB:CC:DD:EE:FF."
+          }
+        }
+      }
     },
     "“%@” isn't an IPv%lld address." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» ist keine IPv%2$lld-Adresse."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "“%1$@” isn't an IPv%2$lld address."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» n’est pas une adresse IPv%2$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» non è un indirizzo IPv%2$lld."
+          }
         }
       }
     },
     "“%@” isn't an address. Enter e.g. 192.168.1.1." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ist keine Adresse. Gib z. B. 192.168.1.1 ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» n’est pas une adresse. Saisissez p. ex. 192.168.1.1."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» non è un indirizzo. Inserisci ad es. 192.168.1.1."
+          }
+        }
+      }
     },
     "“%@” to %@" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» an %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "“%1$@” to %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» vers %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» verso %2$@"
           }
         }
       }
     },
     "“%@” to %@, which the device opened itself with UPnP" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» an %2$@, vom Gerät selbst mit UPnP geöffnet"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "“%1$@” to %2$@, which the device opened itself with UPnP"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» vers %2$@, ouverte par l’appareil lui-même avec UPnP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» verso %2$@, aperta dal dispositivo stesso con UPnP"
           }
         }
       }

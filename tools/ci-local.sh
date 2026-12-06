@@ -121,6 +121,7 @@ job_failed=0
 cd "$netzli"
 step "Format" eval "find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.swift' -print0 |
     xargs -0 xcrun swift-format lint --strict"
+step "Translations are complete" python3 tools/check-strings.py
 step "InternetBoxKit tests" eval '(cd Packages/InternetBoxKit && swift test -Xswiftc -warnings-as-errors)'
 step "Generate the Xcode project" xcodegen generate
 step "App tests (unit, and UI in demo mode)" xcodebuild test -quiet -project Netzli.xcodeproj -scheme Netzli \
@@ -130,8 +131,8 @@ step "App tests (unit, and UI in demo mode)" xcodebuild test -quiet -project Net
 step "Release build" xcodebuild build -quiet -project Netzli.xcodeproj -scheme Netzli -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath build/Release CODE_SIGNING_ALLOWED=NO \
     SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
-step "String catalog is up to date" eval 'tools/sync-strings.sh build/DerivedData &&
-    git diff --exit-code App/Resources/Localizable.xcstrings'
+step "String catalogs are up to date" eval 'tools/sync-strings.sh build/DerivedData &&
+    git diff --exit-code App/Resources/Localizable.xcstrings Packages/InternetBoxKit/Sources/InternetBoxKit/Resources'
 
 counts=()
 kit_log=("$logs"/*"InternetBoxKit tests.log"(N))
