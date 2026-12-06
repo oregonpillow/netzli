@@ -39,7 +39,7 @@ The app's text follows pyinternetbox's documentation style: plain words, short s
 - "Block internet", not "Enable ToD schedule". "Turns off in 3 hours", not "ActivationTimeout: 3".
 - Say what a change does to people: "Every device on Wi-Fi will lose its connection, including this iPhone."
 - Units: speeds in Mbit/s or Gbit/s, amounts in MB or GB (decimal), signal in dBm with a word for it: "Excellent", "Good", "Fair" or "Weak".
-- Use string catalogs (`Localizable.xcstrings`) from the start. English first; German, French and Italian come later (P9).
+- Use string catalogs (`Localizable.xcstrings`). The app is in English, German, French and Italian: translate a new string in the same change, as [docs/01-product-spec.md](docs/01-product-spec.md) › *Accessibility and languages* says.
 
 ## Done means
 
