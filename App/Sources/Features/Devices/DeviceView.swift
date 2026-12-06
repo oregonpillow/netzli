@@ -61,7 +61,7 @@ struct DeviceView: View {
                 .placeholder()
             } else {
                 ContentUnavailableView(
-                    "This device isn't there", systemImage: "questionmark.circle",
+                    "Device not found", systemImage: "questionmark.circle",
                     description: Text("The router doesn't list it any more."))
             }
         }
@@ -265,7 +265,7 @@ private struct NowSection: View {
                         .accessibilityIdentifier("deviceSpeed")
                     SpeedChart(points: traffic?.speeds() ?? [])
                 } else if behind.count > 1 {
-                    Text("Shares \(port) with \(Words.inflected("^[\(behind.count - 1) other device](inflect: true)"))")
+                    Text("Shares \(port) with \(behind.count - 1) other devices")
                         .foregroundStyle(.secondary)
                 }
             } header: {

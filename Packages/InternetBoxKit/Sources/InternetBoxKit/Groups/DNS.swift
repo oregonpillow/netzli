@@ -61,7 +61,8 @@ extension InternetBox {
         /// their short form, e.g. "2620:fe::fe". (dns.py: _join_servers)
         public static func checkedServers(_ servers: [String], version: Version) throws -> String {
             guard servers.count <= 2 else {
-                throw RouterError.invalidInput("Give at most 2 DNS servers, not \(servers.count).")
+                throw RouterError.invalidInput(
+                    String(localized: "Give at most 2 DNS servers, not \(servers.count).", bundle: .module))
             }
             return try servers.map { try checkedServer($0, version: version) }.joined(separator: ",")
         }
@@ -75,7 +76,8 @@ extension InternetBox {
                 case .ipv6: IPv6Address.compressed(text)
                 }
             guard let address else {
-                throw RouterError.invalidInput("“\(server)” isn't an IPv\(version.rawValue) address.")
+                throw RouterError.invalidInput(
+                    String(localized: "“\(server)” isn't an IPv\(version.rawValue) address.", bundle: .module))
             }
             return address
         }

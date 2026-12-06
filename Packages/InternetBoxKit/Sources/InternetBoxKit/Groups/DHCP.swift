@@ -71,8 +71,13 @@ extension InternetBox {
             let mac = try MACAddress.normalized(mac)
             guard try await Self.reserved(staticLeases(pool: pool)).contains(mac) else {
                 throw RouterError.invalidInput(
-                    "\(mac) has no fixed IP address on \(pool == .guest ? "the guest Wi-Fi" : "the home network"). Set one first."
-                )
+                    pool == .guest
+                        ? String(
+                            localized: "\(mac) has no fixed IP address on the guest Wi-Fi. Set one first.",
+                            bundle: .module)
+                        : String(
+                            localized: "\(mac) has no fixed IP address on the home network. Set one first.",
+                            bundle: .module))
             }
             return try await connection.call(
                 .sysbus(

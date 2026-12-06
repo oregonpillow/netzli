@@ -267,11 +267,6 @@ enum Words {
         return formatter.localizedString(for: min(date, now), relativeTo: now)
     }
 
-    /// A text with `^[…](inflect: true)` in it, inflected, e.g. "1 device" or "3 devices".
-    static func inflected(_ text: String.LocalizationValue) -> String {
-        String(AttributedString(localized: text).characters)
-    }
-
     static func onOff(_ on: Bool) -> String {
         on ? String(localized: "On") : String(localized: "Off")
     }
@@ -570,10 +565,10 @@ enum Words {
     static func guestTimer(seconds: Int) -> String {
         guard seconds > 0 else { return String(localized: "Stays on") }
         let minutes = (seconds + 59) / 60
-        guard minutes >= 60 else { return inflected("^[After \(minutes) minute](inflect: true)") }
+        guard minutes >= 60 else { return String(localized: "After \(minutes) minutes") }
         let hours = (seconds + 1800) / 3600
-        guard hours % 24 != 0 else { return inflected("^[After \(hours / 24) day](inflect: true)") }
-        return inflected("^[After \(hours) hour](inflect: true)")
+        guard hours % 24 != 0 else { return String(localized: "After \(hours / 24) days") }
+        return String(localized: "After \(hours) hours")
     }
 
     // MARK: - The router

@@ -57,7 +57,7 @@ struct DevicesView: View {
                             row(device, blocked: blocked)
                         }
                     } label: {
-                        Text("^[\(offline.count) offline device](inflect: true)")
+                        Text("\(offline.count) offline devices")
                     }
                     .loadState(devices.list)
                     .accessibilityIdentifier("offlineDevices")

@@ -1,0 +1,355 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ has no fixed IP address on the guest Wi-Fi. Set one first." : {
+
+    },
+    "%@ has no fixed IP address on the home network. Set one first." : {
+
+    },
+    "%@ has no internet access schedule. Set one first." : {
+
+    },
+    "%@ is connected. Only devices that aren't connected can be removed: a connected one would come back straight away." : {
+
+    },
+    "A device that opened the port itself may open it again while UPnP is on." : {
+
+    },
+    "A port must be a number such as 443, or a range such as 8000-8010, not “%@”." : {
+
+    },
+    "A range of ports must go from a lower to a higher port, not “%@”." : {
+
+    },
+    "Band steering only works if the 2.4 and 5 GHz networks have the same name and password. Give them the same first." : {
+
+    },
+    "Can't reach the router: %@" : {
+
+    },
+    "Forward a range of ports to one port on the device, or to the same range, not to “%@”." : {
+
+    },
+    "Give at most 2 DNS servers, not %lld." : {
+
+    },
+    "Netzli uses the VPN server named “default”, but the router has no VPN servers." : {
+
+    },
+    "Netzli uses the VPN server named “default”, but the router's servers are: %@." : {
+
+    },
+    "Ports must be between 1 and 65535, not “%@”." : {
+
+    },
+    "Several port forwarding rules are called “%@”. Give the ID of one of them: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Several port forwarding rules are called “%1$@”. Give the ID of one of them: %2$@."
+          }
+        }
+      }
+    },
+    "The %@ and %@ networks would have the same name but different passwords. Give them the same password, or different names." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$@ and %2$@ networks would have the same name but different passwords. Give them the same password, or different names."
+          }
+        }
+      }
+    },
+    "The %@ channel is set by hand (channel %@). Let the router choose it first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$@ channel is set by hand (channel %2$@). Let the router choose it first."
+          }
+        }
+      }
+    },
+    "The %@ channel must be automatic or one of %@, not %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$@ channel must be automatic or one of %2$@, not %3$lld."
+          }
+        }
+      }
+    },
+    "The %@ channel width must be %@, not “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$@ channel width must be %2$@, not “%3$@”."
+          }
+        }
+      }
+    },
+    "The VPN device's name must be 3 to 16 letters, digits, - or _, starting with a letter, not “%@”." : {
+
+    },
+    "The VPN is on and needs UDP port %@, so port forwarding can't send it to a device. Forward only TCP, or another port, or turn off the VPN first." : {
+
+    },
+    "The VPN needs UDP port %@, but port forwarding sends it to a device: %@. The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rule off first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The VPN needs UDP port %1$@, but port forwarding sends it to a device: %2$@. The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rule off first."
+          }
+        }
+      }
+    },
+    "The VPN needs UDP port %@, but port forwarding sends it to a device: %@. The router doesn't reliably refuse this: the VPN or the rules may stop working without an error. Turn the rules off first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The VPN needs UDP port %1$@, but port forwarding sends it to a device: %2$@. The router doesn't reliably refuse this: the VPN or the rules may stop working without an error. Turn the rules off first."
+          }
+        }
+      }
+    },
+    "The Wi-Fi bands share their settings, so a single band can't be changed." : {
+
+    },
+    "The Wi-Fi has no encryption, so it has no password. Choose an encryption on the router's web page first." : {
+
+    },
+    "The Wi-Fi name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “%@”." : {
+
+    },
+    "The Wi-Fi name must be different from the guest Wi-Fi name." : {
+
+    },
+    "The Wi-Fi name must not start or end with a space." : {
+
+    },
+    "The Wi-Fi password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji." : {
+
+    },
+    "The Wi-Fi password must be different from the guest Wi-Fi password." : {
+
+    },
+    "The Wi-Fi password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !." : {
+
+    },
+    "The Wi-Fi schedule has no off periods, so it can't be turned on. Set some first." : {
+
+    },
+    "The band must be 2.4 GHz or 5 GHz, not 6 GHz." : {
+
+    },
+    "The guest Wi-Fi has no encryption, so it has no password. Choose an encryption on the router's web page first." : {
+
+    },
+    "The guest Wi-Fi name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “%@”." : {
+
+    },
+    "The guest Wi-Fi name must be different from the Wi-Fi name." : {
+
+    },
+    "The guest Wi-Fi name must not start or end with a space." : {
+
+    },
+    "The guest Wi-Fi password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji." : {
+
+    },
+    "The guest Wi-Fi password must be different from the Wi-Fi password." : {
+
+    },
+    "The guest Wi-Fi password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !." : {
+
+    },
+    "The internet access schedule of %@ is off, so overriding it does nothing. Turn it on first." : {
+
+    },
+    "The router didn't accept the Wi-Fi settings (%@)." : {
+
+    },
+    "The router didn't accept the Wi-Fi settings (%@): %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The router didn't accept the Wi-Fi settings (%1$@): %2$@"
+          }
+        }
+      }
+    },
+    "The router didn't return the VPN device's configuration." : {
+
+    },
+    "The router didn't send a session cookie with the login." : {
+
+    },
+    "The router doesn't allow this: %@" : {
+
+    },
+    "The router has no login here (HTTP 404)." : {
+
+    },
+    "The router has no public IPv4 address. Enter an address where the VPN device can reach it, e.g. a DynDNS host name." : {
+
+    },
+    "The router refused (HTTP %lld)." : {
+
+    },
+    "The router refused (HTTP %lld): %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The router refused (HTTP %1$lld): %2$@"
+          }
+        }
+      }
+    },
+    "The router refused the password." : {
+
+    },
+    "The router's address must start with https://, not %@://." : {
+
+    },
+    "The router's certificate can't be checked. %@" : {
+
+    },
+    "The router's web page doesn't show the port forwarding rule “%@”: it wasn't made there or by a device itself (its origin is “%@”)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The router's web page doesn't show the port forwarding rule “%1$@”: it wasn't made there or by a device itself (its origin is “%2$@”)."
+          }
+        }
+      }
+    },
+    "The schedule would turn Wi-Fi off all week. To turn Wi-Fi off, use its switch instead." : {
+
+    },
+    "There's already a VPN device named “%@”." : {
+
+    },
+    "There's no VPN device named “%@”. The VPN devices are: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There's no VPN device named “%1$@”. The VPN devices are: %2$@."
+          }
+        }
+      }
+    },
+    "There's no VPN device named “%@”. There are no VPN devices." : {
+
+    },
+    "There's no Wi-Fi schedule. Set one first." : {
+
+    },
+    "There's no port forwarding rule called “%@”. The rules are: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There's no port forwarding rule called “%1$@”. The rules are: %2$@."
+          }
+        }
+      }
+    },
+    "There's no port forwarding rule called “%@”. There are no rules." : {
+
+    },
+    "This file isn't a backup of the router's settings. Use a file saved with Netzli or the router's web page." : {
+
+    },
+    "This router doesn't have this: %@" : {
+
+    },
+    "This router has no %@ Wi-Fi network." : {
+
+    },
+    "This router has no guest Wi-Fi network." : {
+
+    },
+    "Too many wrong passwords. Try again in %lld seconds." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "Too many wrong passwords. Try again in %lld second."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "Too many wrong passwords. Try again in %lld seconds."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Unexpected answer from the router: %@" : {
+
+    },
+    "Where the VPN device finds the router must be an IPv4 address or a host name such as “myhome.ddns.net”, not “%@”." : {
+
+    },
+    "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first." : {
+
+    },
+    "WireGuard is turned off on this router, so it has no VPN." : {
+
+    },
+    "“%@” isn't a MAC address. Write it like AA:BB:CC:DD:EE:FF." : {
+
+    },
+    "“%@” isn't an IPv%lld address." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” isn't an IPv%2$lld address."
+          }
+        }
+      }
+    },
+    "“%@” isn't an address. Enter e.g. 192.168.1.1." : {
+
+    },
+    "“%@” to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” to %2$@"
+          }
+        }
+      }
+    },
+    "“%@” to %@, which the device opened itself with UPnP" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” to %2$@, which the device opened itself with UPnP"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

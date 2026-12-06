@@ -178,8 +178,118 @@
     "%lld dBm" : {
 
     },
+    "%lld devices" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld device"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld devices"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld devices blocked now" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld device blocked now"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld devices blocked now"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld devices connected" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld device connected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld devices connected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld networks" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld network"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld networks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld new since you last looked" : {
 
+    },
+    "%lld offline devices" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld offline device"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld offline devices"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld, automatic" : {
       "comment" : "A Wi-Fi channel the router chooses"
@@ -312,6 +422,72 @@
     },
     "Advanced mode" : {
 
+    },
+    "After %lld days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "After %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "After %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "After %lld hours" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "After %lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "After %lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "After %lld minutes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "After %lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "After %lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "After a firmware update" : {
 
@@ -493,6 +669,18 @@
     },
     "Change channel" : {
 
+    },
+    "Change the Wi-Fi channel? Devices on this band lose their connection for a moment, and for about a minute on 5 GHz channels 52 to 112, where the router first listens for radar." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
+    "Change the Wi-Fi settings? Wireless devices lose their connection and must reconnect, with the new password if it changed." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
+    "Change the guest Wi-Fi settings? Devices on the guest network must reconnect, with the new password if it changed." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
     },
     "Changes it" : {
 
@@ -705,6 +893,9 @@
 
     },
     "Device" : {
+
+    },
+    "Device not found" : {
 
     },
     "Devices" : {
@@ -1140,6 +1331,10 @@
     },
     "Leave it empty to keep the current password." : {
 
+    },
+    "Let the router choose a new Wi-Fi channel now? If it changes, devices on this band lose their connection for a moment." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
     },
     "Lets devices such as game consoles open ports by themselves." : {
 
@@ -1671,11 +1866,19 @@
     "Renames the device" : {
 
     },
+    "Replace all settings with this backup? The router then restarts: internet and Wi-Fi will be down for a few minutes." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
     "Restart" : {
 
     },
     "Restart router" : {
 
+    },
+    "Restart the router? Internet and Wi-Fi will be down for a few minutes." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
     },
     "Restarted" : {
 
@@ -1800,12 +2003,34 @@
     "Share new Wi-Fi" : {
 
     },
-    "Shares %@ with %@" : {
+    "Shares %@ with %lld other devices" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Shares %1$@ with %2$@"
+            "value" : "Shares %1$@ with %#@devices@"
+          },
+          "substitutions" : {
+            "devices" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "new",
+                      "value" : "%arg other device"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "new",
+                      "value" : "%arg other devices"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2072,7 +2297,7 @@
     "The router didn't give a backup" : {
 
     },
-    "The router didn't restart, as it does after a restore. This can happen in the first few minutes after it starts: try again in a few minutes." : {
+    "The router didn't restart, though it normally does after a restore. This can happen in the first few minutes after it starts: try again in a few minutes." : {
 
     },
     "The router didn't say its serial number, so Netzli can't remember it." : {
@@ -2156,9 +2381,6 @@
     "They're kept only on this iPhone." : {
 
     },
-    "This device isn't there" : {
-
-    },
     "This file is too big to be a backup of the router's settings." : {
 
     },
@@ -2183,7 +2405,7 @@
     "This network has no password: anyone nearby can join it. To give it one, choose an encryption on the router's web page." : {
 
     },
-    "This router can't be reached from away from home." : {
+    "This router can't be reached when you're away from home." : {
 
     },
     "This router can't make this change." : {
@@ -2213,14 +2435,52 @@
     "Time limit: %@" : {
 
     },
-    "Too many wrong passwords. Try again in ^[%lld second](inflect: true)." : {
-
+    "Too many wrong passwords. Try again in %lld seconds." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "Too many wrong passwords. Try again in %lld second."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "Too many wrong passwords. Try again in %lld seconds."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Too many wrong passwords. Try again in a moment." : {
 
     },
-    "Too many wrong passwords. Trying again in ^[%lld second](inflect: true)…" : {
-
+    "Too many wrong passwords. Trying again in %lld seconds…" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "Too many wrong passwords. Trying again in %lld second…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "Too many wrong passwords. Trying again in %lld seconds…"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Too strong" : {
 
@@ -2246,6 +2506,14 @@
     "Try the demo" : {
 
     },
+    "Turn Wi-Fi off on a schedule? During the off periods, every wireless device loses its connection." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
+    "Turn band steering on? The router then moves wireless devices between bands, and they lose their connection for a moment when it does." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
     "Turn off" : {
 
     },
@@ -2261,6 +2529,10 @@
     "Turn off VPN and turn on rule" : {
 
     },
+    "Turn off all Wi-Fi networks? Every wireless device will lose its connection." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
     "Turn off rule" : {
 
     },
@@ -2273,6 +2545,14 @@
     "Turn off rules and turn on VPN" : {
 
     },
+    "Turn off the VPN? VPN devices that are connected lose their connection." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
+    "Turn off the guest Wi-Fi? Devices on it will lose their connection." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
+    },
     "Turn on" : {
 
     },
@@ -2284,6 +2564,10 @@
     },
     "Turn on Wi-Fi first." : {
 
+    },
+    "Turn on the Wi-Fi schedule? During its off periods, every wireless device loses its connection." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual"
     },
     "Turns off" : {
 
@@ -2485,33 +2769,6 @@
 
     },
     "Your router is restarting. This takes a few minutes." : {
-
-    },
-    "^[%lld device](inflect: true)" : {
-
-    },
-    "^[%lld device](inflect: true) blocked now" : {
-
-    },
-    "^[%lld device](inflect: true) connected" : {
-
-    },
-    "^[%lld network](inflect: true)" : {
-
-    },
-    "^[%lld offline device](inflect: true)" : {
-
-    },
-    "^[%lld other device](inflect: true)" : {
-
-    },
-    "^[After %lld day](inflect: true)" : {
-
-    },
-    "^[After %lld hour](inflect: true)" : {
-
-    },
-    "^[After %lld minute](inflect: true)" : {
 
     },
     "all week" : {

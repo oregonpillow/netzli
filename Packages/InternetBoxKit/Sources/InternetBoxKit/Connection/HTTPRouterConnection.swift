@@ -235,13 +235,16 @@ public actor HTTPRouterConnection: RouterConnection {
         guard (200..<300).contains(status), let contextID = answer?.data?["contextID"]?.stringValue, !contextID.isEmpty
         else {
             switch status {
-            case 404: throw RouterError.notAvailable("The router has no login here (HTTP 404).")
+            case 404:
+                throw RouterError.notAvailable(
+                    String(localized: "The router has no login here (HTTP 404).", bundle: .module))
             case 500...: throw RouterError.rejected(httpStatus: status, reasons: answer?.errors ?? [])
             default: throw RouterError.wrongPassword
             }
         }
         guard let cookie = sessionCookie(from: response) else {
-            throw RouterError.unexpectedAnswer("The router didn't send a session cookie with the login.")
+            throw RouterError.unexpectedAnswer(
+                String(localized: "The router didn't send a session cookie with the login.", bundle: .module))
         }
         return Session(contextID: contextID, cookie: cookie)
     }

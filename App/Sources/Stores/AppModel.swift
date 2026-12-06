@@ -240,7 +240,7 @@ final class AppModel {
 
     /// The demo's router: Anna's iPhone is this iPhone, and two devices are new since the list was last shown.
     static func demoProfile(now: Date = .now) -> RouterProfile {
-        var profile = RouterProfile(serialNumber: "SN0000000001", name: "Home", address: .standard)
+        var profile = RouterProfile(serialNumber: "SN0000000001", name: String(localized: "Home"), address: .standard)
         profile.model = "IB4-00"
         profile.thisDeviceMAC = DemoHousehold.thisDevice
         for mac in DemoHousehold.devices where !DemoHousehold.newDevices.contains(mac) {

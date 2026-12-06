@@ -11,7 +11,8 @@ public enum MACAddress {
             !separators.contains($0)
         }
         guard digits.count == 12, digits.allSatisfy(\.properties.isASCIIHexDigit) else {
-            throw RouterError.invalidInput("“\(mac)” isn't a MAC address. Write it like AA:BB:CC:DD:EE:FF.")
+            throw RouterError.invalidInput(
+                String(localized: "“\(mac)” isn't a MAC address. Write it like AA:BB:CC:DD:EE:FF.", bundle: .module))
         }
         let characters = Array(String(String.UnicodeScalarView(digits)).uppercased())
         return stride(from: 0, to: 12, by: 2).map { String(characters[$0..<$0 + 2]) }.joined(separator: ":")
