@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Makes the App Store's screenshots (02 › Release): the UI test AppStoreScreenshots, in the demo without its banner,
-# with a tidy status bar (9:41, full battery), in light mode. They're saved in build/app-store/<simulator>/ as
-# "1 Home.png" and so on, in the store's order, for App Store Connect. It takes about 5 minutes per simulator.
+# with a tidy status bar (9:41, full battery), in light mode, in English, German, French and Italian. They're saved in
+# build/app-store/<simulator>/<language>/ as "1 Home.png" and so on, in the store's order, for App Store Connect. It
+# takes about 3 minutes per simulator and language.
 #
 #   tools/app-store-screenshots.sh                     the two App Store Connect asks for: iPhone 18 Pro (6.3-inch
 #                                                      display, the size it requires) and iPhone Duo (its outer display)
@@ -53,26 +54,29 @@ for name in $simulators; do
     xcrun simctl status_bar $udid override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
         --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100
 
-    results=$work/$udid.xcresult
-    if ! TEST_RUNNER_NETZLI_APP_STORE=1 xcodebuild test -quiet -project Netzli.xcodeproj -scheme Netzli \
-        -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$work/DerivedData" \
-        -resultBundlePath "$results" -only-testing:NetzliUITests/AppStoreScreenshots >"$work/test.log" 2>&1; then
-        failed=1
-        grep -E "error:|failed" "$work/test.log" | cut -c1-300 | tail -20 || true
-        print -u2 "The screenshots' test failed."
-        exit 1
-    fi
+    rm -rf "build/app-store/$name"
+    for language in en de fr it; do
+        results=$work/$udid-$language.xcresult
+        if ! TEST_RUNNER_NETZLI_APP_STORE=1 TEST_RUNNER_NETZLI_LANGUAGE=$language xcodebuild test -quiet \
+            -project Netzli.xcodeproj -scheme Netzli -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath "$work/DerivedData" -resultBundlePath "$results" \
+            -only-testing:NetzliUITests/AppStoreScreenshots >"$work/test.log" 2>&1; then
+            failed=1
+            grep -E "error:|failed" "$work/test.log" | cut -c1-300 | tail -20 || true
+            print -u2 "The screenshots' test failed in $language."
+            exit 1
+        fi
 
-    attachments=$work/$udid
-    xcrun xcresulttool export attachments --path "$results" --output-path "$attachments" >/dev/null
-    out=build/app-store/$name
-    rm -rf "$out"
-    mkdir -p "$out"
-    # The attachments' names are "1 Home" and so on, which the export makes "1 Home_0_<UUID>.png".
-    jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' "$attachments/manifest.json" |
-        while IFS=$'\t' read -r file title; do
+        attachments=$work/$udid-$language
+        xcrun xcresulttool export attachments --path "$results" --output-path "$attachments" >/dev/null
+        out=build/app-store/$name/$language
+        mkdir -p "$out"
+        # The attachments' names are "1 Home" and so on, which the export makes "1 Home_0_<UUID>.png".
+        jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' \
+            "$attachments/manifest.json" | while IFS=$'\t' read -r file title; do
             cp "$attachments/$file" "$out/${title%%_*}.png"
         done
-    print "  $(ls "$out" | wc -l | tr -d ' ') screenshots in $out, $(sips -g pixelWidth -g pixelHeight "$out/1 Home.png" |
-        awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w " × " h }') pixels"
+        print "  $(ls "$out" | wc -l | tr -d ' ') screenshots in $out, $(sips -g pixelWidth -g pixelHeight \
+            "$out/1 Home.png" | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w " × " h }') pixels"
+    done
 done
