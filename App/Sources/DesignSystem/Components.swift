@@ -31,6 +31,28 @@ extension View {
         frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
 
+    /// A sheet's title between *Cancel* and *Save*, which gets smaller rather than cut off where it's long for the
+    /// space, e.g. "Programmation" on the iPhone Duo's outer display. In the font and size of iOS's own title, which
+    /// doesn't grow with the text size either; the navigation title stays, for VoiceOver and the UI tests.
+    func sheetTitle(_ title: Text) -> some View {
+        navigationTitle(title)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    title
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .dynamicTypeSize(.large)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityShowsLargeContentViewer()
+                }
+            }
+    }
+
+    func sheetTitle(_ title: LocalizedStringKey) -> some View {
+        sheetTitle(Text(title))
+    }
+
     /// A placeholder in the shape of what's coming, while `isOn`. Its sample values, e.g. "203.0.113.1", are hidden from
     /// the eye (`.redacted`), and from VoiceOver, which would read them otherwise.
     func placeholder(_ isOn: Bool = true) -> some View {

@@ -33,7 +33,7 @@ struct DNSServersEditor: View {
     var body: some View {
         NavigationStack {
             form
-                .navigationTitle(target.version == .ipv4 ? "DNS servers for IPv4" : "DNS servers for IPv6")
+                .sheetTitle(target.version == .ipv4 ? "DNS servers for IPv4" : "DNS servers for IPv6")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

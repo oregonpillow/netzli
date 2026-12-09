@@ -134,7 +134,7 @@ struct FixedAddressSheet: View {
                     footer
                 }
             }
-            .navigationTitle("Fixed IP address")
+            .sheetTitle("Fixed IP address")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

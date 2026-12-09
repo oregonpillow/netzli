@@ -106,7 +106,7 @@ struct ScheduleEditor: View {
                 }
             }
             .padding([.horizontal, .bottom])
-            .navigationTitle(title)
+            .sheetTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

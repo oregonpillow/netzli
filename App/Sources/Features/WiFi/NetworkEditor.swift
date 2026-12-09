@@ -230,7 +230,7 @@ struct NetworkEditor: View {
                     form
                 }
             }
-            .navigationTitle(target.title)
+            .sheetTitle(Text(verbatim: target.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }

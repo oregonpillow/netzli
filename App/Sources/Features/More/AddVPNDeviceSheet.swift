@@ -113,7 +113,7 @@ struct AddVPNDeviceSheet: View {
                 }
             }
         }
-        .navigationTitle("Add a VPN device")
+        .sheetTitle("Add a VPN device")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

@@ -1,9 +1,16 @@
 import XCTest
 
 /// The App Store's screenshots (07 › P5.5, 02 › *Release*): the demo, without its banner (`-screenshots`), in the
-/// order of the store. `tools/app-store-screenshots.sh` runs this on the store's sizes and saves them; on its own,
-/// it runs only with `TEST_RUNNER_NETZLI_APP_STORE=1`.
+/// order of the store. `tools/app-store-screenshots.sh` runs this on the store's sizes and in each language, with
+/// `TEST_RUNNER_NETZLI_LANGUAGE=de`, `fr` or `it` (07 › P9.4), and saves them; on its own, it runs only with
+/// `TEST_RUNNER_NETZLI_APP_STORE=1`, in English.
+///
+/// It finds what it waits for by identifiers, or by words every language keeps, e.g. "Apple TV", as the demo's names
+/// are translated too.
 final class AppStoreScreenshots: XCTestCase {
+    /// The only label it taps, in each language.
+    static let share = ["en": "Share", "de": "Teilen", "fr": "Partager", "it": "Condividi"]
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         guard ProcessInfo.processInfo.environment["NETZLI_APP_STORE"] == "1" else {
@@ -12,11 +19,15 @@ final class AppStoreScreenshots: XCTestCase {
     }
 
     @MainActor
-    func testScreenshots() {
+    func testScreenshots() throws {
+        let language = ProcessInfo.processInfo.environment["NETZLI_LANGUAGE"] ?? "en"
+        let shareLabel = try XCTUnwrap(Self.share[language], "no screenshots in \(language)")
         var number = 0
         func launch(_ arguments: String...) -> XCUIApplication {
-            let app = XCUIApplication()
-            app.launchArguments = ["-uiTesting", "-reset", "-demo", "-screenshots"] + arguments
+            let app = XCUIApplication.netzli("-reset", "-demo", "-screenshots", language: language)
+            // Swiss formats, e.g. for the times, in German, French and Italian.
+            if language != "en" { app.launchArguments += ["-AppleLocale", "\(language)_CH"] }
+            app.launchArguments += arguments
             app.launch()
             return app
         }
@@ -36,7 +47,7 @@ final class AppStoreScreenshots: XCTestCase {
         }
 
         var app = launch()
-        expect("Internet is working", in: app)
+        XCTAssertTrue(app.element("status").waitForExistence(timeout: 10))
         waitUntil(app.element("internetNow"), "value", startsWith: "Download")
         XCTAssertFalse(app.element("banner").exists, "no demo banner")
         sleep(3)
@@ -49,12 +60,13 @@ final class AppStoreScreenshots: XCTestCase {
         keep("Live", of: app)
 
         app = launch("-tab", "devices")
-        expect("Lena's iPad", in: app)
+        // Near the top in every language: the list makes its rows as they show.
+        XCTAssertTrue(app.element(containing: "Apple TV").waitForExistence(timeout: 10))
         sleep(2)
         keep("Devices", of: app)
 
         app = launch("-open", "device:02:00:00:00:00:0C")
-        expect("Noah's iPad", in: app)
+        XCTAssertTrue(app.element(containing: "Noah").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("deviceSpeed").waitForExistence(timeout: 10))
         sleep(3)
         keep("Device", of: app)
@@ -63,18 +75,18 @@ final class AppStoreScreenshots: XCTestCase {
         let schedule = app.buttons["schedule"]
         app.scroll(to: schedule)
         schedule.tap()
-        XCTAssertTrue(app.navigationBars["Schedule"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("weekGrid").waitForExistence(timeout: 10))
         sleep(1)
         keep("Schedule", of: app)
 
         app = launch("-tab", "wifi")
-        let share = app.buttons["Share"].firstMatch
+        let share = app.buttons[shareLabel].firstMatch
         expectEnabled(share)
         share.tap()
         // A simulator that has just started asks later.
         enterPasscodeIfAsked(timeout: 10)
-        XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 20))
-        expect("QR code to join", in: app)
+        let code = app.images.matching(NSPredicate(format: "label CONTAINS 'QR'")).firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 20))
         sleep(1)
         keep("Share Wi-Fi", of: app)
 
@@ -84,7 +96,7 @@ final class AppStoreScreenshots: XCTestCase {
         start.tap()
         XCTAssertTrue(app.element("speedTestProgress").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("speedTestProgress").waitForNonExistence(timeout: 60))
-        expect("Last test:", in: app)
+        XCTAssertFalse(app.element("speedTestFailure").exists)
         sleep(1)
         keep("Speed test", of: app)
     }
