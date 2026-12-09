@@ -148,7 +148,7 @@ final class WiFiTests: XCTestCase {
         app.scroll(to: set)
         expectEnabled(set)
         set.tap()
-        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Schedule"].waitForExistence(timeout: 5))
         expect("Wi-Fi always on", in: app)
         XCTAssertFalse(app.buttons["All week"].exists, "Wi-Fi's switch turns it off for good")
         XCTAssertFalse(app.buttons["Save"].isEnabled)
@@ -163,7 +163,7 @@ final class WiFiTests: XCTestCase {
         expectNow("This iPhone will lose its connection to the router too.", in: app)
         confirm.tap()
         // At night, Wi-Fi goes off at once, and the app waits for the router.
-        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForNonExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars["Schedule"].waitForNonExistence(timeout: 30))
         let schedule = app.switches["wifiSchedule"]
         app.scroll(to: schedule)
         expect(schedule, value: "1", timeout: 30)
@@ -174,11 +174,11 @@ final class WiFiTests: XCTestCase {
         XCTAssertFalse(confirm.waitForExistence(timeout: 2), "turning it off doesn't ask")
         expect(schedule, value: "0")
         times.tap()
-        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Schedule"].waitForExistence(timeout: 5))
         expect("The Wi-Fi schedule is off now. Saving turns it on.", in: app)
         XCTAssertTrue(app.buttons["Save"].isEnabled, "saving turns it on")
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.navigationBars["Wi-Fi schedule"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Schedule"].waitForNonExistence(timeout: 5))
 
         schedule.flip()
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))

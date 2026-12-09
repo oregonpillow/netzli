@@ -316,6 +316,6 @@ struct WeekGridView: View {
 
 #Preview("Wi-Fi") {
     DemoPreview {
-        ScheduleEditor(title: "Wi-Fi schedule", kind: .wifi, initial: WeekGrid(.everyNight)) { _ in true }
+        ScheduleEditor(title: "Schedule", kind: .wifi, initial: WeekGrid(.everyNight)) { _ in true }
     }
 }

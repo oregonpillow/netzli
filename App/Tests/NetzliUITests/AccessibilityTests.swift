@@ -30,7 +30,7 @@ final class AccessibilityTests: XCTestCase {
 
     static let sheets: [Sheet] = [
         Sheet(launch: ["-tab", "wifi"], opener: "identifier == 'editNetwork'", title: "Home network"),
-        Sheet(launch: ["-tab", "wifi"], opener: "identifier == 'setWiFiSchedule'", title: "Wi-Fi schedule"),
+        Sheet(launch: ["-tab", "wifi"], opener: "identifier == 'setWiFiSchedule'", title: "Schedule"),
         Sheet(launch: ["-tab", "wifi"], opener: "label == 'Share'", title: "Share Wi-Fi", asksPasscode: true),
         Sheet(launch: ["-open", "device:02:00:00:00:00:0E"], opener: "identifier == 'schedule'", title: "Schedule"),
         Sheet(
