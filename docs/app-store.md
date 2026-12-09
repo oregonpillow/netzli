@@ -89,8 +89,11 @@ Not needed for 1.0.
 ## German, French and Italian
 
 **[owner]** In App Store Connect, add *German*, *French* and *Italian* to the version's languages (the menu at the top
-right of its page), each with the texts below and its screenshots (*Screenshots*). The name, the URLs and the age
-rating stay as in English, and App Review reads the English notes. App Store Connect's German is Germany's: the texts
+right of its page), each with the texts below and its screenshots (*Screenshots*). Each language asks again for the
+Support URL, and under *App Information* for the name (*Netzli*) and the Privacy Policy URL: the same as in English.
+App Store Connect saves all languages at once, so a mistake in one, e.g. an empty Support URL, stops *Save* on every
+page; the field is marked in its language. The age rating stays, and App Review reads the English notes. App Store
+Connect's German is Germany's: the texts
 are in Swiss spelling anyway, as the app is (01 › *Accessibility and languages*). They use the app's words, e.g. the
 Home tab is *Übersicht*, *Accueil* and *Home* (08, 2026-12-09).
 
