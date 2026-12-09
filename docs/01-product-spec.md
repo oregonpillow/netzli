@@ -31,7 +31,7 @@ Screens marked **(A)** below, or sections and actions inside screens marked so, 
 2. **Local network**: explain why the app needs to reach devices on the home network, then trigger iOS's *Local Network* permission prompt (the first request to the router does it). If it's denied, explain how to allow it in Settings.
 3. **Find the router**: automatic (02 › *Discovery*). Show what was found, e.g. "Internet-Box 4 found at 192.168.1.1", with the model from the router. If nothing is found: "Connect to your home Wi-Fi", *Try again*, and *Enter address* (a host name or IP address).
 4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password." After 5 wrong passwords in a row the router refuses logins for a moment (03 › *Login*): "Too many wrong passwords. Try again in 15 seconds.", with the router's wait counting down, and the button turned off until then.
-5. **Name it**: suggest "Home", editable. The router is remembered by its serial number.
+5. **Name it**: suggest "Home", in the user's language, e.g. "Zuhause" (08, 2026-12-09), editable. The router is remembered by its serial number.
 6. **Done**: Home tab. A one-time tip: "Away from home? Set up a VPN in More › Remote access."
 
 **Acceptance**: a new user with the password gets from first launch to the Home tab in under a minute on an Internet Box 4, without typing an address, when the phone uses the router's DNS. When it doesn't (e.g. a Pi-hole), discovery still finds the router by its address.
