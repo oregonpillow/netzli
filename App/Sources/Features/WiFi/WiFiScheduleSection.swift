@@ -128,7 +128,7 @@ struct WiFiScheduleEditor: View {
         let isOn = schedule?.isEnabled == true
         let changes = changes
         ScheduleEditor(
-            title: "Wi-Fi schedule", kind: .wifi, initial: schedule.map { WeekGrid(periods: $0.periods) } ?? WeekGrid(),
+            title: "Schedule", kind: .wifi, initial: schedule.map { WeekGrid(periods: $0.periods) } ?? WeekGrid(),
             note: schedule != nil && !isOn
                 ? String(localized: "The Wi-Fi schedule is off now. Saving turns it on.") : nil,
             savesUnchanged: schedule != nil && !isOn
