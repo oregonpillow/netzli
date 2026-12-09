@@ -6,7 +6,8 @@ import XCTest
 /// The audit checks descriptions, the size of what can be tapped and traits. Contrast, Dynamic Type and clipped text
 /// aren't checked: the audit reports the system's own colours and text styles there (01 › *Look*), and the rows under
 /// the tab bar or the banner as clipped. The largest size is checked by eye instead, on the screenshots that
-/// `testLargestTextSize` makes with `TEST_RUNNER_NETZLI_SCREENSHOTS=1` (08, 2026-12-03).
+/// `testLargestTextSize` makes with `TEST_RUNNER_NETZLI_SCREENSHOTS=1` (08, 2026-12-03). With
+/// `TEST_RUNNER_NETZLI_LANGUAGE=de`, `fr` or `it` it makes them in that language, for the longer texts (07 › P9.2).
 ///
 /// The audits take about 22 minutes, for layouts that rarely change: they run only with
 /// `TEST_RUNNER_NETZLI_ACCESSIBILITY=1`, e.g. before a release (02 › *Release*). The other tests always run.
@@ -70,17 +71,21 @@ final class AccessibilityTests: XCTestCase {
     @MainActor
     func testLargestTextSize() throws {
         try Self.skipUnlessAsked()
+        let language = ProcessInfo.processInfo.environment["NETZLI_LANGUAGE"] ?? "en"
         for screen in AdvancedModeTests.screens where Self.largeScreens.contains(screen.title) {
-            try audit(open(screen, arguments: Self.largest), name: screen.title, screenshots: true)
+            let app = open(screen, arguments: Self.largest, language: language)
+            try audit(app, name: "\(screen.title) (\(language))", screenshots: true)
         }
         for sheet in Self.sheets where Self.largeScreens.contains(sheet.title) {
-            try audit(open(sheet, arguments: Self.largest), name: sheet.title, screenshots: true)
+            let app = open(sheet, arguments: Self.largest, language: language)
+            try audit(app, name: "\(sheet.title) (\(language))", screenshots: true)
         }
-        let onboarding = XCUIApplication.netzli("-reset")
+        let onboarding = XCUIApplication.netzli("-reset", language: language)
         onboarding.launchArguments += Self.largest
         onboarding.launch()
-        XCTAssertTrue(onboarding.buttons["Try the demo"].waitForExistence(timeout: 10))
-        try audit(onboarding, name: "Onboarding", screenshots: true)
+        let start = language == "en" ? onboarding.buttons["Try the demo"] : onboarding.buttons.firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        try audit(onboarding, name: "Onboarding (\(language))", screenshots: true)
     }
 
     /// A section's placeholder shows sample values, e.g. Home's "203.0.113.1": VoiceOver doesn't read them, until the
@@ -122,19 +127,24 @@ final class AccessibilityTests: XCTestCase {
         }
     }
 
-    /// Launches the demo on the screen, with Advanced mode on, and waits for its title.
+    /// Launches the demo on the screen, with Advanced mode on, and waits for its title, or in another language, where
+    /// the test doesn't know the title, for a title.
     @MainActor
-    private func open(_ screen: AdvancedModeTests.Screen, arguments: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced")
+    private func open(
+        _ screen: AdvancedModeTests.Screen, arguments: [String] = [], language: String = "en"
+    ) -> XCUIApplication {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced", language: language)
         app.launchArguments += arguments + screen.launch
         app.launch()
-        XCTAssertTrue(app.navigationBars[screen.title].waitForExistence(timeout: 10), "\(screen.title) didn't open")
+        let title = language == "en" ? app.navigationBars[screen.title] : app.navigationBars.firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "\(screen.title) didn't open")
         return app
     }
 
+    /// Opens the sheet and waits for its title, or in another language until the sheet covers what opened it.
     @MainActor
-    private func open(_ sheet: Sheet, arguments: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced")
+    private func open(_ sheet: Sheet, arguments: [String] = [], language: String = "en") -> XCUIApplication {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced", language: language)
         app.launchArguments += arguments + sheet.launch
         app.launch()
         let opener = app.descendants(matching: .any).matching(NSPredicate(format: sheet.opener)).firstMatch
@@ -147,7 +157,12 @@ final class AccessibilityTests: XCTestCase {
         if sheet.asksPasscode {
             enterPasscodeIfAsked()
         }
-        XCTAssertTrue(app.navigationBars[sheet.title].waitForExistence(timeout: 10), "\(sheet.title) didn't open")
+        if language == "en" {
+            XCTAssertTrue(app.navigationBars[sheet.title].waitForExistence(timeout: 10), "\(sheet.title) didn't open")
+        } else {
+            let covered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == false"), object: opener)
+            XCTAssertEqual(XCTWaiter().wait(for: [covered], timeout: 10), .completed, "\(sheet.title) didn't open")
+        }
         return app
     }
 
