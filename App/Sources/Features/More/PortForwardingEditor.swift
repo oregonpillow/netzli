@@ -64,7 +64,7 @@ struct PortForwardingEditor: View {
     var body: some View {
         NavigationStack {
             form
-                .navigationTitle(target.rule.map { Text(verbatim: $0.name) } ?? Text("Add a rule"))
+                .sheetTitle(target.rule.map { Text(verbatim: $0.name) } ?? Text("Add a rule"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

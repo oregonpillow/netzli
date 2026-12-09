@@ -110,7 +110,7 @@ struct TimeLimitEditor: View {
                     }
                 }
             }
-            .navigationTitle("Daily time limit")
+            .sheetTitle("Daily time limit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
