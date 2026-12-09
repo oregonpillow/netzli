@@ -91,7 +91,7 @@ final class OnboardingModel {
     var blockedUntil: Date?
     var certificateQuestion: CertificateQuestion?
 
-    var name = String(localized: "Home")
+    var name = RouterProfile.defaultName
 
     init(start: Start) {
         self.start = start
@@ -216,7 +216,7 @@ final class OnboardingModel {
         guard let found, let serial = found.info.serialNumber, !serial.isEmpty else { return nil }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         var profile = RouterProfile(
-            serialNumber: serial, name: trimmed.isEmpty ? String(localized: "Home") : trimmed,
+            serialNumber: serial, name: trimmed.isEmpty ? RouterProfile.defaultName : trimmed,
             address: found.address, username: username)
         profile.pin = found.pin
         profile.model = found.info.modelName

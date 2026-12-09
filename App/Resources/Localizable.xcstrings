@@ -450,7 +450,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · connecté"
+            "value" : "%@ · connexion active"
           }
         },
         "it" : {
@@ -472,7 +472,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · non connecté"
+            "value" : "%@ · pas de connexion"
           }
         },
         "it" : {
@@ -3208,7 +3208,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sperrt das Internet dieses Geräts zu den Zeiten im Zeitplan."
+            "value" : "Sperrt den Internetzugang dieses Geräts zu den festgelegten Zeiten."
           }
         },
         "fr" : {
@@ -3220,7 +3220,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocca internet a questo dispositivo negli orari della programmazione."
+            "value" : "Blocca l’accesso a internet per questo dispositivo negli orari impostati."
           }
         }
       }
@@ -3230,7 +3230,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sperrt das Internet dieses Geräts zu den Zeiten im Zeitplan. Schaltet auch das tägliche Zeitlimit ein und aus."
+            "value" : "Sperrt den Internetzugang dieses Geräts zu den festgelegten Zeiten. Schaltet auch das tägliche Zeitlimit ein und aus."
           }
         },
         "fr" : {
@@ -3242,7 +3242,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocca internet a questo dispositivo negli orari della programmazione. Attiva e disattiva anche il limite di tempo giornaliero."
+            "value" : "Blocca l’accesso a internet per questo dispositivo negli orari impostati. Attiva e disattiva anche il limite di tempo giornaliero."
           }
         }
       }
@@ -3252,7 +3252,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sperrt das Internet dieses Geräts, bis du es wieder ausschaltest."
+            "value" : "Sperrt den Internetzugang dieses Geräts, bis du die Sperre wieder ausschaltest."
           }
         },
         "fr" : {
@@ -3264,7 +3264,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocca internet a questo dispositivo finché non disattivi questa opzione."
+            "value" : "Blocca l’accesso a internet per questo dispositivo finché non disattivi questa opzione."
           }
         }
       }
@@ -3274,7 +3274,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sperrt das Internet dieses Geräts, bis du es wieder ausschaltest. Schaltet auch das tägliche Zeitlimit ein und aus."
+            "value" : "Sperrt den Internetzugang dieses Geräts, bis du die Sperre wieder ausschaltest. Schaltet auch das tägliche Zeitlimit ein und aus."
           }
         },
         "fr" : {
@@ -3286,7 +3286,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocca internet a questo dispositivo finché non disattivi questa opzione. Attiva e disattiva anche il limite di tempo giornaliero."
+            "value" : "Blocca l’accesso a internet per questo dispositivo finché non disattivi questa opzione. Attiva e disattiva anche il limite di tempo giornaliero."
           }
         }
       }
@@ -3522,7 +3522,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de joindre votre routeur. Connectez-vous au Wi-Fi de chez vous, ou activez votre VPN."
+            "value" : "Impossible de joindre votre routeur. Connectez-vous à votre Wi-Fi domestique ou activez votre VPN."
           }
         },
         "it" : {
@@ -4166,7 +4166,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbinden mit %@…"
+            "value" : "Verbindung zu %@ wird aufgebaut…"
           }
         },
         "fr" : {
@@ -4926,7 +4926,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuoi eliminare questa programmazione? Internet non verrà più bloccato al dispositivo nei suoi orari."
+            "value" : "Vuoi eliminare questa programmazione? L’accesso a internet del dispositivo non sarà più bloccato negli orari impostati."
           }
         }
       }
@@ -5235,19 +5235,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geräte können selbst Ports zum Internet öffnen."
+            "value" : "Geräte können selbst Ports für Verbindungen aus dem Internet öffnen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des appareils peuvent ouvrir eux-mêmes des ports vers Internet."
+            "value" : "Les appareils peuvent ouvrir eux-mêmes des ports pour recevoir des connexions venant d’Internet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I dispositivi possono aprire da soli porte verso internet."
+            "value" : "I dispositivi possono aprire porte da soli per ricevere connessioni da internet."
           }
         }
       }
@@ -5643,19 +5643,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Downloads nach Teil, im Zeitverlauf"
+            "value" : "Download-Geschwindigkeit nach Verbindungsart im Zeitverlauf"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Download par partie, dans le temps"
+            "value" : "Débit descendant par type de connexion au fil du temps"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Download per parte, nel tempo"
+            "value" : "Velocità di download per tipo di connessione nel tempo"
           }
         }
       }
@@ -5665,19 +5665,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Downloads, seit du Live geöffnet hast. «Kabel» enthält auch Datenverkehr innerhalb deines Zuhauses, z. B. von einem NAS zu einem Fernseher. Deshalb können die Teile zusammen mehr ergeben als das Internet."
+            "value" : "Download-Geschwindigkeit seit dem Öffnen von Live. Unter «Kabel» zählt auch der Datenverkehr im Heimnetz, z. B. von einem NAS zu einem Fernseher. Deshalb kann die Summe höher sein als der Wert für die Internetverbindung."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Données reçues depuis l’ouverture de Live. «Filaire» inclut le trafic à l’intérieur de chez vous, p. ex. d’un NAS vers un téléviseur: le total des parties peut donc dépasser celui d’Internet."
+            "value" : "Débits descendants depuis l’ouverture de Live. «Filaire» comprend aussi le trafic sur votre réseau domestique, p. ex. d’un NAS vers un téléviseur. Le débit total peut donc dépasser celui de la connexion Internet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Download da quando hai aperto Live. «Via cavo» comprende il traffico interno alla casa, ad es. da un NAS a un televisore, quindi la somma delle parti può superare internet."
+            "value" : "Velocità di download da quando hai aperto Live. «Via cavo» include anche il traffico sulla rete domestica, ad es. da un NAS a un televisore. Il totale può quindi superare la velocità della connessione a internet."
           }
         }
       }
@@ -5687,19 +5687,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehe über Zeiten, um sie zu sperren, oder über gesperrte Zeiten, um sie wieder zu erlauben."
+            "value" : "Ziehe über Zeiten, um den Internetzugang dann zu sperren. Ziehe über gesperrte Zeiten, um ihn wieder zu erlauben."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser le doigt sur des heures pour les bloquer, ou sur des heures bloquées pour les autoriser à nouveau."
+            "value" : "Faites glisser le doigt sur les plages où vous voulez bloquer l’accès à Internet. Faites de même sur une plage bloquée pour l’autoriser de nouveau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trascina sugli orari per bloccarli, o sugli orari bloccati per consentirli di nuovo."
+            "value" : "Scorri sugli orari per bloccare l’accesso a internet. Scorri sugli orari già bloccati per consentirlo di nuovo."
           }
         }
       }
@@ -5709,19 +5709,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehe über Zeiten, um das WLAN dann auszuschalten, oder über Aus-Zeiten, um es wieder einzuschalten."
+            "value" : "Ziehe über Zeiten, in denen das WLAN aus sein soll. Ziehe über bereits markierte Zeiten, damit es dann wieder an ist."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser le doigt sur des heures pour y désactiver le Wi-Fi, ou sur des heures désactivées pour le réactiver."
+            "value" : "Faites glisser le doigt sur les plages où vous voulez couper le Wi-Fi. Faites de même sur une plage déjà marquée pour le réactiver à ces heures."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trascina sugli orari per disattivare il Wi-Fi in quei momenti, o sugli orari disattivati per riattivarlo."
+            "value" : "Scorri sugli orari per spegnere il Wi-Fi. Scorri sugli orari già segnati per lasciarlo acceso."
           }
         }
       }
@@ -6061,7 +6061,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» fürs Internet freigeben? Das Gerät erhält dann alle Verbindungen aus dem Internet, die keine Regel weiterleitet."
+            "value" : "«%@» aus dem Internet erreichbar machen? Das Gerät erhält dann alle Verbindungen aus dem Internet, die keine Regel weiterleitet."
           }
         },
         "fr" : {
@@ -6369,19 +6369,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zuerst gesehen"
+            "value" : "Erstmals erkannt"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Première connexion"
+            "value" : "Première détection"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prima connessione"
+            "value" : "Prima rilevazione"
           }
         }
       }
@@ -6743,7 +6743,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gesammelt, solange Netzli geöffnet ist. Netzli speichert nichts, sobald du die App verlässt."
+            "value" : "Die Messwerte werden erfasst, solange Netzli geöffnet ist. Wenn du die App verlässt, bleiben sie nicht gespeichert."
           }
         },
         "fr" : {
@@ -7117,19 +7117,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zuhause"
+            "value" : "Übersicht"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maison"
+            "value" : "Accueil"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Casa"
+            "value" : "Home"
           }
         }
       }
@@ -7189,7 +7189,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaud"
+            "value" : "Élevée"
           }
         },
         "it" : {
@@ -8201,13 +8201,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernier test: %@. Les vitesses sont les dernières mesurées pendant le test: Netzli n’a pas reçu ses moyennes finales."
+            "value" : "Dernier test: %@. Les débits affichés sont les derniers relevés pendant le test. Netzli n’a pas reçu les moyennes finales."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ultimo test: %@. Le velocità sono le ultime misurate durante il test: Netzli non ha visto le medie finali."
+            "value" : "Ultimo test: %@. Le velocità mostrate sono le ultime misurate durante il test. Netzli non ha ricevuto le medie finali."
           }
         }
       }
@@ -8671,19 +8671,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Behalte deine Internet-Box im Griff: WLAN, Gäste und Internetsperre."
+            "value" : "Verwalte deine Internet-Box: WLAN, Gast-WLAN und Internetsperre."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gérez votre Internet-Box: Wi-Fi, invités et blocage Internet."
+            "value" : "Gérez votre Internet-Box: Wi-Fi, réseau invité et blocage Internet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestisci la tua Internet-Box: Wi-Fi, ospiti e blocco internet."
+            "value" : "Gestisci la tua Internet-Box: Wi-Fi, rete ospiti e blocco internet."
           }
         }
       }
@@ -9357,19 +9357,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzli sammelt keine Daten. Alles bleibt zwischen diesem iPhone und deinem Router: keine Server, keine Analysen."
+            "value" : "Netzli sammelt keine Daten. Alles bleibt zwischen diesem iPhone und deinem Router: keine Server, keine Analyse der App-Nutzung."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzli ne collecte aucune donnée. Tout reste entre cet iPhone et votre routeur: aucun serveur, aucune analyse."
+            "value" : "Netzli ne collecte aucune donnée. Tout reste entre cet iPhone et votre routeur: aucun serveur, aucune analyse de l’utilisation de l’app."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzli non raccoglie dati. Tutto resta tra questo iPhone e il tuo router: niente server, niente analisi."
+            "value" : "Netzli non raccoglie dati. Tutto resta tra questo iPhone e il tuo router: niente server, nessuna analisi dell’uso dell’app."
           }
         }
       }
@@ -9429,7 +9429,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzli oublie son mot de passe et ce qu’il a enregistré à son sujet. Le routeur garde ses réglages."
+            "value" : "Netzli oublie le mot de passe du routeur et efface les données qu’il a enregistrées à son sujet. Le routeur garde ses réglages."
           }
         },
         "it" : {
@@ -9561,13 +9561,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzli relira ses réglages dès qu’il répondra."
+            "value" : "Netzli relira les réglages du routeur dès que celui-ci répondra."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzli rilegge le impostazioni del router appena risponde."
+            "value" : "Netzli rileggerà le impostazioni non appena il router risponderà."
           }
         }
       }
@@ -9951,7 +9951,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Gerät hier ist so verbunden."
+            "value" : "Kein Gerät ist auf diese Weise verbunden."
           }
         },
         "fr" : {
@@ -9963,7 +9963,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun dispositivo qui si connette in questo modo."
+            "value" : "Nessun dispositivo si connette in questo modo."
           }
         }
       }
@@ -10777,7 +10777,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando il tempo del giorno è esaurito, il router blocca internet al dispositivo fino al giorno dopo."
+            "value" : "Quando il dispositivo esaurisce il tempo a disposizione, il router gli blocca l’accesso a internet fino al giorno dopo."
           }
         }
       }
@@ -11051,13 +11051,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Über IPv6 können nur deine Geräte Verbindungen aufbauen."
+            "value" : "IPv6-Verbindungen können nur von deinen Geräten ausgehen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En IPv6, seuls vos appareils peuvent établir des connexions."
+            "value" : "En IPv6, seuls vos appareils peuvent ouvrir une connexion."
           }
         },
         "it" : {
@@ -11173,7 +11173,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per connettersi, inquadra il codice con la fotocamera dell’altro telefono."
+            "value" : "Per collegare l’altro telefono al Wi-Fi, inquadra il codice con la sua fotocamera."
           }
         }
       }
@@ -11283,7 +11283,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Portweiterleitung schickt den Port des VPN, %1$@, auch an andere Geräte: %2$@. Das VPN oder die Regeln funktionieren dann womöglich nicht mehr."
+            "value" : "Port %1$@ wird vom VPN genutzt und zugleich an andere Geräte weitergeleitet: %2$@. Das VPN oder die Regeln funktionieren dann womöglich nicht mehr."
           }
         },
         "en" : {
@@ -11295,13 +11295,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La redirection de port envoie aussi le port du VPN, %1$@, à d’autres appareils: %2$@. Le VPN ou les règles risquent de ne plus fonctionner."
+            "value" : "Le port %1$@ est utilisé par le VPN et redirigé vers d’autres appareils: %2$@. Le VPN ou les règles risquent de ne plus fonctionner."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’inoltro porte invia la porta della VPN, %1$@, anche ad altri dispositivi: %2$@. La VPN o le regole potrebbero smettere di funzionare."
+            "value" : "La porta %1$@ è usata dalla VPN e inoltrata anche ad altri dispositivi: %2$@. La VPN o le regole potrebbero smettere di funzionare."
           }
         }
       }
@@ -11311,7 +11311,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Portweiterleitung schickt den Port des VPN, %1$@, auch an «%2$@» («%3$@»). Das VPN oder die Regel funktioniert dann womöglich nicht mehr."
+            "value" : "Port %1$@ wird vom VPN genutzt und zugleich an «%2$@» weitergeleitet («%3$@»). Das VPN oder die Regel funktioniert dann womöglich nicht mehr."
           }
         },
         "en" : {
@@ -11323,13 +11323,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La redirection de port envoie aussi le port du VPN, %1$@, à «%2$@» («%3$@»). Le VPN ou la règle risquent de ne plus fonctionner."
+            "value" : "Le port %1$@ est utilisé par le VPN et redirigé vers «%2$@» («%3$@»). Le VPN ou la règle risque de ne plus fonctionner."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’inoltro porte invia la porta della VPN, %1$@, anche a «%2$@» («%3$@»). La VPN o la regola potrebbero smettere di funzionare."
+            "value" : "La porta %1$@ è usata dalla VPN e inoltrata anche a «%2$@» («%3$@»). La VPN o la regola potrebbero smettere di funzionare."
           }
         }
       }
@@ -11779,7 +11779,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erneut verbinden mit %@…"
+            "value" : "Verbindung zu %@ wird wiederhergestellt…"
           }
         },
         "fr" : {
@@ -11801,7 +11801,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erneut verbinden…"
+            "value" : "Verbindung wird wiederhergestellt…"
           }
         },
         "fr" : {
@@ -12543,7 +12543,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scansionalo con l’app WireGuard sull’altro dispositivo o invialo all’app WireGuard su questo iPhone."
+            "value" : "Scansiona il codice con l’app WireGuard sull’altro dispositivo oppure invia la configurazione all’app WireGuard su questo iPhone."
           }
         }
       }
@@ -12685,19 +12685,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sieh, was in deinem Heimnetz los ist und was das Internet macht."
+            "value" : "Sieh, was mit deinem Heimnetz verbunden ist und wie es das Internet nutzt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voyez ce qui est connecté à votre réseau domestique et comment va Internet."
+            "value" : "Voyez ce qui est connecté à votre réseau domestique et comment votre connexion Internet est utilisée."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarda cosa c’è sulla tua rete domestica e cosa succede con internet."
+            "value" : "Vedi quali dispositivi sono sulla tua rete domestica e come viene usata la connessione a internet."
           }
         }
       }
@@ -13004,7 +13004,7 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg anderen Gerät"
+                      "value" : "einem anderen Gerät"
                     }
                   },
                   "other" : {
@@ -14611,13 +14611,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der erste Messwert kann bis zu 2 Minuten dauern."
+            "value" : "Es kann bis zu 2 Minuten dauern, bis der erste Messwert erscheint."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La première mesure peut prendre jusqu’à 2 minutes."
+            "value" : "L’attente du premier relevé peut durer jusqu’à 2 minutes."
           }
         },
         "it" : {
@@ -14721,19 +14721,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Internet kann deine Geräte über IPv6 erreichen, ausgenommen einige gängige Dienste."
+            "value" : "Das Internet kann deine Geräte über IPv6 erreichen. Einige gängige Dienste bleiben gesperrt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Internet peut atteindre vos appareils en IPv6, sauf pour quelques services courants."
+            "value" : "Internet peut atteindre vos appareils en IPv6, mais certains services courants restent bloqués."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Internet può raggiungere i tuoi dispositivi tramite IPv6, salvo alcuni servizi comuni."
+            "value" : "Internet può raggiungere i tuoi dispositivi tramite IPv6, ma alcuni servizi comuni restano bloccati."
           }
         }
       }
@@ -16385,7 +16385,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuoi attivare il band steering? Il router sposterà i dispositivi Wi-Fi tra le bande e, a ogni spostamento, perderanno la connessione per un momento."
+            "value" : "Vuoi attivare il band steering? Il router sposterà i dispositivi Wi-Fi tra le bande. A ogni cambio di banda, i dispositivi interessati si disconnetteranno per un momento."
           }
         }
       }
@@ -16655,7 +16655,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuoi disattivare il Wi-Fi ospiti? I dispositivi connessi perderanno la connessione."
+            "value" : "Vuoi disattivare il Wi-Fi ospiti? I dispositivi su questa rete perderanno la connessione."
           }
         }
       }
@@ -17999,7 +17999,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senza i dispositivi di casa, usa solo internet, passando dalla tua rete di casa."
+            "value" : "Se non può accedere ai dispositivi di casa, usa la connessione di casa solo per accedere a internet."
           }
         }
       }
@@ -18428,6 +18428,36 @@
         }
       }
     },
+    "router.defaultName" : {
+      "comment" : "Suggested name for the user's router, not the Home tab",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuhause"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Home"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maison"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casa"
+          }
+        }
+      }
+    },
     "upload %@" : {
       "localizations" : {
         "de" : {
@@ -18477,7 +18507,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» ist fürs Internet freigegeben"
+            "value" : "«%@» ist aus dem Internet erreichbar"
           }
         },
         "fr" : {

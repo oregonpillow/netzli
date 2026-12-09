@@ -52,7 +52,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzli usa Face ID per mostrare le password Wi-Fi e altri dati riservati e, se attivi Blocco app, per bloccare Netzli."
+            "value" : "Netzli usa Face ID per mostrare le password Wi-Fi e altri dati riservati, e per proteggere l’accesso all’app se attivi il blocco app."
           }
         }
       }

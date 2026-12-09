@@ -476,19 +476,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das VPN ist eingeschaltet und braucht UDP-Port %@, deshalb kann die Portweiterleitung ihn nicht an ein Gerät schicken. Leite nur TCP oder einen anderen Port weiter, oder schalte zuerst das VPN aus."
+            "value" : "Das VPN ist eingeschaltet und nutzt UDP-Port %@. Leite den Port nur für TCP weiter, wähle einen anderen Port oder schalte zuerst das VPN aus."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le VPN est activé et a besoin du port UDP %@: la redirection de port ne peut donc pas l’envoyer à un appareil. Ne redirigez que TCP, ou un autre port, ou désactivez d’abord le VPN."
+            "value" : "Le VPN est activé et utilise le port UDP %@. Redirigez ce port uniquement en TCP, choisissez un autre port ou désactivez d’abord le VPN."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La VPN è attiva e richiede la porta UDP %@, quindi l’inoltro porte non può inviarla a un dispositivo. Inoltra solo TCP o un’altra porta, oppure disattiva prima la VPN."
+            "value" : "La VPN è attiva e usa la porta UDP %@. Inoltra questa porta solo per il protocollo TCP, scegline un’altra o disattiva prima la VPN."
           }
         }
       }
@@ -498,7 +498,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das VPN braucht UDP-Port %1$@, aber die Portweiterleitung schickt ihn an ein Gerät: %2$@. Der Router lehnt das nicht zuverlässig ab: Das VPN oder die Regel funktioniert womöglich ohne Fehlermeldung nicht mehr. Schalte zuerst die Regel aus."
+            "value" : "Das VPN braucht UDP-Port %1$@. Dieser Port wird bereits weitergeleitet: %2$@. Das VPN oder die Regel kann dann ausfallen, ohne dass der Router einen Fehler meldet. Schalte zuerst die Regel aus."
           }
         },
         "en" : {
@@ -510,13 +510,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le VPN a besoin du port UDP %1$@, mais la redirection de port l’envoie à un appareil: %2$@. Le routeur ne refuse pas cela de manière fiable: le VPN ou la règle risquent de cesser de fonctionner sans message d’erreur. Désactivez d’abord la règle."
+            "value" : "Le VPN a besoin du port UDP %1$@, déjà redirigé vers un appareil: %2$@. Le VPN ou la règle risque de ne plus fonctionner sans que le routeur signale d’erreur. Désactivez d’abord la règle."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La VPN richiede la porta UDP %1$@, ma l’inoltro porte la invia a un dispositivo: %2$@. Il router non sempre lo rifiuta: la VPN o la regola potrebbero smettere di funzionare senza un errore. Prima disattiva la regola."
+            "value" : "La VPN richiede la porta UDP %1$@, già inoltrata a un dispositivo: %2$@. La VPN o la regola potrebbero smettere di funzionare senza che il router segnali un errore. Disattiva prima la regola."
           }
         }
       }
@@ -526,7 +526,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das VPN braucht UDP-Port %1$@, aber die Portweiterleitung schickt ihn an ein Gerät: %2$@. Der Router lehnt das nicht zuverlässig ab: Das VPN oder die Regeln funktionieren womöglich ohne Fehlermeldung nicht mehr. Schalte zuerst die Regeln aus."
+            "value" : "Das VPN braucht UDP-Port %1$@. Dieser Port wird bereits weitergeleitet: %2$@. Das VPN oder die Regeln können dann ausfallen, ohne dass der Router einen Fehler meldet. Schalte zuerst die Regeln aus."
           }
         },
         "en" : {
@@ -538,13 +538,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le VPN a besoin du port UDP %1$@, mais la redirection de port l’envoie à un appareil: %2$@. Le routeur ne refuse pas cela de manière fiable: le VPN ou les règles risquent de cesser de fonctionner sans message d’erreur. Désactivez d’abord les règles."
+            "value" : "Le VPN a besoin du port UDP %1$@, que ces règles redirigent déjà: %2$@. Le VPN ou les règles risquent de ne plus fonctionner sans que le routeur signale d’erreur. Désactivez d’abord les règles."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La VPN richiede la porta UDP %1$@, ma l’inoltro porte la invia a un dispositivo: %2$@. Il router non sempre lo rifiuta: la VPN o le regole potrebbero smettere di funzionare senza un errore. Prima disattiva le regole."
+            "value" : "La VPN richiede la porta UDP %1$@, già inoltrata da queste regole: %2$@. La VPN o le regole potrebbero smettere di funzionare senza che il router segnali un errore. Disattiva prima le regole."
           }
         }
       }
@@ -1628,19 +1628,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das WLAN ist aus, und das Gast-WLAN kann nur zusammen mit ihm eingeschaltet sein. Schalte zuerst das WLAN ein."
+            "value" : "Das WLAN ist aus. Das Gast-WLAN funktioniert nur, wenn das WLAN eingeschaltet ist. Schalte zuerst das WLAN ein."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le Wi-Fi est désactivé, et le Wi-Fi invité ne peut être activé qu’avec lui. Activez d’abord le Wi-Fi."
+            "value" : "Le Wi-Fi est désactivé. Le Wi-Fi invité ne fonctionne que si le Wi-Fi est activé. Activez d’abord le Wi-Fi."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Wi-Fi è disattivato e il Wi-Fi ospiti può essere attivo solo insieme a esso. Prima attiva il Wi-Fi."
+            "value" : "Il Wi-Fi è disattivato. Il Wi-Fi ospiti funziona solo quando il Wi-Fi è attivo. Attiva prima il Wi-Fi."
           }
         }
       }
