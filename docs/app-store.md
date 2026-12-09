@@ -165,8 +165,9 @@ into the docs (08), as for the owner's router, without names or addresses. The b
 
 The script makes both sets App Store Connect asks for, about 3 minutes each:
 
-- **6.9-inch iPhone**, which App Store Connect scales down for the smaller iPhones: the iPhone 18 Pro Max simulator,
-  1320 × 2868 pixels.
+- **6.3-inch iPhone** ("iPhone with Dynamic Island, medium display"), the one size App Store Connect requires: the
+  iPhone 18 Pro simulator, 1206 × 2622 pixels. App Store Connect scales them for the other iPhones. The 6.9-inch size
+  (1320 × 2868) is optional: App Store Connect didn't take those for the required size (08, 2026-12-06).
 - **iPhone Duo**, its outer display: 1398 × 2034 pixels. App Store Connect requires them from April 2027 for apps
   built with the iOS 27.1 SDK or later, as Netzli is, and the store then shows a "made for iPhone Duo" badge. Netzli
   runs on it as on any iPhone, without a layout of its own (P8). **[owner]** try it on the Duo simulator before the
