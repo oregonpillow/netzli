@@ -4,7 +4,9 @@ What goes into App Store Connect for Netzli 1.0, in English (07 › P5.5, 02 ›
 (P9.4). The owner wrote the promotional text and the description (2026-12-10), approved the other English texts
 (2026-12-04), and enters them.
 
-Each text is in a code block, ready to copy. Apple's limits, in characters, are in brackets.
+Each text is in a code block, ready to copy. Apple's limits are in brackets: in characters, except for the keywords,
+which App Store Connect counts in bytes (UTF-8), so that é or ä counts twice and a list that's too long won't save
+(2026-12-10).
 
 ## App information
 
@@ -161,7 +163,7 @@ Le contrôle complet de votre Internet-Box Swisscom ou Wingo! Une app open sourc
 Keywords [100]:
 
 ```text
-routeur,wifi,réseau,maison,appareils,invité,contrôle parental,test de vitesse,vpn,internetbox,fibre
+routeur,wifi,réseau,appareils,invité,contrôle parental,test de vitesse,vpn,internetbox,fibre
 ```
 
 Description [4000]:
