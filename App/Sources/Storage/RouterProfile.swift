@@ -3,6 +3,13 @@ import InternetBoxKit
 
 /// A saved router (02 › The app, *Router profiles*), keyed by its serial number. Its password is in the Keychain.
 struct RouterProfile: Codable, Hashable, Identifiable, Sendable {
+    /// The suggested router name, which can read differently from the Home tab in other languages.
+    static var defaultName: String {
+        String(
+            localized: "router.defaultName", defaultValue: "Home",
+            comment: "Suggested name for the user's router, not the Home tab")
+    }
+
     var serialNumber: String
     /// The user's name for it, e.g. "Home".
     var name: String

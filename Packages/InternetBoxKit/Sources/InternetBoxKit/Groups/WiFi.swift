@@ -181,7 +181,8 @@ extension InternetBox {
         /// Throws `invalidInput` for 6 GHz, or a band the router has no Wi-Fi network on. (wifi.py: _radio)
         func radio(band: WiFiBand) async throws -> (accessPoint: String, name: String, settings: JSONValue) {
             guard band != .sixGHz else {
-                throw RouterError.invalidInput("The band must be 2.4 GHz or 5 GHz, not 6 GHz.")
+                throw RouterError.invalidInput(
+                    String(localized: "The band must be 2.4 GHz or 5 GHz, not 6 GHz.", bundle: .module))
             }
             let mibs = try await self.mibs("lan")
             let radios = mibs["wlanradio"]?.objectValue ?? [:]
@@ -191,7 +192,8 @@ extension InternetBox {
                 else { continue }
                 return (accessPoint, name, radio)
             }
-            throw RouterError.invalidInput("This router has no \(Self.words(band.rawValue)) Wi-Fi network.")
+            throw RouterError.invalidInput(
+                String(localized: "This router has no \(Self.words(band.rawValue)) Wi-Fi network.", bundle: .module))
         }
 
         /// The 5 GHz channels the web UI offers, though the radio supports more. 52 to 112 are DFS channels: the
@@ -271,7 +273,9 @@ extension InternetBox {
         public func setGuestEnabled(_ enable: Bool, hours: Int = 0) async throws -> RouterAnswer {
             if enable, try await settings()["Enable"]?.isTruthy != true {
                 throw RouterError.invalidInput(
-                    "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first.")
+                    String(
+                        localized: "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first.",
+                        bundle: .module))
             }
             let result = try await connection.call(.sysbus("NMC/Guest:set", ["Enable": .bool(enable)]))
             if enable {
@@ -316,19 +320,25 @@ extension InternetBox {
             var changed = main
             if let band {
                 guard band != .sixGHz else {
-                    throw RouterError.invalidInput("The band must be 2.4 GHz or 5 GHz, not 6 GHz.")
+                    throw RouterError.invalidInput(
+                        String(localized: "The band must be 2.4 GHz or 5 GHz, not 6 GHz.", bundle: .module))
                 }
                 if try await settings()["ConfigurationMode"]?.isTruthy == true {
                     throw RouterError.invalidInput(
-                        "The Wi-Fi bands share their settings, so a single band can't be changed.")
+                        String(
+                            localized: "The Wi-Fi bands share their settings, so a single band can't be changed.",
+                            bundle: .module))
                 }
                 changed = main.filter { $0.settings["Band"] == .string(band.rawValue) }
                 guard !changed.isEmpty else {
-                    throw RouterError.invalidInput("This router has no \(Self.words(band.rawValue)) Wi-Fi network.")
+                    throw RouterError.invalidInput(
+                        String(
+                            localized: "This router has no \(Self.words(band.rawValue)) Wi-Fi network.", bundle: .module
+                        ))
                 }
             }
             try Self.checkChanges(
-                changed, others: guest, ssid: ssid, password: password, network: "Wi-Fi", otherNetwork: "guest Wi-Fi")
+                changed, others: guest, ssid: ssid, password: password, guest: false)
             var newSettings: [(name: String, settings: JSONValue)] = []
             for accessPoint in changed {
                 var settings = Self.settings(of: accessPoint, ssid: ssid, password: password)
@@ -350,7 +360,10 @@ extension InternetBox {
                         if after[first].ssid == after[second].ssid && after[first].password != after[second].password {
                             let bands = [first, second].map { Self.words(main[$0].settings["Band"]?.stringValue) }
                             throw RouterError.invalidInput(
-                                "The \(bands[0]) and \(bands[1]) networks would have the same name but different passwords. Give them the same password, or different names."
+                                String(
+                                    localized:
+                                        "The \(bands[0]) and \(bands[1]) networks would have the same name but different passwords. Give them the same password, or different names.",
+                                    bundle: .module)
                             )
                         }
                     }
@@ -422,10 +435,11 @@ extension InternetBox {
             let main = accessPoints.filter { !$0.isGuest }
             let guest = accessPoints.filter(\.isGuest)
             guard !guest.isEmpty else {
-                throw RouterError.invalidInput("This router has no guest Wi-Fi network.")
+                throw RouterError.invalidInput(
+                    String(localized: "This router has no guest Wi-Fi network.", bundle: .module))
             }
             try Self.checkChanges(
-                guest, others: main, ssid: ssid, password: password, network: "guest Wi-Fi", otherNetwork: "Wi-Fi")
+                guest, others: main, ssid: ssid, password: password, guest: true)
             var response = RouterAnswer(json: .null)
             for accessPoint in guest {
                 let settings = Self.settings(of: accessPoint, ssid: ssid, password: password)
@@ -455,7 +469,10 @@ extension InternetBox {
             let widths = Self.channelWidths(band)
             if let width, !widths.isEmpty, !widths.contains(width) {
                 throw RouterError.invalidInput(
-                    "The \(Self.words(band.rawValue)) channel width must be \(Self.either(widths)), not “\(width)”.")
+                    String(
+                        localized:
+                            "The \(Self.words(band.rawValue)) channel width must be \(Self.either(widths)), not “\(width)”.",
+                        bundle: .module))
             }
             let radio = try await self.radio(band: band)
             var settings: [String: JSONValue]
@@ -467,7 +484,10 @@ extension InternetBox {
                 guard allowed.contains(number) else {
                     let list = allowed.map(String.init).joined(separator: ", ")
                     throw RouterError.invalidInput(
-                        "The \(Self.words(band.rawValue)) channel must be automatic or one of \(list), not \(number).")
+                        String(
+                            localized:
+                                "The \(Self.words(band.rawValue)) channel must be automatic or one of \(list), not \(number).",
+                            bundle: .module))
                 }
                 settings = ["Channel": JSONValue(number), "AutoChannelEnable": false]
             }
@@ -488,7 +508,10 @@ extension InternetBox {
             guard radio.settings["AutoChannelEnable"]?.isTruthy == true else {
                 let channel = radio.settings["Channel"]?.intValue.map(String.init) ?? "unknown"
                 throw RouterError.invalidInput(
-                    "The \(Self.words(band.rawValue)) channel is set by hand (channel \(channel)). Let the router choose it first."
+                    String(
+                        localized:
+                            "The \(Self.words(band.rawValue)) channel is set by hand (channel \(channel)). Let the router choose it first.",
+                        bundle: .module)
                 )
             }
             return try await connection.call(.sysbus("NeMo/Intf/\(radio.name):startAutoChannelSelection"))
@@ -513,7 +536,10 @@ extension InternetBox {
                     low.settings["SSID"] != high.settings["SSID"] || Self.passphrase(low) != Self.passphrase(high)
                 {
                     throw RouterError.invalidInput(
-                        "Band steering only works if the 2.4 and 5 GHz networks have the same name and password. Give them the same first."
+                        String(
+                            localized:
+                                "Band steering only works if the 2.4 and 5 GHz networks have the same name and password. Give them the same first.",
+                            bundle: .module)
                     )
                 }
             }
@@ -549,8 +575,12 @@ extension InternetBox {
             if refused || answer.json["errors"]?.isTruthy == true {
                 let reasons = answer.errors.map(\.description).joined(separator: "; ")
                 throw RouterError.invalidInput(
-                    "The router didn't accept the Wi-Fi settings (\(accessPoint))"
-                        + (reasons.isEmpty ? "." : ": \(reasons)"))
+                    reasons.isEmpty
+                        ? String(
+                            localized: "The router didn't accept the Wi-Fi settings (\(accessPoint)).", bundle: .module)
+                        : String(
+                            localized: "The router didn't accept the Wi-Fi settings (\(accessPoint)): \(reasons)",
+                            bundle: .module))
             }
             return answer
         }
@@ -590,43 +620,71 @@ extension InternetBox {
         }
 
         /// Throws `invalidInput` if the web UI would refuse the new name or password for the changed access points. A
-        /// value they all have already isn't checked, so current settings can always be written back.
-        /// (wifi.py: _check_changes)
+        /// value they all have already isn't checked, so current settings can always be written back. `guest`: whether
+        /// they're the guest Wi-Fi's, and the others the Wi-Fi's. (wifi.py: _check_changes)
         static func checkChanges(
-            _ changed: [AccessPoint], others: [AccessPoint], ssid: String?, password: String?, network: String,
-            otherNetwork: String
+            _ changed: [AccessPoint], others: [AccessPoint], ssid: String?, password: String?, guest: Bool
         ) throws {
             if let ssid, changed.contains(where: { $0.settings["SSID"] != .string(ssid) }) {
-                try checkSSID(ssid, network: network)
+                try checkSSID(ssid, guest: guest)
                 if others.contains(where: { $0.settings["SSID"] == .string(ssid) }) {
                     throw RouterError.invalidInput(
-                        "The \(network) name must be different from the \(otherNetwork) name.")
+                        guest
+                            ? String(
+                                localized: "The guest Wi-Fi name must be different from the Wi-Fi name.",
+                                bundle: .module)
+                            : String(
+                                localized: "The Wi-Fi name must be different from the guest Wi-Fi name.",
+                                bundle: .module))
                 }
             }
             guard let password else { return }
             if changed.contains(where: { security($0)["ModeEnabled"] == "None" }) {
                 throw RouterError.invalidInput(
-                    "The \(network) has no encryption, so it has no password. Choose an encryption on the router's web page first."
-                )
+                    guest
+                        ? String(
+                            localized:
+                                "The guest Wi-Fi has no encryption, so it has no password. Choose an encryption on the router's web page first.",
+                            bundle: .module)
+                        : String(
+                            localized:
+                                "The Wi-Fi has no encryption, so it has no password. Choose an encryption on the router's web page first.",
+                            bundle: .module))
             }
             if changed.contains(where: { passphrase($0) != .string(password) }) {
-                try checkPassword(password, network: network)
+                try checkPassword(password, guest: guest)
                 if others.contains(where: { passphrase($0) == .string(password) }) {
                     throw RouterError.invalidInput(
-                        "The \(network) password must be different from the \(otherNetwork) password.")
+                        guest
+                            ? String(
+                                localized: "The guest Wi-Fi password must be different from the Wi-Fi password.",
+                                bundle: .module)
+                            : String(
+                                localized: "The Wi-Fi password must be different from the guest Wi-Fi password.",
+                                bundle: .module))
                 }
             }
         }
 
         /// Throws `invalidInput` unless the web UI would accept `ssid` as a network's name. (wifi.py: _check_ssid)
-        static func checkSSID(_ ssid: String, network: String) throws {
+        static func checkSSID(_ ssid: String, guest: Bool) throws {
             switch WiFiNameProblem.check(ssid) {
             case .characters?:
                 throw RouterError.invalidInput(
-                    "The \(network) name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “\(ssid)”."
-                )
+                    guest
+                        ? String(
+                            localized:
+                                "The guest Wi-Fi name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “\(ssid)”.",
+                            bundle: .module)
+                        : String(
+                            localized:
+                                "The Wi-Fi name must be 2 to 32 letters, digits, spaces or symbols, without accents or emoji, not “\(ssid)”.",
+                            bundle: .module))
             case .spaceAtEnd?:
-                throw RouterError.invalidInput("The \(network) name must not start or end with a space.")
+                throw RouterError.invalidInput(
+                    guest
+                        ? String(localized: "The guest Wi-Fi name must not start or end with a space.", bundle: .module)
+                        : String(localized: "The Wi-Fi name must not start or end with a space.", bundle: .module))
             case nil:
                 break
             }
@@ -634,17 +692,31 @@ extension InternetBox {
 
         /// Throws `invalidInput` unless the web UI would accept `password`. The message never contains it.
         /// (wifi.py: _check_password)
-        static func checkPassword(_ password: String, network: String) throws {
+        static func checkPassword(_ password: String, guest: Bool) throws {
             guard WiFiPasswordRule.length.isMet(by: password), WiFiPasswordRule.plainCharacters.isMet(by: password)
             else {
                 throw RouterError.invalidInput(
-                    "The \(network) password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji."
-                )
+                    guest
+                        ? String(
+                            localized:
+                                "The guest Wi-Fi password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji.",
+                            bundle: .module)
+                        : String(
+                            localized:
+                                "The Wi-Fi password must be 12 to 63 letters, digits, spaces or symbols, without accents or emoji.",
+                            bundle: .module))
             }
             guard WiFiPasswordRule.allMet(by: password) else {
                 throw RouterError.invalidInput(
-                    "The \(network) password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !."
-                )
+                    guest
+                        ? String(
+                            localized:
+                                "The guest Wi-Fi password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !.",
+                            bundle: .module)
+                        : String(
+                            localized:
+                                "The Wi-Fi password must contain a lower-case letter, an upper-case letter, a digit and a symbol such as - or !.",
+                            bundle: .module))
             }
         }
 
@@ -665,9 +737,7 @@ extension InternetBox {
 
         /// Choices as the app writes them, e.g. "“20MHz” or “40MHz”".
         private static func either(_ choices: [String]) -> String {
-            let quoted = choices.map { "“\($0)”" }
-            guard let last = quoted.last, quoted.count > 1 else { return quoted.first ?? "" }
-            return quoted.dropLast().joined(separator: ", ") + " or " + last
+            choices.map { "“\($0)”" }.formatted(.list(type: .or))
         }
     }
 }

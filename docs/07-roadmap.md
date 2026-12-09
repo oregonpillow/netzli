@@ -1,6 +1,6 @@
 # 07 · Roadmap
 
-How to build the app, one phase at a time. **v1, the first App Store release, is P0 to P5**, in that order. P6 to P9 come after, in any order, except that P7 builds on P6's `RouterAccess`.
+How to build the app, one phase at a time. **v1, the first App Store release, is P0 to P5**, in that order, **with P9's languages before P5.8** (08, 2026-12-06). P6 to P8 come after, in any order, except that P7 builds on P6's `RouterAccess`.
 
 ## How to work a phase
 
@@ -180,7 +180,7 @@ From a working app to the App Store.
 - [x] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved. *2026-11-29: the owner's icon is in the app (08, decided on 2026-11-29). 2026-12-04: the texts, App Store Connect's answers and the App Review notes are in [app-store.md](app-store.md); `tools/app-store-screenshots.sh` makes the screenshots, for the 6.9-inch iPhone and the iPhone Duo (08). The owner approved the texts. Left: **[owner]** at P5.8, enter them and the screenshots in App Store Connect, and try the app on the Duo simulator.*
 - [x] **P5.6 Router checks**: every check in 08 is answered, or explicitly left for later with a reason. *2026-12-04: done. The router still had firmware 15.21.36, and the E2E tests' reads found one new thing: once the guest Wi-Fi's timer has run out, the router refuses to read it, which the app now reads as no timer, as the web UI does (08 › H25). H12 to H15 need other routers, for P5.7's TestFlight households; H19 and H20 belong to P6 and P7; the open parts of H2, H9, H23, H24 and H27 aren't needed for 1.0, each with its reason in 08.*
 - [ ] **P5.7 TestFlight** **[owner]** with a few households, ideally including one with DSL (Internet Box 3 or 5) and one with WLAN-Boxes. The agent fixes what they find. *2026-12-04: ready. Version 1.0.0; `tools/testflight.sh` uploads a build of `main`, and TestFlight's texts and steps are in [app-store.md](app-store.md) › *TestFlight*.*
-- [ ] **P5.8 Release 1.0** **[owner]**.
+- [ ] **P5.8 Release 1.0** **[owner]**, after P9: 1.0 is in English, German, French and Italian (08, 2026-12-06).
 
 **Done when**: App Review has approved v1.0, it's tagged `v1.0.0`, and README links to the App Store.
 
@@ -229,9 +229,11 @@ As in 06 › *Alerts*. In the app; no extension.
 
 ## P9 · German, French and Italian
 
-- [ ] **P9.1** Translate the string catalogs, including the actions and their dialogs. German in Swiss spelling (ss, not ß). Where the router's web interface has a known term, use it: read its own translations once with pyinternetbox's `static.translations` (left out of the app, 05).
-- [ ] **P9.2** Plurals through the string catalogs' plural variants; long German texts checked in the UI tests with the largest text size.
-- [ ] **P9.3** A native speaker reviews each language **[owner]**.
+Before P5.8, for 1.0 (08, 2026-12-06). The actions and alerts don't exist yet: P6 and P7 translate their text as they add it.
+
+- [x] **P9.1** Translate the string catalogs: the app's, its Info.plist's and InternetBoxKit's messages (01 › *Accessibility and languages*). German in Swiss spelling (ss, not ß). Where the router's web interface has a known term, use it: read its own translations once with pyinternetbox's `static.translations` (left out of the app, 05). *2026-12-06: done, 886 strings in each language (08). InternetBoxKit has a catalog of its own; `tools/check-strings.py` checks in CI that nothing is missing. The demo's screens were looked at in each language on the simulator; Live's device rows in Italian were too long and are shorter now.*
+- [ ] **P9.2** Plurals through the string catalogs' plural variants; long German texts checked in the UI tests with the largest text size. *2026-12-06: the plurals are done (08). Left: the largest text size in German.*
+- [x] **P9.3** A native speaker reviews each language **[owner]**. *2026-12-09: done. An external reviewer went through German, French and Italian and changed 89 translations, mostly for clearer words, e.g. that Live's chart shows speeds, not amounts; and gave the Home tab its own word (08). The agent checked the changes against what the app does and changed six back or further: the welcome's first line, which had come to mean how the internet is used; the reason in the message about the VPN's port; "Last seen" to match "First seen"; *Trascina* for dragging in Italian; one German word; and the test, which no longer needs the tab and the router's name to differ. The owner counts this as P9.3.*
 - [ ] **P9.4** App Store texts and screenshots in all four languages.
 
-**Done when**: the app, its actions and its App Store page work in English, German, French and Italian, and a native speaker has approved each.
+**Done when**: the app and its App Store page work in English, German, French and Italian, and a native speaker has approved each.

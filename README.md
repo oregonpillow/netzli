@@ -12,7 +12,8 @@ Netzli, Swiss German for "little network", is an iPhone app to look after a Swis
 - **VPN, internet and router**: the router's WireGuard VPN with QR codes, the fibre signal, a speed test, restarts, the router's lights and temperatures.
 - **A few advanced settings**, behind an *Advanced mode* switch: firewall levels, UPnP, port forwarding and DMZ, DNS servers for devices, and backups.
 - **Not everything pyinternetbox can do**: telephony, custom firewall rules, logs and the rest of the long tail stay with [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) and the router's web page.
-- **Later**: Shortcuts actions and automations (also on the Action button), alerts about new devices and restarts, iPad and Mac, and German, French and Italian. No Siri and no widgets.
+- **In English, German, French and Italian.**
+- **Later**: Shortcuts actions and automations (also on the Action button), alerts about new devices and restarts, iPad and Mac. No Siri and no widgets.
 
 It talks only to the router, on the home network or through the router's own WireGuard VPN. There's no server and no account, and nothing is tracked.
 
@@ -74,7 +75,7 @@ Before pushing, `tools/ci-local.sh` runs all of CI's checks on a clean copy of t
 
 `xcrun swift-format format --in-place` formats a file; leave `Generated/FunctionCatalog.swift` alone, as its generator writes it.
 
-**Text.** The app's text is in `App/Resources/Localizable.xcstrings`. Xcode adds new strings to it when it builds; `xcodebuild` doesn't, so after a build on the command line run `tools/sync-strings.sh` (it builds the app first) or `tools/sync-strings.sh <DerivedData folder>`. CI fails if the catalog is out of date.
+**Text.** The app's text is in `App/Resources/Localizable.xcstrings`, and InternetBoxKit's messages in `Packages/InternetBoxKit/Sources/InternetBoxKit/Resources/Localizable.xcstrings`, in English, German, French and Italian. Xcode adds new strings to them when it builds; `xcodebuild` doesn't, so after a build on the command line run `tools/sync-strings.sh` (it builds the app first) or `tools/sync-strings.sh <DerivedData folder>`. Then translate the new strings: `python3 tools/check-strings.py` lists what's missing ([docs/01-product-spec.md](docs/01-product-spec.md) › *Accessibility and languages*). CI fails if a catalog is out of date or a translation is missing.
 
 **The router.** With the router's password in `IB_PASSWORD` (and `IB_HOSTNAME` if it isn't `https://internetbox.swisscom.ch`), on the home network:
 

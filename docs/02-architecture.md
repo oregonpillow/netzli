@@ -42,7 +42,8 @@ netzli/
 ├── Packages/InternetBoxKit/
 │   ├── Package.swift
 │   ├── Sources/
-│   │   ├── InternetBoxKit/             # connection, session, calls, the API groups, models, checks
+│   │   ├── InternetBoxKit/             # connection, session, calls, the API groups, models, checks;
+│   │   │                               # Resources/Localizable.xcstrings: its messages for people
 │   │   │   └── Generated/              # FunctionCatalog.swift, written by tools/gen_feature_catalog.py (P0.4)
 │   │   ├── CResolv/                    # module map for the system's libresolv: the DNS servers (Discovery)
 │   │   ├── LiveMetrics/                # samples, speed calculation, the polling engine, event channels
@@ -57,7 +58,7 @@ netzli/
 │   ├── golden-requests.json            # exported from pyinternetbox (Testing); tests read it by path
 │   └── anonymizer-sample.json          # keeps anonymize.py and Swift's Anonymizer in step (Tools and pyinternetbox)
 ├── tools/                              # Python, run in pyinternetbox's environment (Tools and pyinternetbox);
-│                                       # and sync-strings.sh, ci-local.sh (CI), router-ui-test.sh (Testing),
+│                                       # and sync-strings.sh, check-strings.py, ci-local.sh (CI), router-ui-test.sh (Testing),
 │                                       # memory-soak.sh, app-store-screenshots.sh and testflight.sh (Release)
 ├── site/                               # the privacy policy and support pages, on GitHub Pages (Release)
 ├── .github/workflows/ci.yml            # CI; pages.yml publishes site/
@@ -348,7 +349,7 @@ Since P2.9 the household's router (`DemoRouter.household(now:)`) answers Live's 
 
 GitHub Actions (`.github/workflows/ci.yml`), and the same on a Mac with `tools/ci-local.sh`:
 
-- **Build and test**, on GitHub's macOS runner with Xcode 27.2 (`runs-on: xcode-27`, then `xcode-select`): `swift-format lint --strict`, `swift test` in the package, XcodeGen and `xcodegen generate`, `xcodebuild test` for the app on an iPhone 17 simulator with iOS 27.2 (unit and demo UI tests; those with the real router or an iPhone skip themselves), and a Release build for a device, unsigned, as the tests build for Debug only. Warnings are errors (`-warnings-as-errors`, `SWIFT_TREAT_WARNINGS_AS_ERRORS`). Then `tools/sync-strings.sh` adds the build's new strings to `Localizable.xcstrings`, which `xcodebuild` doesn't do, and the check fails if that changed the catalog. If it fails, the test results are kept for 7 days. **Only when started by hand** (Actions › CI › *Run workflow*, or `gh workflow run ci.yml --ref <branch>`), as macOS minutes cost (below): before each release (*Release*).
+- **Build and test**, on GitHub's macOS runner with Xcode 27.2 (`runs-on: xcode-27`, then `xcode-select`): `swift-format lint --strict`, `tools/check-strings.py` (every string in German, French and Italian), `swift test` in the package, XcodeGen and `xcodegen generate`, `xcodebuild test` for the app on an iPhone 17 simulator with iOS 27.2 (unit and demo UI tests; those with the real router or an iPhone skip themselves), and a Release build for a device, unsigned, as the tests build for Debug only. Warnings are errors (`-warnings-as-errors`, `SWIFT_TREAT_WARNINGS_AS_ERRORS`). Then `tools/sync-strings.sh` adds the build's new strings to the app's and InternetBoxKit's `Localizable.xcstrings`, which `xcodebuild` doesn't do, and the check fails if that changed a catalog. If it fails, the test results are kept for 7 days. **Only when started by hand** (Actions › CI › *Run workflow*, or `gh workflow run ci.yml --ref <branch>`), as macOS minutes cost (below): before each release (*Release*).
 - **Generated files**, on Linux, on pull requests and on `main`: checks out pyinternetbox at the commit in `golden-requests.json`, sets it up with `uv sync --locked`, checks `tools/` with ruff (lines of 140), runs the scripts that write 05, `FunctionCatalog.swift`, `golden-requests.json` and the anonymizer sample's output, and fails if anything differs from what's committed (07 › P0.2).
 
 No router and no secrets in CI. macOS minutes cost more than Linux ones (10 times, for a private repository), and the Mac this project is built on has the same Xcode and simulator. So before each push, `tools/ci-local.sh` runs both jobs there, on a clean copy of the commit, so a file that isn't committed fails as in CI. It reads Xcode's version and the simulator from `ci.yml`, refuses another Xcode, and unsets the `IB_` variables. Its summary goes into the pull request's *Tested*: the commit, Xcode, each step, and the number of tests. It takes about 40 minutes; it keeps the logs, and the app's test results, only if a step fails.

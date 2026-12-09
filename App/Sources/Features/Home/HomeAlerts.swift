@@ -98,7 +98,7 @@ extension HomeAlert {
             alerts.append(
                 HomeAlert(
                     kind: .blocked,
-                    title: Words.inflected("^[\(blocked.count) device](inflect: true) blocked now"),
+                    title: String(localized: "\(blocked.count) devices blocked now"),
                     detail: blocked.compactMap(\.name).formatted(.list(type: .and)),
                     symbol: "hand.raised.fill", level: .info))
         }

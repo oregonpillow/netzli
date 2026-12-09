@@ -135,7 +135,7 @@ struct BackupSection: View {
                 title: notRestored,
                 message: String(
                     localized:
-                        "The router didn't restart, as it does after a restore. This can happen in the first few minutes after it starts: try again in a few minutes."
+                        "The router didn't restart, though it normally does after a restore. This can happen in the first few minutes after it starts: try again in a few minutes."
                 ))
         case .cancelled, .failed:
             return nil

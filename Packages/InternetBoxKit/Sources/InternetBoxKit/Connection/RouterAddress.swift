@@ -17,7 +17,8 @@ public struct RouterAddress: Sendable, Hashable, Codable, CustomStringConvertibl
         var raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !raw.contains("://") { raw = "https://" + raw }
         guard let components = URLComponents(string: raw), let scheme = components.scheme?.lowercased() else {
-            throw RouterError.invalidInput("“\(text)” isn't an address. Enter e.g. 192.168.1.1.")
+            throw RouterError.invalidInput(
+                String(localized: "“\(text)” isn't an address. Enter e.g. 192.168.1.1.", bundle: .module))
         }
         var host = (components.host ?? "").lowercased()
         if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
@@ -28,10 +29,12 @@ public struct RouterAddress: Sendable, Hashable, Codable, CustomStringConvertibl
         case "http":
             if port == 80 { port = nil }
         default:
-            throw RouterError.invalidInput("The router's address must start with https://, not \(scheme)://.")
+            throw RouterError.invalidInput(
+                String(localized: "The router's address must start with https://, not \(scheme)://.", bundle: .module))
         }
         guard !host.isEmpty else {
-            throw RouterError.invalidInput("“\(text)” isn't an address. Enter e.g. 192.168.1.1.")
+            throw RouterError.invalidInput(
+                String(localized: "“\(text)” isn't an address. Enter e.g. 192.168.1.1.", bundle: .module))
         }
         self.init(host: host, port: port)
     }

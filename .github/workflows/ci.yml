@@ -36,6 +36,9 @@ jobs:
           find App Packages/InternetBoxKit/Sources Packages/InternetBoxKit/Tests -name '*.swift' -print0
           | xargs -0 xcrun swift-format lint --strict
 
+      - name: Translations are complete
+        run: python3 tools/check-strings.py
+
       - name: InternetBoxKit tests
         working-directory: Packages/InternetBoxKit
         run: swift test -Xswiftc -warnings-as-errors
@@ -58,11 +61,11 @@ jobs:
           -destination 'generic/platform=iOS' -derivedDataPath build/Release
           CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 
-      # xcodebuild doesn't update the string catalog as Xcode does: tools/sync-strings.sh does.
-      - name: String catalog is up to date
+      # xcodebuild doesn't update the string catalogs as Xcode does: tools/sync-strings.sh does.
+      - name: String catalogs are up to date
         run: |
           tools/sync-strings.sh build/DerivedData
-          git diff --exit-code App/Resources/Localizable.xcstrings
+          git diff --exit-code App/Resources/Localizable.xcstrings Packages/InternetBoxKit/Sources/InternetBoxKit/Resources
 
       - name: Keep the test results
         if: failure()

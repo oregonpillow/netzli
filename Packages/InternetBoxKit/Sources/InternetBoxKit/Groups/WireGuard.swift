@@ -82,17 +82,24 @@ extension InternetBox {
         {
             guard Self.isClientName(name) else {
                 throw RouterError.invalidInput(
-                    "The VPN device's name must be 3 to 16 letters, digits, - or _, starting with a letter, not “\(name)”."
+                    String(
+                        localized:
+                            "The VPN device's name must be 3 to 16 letters, digits, - or _, starting with a letter, not “\(name)”.",
+                        bundle: .module)
                 )
             }
             if let endpoint, !Self.isEndpoint(endpoint) {
                 throw RouterError.invalidInput(
-                    "Where the VPN device finds the router must be an IPv4 address or a host name such as “myhome.ddns.net”, not “\(endpoint)”."
+                    String(
+                        localized:
+                            "Where the VPN device finds the router must be an IPv4 address or a host name such as “myhome.ddns.net”, not “\(endpoint)”.",
+                        bundle: .module)
                 )
             }
             try await checkAvailable()
             if try await clientsByName()[name] != nil {
-                throw RouterError.invalidInput("There's already a VPN device named “\(name)”.")
+                throw RouterError.invalidInput(
+                    String(localized: "There's already a VPN device named “\(name)”.", bundle: .module))
             }
             let nmc = NMC(connection: connection)
             let lanIP = try await nmc.lanIP().data?["Address"]?.stringValue
@@ -103,7 +110,10 @@ extension InternetBox {
                 let address = try await nmc.wanStatus(details: true).data?["IPAddress"]?.stringValue
                 guard let address, !address.isEmpty, address != "0.0.0.0" else {
                     throw RouterError.invalidInput(
-                        "The router has no public IPv4 address. Give where the VPN device finds it, e.g. a DynDNS host name."
+                        String(
+                            localized:
+                                "The router has no public IPv4 address. Enter an address where the VPN device can reach it, e.g. a DynDNS host name.",
+                            bundle: .module)
                     )
                 }
                 chosen = address
@@ -125,7 +135,8 @@ extension InternetBox {
                 answer = try await connection.call(
                     .sysbus("WireGuard/Server/default/Client/\(name):GeneratePrivateKeyAndGetQRConfig"))
                 guard let text = answer.status?.stringValue, text.contains("[Interface]") else {
-                    throw RouterError.invalidInput("The router didn't return the VPN device's configuration.")
+                    throw RouterError.invalidInput(
+                        String(localized: "The router didn't return the VPN device's configuration.", bundle: .module))
                 }
                 configuration = text
             } catch {
@@ -198,7 +209,13 @@ extension InternetBox {
             guard let client = clients[name] else {
                 let names = clients.keys.sorted().map { "“\($0)”" }.joined(separator: ", ")
                 throw RouterError.invalidInput(
-                    "There's no VPN device named “\(name)”. The VPN devices are: \(names.isEmpty ? "none" : names).")
+                    names.isEmpty
+                        ? String(
+                            localized: "There's no VPN device named “\(name)”. There are no VPN devices.",
+                            bundle: .module)
+                        : String(
+                            localized: "There's no VPN device named “\(name)”. The VPN devices are: \(names).",
+                            bundle: .module))
             }
             return client
         }
@@ -247,8 +264,14 @@ extension InternetBox {
             if !names.contains("default") {
                 let found = names.map { "“\($0)”" }.joined(separator: ", ")
                 throw RouterError.invalidInput(
-                    "Netzli uses the VPN server named “default”, but the router's servers are: \(found.isEmpty ? "none" : found)."
-                )
+                    found.isEmpty
+                        ? String(
+                            localized: "Netzli uses the VPN server named “default”, but the router has no VPN servers.",
+                            bundle: .module)
+                        : String(
+                            localized:
+                                "Netzli uses the VPN server named “default”, but the router's servers are: \(found).",
+                            bundle: .module))
             }
         }
 
@@ -257,7 +280,8 @@ extension InternetBox {
         func checkAvailable() async throws {
             let status = try await appStatus().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
             if !status.values.contains(where: { $0["Enable"]?.isTruthy == true }) {
-                throw RouterError.invalidInput("WireGuard is turned off on this router, so it has no VPN.")
+                throw RouterError.invalidInput(
+                    String(localized: "WireGuard is turned off on this router, so it has no VPN.", bundle: .module))
             }
         }
 

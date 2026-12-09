@@ -124,11 +124,15 @@ extension InternetBox {
             let mac = try MACAddress.normalized(mac)
             let schedule = try await deviceSchedule(mac: mac)
             guard schedule.status?.isTruthy == true else {
-                throw RouterError.invalidInput("\(mac) has no internet access schedule. Set one first.")
+                throw RouterError.invalidInput(
+                    String(localized: "\(mac) has no internet access schedule. Set one first.", bundle: .module))
             }
             if access != .schedule && Self.scheduleInfo(schedule)["enable"]?.isTruthy != true {
                 throw RouterError.invalidInput(
-                    "The internet access schedule of \(mac) is off, so overriding it does nothing. Turn it on first.")
+                    String(
+                        localized:
+                            "The internet access schedule of \(mac) is off, so overriding it does nothing. Turn it on first.",
+                        bundle: .module))
             }
             try await setOverride(mac: mac, access: access, untilNextChange: untilNextChange)
             return try await deviceSchedule(mac: mac)
@@ -193,7 +197,10 @@ extension InternetBox {
             let schedule = try Self.blockedPeriods(offPeriods)
             if schedule == [Schedule.Period(begin: 0, end: WeekTime.week)] {
                 throw RouterError.invalidInput(
-                    "The schedule would turn Wi-Fi off all week. To turn Wi-Fi off, use its switch instead.")
+                    String(
+                        localized:
+                            "The schedule would turn Wi-Fi off all week. To turn Wi-Fi off, use its switch instead.",
+                        bundle: .module))
             }
             return try await saveWiFiSchedule(Self.json(schedule), enable: enable && !schedule.isEmpty)
         }
@@ -210,12 +217,15 @@ extension InternetBox {
         public func enableWiFiSchedule(enable: Bool = true) async throws -> RouterAnswer {
             let answer = try await wifiSchedule()
             guard answer.status?.isTruthy == true, let info = answer.data?["scheduleInfo"], info.isTruthy else {
-                throw RouterError.invalidInput("There's no Wi-Fi schedule. Set one first.")
+                throw RouterError.invalidInput(
+                    String(localized: "There's no Wi-Fi schedule. Set one first.", bundle: .module))
             }
             let schedule = info["schedule"].flatMap { $0.isTruthy ? $0 : nil } ?? []
             if enable && !schedule.isTruthy {
                 throw RouterError.invalidInput(
-                    "The Wi-Fi schedule has no off periods, so it can't be turned on. Set some first.")
+                    String(
+                        localized: "The Wi-Fi schedule has no off periods, so it can't be turned on. Set some first.",
+                        bundle: .module))
             }
             return try await saveWiFiSchedule(schedule, enable: enable)
         }

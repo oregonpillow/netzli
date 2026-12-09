@@ -1,10 +1,11 @@
 import XCTest
 
 extension XCUIApplication {
-    /// The app, started with `arguments` (`LaunchOptions`), e.g. `-demo`.
+    /// The app, started with `arguments` (`LaunchOptions`), e.g. `-demo`. In English, as the tests find elements by
+    /// their English labels, whatever the simulator's language.
     static func netzli(_ arguments: String...) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting"] + arguments
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(en)"] + arguments
         return app
     }
 

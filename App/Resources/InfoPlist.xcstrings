@@ -31,10 +31,28 @@
       "comment" : "Privacy - Face ID Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID gibt deine WLAN-Passwörter und andere vertrauliche Daten frei und schützt Netzli, wenn du die App-Sperre einschaltest."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Face ID shows your Wi-Fi passwords and other secrets, and locks Netzli if you turn on App lock."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID permet d’afficher vos mots de passe Wi-Fi et d’autres secrets, et de verrouiller Netzli si vous activez le verrouillage de l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli usa Face ID per mostrare le password Wi-Fi e altri dati riservati, e per proteggere l’accesso all’app se attivi il blocco app."
           }
         }
       }
@@ -43,10 +61,28 @@
       "comment" : "Privacy - Local Network Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli spricht in deinem Heimnetz mit deiner Internet-Box, um zu zeigen, was verbunden ist, und um ihre Einstellungen zu ändern."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Netzli talks to your Internet-Box on your home network, to show what's connected and change its settings."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli communique avec votre Internet-Box sur votre réseau domestique, pour afficher ce qui est connecté et modifier ses réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli comunica con la tua Internet-Box sulla rete domestica, per mostrare cosa è connesso e modificarne le impostazioni."
           }
         }
       }
@@ -55,16 +91,53 @@
       "comment" : "Privacy - Photo Library Additions Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli sichert den QR-Code für dein WLAN in «Fotos», wenn du «Bild sichern» wählst."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Netzli saves the QR code for your Wi-Fi to Photos when you choose Save Image."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli enregistre le code QR de votre Wi-Fi dans Photos lorsque vous choisissez «Enregistrer l’image»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli salva in Foto il codice QR del tuo Wi-Fi quando scegli «Salva immagine»."
+          }
         }
       }
     },
     "WireGuard wg-quick configuration file" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard-Konfigurationsdatei (wg-quick)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier de configuration WireGuard wg-quick"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File di configurazione WireGuard wg-quick"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

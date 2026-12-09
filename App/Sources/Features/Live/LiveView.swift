@@ -366,7 +366,7 @@ private struct PortRow: View {
             } label: {
                 LiveDeviceRow(
                     symbol: "cable.connector", name: port,
-                    detail: Words.inflected("^[\(macs.count) device](inflect: true)"), speed: speed)
+                    detail: String(localized: "\(macs.count) devices"), speed: speed)
             }
         }
     }

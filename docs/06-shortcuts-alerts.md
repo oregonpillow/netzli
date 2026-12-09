@@ -61,7 +61,7 @@ Tests inject a `ScriptedConnection` or a `DemoRouter` instead of the network.
 
 ### Errors
 
-Actions say the same things as the app, in the words of 01 › *Connection states*. Actions throw an error with a localized message (`CustomLocalizedStringResourceConvertible`), which Shortcuts shows.
+Actions say the same things as the app, in the words of 01 › *Connection states*. Actions throw an error with a localized message (`CustomLocalizedStringResourceConvertible`), which Shortcuts shows. Their titles, parameter names, dialogs, alerts and messages are in string catalogs, in English, German, French and Italian from the start: P9 came first (07).
 
 | Case | Message |
 | --- | --- |
@@ -206,4 +206,3 @@ No Live Activity of the app's own: it would need a widget extension. On iOS 27, 
 ## Later
 
 - **iPad and Mac** (P8): the same actions and alerts. On the Mac there's no 30-second limit, so the speed test can run in the background.
-- **Languages** (P9): titles, parameter names and dialogs are in string catalogs from P6 on; P9 translates them.

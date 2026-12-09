@@ -158,7 +158,7 @@ private struct NetworkRows: View {
                     .multilineTextAlignment(.trailing)
             }
             let devices = card.compactMap(\.connectedDevices).reduce(0, +)
-            LabeledContent("Devices", value: Words.inflected("^[\(devices) device](inflect: true) connected"))
+            LabeledContent("Devices", value: String(localized: "\(devices) devices connected"))
         }
         ShareWiFiButton(card: card, title: "Share")
         if let target = NetworkTarget(card: card, in: wifi.summary.value) {

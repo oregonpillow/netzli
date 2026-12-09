@@ -76,7 +76,10 @@ extension InternetBox {
             let text = content.filter { ![0x20, 0x09, 0x0A, 0x0B, 0x0C, 0x0D].contains($0) }
             guard isBase64(text) else {
                 throw RouterError.invalidInput(
-                    "This file isn't a backup of the router's settings. Use a file saved with Netzli or the router's web page."
+                    String(
+                        localized:
+                            "This file isn't a backup of the router's settings. Use a file saved with Netzli or the router's web page.",
+                        bundle: .module)
                 )
             }
             return content

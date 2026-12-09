@@ -23,20 +23,28 @@ public enum RouterError: Error, Sendable {
     case unexpectedAnswer(String)
 }
 
+/// In the app's language, as people may see it. The details from the router, or about its answers, stay as they are.
 extension RouterError: CustomStringConvertible, LocalizedError {
     public var description: String {
         switch self {
-        case .unreachable(let underlying): "Can't reach the router: \(underlying.localizedDescription)"
-        case .certificate(let details): "The router's certificate can't be checked. \(details)"
-        case .wrongPassword: "The router refused the password."
-        case .loginBlocked(let seconds): "Too many wrong passwords. Try again in \(seconds) seconds."
-        case .notPermitted(let reason): "The router doesn't allow this: \(reason)"
-        case .notAvailable(let reason): "This router doesn't have this: \(reason)"
+        case .unreachable(let underlying):
+            String(localized: "Can't reach the router: \(underlying.localizedDescription)", bundle: .module)
+        case .certificate(let details):
+            String(localized: "The router's certificate can't be checked. \(details)", bundle: .module)
+        case .wrongPassword: String(localized: "The router refused the password.", bundle: .module)
+        case .loginBlocked(let seconds):
+            String(localized: "Too many wrong passwords. Try again in \(seconds) seconds.", bundle: .module)
+        case .notPermitted(let reason): String(localized: "The router doesn't allow this: \(reason)", bundle: .module)
+        case .notAvailable(let reason): String(localized: "This router doesn't have this: \(reason)", bundle: .module)
+        case .rejected(let status, let reasons) where reasons.isEmpty:
+            String(localized: "The router refused (HTTP \(status)).", bundle: .module)
         case .rejected(let status, let reasons):
-            "The router refused (HTTP \(status))"
-                + (reasons.isEmpty ? "." : ": " + reasons.map(\.text).joined(separator: "; "))
+            String(
+                localized: "The router refused (HTTP \(status)): \(reasons.map(\.text).joined(separator: "; "))",
+                bundle: .module)
         case .invalidInput(let message): message
-        case .unexpectedAnswer(let details): "Unexpected answer from the router: \(details)"
+        case .unexpectedAnswer(let details):
+            String(localized: "Unexpected answer from the router: \(details)", bundle: .module)
         }
     }
 

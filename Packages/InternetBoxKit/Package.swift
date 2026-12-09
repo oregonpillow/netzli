@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "InternetBoxKit",
+    defaultLocalization: "en",
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
         .library(name: "InternetBoxKit", targets: ["InternetBoxKit"]),
@@ -11,7 +12,8 @@ let package = Package(
         .executable(name: "ibox-probe", targets: ["ibox-probe"]),
     ],
     targets: [
-        .target(name: "InternetBoxKit", dependencies: ["CResolv"]),
+        // Its messages for people are in Resources/Localizable.xcstrings (01 › *Accessibility and languages*).
+        .target(name: "InternetBoxKit", dependencies: ["CResolv"], resources: [.process("Resources")]),
         // The system's resolver library (libresolv), for the DNS servers the phone uses (02 › Discovery).
         .systemLibrary(name: "CResolv", path: "Sources/CResolv"),
         .target(name: "LiveMetrics", dependencies: ["InternetBoxKit"]),

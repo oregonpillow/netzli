@@ -43,7 +43,7 @@ struct ConnectionBanner: View {
                 bar(symbol: "hourglass") {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let seconds = max(1, Int(until.timeIntervalSince(context.date).rounded(.up)))
-                        Text("Too many wrong passwords. Trying again in ^[\(seconds) second](inflect: true)…")
+                        Text("Too many wrong passwords. Trying again in \(seconds) seconds…")
                     }
                 }
             case .busy:
@@ -225,7 +225,7 @@ struct PasswordProblem: View {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let seconds = max(1, Int(until.timeIntervalSince(context.date).rounded(.up)))
                     Label {
-                        Text("Too many wrong passwords. Try again in ^[\(seconds) second](inflect: true).")
+                        Text("Too many wrong passwords. Try again in \(seconds) seconds.")
                     } icon: {
                         Image(systemName: "hourglass")
                     }

@@ -67,7 +67,7 @@ struct RemoteAccessView: View {
             if more.vpnServer.isHidden, more.vpnClients.isHidden {
                 ContentUnavailableView(
                     "No VPN on this router", systemImage: "lock.shield",
-                    description: Text("This router can't be reached from away from home."))
+                    description: Text("This router can't be reached when you're away from home."))
             }
         }
         .navigationTitle("Remote access")

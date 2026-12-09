@@ -189,7 +189,10 @@ extension InternetBox {
             let internalPort = internalPort.flatMap { $0.isEmpty ? nil : $0 } ?? externalPort
             if internalPort.contains("-"), internalPort != externalPort {
                 throw RouterError.invalidInput(
-                    "Forward a range of ports to one port on the device, or to the same range, not to “\(internalPort)”."
+                    String(
+                        localized:
+                            "Forward a range of ports to one port on the device, or to the same range, not to “\(internalPort)”.",
+                        bundle: .module)
                 )
             }
             if enabled, portProtocol != .tcp {
@@ -280,19 +283,30 @@ extension InternetBox {
             if named.count > 1 {
                 let ids = named.map { "“\($0)”" }.joined(separator: ", ")
                 throw RouterError.invalidInput(
-                    "Several port forwarding rules are called “\(name)”. Give the ID of one of them: \(ids).")
+                    String(
+                        localized:
+                            "Several port forwarding rules are called “\(name)”. Give the ID of one of them: \(ids).",
+                        bundle: .module))
             }
             guard let id = named.first else {
                 if let rule = found[name] {
                     let origin = rule["Origin"]?.stringValue ?? "none"
                     throw RouterError.invalidInput(
-                        "The router's web page doesn't show the port forwarding rule “\(name)”: it wasn't made there or by a device itself (its origin is “\(origin)”)."
+                        String(
+                            localized:
+                                "The router's web page doesn't show the port forwarding rule “\(name)”: it wasn't made there or by a device itself (its origin is “\(origin)”).",
+                            bundle: .module)
                     )
                 }
                 let names = shown.map { "“\(Self.name(of: found[$0] ?? .null, id: $0))”" }.joined(separator: ", ")
                 throw RouterError.invalidInput(
-                    "There's no port forwarding rule called “\(name)”. The rules are: \(names.isEmpty ? "none" : names)."
-                )
+                    names.isEmpty
+                        ? String(
+                            localized: "There's no port forwarding rule called “\(name)”. There are no rules.",
+                            bundle: .module)
+                        : String(
+                            localized: "There's no port forwarding rule called “\(name)”. The rules are: \(names).",
+                            bundle: .module))
             }
             return (id, found[id] ?? .null)
         }
@@ -322,7 +336,10 @@ extension InternetBox {
                     case .int(let port)? = server["ListenPort"], ports.contains(Int(clamping: port))
                 else { continue }
                 throw RouterError.invalidInput(
-                    "The VPN is on and needs UDP port \(port), so port forwarding can't send it to a device. Forward only TCP, or another port, or turn off the VPN first."
+                    String(
+                        localized:
+                            "The VPN is on and needs UDP port \(String(port)), so port forwarding can't send it to a device. Forward only TCP, or another port, or turn off the VPN first.",
+                        bundle: .module)
                 )
             }
         }
@@ -357,11 +374,17 @@ extension InternetBox {
                 return range
             case .failure(.notAPort):
                 throw RouterError.invalidInput(
-                    "A port must be a number such as 443, or a range such as 8000-8010, not “\(port)”.")
+                    String(
+                        localized: "A port must be a number such as 443, or a range such as 8000-8010, not “\(port)”.",
+                        bundle: .module))
             case .failure(.outOfRange):
-                throw RouterError.invalidInput("Ports must be between 1 and 65535, not “\(port)”.")
+                throw RouterError.invalidInput(
+                    String(localized: "Ports must be between 1 and 65535, not “\(port)”.", bundle: .module))
             case .failure(.backwards):
-                throw RouterError.invalidInput("A range of ports must go from a lower to a higher port, not “\(port)”.")
+                throw RouterError.invalidInput(
+                    String(
+                        localized: "A range of ports must go from a lower to a higher port, not “\(port)”.",
+                        bundle: .module))
             }
         }
 
@@ -389,16 +412,32 @@ extension InternetBox {
         /// (firewall.py: _wireguard_port_taken)
         static func wireGuardPortTaken(_ rules: [JSONValue], port: Int) -> String {
             let found = rules.map { rule in
-                let opened = rule["Origin"] == "upnp" ? ", which the device opened itself with UPnP" : ""
+                let ruleName = name(of: rule, id: rule["Id"]?.stringValue ?? "?")
                 let destination = rule["DestinationIPAddress"]?.stringValue ?? "?"
-                return "“\(name(of: rule, id: rule["Id"]?.stringValue ?? "?"))” to \(destination)\(opened)"
+                return rule["Origin"] == "upnp"
+                    ? String(
+                        localized: "“\(ruleName)” to \(destination), which the device opened itself with UPnP",
+                        bundle: .module)
+                    : String(localized: "“\(ruleName)” to \(destination)", bundle: .module)
+            }.joined(separator: "; ")
+            var message =
+                rules.count > 1
+                ? String(
+                    localized:
+                        "The VPN needs UDP port \(String(port)), but port forwarding sends it to a device: \(found). The router doesn't reliably refuse this: the VPN or the rules may stop working without an error. Turn the rules off first.",
+                    bundle: .module)
+                : String(
+                    localized:
+                        "The VPN needs UDP port \(String(port)), but port forwarding sends it to a device: \(found). The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rule off first.",
+                    bundle: .module)
+            if rules.contains(where: { $0["Origin"] == "upnp" }) {
+                message +=
+                    " "
+                    + String(
+                        localized: "A device that opened the port itself may open it again while UPnP is on.",
+                        bundle: .module)
             }
-            let upnp =
-                rules.contains { $0["Origin"] == "upnp" }
-                ? " A device that opened the port itself may open it again while UPnP is on." : ""
-            let turnOff = rules.count > 1 ? "Turn the rules off first." : "Turn the rule off first."
-            return
-                "The VPN needs UDP port \(port), but port forwarding sends it to a device: \(found.joined(separator: "; ")). The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. \(turnOff)\(upnp)"
+            return message
         }
 
         /// A rule's protocols, e.g. ["6", "17"] for TCP and UDP: as Python's `str(Protocol).split(",")`.

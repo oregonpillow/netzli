@@ -119,7 +119,10 @@ extension InternetBox {
             let device = try await connection.call(.ws("Devices.Device.\(mac)", "get"))
             if device.status?["Active"]?.isTruthy == true {
                 throw RouterError.invalidInput(
-                    "\(mac) is connected. Only devices that aren't connected can be removed: a connected one would come back straight away."
+                    String(
+                        localized:
+                            "\(mac) is connected. Only devices that aren't connected can be removed: a connected one would come back straight away.",
+                        bundle: .module)
                 )
             }
             // The fixed IP addresses go first: deleting one after the device brings the device back.

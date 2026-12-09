@@ -330,7 +330,7 @@ struct ModelTests {
             port: 51820)
         #expect(
             message
-                == "The VPN needs UDP port 51820, but port forwarding sends it to a device: “upnp_console” to 192.168.1.30, which the device opened itself with UPnP; “wireguard” to 192.168.1.20. The router doesn't reliably refuse this: the VPN or the rule may stop working without an error. Turn the rules off first. A device that opened the port itself may open it again while UPnP is on."
+                == "The VPN needs UDP port 51820, but port forwarding sends it to a device: “upnp_console” to 192.168.1.30, which the device opened itself with UPnP; “wireguard” to 192.168.1.20. The router doesn't reliably refuse this: the VPN or the rules may stop working without an error. Turn the rules off first. A device that opened the port itself may open it again while UPnP is on."
         )
     }
 

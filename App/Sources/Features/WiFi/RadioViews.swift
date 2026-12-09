@@ -217,7 +217,7 @@ struct RadioView: View {
                 LabeledContent("Noise", value: Words.dBm(noise))
             }
             if let devices = radio.connectedDevices {
-                LabeledContent("Devices", value: Words.inflected("^[\(devices) device](inflect: true) connected"))
+                LabeledContent("Devices", value: String(localized: "\(devices) devices connected"))
             }
         } header: {
             Text("Now")
@@ -463,7 +463,7 @@ struct NeighboursView: View {
                 }
             } header: {
                 if let count = scan.value?.count, count > 0 {
-                    Text(Words.inflected("^[\(count) network](inflect: true)"))
+                    Text("\(count) networks")
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
