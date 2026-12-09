@@ -271,7 +271,7 @@ Stock iOS, so it feels at home and stays easy to build:
 
 Required for App Review, and used by previews and UI tests (02 › *Demo*).
 
-- A made-up household, the Müllers: an Internet Box 4 on fibre, about 18 devices (phones, laptops, a TV, a NAS, two kids' iPads with schedules and time limits, smart plugs, a printer), a guest network, port forwards to the NAS, UPnP on with a port that Plex on the Raspberry Pi opened itself, two WireGuard clients (this iPhone added Thomas's laptop, so its configuration shows again; Anna's iPhone was added in the web interface).
+- A made-up household, the Müllers: an Internet Box 4 on fibre, about 18 devices (phones, laptops, a TV, a NAS, two kids' iPads with schedules and time limits, smart plugs, a printer), a guest network, port forwards to the NAS, UPnP on with a port that Plex on the Raspberry Pi opened itself, two WireGuard clients (this iPhone added Thomas's laptop, so its configuration shows again; Anna's iPhone was added in the web interface). Device names that are words are in the app's language, e.g. "Lenas iPad" and "Kaffeemaschine"; product names, e.g. "Apple TV", and the networks' names stay.
 - Live traffic is simulated: a TV streaming, a laptop downloading, quiet periods, so every chart moves believably.
 - Changes work, in memory, and are gone when the demo is left.
 - A "Demo" banner is always visible, except on the App Store's screenshots (02 › *Release*). Entered from Welcome or Settings.

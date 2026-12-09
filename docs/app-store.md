@@ -1,7 +1,7 @@
 # App Store
 
-What goes into App Store Connect for Netzli 1.0, in English (07 › P5.5, 02 › *Release*). The owner approved the texts
-(2026-12-04) and enters them. German, French and Italian come with P9.
+What goes into App Store Connect for Netzli 1.0, in English (07 › P5.5, 02 › *Release*), German, French and Italian
+(P9.4). The owner approved the English texts (2026-12-04) and enters them.
 
 Each text is in a code block, ready to copy. Apple's limits, in characters, are in brackets.
 
@@ -82,6 +82,167 @@ Works with the Internet-Box 4, and should with the Internet-Box 3 and 5. Netzli 
 
 Not needed for 1.0.
 
+## German, French and Italian
+
+**[owner]** In App Store Connect, add *German*, *French* and *Italian* to the version's languages (the menu at the top
+right of its page), each with the texts below and its screenshots (*Screenshots*). The name, the URLs and the age
+rating stay as in English, and App Review reads the English notes. App Store Connect's German is Germany's: the texts
+are in Swiss spelling anyway, as the app is (01 › *Accessibility and languages*). They use the app's words, e.g. the
+Home tab is *Übersicht*, *Accueil* and *Home* (08, 2026-12-09).
+
+### German
+
+Subtitle [30]:
+
+```text
+Für die Swisscom Internet-Box
+```
+
+Promotional text [170]:
+
+```text
+Sieh, was mit deinem WLAN verbunden ist und wie es gerade um dein Internet steht. Sperre das Internet eines Geräts zur Schlafenszeit und teile das WLAN per QR-Code.
+```
+
+Keywords [100]:
+
+```text
+router,wlan,wifi,heimnetz,geräte,gast,kindersicherung,speedtest,vpn,wireguard,internetbox,glasfaser
+```
+
+Description [4000]:
+
+```text
+Netzli kümmert sich vom iPhone aus um deine Swisscom Internet-Box. Sieh, was mit deinem Heimnetz verbunden ist und wie es gerade um dein Internet steht, und ändere die alltäglichen Einstellungen ohne die Webseite des Routers.
+
+IST ALLES IN ORDNUNG?
+Die Übersicht sagt es dir auf einen Blick: ob das Internet funktioniert, wie schnell es gerade ist, wie viele Geräte verbunden sind und was deine Aufmerksamkeit braucht, z. B. ein Gerät, das gerade gesperrt ist, oder ein Router, der neu gestartet hat.
+
+LIVE
+Die Geschwindigkeit des Internets in diesem Moment, mit den letzten 15 Minuten schon beim Öffnen von Netzli. Aufgeteilt nach Kabel, WLAN-Band, Gast-WLAN und Gerät, mit dem Verbrauch jedes WLAN-Geräts.
+
+GERÄTE
+Wer verbunden ist, wie, wie gut und wie viel. Benenne Geräte um, sperre ihr Internet, gib ihnen einen Zeitplan für die Nacht oder ein tägliches Zeitlimit, immer dieselbe IP-Adresse, oder wecke sie auf.
+
+WLAN
+Schalte das WLAN und das Gast-WLAN ein und aus, ändere ihre Namen und Passwörter und teile sie als QR-Code. Das Gast-WLAN kann sich nach ein paar Stunden selbst ausschalten, und das WLAN in der Nacht.
+
+UND MEHR
+Ein Speedtest. Das VPN des Routers, für unterwegs, mit einem QR-Code für jedes Gerät. Neustarts, die Leuchten und Temperaturen des Routers und das Glasfasersignal. Der erweiterte Modus bringt Firewall-Stufen, Portweiterleitung, DNS-Server für deine Geräte und Backups dazu.
+
+SICHER
+Bevor eine Änderung jemanden vom Netz trennt, fragt Netzli nach, und sagt es dir, wenn auch dieses iPhone die Verbindung verliert. Nach jeder Änderung prüft Netzli beim Router, ob die Einstellung übernommen wurde.
+
+PRIVAT
+Netzli spricht nur mit deinem Router: im Heimnetz oder über das VPN des Routers. Kein Konto, keine Server, kein Tracking, und es wird nichts gesammelt. Passwörter bleiben verborgen, bis du sie mit Face ID oder dem Code anzeigst.
+
+Kein Router zur Hand? Tippe auf «Demo ausprobieren».
+
+Funktioniert mit der Internet-Box 4 und sollte auch mit der Internet-Box 3 und 5 funktionieren. Netzli ist keine App von Swisscom, steht in keiner Verbindung zu Swisscom und wird von Swisscom nicht unterstützt.
+```
+
+### French
+
+Subtitle [30]:
+
+```text
+Pour l’Internet-Box Swisscom
+```
+
+Promotional text [170]:
+
+```text
+Voyez ce qui est connecté à votre Wi-Fi et l’état de votre connexion Internet. Bloquez Internet sur un appareil la nuit et partagez le Wi-Fi avec un code QR.
+```
+
+Keywords [100]:
+
+```text
+routeur,wifi,réseau,maison,appareils,invité,contrôle parental,test de vitesse,vpn,internetbox,fibre
+```
+
+Description [4000]:
+
+```text
+Netzli s’occupe de votre Internet-Box Swisscom depuis votre iPhone. Voyez ce qui est connecté à votre réseau domestique et l’état de votre connexion Internet en ce moment, et modifiez les réglages courants sans passer par la page web du routeur.
+
+TOUT VA BIEN?
+L’Accueil vous le dit d’un coup d’œil: si Internet fonctionne, sa vitesse en ce moment, le nombre d’appareils connectés et ce qui demande votre attention, p. ex. un appareil bloqué en ce moment ou un routeur qui a redémarré.
+
+LIVE
+La vitesse d’Internet en ce moment, avec les 15 dernières minutes déjà affichées à l’ouverture de Netzli. Répartie entre filaire, bande Wi-Fi, Wi-Fi invité et appareil, avec la consommation de chaque appareil Wi-Fi.
+
+APPAREILS
+Qui est connecté, comment, avec quelle qualité et combien il consomme. Renommez les appareils, bloquez leur accès à Internet, donnez-leur une programmation pour la nuit ou une limite de temps quotidienne, toujours la même adresse IP, ou réveillez-les.
+
+WI-FI
+Activez et désactivez le Wi-Fi et le Wi-Fi invité, changez leurs noms et leurs mots de passe, et partagez-les avec un code QR. Le Wi-Fi invité peut se désactiver tout seul après quelques heures, et le Wi-Fi la nuit.
+
+ET PLUS ENCORE
+Un test de vitesse. Le VPN du routeur, pour quand vous n’êtes pas chez vous, avec un code QR pour chaque appareil. Les redémarrages, les voyants et les températures du routeur, et le signal de la fibre. Le mode avancé ajoute les niveaux du pare-feu, la redirection de port, les serveurs DNS de vos appareils et les sauvegardes.
+
+SÛR
+Avant qu’un changement coupe quelqu’un, Netzli demande confirmation, et vous prévient quand cet iPhone perdra aussi la connexion. Après chaque changement, Netzli vérifie auprès du routeur que le réglage a bien été appliqué.
+
+PRIVÉ
+Netzli ne communique qu’avec votre routeur: sur votre réseau domestique ou via le VPN du routeur. Pas de compte, pas de serveurs, pas de suivi, et aucune donnée collectée. Les mots de passe restent masqués jusqu’à ce que vous les affichiez avec Face ID ou le code.
+
+Pas de routeur sous la main? Touchez «Essayer la démo».
+
+Fonctionne avec l’Internet-Box 4, et devrait fonctionner avec l’Internet-Box 3 et 5. Netzli n’est pas une app de Swisscom, n’est pas liée à Swisscom et n’est pas soutenue par Swisscom.
+```
+
+### Italian
+
+Subtitle [30]:
+
+```text
+Per l’Internet-Box Swisscom
+```
+
+Promotional text [170]:
+
+```text
+Vedi cosa è connesso al tuo Wi-Fi e come va la tua connessione a internet. Blocca internet su un dispositivo di notte e condividi il Wi-Fi con un codice QR.
+```
+
+Keywords [100]:
+
+```text
+router,wifi,rete,dispositivi,ospiti,controllo parentale,speed test,vpn,wireguard,internetbox,fibra
+```
+
+Description [4000]:
+
+```text
+Netzli si occupa della tua Internet-Box Swisscom dal tuo iPhone. Vedi quali dispositivi sono sulla tua rete domestica e come va la tua connessione a internet in questo momento, e modifica le impostazioni di tutti i giorni senza passare dalla pagina web del router.
+
+VA TUTTO BENE?
+La Home te lo dice a colpo d’occhio: se internet funziona, quanto è veloce in questo momento, quanti dispositivi sono connessi e cosa richiede la tua attenzione, ad es. un dispositivo bloccato in questo momento o un router che si è riavviato.
+
+LIVE
+La velocità di internet in questo momento, con gli ultimi 15 minuti già disegnati all’apertura di Netzli. Suddivisa per cavo, banda Wi-Fi, Wi-Fi ospiti e dispositivo, con quanto ha consumato ogni dispositivo Wi-Fi.
+
+DISPOSITIVI
+Chi è connesso, come, con che qualità e quanto consuma. Rinomina i dispositivi, blocca il loro accesso a internet, dai loro una programmazione per la notte o un limite di tempo giornaliero, sempre lo stesso indirizzo IP, o riattivali.
+
+WI-FI
+Accendi e spegni il Wi-Fi e il Wi-Fi ospiti, cambia i loro nomi e le password e condividili con un codice QR. Il Wi-Fi ospiti può spegnersi da solo dopo qualche ora, e il Wi-Fi di notte.
+
+E ALTRO ANCORA
+Uno speed test. La VPN del router, per quando sei fuori casa, con un codice QR per ogni dispositivo. Riavvii, spie e temperature del router e il segnale della fibra. La modalità avanzata aggiunge i livelli del firewall, l’inoltro porte, i server DNS per i tuoi dispositivi e i backup.
+
+SICURO
+Prima che una modifica scolleghi qualcuno, Netzli chiede conferma, e ti avvisa quando anche questo iPhone perderà la connessione. Dopo ogni modifica, Netzli verifica sul router che l’impostazione sia stata applicata.
+
+PRIVATO
+Netzli comunica solo con il tuo router: sulla tua rete domestica o tramite la VPN del router. Nessun account, nessun server, nessun tracciamento e nessun dato raccolto. Le password restano nascoste finché non le mostri con Face ID o il codice.
+
+Nessun router a portata di mano? Tocca «Prova la demo».
+
+Funziona con l’Internet-Box 4 e dovrebbe funzionare con l’Internet-Box 3 e 5. Netzli non è un’app di Swisscom, non è affiliata a Swisscom e non è sostenuta da Swisscom.
+```
+
 ## App Review
 
 - **Sign-in required**: No. Netzli has no account; the router's password is the household's own.
@@ -151,7 +312,10 @@ into the docs (08), as for the owner's router, without names or addresses. The b
 ## Screenshots
 
 `tools/app-store-screenshots.sh` makes them with the UI test `AppStoreScreenshots`: the demo without its banner
-(`-screenshots`), at 9:41 with a full battery, in light mode. They're saved in `build/app-store/`, which git ignores.
+(`-screenshots`), at 9:41 with a full battery, in light mode, in each language. German, French and Italian have Swiss
+formats, and the demo's device names in that language, e.g. "Lenas iPad" (08, 2026-12-09). They're saved in
+`build/app-store/<simulator>/<language>/`, e.g. `build/app-store/iPhone 18 Pro/de/`, which git ignores: each
+language's set goes to its language in App Store Connect.
 
 | Order | Screen |
 | --- | --- |
@@ -163,7 +327,7 @@ into the docs (08), as for the owner's router, without names or addresses. The b
 | 6 | Share Wi-Fi, with the QR code |
 | 7 | Speed test, with its result |
 
-The script makes both sets App Store Connect asks for, about 3 minutes each:
+The script makes both sizes App Store Connect asks for, about 3 minutes per size and language:
 
 - **6.3-inch iPhone** ("iPhone with Dynamic Island, medium display"), the one size App Store Connect requires: the
   iPhone 18 Pro simulator, 1206 × 2622 pixels. App Store Connect scales them for the other iPhones. The 6.9-inch size
