@@ -20,7 +20,8 @@ let package = Package(
         .target(
             name: "DemoRouter",
             dependencies: ["InternetBoxKit"],
-            resources: [.copy("Resources/Fixtures")]
+            // The demo's device names in other languages are in Resources/Localizable.xcstrings.
+            resources: [.copy("Resources/Fixtures"), .process("Resources/Localizable.xcstrings")]
         ),
         .executableTarget(name: "ibox-probe", dependencies: ["InternetBoxKit", "LiveMetrics"]),
         .testTarget(name: "InternetBoxKitTests", dependencies: ["InternetBoxKit", "DemoRouter"]),

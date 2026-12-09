@@ -83,41 +83,71 @@ public enum DemoHousehold {
         "02:00:00:00:00:0F": Array(repeating: (900_000_000, 80_000_000), count: 3),
     ]
 
+    /// Names that are words are in the app's language, e.g. "Lenas iPad" in German; product names stay (08, 2026-12-09).
     static let members: [Member] = [
         Member(mac: "02:00:00:00:00:02", name: "Nintendo Switch", type: "gameconsole", manufacturer: "Nintendo"),
-        Member(mac: "02:00:00:00:00:04", name: "Kids' TV", type: "tv", manufacturer: "Samsung"),
         Member(
-            mac: "02:00:00:00:00:05", name: "Lena's laptop", type: "laptop", manufacturer: "Lenovo",
+            mac: "02:00:00:00:00:04",
+            name: String(localized: "Kids' TV", bundle: .module, comment: "A device in the demo"), type: "tv",
+            manufacturer: "Samsung"),
+        Member(
+            mac: "02:00:00:00:00:05",
+            name: String(localized: "Lena's laptop", bundle: .module, comment: "A device in the demo"), type: "laptop",
+            manufacturer: "Lenovo",
             link: .offline(seen: 3 * day + 5 * hour)),
-        Member(mac: "02:00:00:00:00:06", name: "Lena's iPad", type: "ipad", manufacturer: "Apple"),
-        Member(mac: "02:00:00:00:00:07", name: "Anna's iPhone", type: "iPhone", manufacturer: "Apple"),
         Member(
-            mac: "02:00:00:00:00:08", name: "Thomas's MacBook Pro", type: "laptop", manufacturer: "Apple",
+            mac: "02:00:00:00:00:06",
+            name: String(localized: "Lena's iPad", bundle: .module, comment: "A device in the demo"), type: "ipad",
+            manufacturer: "Apple"),
+        Member(
+            mac: "02:00:00:00:00:07",
+            name: String(localized: "Anna's iPhone", bundle: .module, comment: "A device in the demo"), type: "iPhone",
+            manufacturer: "Apple"),
+        Member(
+            mac: "02:00:00:00:00:08",
+            name: String(localized: "Thomas's MacBook Pro", bundle: .module, comment: "A device in the demo"),
+            type: "laptop", manufacturer: "Apple",
             link: .offline(seen: 9 * hour)),
-        Member(mac: "02:00:00:00:00:09", name: "Anna's MacBook Air", type: "laptop", manufacturer: "Apple"),
+        Member(
+            mac: "02:00:00:00:00:09",
+            name: String(localized: "Anna's MacBook Air", bundle: .module, comment: "A device in the demo"),
+            type: "laptop", manufacturer: "Apple"),
         Member(mac: "02:00:00:00:00:0A", name: "Apple TV", type: "apple-tv", manufacturer: "Apple"),
         Member(
-            mac: "02:00:00:00:00:0B", name: "Thomas's iPhone", type: "iPhone", manufacturer: "Apple",
+            mac: "02:00:00:00:00:0B",
+            name: String(localized: "Thomas's iPhone", bundle: .module, comment: "A device in the demo"),
+            type: "iPhone", manufacturer: "Apple",
             link: .offline(seen: 9 * hour + 20 * 60)),
         Member(
-            mac: "02:00:00:00:00:0C", name: "Noah's iPad", type: "ipad", manufacturer: "Apple",
+            mac: "02:00:00:00:00:0C",
+            name: String(localized: "Noah's iPad", bundle: .module, comment: "A device in the demo"), type: "ipad",
+            manufacturer: "Apple",
             link: .wifi(
                 interface: "wl0", band: "5GHz", address: "192.168.0.29", signal: -63, width: "80MHz", since: 5 * hour)),
         Member(
-            mac: "02:00:00:00:00:0D", name: "Printer", type: "printer", manufacturer: "HP", address: "192.168.0.31"),
+            mac: "02:00:00:00:00:0D",
+            name: String(localized: "Printer", bundle: .module, comment: "A device in the demo"), type: "printer",
+            manufacturer: "HP", address: "192.168.0.31"),
         Member(mac: "02:00:00:00:00:0E", name: "Raspberry Pi", type: "computer", manufacturer: "Raspberry Pi"),
         Member(
-            mac: "02:00:00:00:00:0F", name: "Visitor's phone", type: "smartphone", manufacturer: "Samsung",
+            mac: "02:00:00:00:00:0F",
+            name: String(localized: "Visitor's phone", bundle: .module, comment: "A device in the demo"),
+            type: "smartphone", manufacturer: "Samsung",
             link: .wifi(
                 interface: "wlguest2", band: "2.4GHz", address: "10.128.0.12", signal: -64, width: "20MHz",
                 since: 50 * 60),
             firstSeen: 50 * 60),
         Member(mac: "02:00:00:00:00:10", name: "Sonos Arc", type: "sonos-speaker", manufacturer: "Sonos"),
-        Member(mac: "02:00:00:00:00:11", name: "Network switch", type: "ethernet switch", manufacturer: "Netgear"),
+        Member(
+            mac: "02:00:00:00:00:11",
+            name: String(localized: "Network switch", bundle: .module, comment: "A device in the demo"),
+            type: "ethernet switch", manufacturer: "Netgear"),
         Member(mac: "02:00:00:00:00:13", name: "Hue Bridge", type: "bulb", manufacturer: "Philips"),
         Member(mac: "02:00:00:00:00:14", name: "NAS", type: "storage", manufacturer: "Synology"),
         Member(
-            mac: "02:00:00:00:00:16", name: "Coffee machine", type: "ha-switch", manufacturer: "myStrom",
+            mac: "02:00:00:00:00:16",
+            name: String(localized: "Coffee machine", bundle: .module, comment: "A device in the demo"),
+            type: "ha-switch", manufacturer: "myStrom",
             link: .wifi(
                 interface: "wl1", band: "2.4GHz", address: "192.168.0.26", signal: -58, width: "20MHz",
                 since: 2 * hour),

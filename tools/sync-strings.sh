@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Updates the string catalogs with the strings in the code, as Xcode does when it builds: the app's,
-# App/Resources/Localizable.xcstrings, and InternetBoxKit's, for its messages. xcodebuild leaves the catalogs alone, but
-# writes the .stringsdata files that list the strings.
+# App/Resources/Localizable.xcstrings, InternetBoxKit's, for its messages, and DemoRouter's, for the demo's device
+# names. xcodebuild leaves the catalogs alone, but writes the .stringsdata files that list the strings.
 #
 #   tools/sync-strings.sh                   builds the app for the simulator first, into build/DerivedData
 #   tools/sync-strings.sh <DerivedData>     uses an existing build, e.g. CI's
@@ -31,3 +31,5 @@ sync() {
 sync App/Resources/Localizable.xcstrings "$intermediates/Netzli.build" 'Netzli\.build'
 sync Packages/InternetBoxKit/Sources/InternetBoxKit/Resources/Localizable.xcstrings \
     "$intermediates/InternetBoxKit.build" 'InternetBoxKit(-t)?\.build'
+sync Packages/InternetBoxKit/Sources/DemoRouter/Resources/Localizable.xcstrings \
+    "$intermediates/InternetBoxKit.build" 'DemoRouter(-t)?\.build'

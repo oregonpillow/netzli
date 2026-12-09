@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Checks that the string catalogs are translated (01 › Accessibility and languages).
 
-Every string in the app's, its Info.plist's and InternetBoxKit's catalogs needs German, French and Italian, marked
-translated, with the same arguments as the English: a translation may put them in another order (%2$@ before %1$@),
-and a plural form may leave out the number, e.g. "un appareil". German is in Swiss spelling, without ß.
+Every string in the app's, its Info.plist's, InternetBoxKit's and DemoRouter's catalogs needs German, French and
+Italian, marked translated, with the same arguments as the English: a translation may put them in another order (%2$@
+before %1$@), and a plural form may leave out the number, e.g. "un appareil". German is in Swiss spelling, without ß.
 
     python3 tools/check-strings.py
 """
@@ -19,6 +19,7 @@ CATALOGS = [
     "App/Resources/Localizable.xcstrings",
     "App/Resources/InfoPlist.xcstrings",
     "Packages/InternetBoxKit/Sources/InternetBoxKit/Resources/Localizable.xcstrings",
+    "Packages/InternetBoxKit/Sources/DemoRouter/Resources/Localizable.xcstrings",
 ]
 LANGUAGES = ["de", "fr", "it"]
 SPECIFIER = re.compile(r"%(?:(\d+)\$)?(#@\w+@|@|ll[du]|l[duf]|[duf]|\.\d+f|%)")
