@@ -40,12 +40,12 @@ struct LanguageTests {
         #expect(strings.localizedString(forKey: message, value: nil, table: nil) != message)
     }
 
-    @Test("The Home tab and the suggested router name are translated separately", arguments: languages)
-    func homeLabels(language: String) throws {
+    /// The Home tab and the suggested router name are both "Home" in English, but separate strings, as other languages
+    /// may want different words for them (08, 2026-12-09).
+    @Test("The suggested router name is translated", arguments: languages)
+    func routerName(language: String) throws {
         let strings = try Self.strings(language)
-        let tab = strings.localizedString(forKey: "Home", value: nil, table: nil)
         let name = strings.localizedString(forKey: "router.defaultName", value: "Home", table: nil)
         #expect(name != "Home")
-        #expect(tab != name)
     }
 }

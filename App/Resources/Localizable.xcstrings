@@ -5699,7 +5699,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scorri sugli orari per bloccare l’accesso a internet. Scorri sugli orari già bloccati per consentirlo di nuovo."
+            "value" : "Trascina il dito sugli orari per bloccare l’accesso a internet. Trascinalo sugli orari già bloccati per consentirlo di nuovo."
           }
         }
       }
@@ -5709,7 +5709,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehe über Zeiten, in denen das WLAN aus sein soll. Ziehe über bereits markierte Zeiten, damit es dann wieder an ist."
+            "value" : "Ziehe über Zeiten, in denen das WLAN aus sein soll. Ziehe über bereits markierte Zeiten, damit es dann wieder eingeschaltet ist."
           }
         },
         "fr" : {
@@ -5721,7 +5721,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scorri sugli orari per spegnere il Wi-Fi. Scorri sugli orari già segnati per lasciarlo acceso."
+            "value" : "Trascina il dito sugli orari per spegnere il Wi-Fi. Trascinalo sugli orari già segnati per lasciarlo acceso."
           }
         }
       }
@@ -8129,19 +8129,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zuletzt gesehen"
+            "value" : "Zuletzt erkannt"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernière connexion"
+            "value" : "Dernière détection"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ultima connessione"
+            "value" : "Ultima rilevazione"
           }
         }
       }
@@ -12685,19 +12685,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sieh, was mit deinem Heimnetz verbunden ist und wie es das Internet nutzt."
+            "value" : "Sieh, was mit deinem Heimnetz verbunden ist und wie es um dein Internet steht."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voyez ce qui est connecté à votre réseau domestique et comment votre connexion Internet est utilisée."
+            "value" : "Voyez ce qui est connecté à votre réseau domestique et l’état de votre connexion Internet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vedi quali dispositivi sono sulla tua rete domestica e come viene usata la connessione a internet."
+            "value" : "Vedi quali dispositivi sono sulla tua rete domestica e come va la tua connessione a internet."
           }
         }
       }

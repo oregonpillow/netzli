@@ -476,19 +476,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das VPN ist eingeschaltet und nutzt UDP-Port %@. Leite den Port nur für TCP weiter, wähle einen anderen Port oder schalte zuerst das VPN aus."
+            "value" : "Das VPN ist eingeschaltet und nutzt UDP-Port %@, deshalb kann dieser Port nicht an ein Gerät weitergeleitet werden. Leite ihn nur für TCP weiter, wähle einen anderen Port oder schalte zuerst das VPN aus."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le VPN est activé et utilise le port UDP %@. Redirigez ce port uniquement en TCP, choisissez un autre port ou désactivez d’abord le VPN."
+            "value" : "Le VPN est activé et utilise le port UDP %@: ce port ne peut donc pas être redirigé vers un appareil. Redirigez-le uniquement en TCP, choisissez un autre port ou désactivez d’abord le VPN."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La VPN è attiva e usa la porta UDP %@. Inoltra questa porta solo per il protocollo TCP, scegline un’altra o disattiva prima la VPN."
+            "value" : "La VPN è attiva e usa la porta UDP %@, quindi questa porta non può essere inoltrata a un dispositivo. Inoltrala solo per il protocollo TCP, scegline un’altra o disattiva prima la VPN."
           }
         }
       }
