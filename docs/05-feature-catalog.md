@@ -19,9 +19,9 @@ The app doesn't port all of pyinternetbox: only the everyday features and a hand
 
 ## Totals
 
-- 101 functions in the app: 57 reads, 32 writes, 12 disruptive
-- 49 Everyday, 25 Advanced, 27 Internal
-- 143 left out, of 244 in pyinternetbox
+- 102 functions in the app: 57 reads, 32 writes, 13 disruptive
+- 49 Everyday, 26 Advanced, 27 Internal
+- 142 left out, of 244 in pyinternetbox
 
 InternetBoxKit ports exactly the functions in the tables, each with a golden case (02 › *Testing*). To add a left-out function later, give it a tier and a screen in the script's map, run the script again, then port it like the others.
 
@@ -108,6 +108,7 @@ Python: `internetbox_client/resources/wifi.py`
 | `radio(id: int \| str)` | read | Advanced | Live, Wi-Fi, Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/{_radio_interface(id)}:get` | Channel, load, interference and noise: poll every 15 s on the radio screen, 30 s on Gentle. By the radio's name, e.g. wifi0_bcm on an Internet Box 4, rad6g0 on a 5 Pro. |
 | `scan(id: int \| str)` | **write** | Advanced | Wi-Fi > Nearby networks | yes | `/sysbus/NeMo/Intf/{_radio_interface(id)}:scan` | Labelled write, but it only scans: no confirmation needed. Waits up to 2 minutes: 6 GHz takes 38 s on an Internet Box 5 Pro. Nothing to read back: it returns the scan and changes nothing. |
 | `search_channel(band: Literal[2.4GHz, 5GHz, 6GHz])` | **disruptive** | Advanced | Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/{radio_name}:startAutoChannelSelection` | **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio. |
+| `set_band_enabled(band: Literal[2.4GHz, 5GHz, 6GHz], enable: bool)` | **disruptive** | Advanced | Wi-Fi > Radio | yes | see source | A switch on the band's own screen (owner). Turning a band off asks first. **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio, and `wifi.summary`, whose networks show whether they're up. |
 | `set_channel(band: Literal[2.4GHz, 5GHz, 6GHz], channel: int \| Literal[auto], bandwidth: str \| None = None)` | **disruptive** | Advanced | Wi-Fi > Radio | yes | see source | Only offer the channels and widths in wifi.py (_5GHZ_CHANNELS, _BANDWIDTHS). 6 GHz: the radio's PossibleChannels. **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio, and `wifi.summary`, whose networks show their channel. |
 | `set_enabled(enable: bool)` | **disruptive** | Everyday | Wi-Fi | yes | `/sysbus/NMC/Wifi:set` | Warn if this iPhone is on that Wi-Fi: "This iPhone will lose its connection to the router." **Ask first** (see below). Read back: `wifi.status`. |
 | `set_guest_enabled(enable: bool, hours: int = 0)` | **disruptive** | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/Guest:set`<br>`/sysbus/NMC/WlanTimer:setActivationTimer` | Turning it on asks how long first: 1 hour, 4 hours, 1 day, or until it's turned off (01 › Wi-Fi). Refused while Wi-Fi is off, as the router would turn all of Wi-Fi on with it: the switch is off then. **Ask first** (see below). Read back: `wifi.guest` and `wifi.activation_timer`. |
@@ -120,7 +121,7 @@ Python: `internetbox_client/resources/wifi.py`
 | `steering()` | read | Advanced | Wi-Fi | yes | `/sysbus/SSW/Steering:get` |  |
 | `summary()` | read | Everyday | Wi-Fi | yes | see source | Names, passwords (shown after Face ID), channels, device counts. Plus "Share" with a Wi-Fi QR code. Built on wifi._access_points(), which the capability check uses too (02). |
 
-Left out: `association_counts`, `guest_mibs`, `latest_power`, `per_antenna_rssi`, `power`, `set_band_enabled`, `set_device_steering`, `set_standard`, `set_wlan_box_sync`, `set_wps_enabled`, `spectrum_info`, `start_wps_pairing`, `steering_exception_list`, `steering_log`, `steering_master_config`, `steering_operating_standards`, `steering_radio`, `stop_wps_pairing`.
+Left out: `association_counts`, `guest_mibs`, `latest_power`, `per_antenna_rssi`, `power`, `set_device_steering`, `set_standard`, `set_wlan_box_sync`, `set_wps_enabled`, `spectrum_info`, `start_wps_pairing`, `steering_exception_list`, `steering_log`, `steering_master_config`, `steering_operating_standards`, `steering_radio`, `stop_wps_pairing`.
 
 ## `lan`
 
@@ -310,6 +311,7 @@ Shown before the change, with the details of the change (secrets hidden). The te
 | `wifi.set_network` | always | Change the Wi-Fi settings? Wireless devices lose their connection and must reconnect, with the new password if it changed. |
 | `wifi.set_guest_network` | always | Change the guest Wi-Fi settings? Devices on the guest network must reconnect, with the new password if it changed. |
 | `wifi.set_guest_enabled` | turning off | Turn off the guest Wi-Fi? Devices on it will lose their connection. |
+| `wifi.set_band_enabled` | turning off | Turn off this Wi-Fi band? Its devices move to another band, or lose their connection if they can't. |
 | `wifi.set_channel` | always | Change the Wi-Fi channel? Devices on this band lose their connection for a moment, and for about a minute on 5 GHz channels 52 to 112, where the router first listens for radar. |
 | `wifi.search_channel` | always | Let the router choose a new Wi-Fi channel now? If it changes, devices on this band lose their connection for a moment. |
 | `wifi.set_steering_enabled` | turning on | Turn band steering on? The router then moves wireless devices between bands, and they lose their connection for a moment when it does. |

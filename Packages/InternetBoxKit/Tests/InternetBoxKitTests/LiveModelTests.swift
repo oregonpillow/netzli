@@ -141,7 +141,18 @@ struct LiveModelTests {
         #expect(twoGHz.noiseDBm == -95)
         #expect(twoGHz.isAutoChannel == false)
         #expect(twoGHz.status == "Up")
+        #expect(twoGHz.isEnabled == true)
         #expect(twoGHz.connectedDevices == 2)
+    }
+
+    @Test("A band that's off: its setting, and its status, which may lag (wifi.py: set_band_enabled)")
+    func bandOff() {
+        let off = RadioStatus(json: ["PersistentEnable": false, "Enable": false, "RadioStatus": "Down"])
+        #expect(off.isEnabled == false && off.status == "Down")
+        let comingUp = RadioStatus(json: ["PersistentEnable": true, "Enable": true, "RadioStatus": "Down"])
+        #expect(comingUp.isEnabled == true && comingUp.status == "Down")
+        #expect(RadioStatus(json: ["Enable": false]).isEnabled == false, "without PersistentEnable")
+        #expect(RadioStatus(json: ["RadioStatus": "Up"]).isEnabled == nil)
     }
 
     @Test("Ethernet ports and the devices behind them")

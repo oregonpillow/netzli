@@ -385,6 +385,36 @@ struct DemoChangesTests {
         #expect(entries["guest2g"]?["PassPhrase"] == "Herzlich-Willkommen-1")
     }
 
+    @Test(
+        "A band turned off takes its networks down, the guest Wi-Fi's too, and stays off when Wi-Fi is turned off and on"
+    )
+    func bandOffAndOn() async throws {
+        let (box, _, _) = try Self.household(at: 12)
+        try await box.wifi.setGuestEnabled(true)
+        try await box.wifi.setBandEnabled(.twoPointFourGHz, false)
+        var radio = RadioStatus(json: try await box.wifi.radio(id: 1).body)
+        #expect(radio.isEnabled == false && radio.status == "Down")
+        // 5 GHz, then 2.4 GHz and the guest Wi-Fi, which is on 2.4 GHz.
+        #expect(try await box.wifi.summary().networks.map(\.isUp) == [true, false, false])
+        #expect(RadioStatus(json: try await box.wifi.radio(id: 0).body).isEnabled == true)
+
+        try await box.wifi.setEnabled(false)
+        try await box.wifi.setEnabled(true)
+        try await box.wifi.setGuestEnabled(true)
+        #expect(try await box.wifi.summary().networks.map(\.isUp) == [true, false, false], "the band stays off")
+
+        try await box.wifi.setBandEnabled(.twoPointFourGHz, true)
+        radio = RadioStatus(json: try await box.wifi.radio(id: 1).body)
+        #expect(radio.isEnabled == true && radio.status == "Up")
+        #expect(try await box.wifi.summary().networks.allSatisfy(\.isUp))
+
+        try await box.wifi.setGuestEnabled(false)
+        try await box.wifi.setBandEnabled(.twoPointFourGHz, false)
+        try await box.wifi.setBandEnabled(.twoPointFourGHz, true)
+        #expect(try await box.wifi.summary().networks.map(\.isUp) == [true, true, false], "the guest Wi-Fi stays off")
+        #expect(await routerError { try await box.wifi.setBandEnabled(.sixGHz, false) }?.kind == "invalidInput")
+    }
+
     @Test("A channel and width go to the radio and its networks; a radio that chooses its channel keeps the one it has")
     func channels() async throws {
         let (box, _, _) = try Self.household(at: 12)
