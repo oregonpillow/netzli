@@ -146,9 +146,11 @@ step "Format" eval "find App Packages/InternetBoxKit/Sources Packages/InternetBo
 step "Translations are complete" python3 tools/check-strings.py
 step "InternetBoxKit tests" eval '(cd Packages/InternetBoxKit && swift test -Xswiftc -warnings-as-errors)'
 step "Generate the Xcode project" xcodegen generate
+# On two copies of the simulator at once, each with whole test classes, which nearly halves the UI tests' time. Not
+# more: a third gains less, and puts more load on tests that look for something brief, e.g. "Copied" (owner).
 step "App tests (unit, and UI in demo mode)" xcodebuild test -quiet -project Netzli.xcodeproj -scheme Netzli \
     -destination "$destination" -derivedDataPath build/DerivedData -resultBundlePath build/Netzli.xcresult \
-    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+    -parallel-testing-enabled YES -parallel-testing-worker-count 2 SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 # What TestFlight and the App Store get: the tests build for debugging only.
 step "Release build" xcodebuild build -quiet -project Netzli.xcodeproj -scheme Netzli -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath build/Release CODE_SIGNING_ALLOWED=NO \
