@@ -32,7 +32,10 @@ struct RadioSections: View {
                     SteeringSwitch()
                 }
             } footer: {
-                Text("Moves devices between 2.4 and 5 GHz, to the band that suits them best.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Moves devices between 2.4 and 5 GHz, to the band that suits them best.")
+                    LearnMoreButton(.bandSteering)
+                }
             }
         }
     }
@@ -125,9 +128,12 @@ struct RadioView: View {
                 Section {
                     BandSwitch(band: band, radio: radio)
                 } footer: {
-                    Text(
-                        "Turning it off moves its devices to another band. Those that can't move lose their connection, on the guest network too."
-                    )
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(
+                            "Turning it off moves its devices to another band. Those that can't move lose their connection, on the guest network too."
+                        )
+                        LearnMoreButton(.bands)
+                    }
                 }
                 settings(radio)
                 if let radio {

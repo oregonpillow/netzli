@@ -358,7 +358,7 @@ private struct NetworkSection: View {
     var device: DeviceSummary
 
     var body: some View {
-        Section("Network") {
+        Section {
             if let ip = device.ip {
                 CopyableRow(title: device.isConnected ? "IP address" : "Last IP address", value: ip)
             }
@@ -375,6 +375,10 @@ private struct NetworkSection: View {
                 LabeledContent("First seen", value: first.formatted(date: .abbreviated, time: .shortened))
             }
             FixedAddressRows(device: device)
+        } header: {
+            Text("Network")
+        } footer: {
+            LearnMoreButton(.fixedIPAddress)
         }
     }
 }
@@ -411,7 +415,10 @@ private struct DevicePortForwardingSection: View {
             } header: {
                 Text("Port forwarding")
             } footer: {
-                Text("Sends connections from the internet to this device, e.g. to a game server.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Sends connections from the internet to this device, e.g. to a game server.")
+                    LearnMoreButton(.portForwarding)
+                }
             }
             .sheet(item: $editing) { target in
                 PortForwardingEditor(target: target)
@@ -449,10 +456,13 @@ private struct ActionsSection: View {
             .disabled(forgetting != nil || isOffline)
             .accessibilityIdentifier("forgetDevice")
         } footer: {
-            if woke {
-                Text("Sent. The device shows as connected once it's awake.")
-            } else {
-                Text("Wake up works for devices that have Wake-on-LAN turned on.")
+            VStack(alignment: .leading, spacing: 4) {
+                if woke {
+                    Text("Sent. The device shows as connected once it's awake.")
+                } else {
+                    Text("Wake up works for devices that have Wake-on-LAN turned on.")
+                }
+                LearnMoreButton(.wakeOnLAN)
             }
         }
     }

@@ -253,6 +253,24 @@ The banner is for the connection as a whole. Inside a screen:
 - **Empty lists** say what's normal and offer the next step: "No device is blocked" with *Add a device*; "No port forwarding rules yet." with *Add a rule*; "No VPN devices yet." with *Add a VPN device*.
 - **Live, away from home**: "Live needs your home network or your VPN." Live keeps nothing on the phone, so there's nothing cached to show.
 
+## Learn more
+
+Settings that need some knowing have *Learn more…* at the end of the grey note under their section, as iOS Settings does, rather than a button next to each, or a setting to show or hide them (owner, 08). It opens a sheet, full height so all of it shows, with the topic's name and three short parts, *What it is*, *Why use it* and *Watch out*, in the app's plain words, and *Done*. Each shows only where its setting does, so the Advanced ones only in Advanced mode:
+
+| Topic | Where |
+| --- | --- |
+| Band steering (A) | Wi-Fi tab, band steering |
+| Bands and channels (A) | A band's radio screen, under its switch |
+| Guest network | Wi-Fi tab, the guest network |
+| Fixed IP address | A device's *Network*; *Network*'s fixed IP addresses |
+| Wake-on-LAN | A device's *Wake up* |
+| DNS servers (A) | *Network*, DNS servers for devices |
+| VPN | *Remote access*, under the VPN's switch |
+| Port forwarding (A) | *Security*; a device's port forwarding |
+| DMZ (A) | *Security* |
+| Firewall (A) | *Security* |
+| UPnP (A) | *Security* |
+
 ## Look
 
 Stock iOS, so it feels at home and stays easy to build:

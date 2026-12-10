@@ -1382,6 +1382,50 @@
         }
       }
     },
+    "2.4 GHz reaches furthest, also through walls, but is the slowest. 5 GHz is faster and reaches less far. 6 GHz is the fastest and reaches least, and only newer devices use it. Each band has channels: your Wi-Fi uses one, as wide as its channel width." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.4 GHz reicht am weitesten, auch durch Wände, ist aber am langsamsten. 5 GHz ist schneller und reicht weniger weit. 6 GHz ist am schnellsten und reicht am wenigsten weit, und nur neuere Geräte nutzen es. Jedes Band hat Kanäle: Dein WLAN nutzt einen davon, so breit wie seine Kanalbreite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.4 GHz porte le plus loin, même à travers les murs, mais c’est la bande la plus lente. 5 GHz est plus rapide et porte moins loin. 6 GHz est la plus rapide et porte le moins loin, et seuls les appareils récents l’utilisent. Chaque bande a des canaux: votre Wi-Fi en utilise un, aussi large que sa largeur de canal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.4 GHz arriva più lontano, anche attraverso i muri, ma è la banda più lenta. 5 GHz è più veloce e arriva meno lontano. 6 GHz è la più veloce e arriva meno lontano di tutte, e la usano solo i dispositivi più recenti. Ogni banda ha dei canali: il tuo Wi-Fi ne usa uno, largo quanto la sua larghezza canale."
+          }
+        }
+      }
+    },
+    "2.4 and 5 GHz need the same name and password. A device loses its connection for a moment when it's moved. Some devices, e.g. smart plugs, use only 2.4 GHz and may have trouble joining a network on both bands: if one does, turn band steering off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.4 und 5 GHz brauchen denselben Namen und dasselbe Passwort. Ein Gerät verliert kurz die Verbindung, wenn es verschoben wird. Manche Geräte, z. B. smarte Steckdosen, nutzen nur 2.4 GHz und haben manchmal Mühe, sich mit einem Netz auf beiden Bändern zu verbinden: Hat eines Mühe, schalte Bandsteering aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.4 et 5 GHz doivent avoir le même nom et le même mot de passe. Un appareil perd brièvement sa connexion quand il change de bande. Certains appareils, p. ex. les prises connectées, n’utilisent que 2.4 GHz et peuvent avoir du mal à rejoindre un réseau sur les deux bandes: si c’est le cas, désactivez le band steering."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.4 e 5 GHz devono avere lo stesso nome e la stessa password. Un dispositivo perde la connessione per un momento quando viene spostato. Alcuni dispositivi, ad es. le prese smart, usano solo 2.4 GHz e possono avere difficoltà a connettersi a una rete su entrambe le bande: se succede, disattiva il band steering."
+          }
+        }
+      }
+    },
     "3 to 16 letters, digits, - or _, starting with a letter." : {
       "localizations" : {
         "de" : {
@@ -1534,6 +1578,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un codice QR, per connettere rapidamente altri dispositivi."
+          }
+        }
+      }
+    },
+    "A VPN connects a phone or laptop away from home to your router, in an encrypted connection over the internet. Your router uses WireGuard: each VPN device gets a configuration of its own." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein VPN verbindet ein Handy oder einen Laptop unterwegs mit deinem Router, über eine verschlüsselte Verbindung durchs Internet. Dein Router nutzt WireGuard: Jedes VPN-Gerät bekommt eine eigene Konfiguration."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un VPN relie un téléphone ou un ordinateur portable hors de chez vous à votre routeur, par une connexion chiffrée sur Internet. Votre routeur utilise WireGuard: chaque appareil VPN reçoit sa propre configuration."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una VPN collega un telefono o un portatile fuori casa al tuo router, con una connessione cifrata attraverso internet. Il tuo router usa WireGuard: ogni dispositivo VPN riceve una configurazione propria."
           }
         }
       }
@@ -1798,6 +1864,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una programmazione disattiva il Wi-Fi in orari stabiliti, ad es. di notte."
+          }
+        }
+      }
+    },
+    "A second Wi-Fi network, with its own name and password. Devices on it get the internet, but can't reach your devices at home." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein zweites WLAN mit eigenem Namen und Passwort. Geräte darin haben Internet, erreichen aber deine Geräte zu Hause nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un second réseau Wi-Fi, avec son propre nom et son propre mot de passe. Les appareils qui s’y connectent ont accès à Internet, mais pas à vos appareils à la maison."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una seconda rete Wi-Fi, con nome e password propri. I dispositivi connessi hanno accesso a internet, ma non possono raggiungere i tuoi dispositivi di casa."
           }
         }
       }
@@ -2734,6 +2822,72 @@
         }
       }
     },
+    "Any device can open ports, also one with a security flaw or malware. If nothing at home needs it, turn it off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Gerät kann Ports öffnen, auch eines mit einer Sicherheitslücke oder Schadsoftware. Braucht es zu Hause nichts, schalte es aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N’importe quel appareil peut ouvrir des ports, même un appareil qui a une faille de sécurité ou un logiciel malveillant. Si rien chez vous n’en a besoin, désactivez-le."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi dispositivo può aprire porte, anche uno con una falla di sicurezza o un malware. Se a casa nulla ne ha bisogno, disattivalo."
+          }
+        }
+      }
+    },
+    "Anyone on the internet can then reach the device on that port: keep it up to date, with a strong password. Give it a fixed IP address, so the rule keeps finding it. To reach your own devices from away, the VPN is safer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle im Internet erreichen das Gerät dann auf diesem Port: Halte es aktuell, mit einem starken Passwort. Gib ihm eine feste IP-Adresse, damit die Regel es immer findet. Um unterwegs deine eigenen Geräte zu erreichen, ist das VPN sicherer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N’importe qui sur Internet peut alors atteindre l’appareil sur ce port: tenez-le à jour, avec un mot de passe fort. Donnez-lui une adresse IP fixe, pour que la règle le trouve toujours. Pour accéder à vos propres appareils à distance, le VPN est plus sûr."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiunque su internet può allora raggiungere il dispositivo su quella porta: tienilo aggiornato, con una password sicura. Assegnagli un indirizzo IP fisso, così la regola lo trova sempre. Per raggiungere i tuoi dispositivi da fuori casa, la VPN è più sicura."
+          }
+        }
+      }
+    },
+    "Anyone with a VPN device's configuration can get into your home network: keep it to yourself, and delete devices you don't use any more. VPN devices find your router by its DynDNS name: set one up first, unless your public IP address is fixed. Your home's upload speed limits how fast it is." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer die Konfiguration eines VPN-Geräts hat, kommt in dein Heimnetz: Behalte sie für dich und lösche Geräte, die du nicht mehr nutzt. VPN-Geräte finden deinen Router über seinen DynDNS-Namen: Richte zuerst DynDNS ein, ausser deine öffentliche IP-Adresse ist fest. Die Upload-Geschwindigkeit deines Anschlusses begrenzt, wie schnell das VPN ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiconque a la configuration d’un appareil VPN peut entrer dans votre réseau domestique: gardez-la pour vous, et supprimez les appareils que vous n’utilisez plus. Les appareils VPN trouvent votre routeur par son nom DynDNS: configurez d’abord DynDNS, sauf si votre adresse IP publique est fixe. Le débit montant de votre connexion limite la vitesse du VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiunque abbia la configurazione di un dispositivo VPN può entrare nella tua rete domestica: tienila per te, ed elimina i dispositivi che non usi più. I dispositivi VPN trovano il tuo router dal suo nome DynDNS: configura prima DynDNS, a meno che il tuo indirizzo IP pubblico non sia fisso. La velocità di upload della tua connessione limita la velocità della VPN."
+          }
+        }
+      }
+    },
     "App lock" : {
       "localizations" : {
         "de" : {
@@ -3023,6 +3177,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bande"
+          }
+        }
+      }
+    },
+    "Bands and channels" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bänder und Kanäle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandes et canaux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bande e canali"
           }
         }
       }
@@ -4249,6 +4425,28 @@
         }
       }
     },
+    "Connections from the internet usually stop at the router. A port forwarding rule sends those on one port, a numbered door, to a device at home." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungen aus dem Internet enden normalerweise beim Router. Eine Portweiterleitung leitet die Verbindungen auf einem Port, einer Art nummerierter Tür, an ein Gerät zu Hause weiter."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les connexions venant d’Internet s’arrêtent en général au routeur. Une règle de redirection de port envoie celles qui arrivent sur un port, une sorte de porte numérotée, à un appareil chez vous."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di solito le connessioni da internet si fermano al router. Una regola di inoltro porte invia quelle su una porta, una specie di ingresso numerato, a un dispositivo di casa."
+          }
+        }
+      }
+    },
     "Connections go to %@, its IP address now. It has no fixed IP address, so the rule stops working when that changes." : {
       "localizations" : {
         "de" : {
@@ -4707,6 +4905,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server DNS per i dispositivi"
+          }
+        }
+      }
+    },
+    "DNS turns names like swisscom.ch into the addresses devices connect to. Your devices ask the router, and the router usually asks Swisscom's DNS servers." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS übersetzt Namen wie swisscom.ch in die Adressen, mit denen sich Geräte verbinden. Deine Geräte fragen den Router, und der Router fragt meist die DNS-Server von Swisscom."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le DNS traduit des noms comme swisscom.ch en adresses auxquelles les appareils se connectent. Vos appareils interrogent le routeur, qui interroge en général les serveurs DNS de Swisscom."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il DNS traduce nomi come swisscom.ch negli indirizzi a cui si connettono i dispositivi. I tuoi dispositivi chiedono al router, e il router di solito chiede ai server DNS di Swisscom."
           }
         }
       }
@@ -5384,6 +5604,28 @@
         }
       }
     },
+    "Devices on the band lose their connection for a moment when its channel changes, the guest network's too. On 5 GHz channels 52 to 144, the router first listens for radar for about a minute. Turning a band off moves its devices to another band; those that can't move lose their connection. On an Internet-Box 5 Pro, a band that's off also stops Wi-Fi 7 devices from using several bands at once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Geräte auf dem Band verlieren kurz die Verbindung, wenn sein Kanal wechselt, auch die im Gast-WLAN. Auf den 5-GHz-Kanälen 52 bis 144 achtet der Router zuerst etwa eine Minute lang auf Radar. Schaltest du ein Band aus, wechseln seine Geräte auf ein anderes Band; Geräte, die nicht wechseln können, verlieren die Verbindung. Auf einer Internet-Box 5 Pro hindert ein ausgeschaltetes Band zudem Wi-Fi-7-Geräte daran, mehrere Bänder gleichzeitig zu nutzen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils sur la bande perdent brièvement leur connexion quand son canal change, ceux du réseau invité aussi. Sur les canaux 5 GHz 52 à 144, le routeur recherche d’abord des signaux radar pendant environ une minute. Désactiver une bande fait passer ses appareils sur une autre bande; ceux qui ne peuvent pas changer perdent leur connexion. Sur une Internet-Box 5 Pro, une bande désactivée empêche aussi les appareils Wi-Fi 7 d’utiliser plusieurs bandes à la fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi sulla banda perdono la connessione per un momento quando il suo canale cambia, anche quelli sulla rete ospiti. Sui canali 5 GHz da 52 a 144, il router verifica prima la presenza di radar per circa un minuto. Disattivare una banda sposta i suoi dispositivi su un’altra banda; quelli che non possono spostarsi perdono la connessione. Su un Internet-Box 5 Pro, una banda disattivata impedisce anche ai dispositivi Wi-Fi 7 di usare più bande contemporaneamente."
+          }
+        }
+      }
+    },
     "Devices on the guest Wi-Fi, VPN devices and TV boxes can't be chosen. An offline device can, if it has a fixed IP address." : {
       "localizations" : {
         "de" : {
@@ -5446,6 +5688,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I dispositivi appaiono qui mentre la loro programmazione blocca internet."
+          }
+        }
+      }
+    },
+    "Devices stay connected as you move around: far from the router they use 2.4 GHz, which reaches further, and close to it 5 GHz, which is faster." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte bleiben verbunden, während du dich bewegst: Weit weg vom Router nutzen sie 2.4 GHz, das weiter reicht, und in seiner Nähe 5 GHz, das schneller ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos appareils restent connectés quand vous vous déplacez: loin du routeur, ils utilisent 2.4 GHz, qui porte plus loin, et près de lui 5 GHz, qui est plus rapide."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi restano connessi mentre ti sposti: lontano dal router usano 2.4 GHz, che arriva più lontano, e vicino al router 5 GHz, che è più veloce."
+          }
+        }
+      }
+    },
+    "Devices then ask those servers instead of the router: the names of your devices at home may stop working, and so may Swisscom's Internet-Guard, which blocks dangerous websites. If a server doesn't answer, websites don't open. Devices use the new servers once they reconnect." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte fragen dann diese Server statt des Routers: Die Namen deiner Geräte zu Hause funktionieren vielleicht nicht mehr, und auch der Internet-Guard von Swisscom nicht, der gefährliche Websites blockiert. Antwortet ein Server nicht, öffnen sich keine Websites. Geräte nutzen die neuen Server, sobald sie sich neu verbinden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils interrogent alors ces serveurs au lieu du routeur: les noms de vos appareils à la maison peuvent ne plus fonctionner, tout comme l’Internet-Guard de Swisscom, qui bloque les sites dangereux. Si un serveur ne répond pas, les sites web ne s’ouvrent pas. Les appareils utilisent les nouveaux serveurs dès qu’ils se reconnectent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi chiedono allora a quei server invece che al router: i nomi dei tuoi dispositivi di casa potrebbero non funzionare più, e così anche l’Internet-Guard di Swisscom, che blocca i siti pericolosi. Se un server non risponde, i siti web non si aprono. I dispositivi usano i nuovi server appena si riconnettono."
           }
         }
       }
@@ -5788,6 +6074,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Giorno per giorno"
+          }
+        }
+      }
+    },
+    "Each device on your network has an IP address, which the router gives it, and which can change from time to time. A fixed IP address is one the router keeps for a device: it always gets the same one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Gerät in deinem Netz hat eine IP-Adresse, die ihm der Router gibt und die sich ab und zu ändern kann. Eine feste IP-Adresse hält der Router für ein Gerät frei: Es bekommt immer dieselbe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque appareil de votre réseau a une adresse IP, que le routeur lui donne et qui peut changer de temps en temps. Une adresse IP fixe est une adresse que le routeur réserve à un appareil: il reçoit toujours la même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni dispositivo della tua rete ha un indirizzo IP, che gli assegna il router e che può cambiare di tanto in tanto. Un indirizzo IP fisso è un indirizzo che il router riserva a un dispositivo: riceve sempre lo stesso."
           }
         }
       }
@@ -6760,6 +7068,28 @@
         }
       }
     },
+    "Game consoles and some apps need it for online games and voice chat. Without it, a console may show a strict or moderate NAT type." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielkonsolen und manche Apps brauchen es für Onlinespiele und Sprachchat. Ohne UPnP zeigt eine Konsole vielleicht einen strikten oder moderaten NAT-Typ."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les consoles de jeux et certaines apps en ont besoin pour les jeux en ligne et le chat vocal. Sans l’UPnP, une console peut afficher un type de NAT strict ou modéré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le console di gioco e alcune app ne hanno bisogno per i giochi online e la chat vocale. Senza UPnP, una console può mostrare un tipo di NAT rigoroso o moderato."
+          }
+        }
+      }
+    },
     "Gateway" : {
       "localizations" : {
         "de" : {
@@ -7420,6 +7750,28 @@
         }
       }
     },
+    "If Wi-Fi is slow, neighbours' networks may use the same channel: Nearby networks shows which are busy. Another channel, or a narrower width, can help. A band you don't need can be turned off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist das WLAN langsam, nutzen vielleicht Netze der Nachbarn denselben Kanal: «Netzwerke in der Nähe» zeigt, welche belegt sind. Ein anderer Kanal oder eine schmalere Kanalbreite kann helfen. Ein Band, das du nicht brauchst, kannst du ausschalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si le Wi-Fi est lent, des réseaux voisins utilisent peut-être le même canal: «Réseaux à proximité» montre lesquels sont occupés. Un autre canal, ou une largeur plus étroite, peut aider. Une bande dont vous n’avez pas besoin peut être désactivée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se il Wi-Fi è lento, le reti dei vicini potrebbero usare lo stesso canale: «Reti nelle vicinanze» mostra quali sono occupati. Un altro canale, o una larghezza minore, può aiutare. Una banda che non ti serve si può disattivare."
+          }
+        }
+      }
+    },
     "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect." : {
       "localizations" : {
         "de" : {
@@ -7812,6 +8164,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si è riavviato da solo"
+          }
+        }
+      }
+    },
+    "It shares the router's radios, and so its speed, with your home Wi-Fi. Turning it off disconnects everyone on it. Visitors can't use what's on your home network, e.g. your printer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es teilt sich die Funkmodule des Routers, und damit seine Geschwindigkeit, mit deinem WLAN. Beim Ausschalten verlieren alle darin die Verbindung. Gäste können nichts in deinem Heimnetz nutzen, z. B. deinen Drucker."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il partage les radios du routeur, et donc son débit, avec votre Wi-Fi. Le désactiver déconnecte tous ceux qui y sont connectés. Vos visiteurs ne peuvent pas utiliser ce qui se trouve sur votre réseau domestique, p. ex. votre imprimante."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivide le radio del router, e quindi la sua velocità, con il tuo Wi-Fi di casa. Disattivarla disconnette tutti quelli che la usano. Gli ospiti non possono usare ciò che c’è sulla tua rete domestica, ad es. la stampante."
           }
         }
       }
@@ -8274,6 +8648,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ultima settimana"
+          }
+        }
+      }
+    },
+    "Learn more…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr erfahren…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En savoir plus…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopri di più…"
           }
         }
       }
@@ -11378,6 +11774,28 @@
         }
       }
     },
+    "Port forwarding, the DMZ and some apps find a device by its address, e.g. a game console, a NAS, a printer or a Pi-hole. With a fixed address, they keep finding it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portweiterleitung, die DMZ und manche Apps finden ein Gerät über seine Adresse, z. B. eine Spielkonsole, ein NAS, einen Drucker oder ein Pi-hole. Mit einer festen Adresse finden sie es immer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La redirection de port, la DMZ et certaines apps trouvent un appareil par son adresse, p. ex. une console de jeux, un NAS, une imprimante ou un Pi-hole. Avec une adresse fixe, elles le trouvent toujours."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’inoltro porte, la DMZ e alcune app trovano un dispositivo dal suo indirizzo, ad es. una console di gioco, un NAS, una stampante o un Pi-hole. Con un indirizzo fisso, lo trovano sempre."
+          }
+        }
+      }
+    },
     "Port on the device" : {
       "localizations" : {
         "de" : {
@@ -11836,6 +12254,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Radio"
+          }
+        }
+      }
+    },
+    "Rarely needed: for a device that needs many ports without saying which, e.g. a router of your own behind this one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selten nötig: für ein Gerät, das viele Ports braucht, ohne zu sagen, welche, z. B. einen eigenen Router hinter diesem."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rarement utile: pour un appareil qui a besoin de nombreux ports sans dire lesquels, p. ex. votre propre routeur derrière celui-ci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serve raramente: per un dispositivo che ha bisogno di molte porte senza dire quali, ad es. un tuo router dietro a questo."
+          }
+        }
+      }
+    },
+    "Reach your devices at home from anywhere, e.g. a NAS or a camera, and use Netzli. On public Wi-Fi, e.g. in a hotel, your traffic goes safely through your home." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erreiche deine Geräte zu Hause von überall, z. B. ein NAS oder eine Kamera, und nutze Netzli. In öffentlichen WLANs, z. B. im Hotel, läuft dein Datenverkehr sicher über dein Zuhause."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accédez de partout à vos appareils à la maison, p. ex. un NAS ou une caméra, et utilisez Netzli. Sur un Wi-Fi public, p. ex. à l’hôtel, votre trafic passe en sécurité par votre domicile."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raggiungi i tuoi dispositivi di casa ovunque ti trovi, ad es. un NAS o una videocamera, e usa Netzli. Su un Wi-Fi pubblico, ad es. in albergo, il tuo traffico passa in sicurezza da casa tua."
           }
         }
       }
@@ -13940,6 +14402,28 @@
         }
       }
     },
+    "Start a computer or a NAS without going to it, e.g. to use its files from another room, or from away through the VPN." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte einen Computer oder ein NAS, ohne hinzugehen, z. B. um aus einem anderen Zimmer oder unterwegs über das VPN auf seine Dateien zuzugreifen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrez un ordinateur ou un NAS sans vous déplacer, p. ex. pour utiliser ses fichiers depuis une autre pièce, ou à distance par le VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia un computer o un NAS senza andarci, ad es. per usarne i file da un’altra stanza, o da fuori casa tramite la VPN."
+          }
+        }
+      }
+    },
     "Start test" : {
       "localizations" : {
         "de" : {
@@ -14068,6 +14552,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restrittivo"
+          }
+        }
+      }
+    },
+    "Strict protects the most: over IPv6 too, only your devices start connections. Standard lets the internet reach your devices over IPv6, except for some common services. Off is only for testing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Strikt» schützt am meisten: Auch über IPv6 starten nur deine Geräte Verbindungen. «Standard» lässt das Internet deine Geräte über IPv6 erreichen, ausser bei einigen gängigen Diensten. «Aus» ist nur zum Testen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Strict» protège le plus: en IPv6 aussi, seuls vos appareils ouvrent des connexions. «Standard» laisse Internet atteindre vos appareils en IPv6, sauf pour quelques services courants. «Désactivé» ne sert qu’à faire des tests."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Restrittivo» protegge di più: anche su IPv6 solo i tuoi dispositivi avviano connessioni. «Standard» lascia che internet raggiunga i tuoi dispositivi su IPv6, tranne per alcuni servizi comuni. «Off» serve solo per i test."
           }
         }
       }
@@ -14562,6 +15068,28 @@
         }
       }
     },
+    "The DMZ sends one device every connection from the internet that no port forwarding rule takes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die DMZ schickt einem Gerät alle Verbindungen aus dem Internet, die keine Portweiterleitung übernimmt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La DMZ envoie à un appareil toutes les connexions venant d’Internet qu’aucune règle de redirection de port ne prend en charge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La DMZ invia a un dispositivo tutte le connessioni da internet che nessuna regola di inoltro porte gestisce."
+          }
+        }
+      }
+    },
     "The VPN is off. This device can connect once it's on." : {
       "localizations" : {
         "de" : {
@@ -14716,6 +15244,72 @@
         }
       }
     },
+    "The device gets the address the next time it connects. The router knows the device by its MAC address: a device that changes it, as phones can with a private Wi-Fi address, doesn't get its fixed address." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gerät bekommt die Adresse, wenn es sich das nächste Mal verbindet. Der Router erkennt das Gerät an seiner MAC-Adresse: Ein Gerät, das sie ändert, wie es Handys mit einer privaten WLAN-Adresse tun können, bekommt seine feste Adresse nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’appareil reçoit l’adresse à sa prochaine connexion. Le routeur reconnaît l’appareil à son adresse MAC: un appareil qui la change, comme les téléphones peuvent le faire avec une adresse Wi-Fi privée, ne reçoit pas son adresse fixe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il dispositivo riceve l’indirizzo alla prossima connessione. Il router riconosce il dispositivo dal suo indirizzo MAC: un dispositivo che lo cambia, come possono fare i telefoni con un indirizzo Wi-Fi privato, non riceve il suo indirizzo fisso."
+          }
+        }
+      }
+    },
+    "The device is open to the whole internet, on every port, without the router's protection. Port forwarding, or UPnP for game consoles, is safer. Give the device a fixed IP address, or another device may get its connections." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gerät ist für das ganze Internet offen, auf allen Ports, ohne den Schutz des Routers. Portweiterleitung oder, für Spielkonsolen, UPnP ist sicherer. Gib dem Gerät eine feste IP-Adresse, sonst bekommt vielleicht ein anderes Gerät seine Verbindungen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’appareil est exposé à tout Internet, sur tous les ports, sans la protection du routeur. La redirection de port, ou l’UPnP pour les consoles de jeux, est plus sûre. Donnez à l’appareil une adresse IP fixe, sinon un autre appareil risque de recevoir ses connexions."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il dispositivo è esposto a tutta internet, su tutte le porte, senza la protezione del router. L’inoltro porte, o l’UPnP per le console di gioco, è più sicuro. Assegna al dispositivo un indirizzo IP fisso, altrimenti un altro dispositivo potrebbe ricevere le sue connessioni."
+          }
+        }
+      }
+    },
+    "The device must support Wake-on-LAN and have it turned on in its settings. It usually works only over a cable, and not every device wakes when it's shut down rather than asleep." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gerät muss Wake-on-LAN unterstützen und es in seinen Einstellungen eingeschaltet haben. Meist funktioniert es nur über ein Kabel, und nicht jedes Gerät wacht auf, wenn es ganz ausgeschaltet ist statt im Ruhezustand."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’appareil doit prendre en charge le Wake-on-LAN et l’avoir activé dans ses réglages. En général, cela ne fonctionne que par câble, et tous les appareils ne se réveillent pas s’ils sont éteints plutôt qu’en veille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il dispositivo deve supportare Wake-on-LAN e averlo attivo nelle sue impostazioni. Di solito funziona solo via cavo, e non tutti i dispositivi si riattivano se sono spenti anziché in stop."
+          }
+        }
+      }
+    },
     "The device opened the port itself (UPnP). While UPnP is on, it may open it again, and the VPN may then stop working." : {
       "localizations" : {
         "de" : {
@@ -14778,6 +15372,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il segnale della fibra è debole"
+          }
+        }
+      }
+    },
+    "The firewall decides which connections from the internet reach your devices. Over IPv4, none do, except through port forwarding or the DMZ. Over IPv6, each device has an address of its own on the internet, and the mode decides." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Firewall entscheidet, welche Verbindungen aus dem Internet deine Geräte erreichen. Über IPv4 keine, ausser über Portweiterleitung oder die DMZ. Über IPv6 hat jedes Gerät eine eigene Adresse im Internet, und der Modus entscheidet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pare-feu décide quelles connexions venant d’Internet atteignent vos appareils. En IPv4, aucune, sauf par la redirection de port ou la DMZ. En IPv6, chaque appareil a sa propre adresse sur Internet, et c’est le mode qui décide."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il firewall decide quali connessioni da internet raggiungono i tuoi dispositivi. Su IPv4 nessuna, tranne tramite l’inoltro porte o la DMZ. Su IPv6 ogni dispositivo ha un proprio indirizzo su internet, e decide la modalità."
           }
         }
       }
@@ -15416,6 +16032,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il router misura il traffico per porta, non per dispositivo via cavo."
+          }
+        }
+      }
+    },
+    "The router moves each device between 2.4 and 5 GHz, to the band that works best for it where it is. Both bands have the same name, so your devices see one network." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router verschiebt jedes Gerät zwischen 2.4 und 5 GHz – auf das Band, das dort, wo es gerade ist, am besten funktioniert. Beide Bänder haben denselben Namen, deine Geräte sehen also ein einziges Netz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur fait passer chaque appareil de 2.4 à 5 GHz et inversement, vers la bande qui fonctionne le mieux là où il se trouve. Les deux bandes ont le même nom: vos appareils ne voient qu’un seul réseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router sposta ogni dispositivo tra 2.4 e 5 GHz, sulla banda che funziona meglio dove si trova. Le due bande hanno lo stesso nome, quindi i tuoi dispositivi vedono un’unica rete."
           }
         }
       }
@@ -16186,6 +16824,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limite di tempo: %@"
+          }
+        }
+      }
+    },
+    "To block ads and trackers for the whole home with a DNS server of your own, e.g. a Pi-hole, or to use another service, e.g. Quad9." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Werbung und Tracker im ganzen Zuhause mit einem eigenen DNS-Server zu blockieren, z. B. einem Pi-hole, oder um einen anderen Dienst zu nutzen, z. B. Quad9."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour bloquer les publicités et les traqueurs dans toute la maison avec votre propre serveur DNS, p. ex. un Pi-hole, ou pour utiliser un autre service, p. ex. Quad9."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per bloccare pubblicità e tracker in tutta la casa con un tuo server DNS, ad es. un Pi-hole, o per usare un altro servizio, ad es. Quad9."
+          }
+        }
+      }
+    },
+    "To run something at home that others reach from the internet, e.g. a game server, a NAS or a camera." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um zu Hause etwas zu betreiben, das andere aus dem Internet erreichen, z. B. einen Spieleserver, ein NAS oder eine Kamera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour faire fonctionner chez vous quelque chose que d’autres atteignent depuis Internet, p. ex. un serveur de jeu, un NAS ou une caméra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per avere a casa qualcosa che altri raggiungono da internet, ad es. un server di gioco, un NAS o una videocamera."
           }
         }
       }
@@ -17522,6 +18204,28 @@
         }
       }
     },
+    "Visitors get the internet without your home Wi-Fi's password. Turn it off when they leave, or let it turn off by itself, e.g. after 4 hours." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gäste haben Internet, ohne das Passwort deines WLANs zu kennen. Schalte es aus, wenn sie gehen, oder lass es von selbst ausschalten, z. B. nach 4 Stunden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos visiteurs ont accès à Internet sans le mot de passe de votre Wi-Fi. Désactivez-le quand ils partent, ou laissez-le se désactiver tout seul, p. ex. après 4 heures."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ospiti hanno internet senza la password del tuo Wi-Fi di casa. Disattivala quando se ne vanno, o lascia che si disattivi da sola, ad es. dopo 4 ore."
+          }
+        }
+      }
+    },
     "WLAN-Box" : {
       "localizations" : {
         "de" : {
@@ -17632,6 +18336,28 @@
         }
       }
     },
+    "Wake up sends a message over your network that tells a sleeping computer to start." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Aufwecken» schickt über dein Netz eine Nachricht, die einen schlafenden Computer starten lässt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Réveiller» envoie sur votre réseau un message qui demande à un ordinateur en veille de démarrer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Riattiva» invia sulla tua rete un messaggio che dice a un computer in stop di avviarsi."
+          }
+        }
+      }
+    },
     "Wake up works for devices that have Wake-on-LAN turned on." : {
       "localizations" : {
         "de" : {
@@ -17654,6 +18380,28 @@
         }
       }
     },
+    "Wake-on-LAN" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake-on-LAN"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake-on-LAN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake-on-LAN"
+          }
+        }
+      }
+    },
     "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that." : {
       "localizations" : {
         "de" : {
@@ -17672,6 +18420,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vuoi uno storico di settimane? Ci pensano l’exporter di pyinternetbox e le dashboard Grafana."
+          }
+        }
+      }
+    },
+    "Watch out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achtung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attention"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attenzione"
           }
         }
       }
@@ -17804,6 +18574,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cosa cambia"
+          }
+        }
+      }
+    },
+    "What it is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was es ist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que c’est"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Che cos’è"
+          }
+        }
+      }
+    },
+    "Why use it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wozu es dient"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À quoi ça sert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cosa serve"
           }
         }
       }
@@ -18222,6 +19036,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Via cavo"
+          }
+        }
+      }
+    },
+    "With Strict, devices at home can't be reached over IPv6, e.g. for a game or a server, and apps that connect to each other directly may be slower." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit «Strikt» sind Geräte zu Hause über IPv6 nicht erreichbar, z. B. für ein Spiel oder einen Server, und Apps, die sich direkt miteinander verbinden, sind vielleicht langsamer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec «Strict», les appareils à la maison ne sont pas joignables en IPv6, p. ex. pour un jeu ou un serveur, et les apps qui se connectent directement entre elles peuvent être plus lentes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con «Restrittivo», i dispositivi di casa non sono raggiungibili su IPv6, ad es. per un gioco o un server, e le app che si collegano direttamente tra loro potrebbero essere più lente."
+          }
+        }
+      }
+    },
+    "With UPnP, a device at home opens a port for itself, without a port forwarding rule from you. Those ports show under Port forwarding." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit UPnP öffnet ein Gerät zu Hause selbst einen Port, ohne dass du eine Portweiterleitung einrichtest. Diese Ports erscheinen unter «Portweiterleitung»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec l’UPnP, un appareil à la maison ouvre lui-même un port, sans que vous créiez de règle de redirection de port. Ces ports apparaissent sous «Redirection de port»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con UPnP, un dispositivo di casa apre da sé una porta, senza che tu crei una regola di inoltro porte. Queste porte compaiono in «Inoltro porte»."
           }
         }
       }
