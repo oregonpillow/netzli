@@ -1,0 +1,15 @@
+/* Home's screenshots side by side, as they'd look on an iPhone; one under the other on a narrow screen. */
+.screenshots p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: center;
+}
+
+.screenshots img {
+  width: 30%;
+  min-width: 12rem;
+  max-width: 16rem;
+  border-radius: 1.5rem;
+  box-shadow: var(--md-shadow-z2);
+}
