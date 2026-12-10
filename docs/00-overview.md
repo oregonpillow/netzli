@@ -49,7 +49,8 @@ All Internet Boxes run SoftAtHome's software, which has the same API (pyinternet
 | --- | --- | --- |
 | Internet Box 4 | Tested by pyinternetbox (firmware 15.21.36). This spec's measurements come from one. | Fibre (`veip0`), 2.4 and 5 GHz, 10 Gbit/s port ETH4 |
 | Internet Box 3 | Expected to work | Copper (DSL) or fibre: the internet interface differs (04 › *DSL lines*) |
-| Internet Box 5, 5 Pro | Expected to work | Wi-Fi 7; the 5 Pro has 6 GHz (a third radio). `wifi.set_enabled` may need `TempEnable` (see wifi.py). |
+| Internet Box 5 Pro | Tested by pyinternetbox (firmware 15.21.34), and the app's reads on one | Fibre, 2.4, 5 and 6 GHz (Wi-Fi 7), with radios and access points of other names (`rad6g0`, `vap6g0priv`). Its 6 GHz network has settings of its own, and its Wi-Fi switch takes `TempEnable` (03 › *Quirks to keep*). |
+| Internet Box 5 | Expected to work | Wi-Fi 7, like the 5 Pro |
 | Internet Box 2 | Partly | Older firmware |
 | Wingo boxes | Unknown | Same hardware, Wingo's firmware. Login, the certificate and the default host name need checking (08 › H13). |
 
@@ -62,7 +63,7 @@ The app must not assume a model. It finds out what the router has (bands, guest 
 | **Router** | The Internet Box. The UI says "router" or "Internet-Box". |
 | **Session, context ID** | What login returns. Sent with every request until it ends (after 10 minutes without requests, a restart or a logout). |
 | **sysbus, `/ws`** | The two ways to call the router's functions (03 › *Requests*). |
-| **NeMo, interface** | The router's network interfaces: `veip0` (fibre), `bridge` (home network), `wl0`/`wl1` (Wi-Fi access points), `wlguest2` (guest Wi-Fi), `wifi0_bcm` (a radio), `ETH0` to `ETH4` (ports). |
+| **NeMo, interface** | The router's network interfaces: `veip0` (fibre), `bridge` (home network), `wl0`/`wl1` (Wi-Fi access points), `wlguest2` (guest Wi-Fi), `wifi0_bcm` (a radio), `ETH0` to `ETH4` (ports). An Internet Box 5 Pro's are `vap5g0priv`, `vap2g0guest` and `rad5g0`. |
 | **MIBs** | Groups of an interface's settings, e.g. `wlanvap` (access points) and `wlanradio` (radios). |
 | **Access point, radio** | A radio (`wifi0_bcm`) serves one band. Access points (`wl0`, `wlguest2`) are the networks on it: main and guest share the radio. |
 | **Station** | A device connected to a Wi-Fi access point. |
