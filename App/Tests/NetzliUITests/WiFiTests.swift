@@ -58,7 +58,7 @@ final class WiFiTests: XCTestCase {
         screenshot("New Wi-Fi saved", of: app)
 
         app.buttons["shareNewWiFi"].tap()
-        enterPasscodeIfAsked()
+        enterPasscodeIfAsked(before: app.navigationBars["Share Wi-Fi"])
         XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
         expect("QR code to join Mueller", in: app)
         expect("Gartenhaus-17", in: app)

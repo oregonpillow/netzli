@@ -152,13 +152,18 @@ extension XCTestCase {
     }
 
     /// Answers the system's question for Face ID or the passcode (01 › Secrets) if it comes. The simulator asks for
-    /// its passcode, and takes any.
+    /// its passcode, and takes any. It may take a few seconds to come, e.g. while another simulator runs tests too
+    /// (ci-local.sh), so it waits until `next`, what shows without the question, e.g. after Face ID a moment ago.
     @MainActor
-    func enterPasscodeIfAsked(timeout: TimeInterval = 5) {
+    func enterPasscodeIfAsked(before next: XCUIElement? = nil, timeout: TimeInterval = 15) {
         let field = XCUIApplication(bundleIdentifier: "com.apple.springboard").secureTextFields["Passcode field"]
-        if field.waitForExistence(timeout: timeout) {
-            field.typeText("1234\n")
-        }
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if field.waitForExistence(timeout: 1) {
+                field.typeText("1234\n")
+                return
+            }
+        } while next?.exists != true && Date.now < deadline
     }
 
     /// A screenshot in the results, for a look at the screens: only with `TEST_RUNNER_NETZLI_SCREENSHOTS=1`, and
