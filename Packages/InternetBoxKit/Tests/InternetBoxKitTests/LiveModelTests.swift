@@ -101,19 +101,18 @@ struct LiveModelTests {
         #expect(phone.rxBytes == 166_081)
     }
 
-    @Test("Access point names, and radios by number")
-    func numbers() {
-        #expect(InternetBox.WiFi.isAccessPointName("wl0"))
-        #expect(InternetBox.WiFi.isAccessPointName("wlguest2"))
-        #expect(InternetBox.WiFi.isAccessPointName("wl_5"))
-        #expect(!InternetBox.WiFi.isAccessPointName(""))
-        #expect(!InternetBox.WiFi.isAccessPointName("wl0:getMIBs"))
-        #expect(!InternetBox.WiFi.isAccessPointName("wl0/../x"))
-        #expect(!InternetBox.WiFi.isAccessPointName("wl-1"))
-        #expect(!InternetBox.WiFi.isAccessPointName("wlé"))
-        #expect(InternetBox.WiFi.radioID(radio: "wifi1_bcm") == 1)
-        #expect(InternetBox.WiFi.radioID(radio: "wifi_bcm") == nil)
-        #expect(InternetBox.WiFi.radioID(radio: "wifi0_qca") == nil)
+    @Test("Access point and radio names: letters, digits and _, so they can't reach another function")
+    func names() {
+        #expect(InternetBox.WiFi.isInterfaceName("wl0"))
+        #expect(InternetBox.WiFi.isInterfaceName("wlguest2"))
+        #expect(InternetBox.WiFi.isInterfaceName("vap5g0priv"))
+        #expect(InternetBox.WiFi.isInterfaceName("wifi1_bcm"))
+        #expect(InternetBox.WiFi.isInterfaceName("rad6g0"))
+        #expect(!InternetBox.WiFi.isInterfaceName(""))
+        #expect(!InternetBox.WiFi.isInterfaceName("wl0:getMIBs"))
+        #expect(!InternetBox.WiFi.isInterfaceName("wl0/../x"))
+        #expect(!InternetBox.WiFi.isInterfaceName("wl-1"))
+        #expect(!InternetBox.WiFi.isInterfaceName("wlé"))
     }
 
     @Test("Wi-Fi radios")

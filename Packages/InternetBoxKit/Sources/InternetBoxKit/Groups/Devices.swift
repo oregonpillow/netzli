@@ -62,7 +62,9 @@ extension InternetBox {
             try await connection.call(.ws("Devices.Device.HGW", "getEventLog", ["type": "network_xt"]))
         }
 
-        /// The router's memory: `Total`, `Free`, `Cached` and `Buffered`, in kB (`MemoryStatus`).
+        /// The router's memory (RAM): `Total`, `Free`, and `Buffered` and `Cached`, which Linux uses for buffers and
+        /// cached files and frees when needed, in KiB (`MemoryStatus`). `Total` is 1001700, about 1 GB, on an Internet
+        /// Box 4.
         /// (devices.py: memory_status)
         public func memoryStatus() async throws -> RouterAnswer {
             try await connection.call(.sysbus("DeviceInfo/MemoryStatus:get"))

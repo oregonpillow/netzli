@@ -14,7 +14,8 @@ extension InternetBox {
         ///
         /// - Parameter mac: a device's MAC address, or a port's name, "ETH0" to "ETH4".
         ///
-        /// (events.py: log)
+        /// For a wired device, the router answers "not found" (404). An Internet Box 5 Pro also answered so for Wi-Fi
+        /// devices that weren't connected. (events.py: log)
         public func log(mac: String) async throws -> RouterAnswer {
             try await connection.call(.ws("Devices.Device.\(mac.uppercased())", "getEventLog", ["type": "network"]))
         }

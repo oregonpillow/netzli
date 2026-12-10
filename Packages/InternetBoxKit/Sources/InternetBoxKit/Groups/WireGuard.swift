@@ -17,7 +17,12 @@ extension InternetBox {
         }
 
         /// The VPN's clients: name (`Alias`), on or off, whether they may reach devices at home (`IntranetAccess`), their
-        /// address in the VPN and the public key of their configuration (`WireGuardClient`). (wireguard.py: clients)
+        /// address in the VPN and the public key of their configuration (`WireGuardClient`).
+        ///
+        /// The router keeps only the public key of the private key in a client's configuration, not the private key. So
+        /// a configuration kept elsewhere belongs to the client of that name only while the two keys match: a client
+        /// deleted and added again, e.g. in the web UI, has another key. Its `PreSharedKey` is a secret.
+        /// (wireguard.py: clients)
         public func clients() async throws -> RouterAnswer {
             try await connection.call(.sysbus("WireGuard/Server/default/Client:_get"))
         }

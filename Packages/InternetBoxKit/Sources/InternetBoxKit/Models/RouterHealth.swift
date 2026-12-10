@@ -10,7 +10,7 @@ public enum RouterDate {
     }
 }
 
-/// The router's memory, from `devices.memoryStatus()`, in kB.
+/// The router's memory, from `devices.memoryStatus()`, in KiB (the router's "kB").
 public struct MemoryStatus: Sendable, Hashable, Codable {
     public var totalKB: Int64?
     public var freeKB: Int64?
@@ -36,6 +36,7 @@ public struct MemoryStatus: Sendable, Hashable, Codable {
 /// A temperature sensor, from `temperature.sensor()`, e.g. "cpu", "wl0" or "eth10g".
 public struct TemperatureSensor: Sendable, Hashable, Codable {
     public var name: String
+    /// nil without a reading: an Internet Box 5 Pro's sensor of a radio that's off reads -274 °C, below absolute zero.
     public var celsius: Double?
     public var isEnabled: Bool
     /// e.g. "Enabled".
@@ -44,7 +45,7 @@ public struct TemperatureSensor: Sendable, Hashable, Codable {
 
     public init(name: String, json: JSONValue) {
         self.name = name
-        celsius = json["Value"]?.doubleValue
+        celsius = json["Value"]?.doubleValue.flatMap { $0 < -273.15 ? nil : $0 }
         isEnabled = json["Enable"]?.boolValue ?? true
         status = json["Status"]?.stringValue
         lastUpdate = RouterDate.parse(json["LastUpdate"]?.stringValue)

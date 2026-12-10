@@ -238,8 +238,8 @@ struct WiFiChangeTests {
         "Changes the web UI would refuse are refused before anything changes",
         arguments: [
             ([:], "Nothing to change"),
-            (["visible": false, "band": "6GHz"], "The band must be 2.4 GHz or 5 GHz"),
-            (["visible": false, "band": "60GHz"], "The band must be “2.4GHz” or “5GHz”"),
+            (["visible": false, "band": "6GHz"], "This router has no 6 GHz Wi-Fi network."),
+            (["visible": false, "band": "60GHz"], "The band must be “2.4GHz”, “5GHz” or “6GHz”, not “60GHz”."),
             (["ssid": "x"], "must be 2 to 32"),
             (["ssid": .string(String(repeating: "a", count: 33))], "must be 2 to 32"),
             (["ssid": "Café"], "must be 2 to 32"),
@@ -408,7 +408,11 @@ struct RadioChangeTests {
     @Test(
         "Channels and widths the web UI doesn't offer are refused before anything changes",
         arguments: [
-            ("wifi.set_channel", ["band": "6GHz", "channel": 37], "The band must be 2.4 GHz or 5 GHz, not 6 GHz."),
+            ("wifi.set_channel", ["band": "6GHz", "channel": 37], "This router has no 6 GHz Wi-Fi network."),
+            (
+                "wifi.set_channel", ["band": "6GHz", "channel": "auto", "bandwidth": "320MHz"],
+                "The 6 GHz channel width must be “80MHz”, “160MHz” or “Auto”, not “320MHz”."
+            ),
             (
                 "wifi.set_channel", ["band": "5GHz", "channel": 36, "bandwidth": "40MHz"],
                 "The 5 GHz channel width must be “80MHz” or “Auto”, not “40MHz”."
@@ -446,13 +450,14 @@ struct RadioChangeTests {
         #expect(await router.changes.isEmpty)
     }
 
-    @Test("The channels a band takes: on 5 GHz the web UI's, on 2.4 GHz the radio's, or else 1 to 13")
+    @Test("The channels a band takes: on 5 GHz the web UI's, on 2.4 and 6 GHz the radio's, or else 1 to 13 on 2.4 GHz")
     func channels() {
         #expect(InternetBox.WiFi.channels(.fiveGHz, possible: [36, 140]) == InternetBox.WiFi.fiveGHzChannels)
         #expect(InternetBox.WiFi.channels(.twoPointFourGHz, possible: [1, 6, 11]) == [1, 6, 11])
         #expect(InternetBox.WiFi.channels(.twoPointFourGHz, possible: []) == Array(1...13))
-        #expect(InternetBox.WiFi.channels(.sixGHz, possible: [5]).isEmpty)
-        #expect(InternetBox.WiFi.channelWidths(.sixGHz).isEmpty)
+        #expect(InternetBox.WiFi.channels(.sixGHz, possible: [5, 37]) == [5, 37])
+        #expect(InternetBox.WiFi.channels(.sixGHz, possible: []).isEmpty)
+        #expect(InternetBox.WiFi.channelWidths(.sixGHz) == ["80MHz", "160MHz", "Auto"])
     }
 
     @Test("A radio's channels are the whole numbers in its PossibleChannels, as pyinternetbox reads them")
