@@ -77,4 +77,12 @@ struct InternetBox5ProTests {
         #expect(sensors.map(\.celsius) == [68, nil])
         #expect(sensors.hottest?.name == "cpu")
     }
+
+    @Test("Thermal mitigation reads \"Monitoring\" while it isn't too hot: Normal, not Hot (08 › Q7)")
+    func mitigationMonitoring() {
+        let mitigation = ThermalMitigation(json: ["Status": "Monitoring"])
+        #expect(!mitigation.isOn)
+        let sensors = TemperatureSensor.list(in: ["cpu": ["Value": 70, "Enable": true, "Status": "Enabled"]])
+        #expect(TemperatureLevel(sensors: sensors, mitigation: mitigation) == .normal)
+    }
 }

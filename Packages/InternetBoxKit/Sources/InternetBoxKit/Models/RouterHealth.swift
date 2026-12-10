@@ -62,18 +62,16 @@ public struct TemperatureSensor: Sendable, Hashable, Codable {
 
 /// Thermal mitigation, from `mitigation.status()`: the router slows itself down while it's too hot.
 public struct ThermalMitigation: Sendable, Hashable, Codable {
-    /// "Disabled" while the router isn't too hot.
+    /// While the router isn't too hot, "Disabled" on an Internet Box 4 and "Monitoring" on an Internet Box 5 Pro;
+    /// "Mitigation" while it slows itself down.
     public var status: String?
 
     public init(json: JSONValue) {
         status = json["Status"]?.stringValue
     }
 
-    /// Whether it's on: its status isn't "Disabled" (08 › Q7).
-    public var isOn: Bool {
-        guard let status, !status.isEmpty else { return false }
-        return status != "Disabled"
-    }
+    /// Whether it's on: its status is "Mitigation", as the router's web page reads it (08 › Q7).
+    public var isOn: Bool { status == "Mitigation" }
 }
 
 /// How warm the router is, in a word (08 › Q7).

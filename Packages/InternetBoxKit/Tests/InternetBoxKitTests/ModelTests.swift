@@ -60,7 +60,10 @@ struct ModelTests {
         #expect(TemperatureLevel(sensors: [sensor(54), sensor(85.5)], mitigation: off) == .hot)
         #expect(TemperatureLevel(sensors: [sensor(90, enabled: false)], mitigation: off) == .normal)
         #expect(
-            TemperatureLevel(sensors: [sensor(40)], mitigation: ThermalMitigation(json: ["Status": "Level1"])) == .hot)
+            TemperatureLevel(sensors: [sensor(40)], mitigation: ThermalMitigation(json: ["Status": "Mitigation"]))
+                == .hot)
+        // The router's web page shows it only for "Mitigation": anything else isn't hot.
+        #expect(!ThermalMitigation(json: ["Status": "Level1"]).isOn)
         #expect(TemperatureLevel(sensors: [], mitigation: nil) == .normal)
         #expect([sensor(40), sensor(58), sensor(90, enabled: false)].hottest?.celsius == 58)
     }
