@@ -9,7 +9,7 @@
 #                                         settings or permissions from earlier runs, e.g. before a release (02 › Release)
 #
 # Needs the Xcode and the simulator that ci.yml names (it reads them from there), XcodeGen, uv and jq. Like CI, it runs
-# without the router or any secret: it unsets the IB_ variables. It takes about 40 minutes. The summary at the end
+# without the router or any secret: it unsets the IB_ variables. It takes about 30 minutes. The summary at the end
 # goes into the pull request; the logs, and the test results if the app's tests fail, are kept only if a step fails.
 set -euo pipefail
 repo=${0:A:h:h}
