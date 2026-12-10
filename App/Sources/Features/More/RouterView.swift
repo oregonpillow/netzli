@@ -6,8 +6,11 @@ import SwiftUI
 struct RouterView: View {
     @Environment(RouterStore.self) private var router
     @Environment(MoreStore.self) private var more
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // At the accessibility text sizes, values go under their labels, at the start of the row.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
         List {
             Section {
                 LoadedRows(router.info, retry: { await more.loadRouter() }) {
@@ -25,16 +28,21 @@ struct RouterView: View {
                         .loadState(more.rebootInfo)
                 }
                 if let history = router.bootHistory.value, let last = history.last {
-                    LabeledContent("Last start") {
-                        VStack(alignment: .trailing) {
+                    // The reason goes under the time, both at the end of the row: one beside the label, as a long
+                    // reason, e.g. "Restarted from pyinternetbox-test", would push both under the label.
+                    VStack(alignment: isStacked ? .leading : .trailing, spacing: 2) {
+                        LabeledContent("Last start") {
                             if let date = last.bootDate {
                                 Text(Words.dayAndTime(date))
                             }
-                            if let cause = Words.cause(last.cause(in: history)) {
-                                Text(cause)
-                            }
+                        }
+                        if let cause = Words.cause(last.cause(in: history)) {
+                            Text(cause)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(isStacked ? .leading : .trailing)
                         }
                     }
+                    .accessibilityElement(children: .combine)
                     .loadState(router.bootHistory)
                 }
             }
