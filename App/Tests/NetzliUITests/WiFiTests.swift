@@ -198,6 +198,59 @@ final class WiFiTests: XCTestCase {
         XCTAssertFalse(schedule.exists)
     }
 
+    /// (A) A band off and on again on its radio's screen (owner): off asks first, without the *This iPhone* warning
+    /// for 2.4 GHz, as the demo's iPhone is on 5 GHz, and the band then shows as off on the Wi-Fi tab; on doesn't ask.
+    /// 5 GHz off warns, and is cancelled.
+    @MainActor
+    func testBandSwitch() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-advanced", "-tab", "wifi")
+        app.launch()
+        let radio = app.buttons["radio-2.4GHz"]
+        app.scroll(to: radio)
+        radio.tap()
+        XCTAssertTrue(app.navigationBars["Wi-Fi 2.4 GHz"].waitForExistence(timeout: 5))
+        let band = app.switches["bandSwitch"]
+        expectEnabled(band)
+        expect(band, value: "1")
+        band.flip()
+        let confirm = app.buttons["confirmChange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertEqual(confirm.label, "Turn off")
+        expectNow("Turn off this Wi-Fi band?", in: app)
+        XCTAssertFalse(app.element("thisIPhoneWarning").exists, "the demo's iPhone is on 5 GHz")
+        screenshot("Turn off a band", of: app)
+        confirm.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        expectEnabled(band)
+        expect(band, value: "0")
+
+        app.goBack()
+        XCTAssertTrue(radio.waitForExistence(timeout: 5))
+        XCTAssertTrue(radio.label.contains("Off"), radio.label)
+        app.scrollUp(to: app.buttons["editNetwork"])
+        expect("2.4 GHz, off", in: app)
+        app.scroll(to: radio)
+        radio.tap()
+        expectEnabled(band)
+        band.flip()
+        expectEnabled(band)
+        XCTAssertFalse(confirm.exists, "on doesn't ask")
+        expect(band, value: "1")
+        app.goBack()
+        XCTAssertTrue(app.element(containing: "2.4 GHz, off").waitForNonExistence(timeout: 5))
+
+        let fiveGHz = app.buttons["radio-5GHz"]
+        app.scroll(to: fiveGHz)
+        fiveGHz.tap()
+        expectEnabled(band)
+        band.flip()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element("thisIPhoneWarning").exists, "the demo's iPhone is on 5 GHz")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        expect(band, value: "1")
+    }
+
     /// (A) The radios (07 › P4.1): hidden while Advanced mode is off. With it on: the 5 GHz radio's screen, a new
     /// channel and width, asked first with the *This iPhone* warning, as the demo's iPhone is on 5 GHz; the nearby
     /// networks on each band; and band steering, which asks first only when it's turned on.

@@ -16858,6 +16858,30 @@
         }
       }
     },
+    "Turn off this Wi-Fi band? Its devices move to another band, or lose their connection if they can't." : {
+      "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses WLAN-Band ausschalten? Seine Geräte wechseln auf ein anderes Band oder verlieren die Verbindung, wenn sie das nicht können."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver cette bande Wi-Fi? Ses appareils passent sur une autre bande, ou perdent leur connexion s’ils ne le peuvent pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoi disattivare questa banda Wi-Fi? I suoi dispositivi passano a un’altra banda, o perdono la connessione se non possono."
+          }
+        }
+      }
+    },
     "Turn on" : {
       "localizations" : {
         "de" : {
@@ -16966,6 +16990,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vuoi attivare la programmazione Wi-Fi? Nei periodi di disattivazione, tutti i dispositivi Wi-Fi perdono la connessione."
+          }
+        }
+      }
+    },
+    "Turning it off moves its devices to another band. Those that can't move lose their connection, on the guest network too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Ausschalten wechseln seine Geräte auf ein anderes Band. Geräte, die nicht wechseln können, verlieren die Verbindung, auch im Gast-WLAN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La désactiver fait passer ses appareils sur une autre bande. Ceux qui ne peuvent pas changer perdent leur connexion, sur le réseau invité aussi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivandola, i suoi dispositivi passano a un’altra banda. Quelli che non possono farlo perdono la connessione, anche sulla rete ospiti."
           }
         }
       }
