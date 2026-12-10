@@ -228,7 +228,7 @@ struct AboutView: View {
 }
 
 enum Links {
-    /// The site's pages (`site/`), on GitHub Pages once the repository is public (02 › Release).
+    /// The website's pages (`website/`), on GitHub Pages once the repository is public (02 › Release).
     static let privacy = URL(string: "https://oregonpillow.github.io/netzli/privacy/")!
     static let support = URL(string: "https://oregonpillow.github.io/netzli/support/")!
     static let sourceCode = URL(string: "https://github.com/oregonpillow/netzli")!

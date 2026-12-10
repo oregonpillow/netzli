@@ -1,8 +1,15 @@
-# Publishes site/ (the privacy policy and support pages) to GitHub Pages, at https://oregonpillow.github.io/netzli/.
-# Pages needs the repository to be public: until then this runs only when started by hand (02 › Release).
+# Publishes the website to GitHub Pages, at https://oregonpillow.github.io/netzli/: website/, built with Zensical
+# (zensical.toml), with the privacy policy and support pages (02 › Release). It runs when the website changes on main,
+# and by hand (Actions › Pages › Run workflow).
 name: Pages
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - website/**
+      - zensical.toml
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
@@ -22,9 +29,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      # --strict fails the build on a broken link. The same version as zensical.toml's preview.
+      - name: Build the site
+        run: uvx --from zensical==0.1.6 zensical build --clean --strict
+
       - uses: actions/configure-pages@v6
+
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: build/site
+
       - id: deployment
         uses: actions/deploy-pages@v5
