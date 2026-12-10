@@ -225,16 +225,16 @@ Model, firmware, uptime, number of starts and why it last started ("after a powe
 
 ## Connection states
 
-One banner at the top of every screen, under its navigation bar, with cached data dimmed below:
+One banner at the top of every screen, under its navigation bar, with cached data dimmed below. Connecting and reconnecting are quieter, as Mail's "Checking for Mail…" is: a spinner and the line under the screen's title, with the screen as it is below. That needs iOS 26; before, they're banners too.
 
 | State | Banner | Action |
 | --- | --- | --- |
-| Connecting | "Connecting to Home…" | — |
+| Connecting | "Connecting to Home…" (under the title) | — |
 | Not at home | "Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN." | *Try again* |
 | Wrong password | "The router didn't accept the password." | *Enter password* |
 | Logins blocked | "Too many wrong passwords. Trying again in 15 seconds…", with the router's wait | tries again by itself |
 | Router busy | "The router isn't answering. Trying again…" | backs off by itself |
-| Reconnecting | "Reconnecting to Home…", after a change that cut this iPhone off (*Safety*) | waits for the router, up to a minute |
+| Reconnecting | "Reconnecting to Home…" (under the title), after a change that cut this iPhone off (*Safety*) | waits for the router, up to a minute |
 | Restarting | "Your router is restarting. This takes a few minutes." | progress |
 | A different router | "This isn't Home, it's another Internet-Box." | *Add it* |
 | Certificate | "This router's certificate can't be checked." | *Details*: the certificate, and "Trust this router?" (02 › *TLS*) |

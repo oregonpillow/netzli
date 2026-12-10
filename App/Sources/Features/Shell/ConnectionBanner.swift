@@ -16,8 +16,11 @@ struct ConnectionBanner: View {
             case .connected:
                 EmptyView()
             case .connecting:
-                bar(symbol: nil) {
-                    Text("Connecting to \(router.name)…")
+                // From iOS 26, under the screen's title instead (ConnectionStatus).
+                if #unavailable(iOS 26) {
+                    bar(symbol: nil) {
+                        Text("Connecting to \(router.name)…")
+                    }
                 }
             case .notAtHome:
                 bar(symbol: "wifi.exclamationmark") {
@@ -71,8 +74,10 @@ struct ConnectionBanner: View {
                     }
                 }
             case .reconnecting:
-                bar(symbol: nil) {
-                    Text("Reconnecting to \(router.name)…")
+                if #unavailable(iOS 26) {
+                    bar(symbol: nil) {
+                        Text("Reconnecting to \(router.name)…")
+                    }
                 }
             case .restarting:
                 bar(symbol: nil) {
@@ -138,6 +143,50 @@ struct ConnectionBanner: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         // Only behind the banner: into the safe area above, it would cover the screen's large title.
         .background(.bar, ignoresSafeAreaEdges: [])
+    }
+}
+
+/// While the app connects or reconnects to the router, from iOS 26: a spinner and "Connecting to Home…" under the
+/// screen's title, as Mail says it's checking for mail, rather than a banner. The screen keeps showing what Netzli saved,
+/// so it's there at once (01 › *Connection states*).
+struct ConnectionStatus: ViewModifier {
+    @Environment(RouterStore.self) private var router
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.toolbar {
+                if let text {
+                    // Under the large title, and under the small one once the screen scrolls.
+                    ToolbarItem(placement: .largeSubtitle) {
+                        status(text)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    ToolbarItem(placement: .subtitle) { status(text) }
+                }
+            }
+        } else {
+            content
+        }
+    }
+
+    private var text: String? {
+        switch router.state {
+        case .connecting: String(localized: "Connecting to \(router.name)…")
+        case .reconnecting: String(localized: "Reconnecting to \(router.name)…")
+        default: nil
+        }
+    }
+
+    private func status(_ text: String) -> some View {
+        HStack(spacing: 6) {
+            ProgressView()
+                .controlSize(.small)
+            Text(text)
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("connectionStatus")
     }
 }
 
