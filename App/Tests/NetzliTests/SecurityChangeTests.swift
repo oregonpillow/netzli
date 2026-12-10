@@ -161,15 +161,15 @@ struct SecurityChangeTests {
         await more.loadSecurity()
         let rules = try #require(more.portForwarding.value)
         var draft = PortForwardingDraft(mac: Self.pi)
-        #expect(draft.nameProblem(among: rules) == nil, "no red while it's empty")
+        #expect(draft.nameProblem(among: rules, editing: nil) == nil, "no red while it's empty")
         #expect(draft.externalPorts(among: rules, except: nil) == nil)
         #expect(draft.values(among: rules, editing: nil, address: "192.168.0.53") == nil)
         draft.name = "ssh"
-        #expect(draft.nameProblem(among: rules) == .taken)
+        #expect(draft.nameProblem(among: rules, editing: nil) == .taken)
         draft.name = "Grüezi"
-        #expect(draft.nameProblem(among: rules) == .characters)
+        #expect(draft.nameProblem(among: rules, editing: nil) == .characters)
         draft.name = " minecraft "
-        #expect(draft.nameProblem(among: rules) == nil)
+        #expect(draft.nameProblem(among: rules, editing: nil) == nil)
 
         let problems: [(String, PortForwardingDraft.PortProblem)] = [
             ("abc", .notAPort), ("80-", .notAPort), ("0", .outOfRange), ("8010-8000", .backwards),
@@ -264,6 +264,86 @@ struct SecurityChangeTests {
         #expect(deleted.result != nil)
         #expect(Self.rule("webui_minecraft", in: more) == nil)
         #expect(home.changes.failure == nil)
+    }
+
+    /// The changes the demo got since the `since`th, as (endpoint, the rule's `id`), without reads and commits.
+    static func ruleChanges(_ home: ChangeTests.Household, since: Int) async -> [String] {
+        await home.demo.requests.dropFirst(since).compactMap { request in
+            guard case .call(let call) = request, !DemoRouter.isRead(call), call.endpoint != "Firewall:commit" else {
+                return nil
+            }
+            return "\(call.endpoint) \(call.parameters["id"]?.stringValue ?? "")"
+        }
+    }
+
+    @Test("A renamed rule is deleted, then made again with its new name and settings, as its name is in its ID")
+    func renameRule() async throws {
+        let home = try await ChangeTests.Household()
+        let more = home.router.more
+        await more.loadSecurity()
+        let rules = try #require(more.portForwarding.value)
+        let emby = try #require(Self.rule("webui_emby http", in: more))
+        let address = try #require(emby.destinationIPAddress)
+        var draft = PortForwardingDraft(emby, mac: Self.nas)
+        #expect(draft.nameProblem(among: rules, editing: emby) == nil, "its own name")
+        #expect(draft.values(among: rules, editing: emby, address: address).map { $0.changes(emby) } == false)
+        draft.name = "ssh"
+        #expect(draft.nameProblem(among: rules, editing: emby) == .taken)
+        #expect(draft.values(among: rules, editing: emby, address: address) == nil)
+        draft.name = " emby "
+        #expect(draft.nameProblem(among: rules, editing: emby) == nil)
+        let values = try #require(draft.values(among: rules, editing: emby, address: address))
+        #expect(values.name == "emby" && values.renaming == emby && values.changes(emby))
+
+        let before = await home.demo.requests.count
+        let questions = await Self.run(home, answering: []) {
+            #expect(await PortForwardingEditor.save(values, more: more, changes: home.changes))
+        }
+        #expect(questions.isEmpty)
+        #expect(
+            await Self.ruleChanges(home, since: before) == [
+                "Firewall:deletePortForwarding webui_emby http", "Firewall:setPortForwarding emby",
+            ])
+        #expect(Self.rule("webui_emby http", in: more) == nil)
+        let renamed = try #require(Self.rule("webui_emby", in: more), "read back")
+        #expect(renamed.name == "emby" && renamed.isEditable)
+        #expect(renamed.destinationIPAddress == emby.destinationIPAddress && renamed.externalPort == emby.externalPort)
+        #expect(renamed.internalPort == emby.internalPort && renamed.portProtocol == emby.portProtocol)
+        #expect(renamed.isEnabled == emby.isEnabled)
+        #expect(home.changes.failure == nil)
+    }
+
+    @Test("A rule whose new name can't be saved is put back as it was")
+    func renameRuleFails() async throws {
+        let home = try await ChangeTests.Household()
+        let more = home.router.more
+        await more.loadSecurity()
+        let rules = try #require(more.portForwarding.value)
+        // Turned on, the rule would take the VPN's port while the VPN is on: setPortForwarding refuses it. (Save turns
+        // the VPN off first.)
+        let wireguard = try #require(Self.rule("webui_wireguard", in: more))
+        #expect(more.vpnServer.value?.isEnabled == true && !wireguard.isEnabled)
+        var draft = PortForwardingDraft(wireguard, mac: nil)
+        draft.name = "vpn"
+        draft.isEnabled = true
+        let address = wireguard.destinationIPAddress
+        let values = try #require(draft.values(among: rules, editing: wireguard, address: address))
+
+        let before = await home.demo.requests.count
+        let (question, outcome) = await home.perform(values.change)
+        #expect(question == nil)
+        guard case .failed(let failure) = outcome else {
+            Issue.record("\(outcome)")
+            return
+        }
+        #expect(failure.message.contains("VPN"), "\(failure.message)")
+        #expect(
+            await Self.ruleChanges(home, since: before) == [
+                "Firewall:deletePortForwarding webui_wireguard", "Firewall:setPortForwarding wireguard",
+            ])
+        await more.loadPortForwarding()
+        #expect(Self.rule("webui_vpn", in: more) == nil)
+        #expect(Self.rule("webui_wireguard", in: more) == wireguard, "as it was")
     }
 
     // MARK: - The VPN's port

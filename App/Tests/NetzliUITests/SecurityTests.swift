@@ -8,8 +8,8 @@ final class SecurityTests: XCTestCase {
     }
 
     /// Without Advanced mode, More has no Security and Home no alert for UPnP. With it: the alert; the firewall's mode,
-    /// chosen without a question; UPnP; a rule added for a device from the list, checked as it's typed, and deleted;
-    /// and a device's rules on its screen.
+    /// chosen without a question; UPnP; a rule added for a device from the list, checked as it's typed, renamed and
+    /// deleted; and a device's rules on its screen.
     @MainActor
     func testSecurity() {
         let everyday = XCUIApplication.netzli("-reset", "-demo", "-tab", "more")
@@ -74,15 +74,35 @@ final class SecurityTests: XCTestCase {
         XCTAssertTrue(rule.waitForExistence(timeout: 10))
         XCTAssertTrue(rule.label.contains("TCP 25565 → Raspberry Pi"), rule.label)
 
-        rule.swipeLeft()
+        rule.press(forDuration: 1)
+        let rename = app.buttons["Rename"]
+        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        rename.tap()
+        XCTAssertTrue(app.navigationBars["minecraft"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the name has the focus")
+        let delete = XCUIKeyboardKey.delete.rawValue
+        name.typeText(String(repeating: delete, count: 9) + "ssh")
+        expect("There's already a rule named “ssh”.", in: app)
+        XCTAssertFalse(save.isEnabled)
+        name.typeText(String(repeating: delete, count: 3) + "mc server")
+        expectEnabled(save)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10))
+        let renamed = app.buttons["rule-mc server"]
+        app.scroll(to: renamed)
+        XCTAssertTrue(renamed.waitForExistence(timeout: 10))
+        XCTAssertTrue(renamed.label.contains("TCP 25565 → Raspberry Pi"), renamed.label)
+        XCTAssertFalse(rule.exists)
+
+        renamed.swipeLeft()
         let confirm = app.buttons["confirmChange"]
-        let delete = app.buttons["Delete"]
-        if delete.waitForExistence(timeout: 3), !confirm.exists { delete.tap() }
+        let deleteButton = app.buttons["Delete"]
+        if deleteButton.waitForExistence(timeout: 3), !confirm.exists { deleteButton.tap() }
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         XCTAssertEqual(confirm.label, "Delete")
-        expectNow("Delete “minecraft”? Port 25565 is then no longer forwarded to “Raspberry Pi”.", in: app)
+        expectNow("Delete “mc server”? Port 25565 is then no longer forwarded to “Raspberry Pi”.", in: app)
         confirm.tap()
-        XCTAssertTrue(rule.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(renamed.waitForNonExistence(timeout: 10))
 
         app.showTab("Devices")
         app.open("NAS")
