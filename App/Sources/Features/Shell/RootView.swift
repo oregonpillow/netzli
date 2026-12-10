@@ -175,11 +175,12 @@ extension View {
 
     /// The connection banner (01 › *Connection states*) at the top of a screen, under its navigation bar. Above the
     /// tabs or a navigation stack, it covers the navigation bar's buttons; as a `safeAreaBar` (iOS 26), it blurs the
-    /// large title.
+    /// large title. From iOS 26, connecting shows under the screen's title instead (`ConnectionStatus`).
     func withBanner() -> some View {
         safeAreaInset(edge: .top, spacing: 0) {
             ConnectionBanner()
         }
+        .modifier(ConnectionStatus())
     }
 }
 

@@ -233,8 +233,8 @@ private struct PortForwardingSection: View {
 }
 
 /// A port forwarding rule: its name, what it forwards to which device, and its switch. Tapping one that the app can
-/// change opens the editor. One made on the router's web page or by an app is deleted with a swipe or its menu; ports
-/// that devices opened themselves with UPnP have only the switch, as on the web page.
+/// change opens the editor, as does *Rename* in its menu. One made on the router's web page or by an app is deleted with
+/// a swipe or its menu; ports that devices opened themselves with UPnP have only the switch, as on the web page.
 struct PortForwardingRow: View {
     var rule: PortForwardingRule
     /// Whether it names the device: not on the device's own screen.
@@ -280,6 +280,12 @@ struct PortForwardingRow: View {
             }
         }
         .contextMenu {
+            if rule.isEditable {
+                Button("Rename", systemImage: "pencil") {
+                    edit(.rule(rule, mac: device?.mac, renaming: true))
+                }
+                .disabled(phase != nil || isOffline)
+            }
             if rule.origin == .webUI {
                 DeletePortForwardingButton(rule: rule, device: name)
             }

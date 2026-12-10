@@ -31,7 +31,7 @@ Screens marked **(A)** below, or sections and actions inside screens marked so, 
 2. **Local network**: explain why the app needs to reach devices on the home network, then trigger iOS's *Local Network* permission prompt (the first request to the router does it). If it's denied, explain how to allow it in Settings.
 3. **Find the router**: automatic (02 › *Discovery*). Show what was found, e.g. "Internet-Box 4 found at 192.168.1.1", with the model from the router. If nothing is found: "Connect to your home Wi-Fi", *Try again*, and *Enter address* (a host name or IP address).
 4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password." After 5 wrong passwords in a row the router refuses logins for a moment (03 › *Login*): "Too many wrong passwords. Try again in 15 seconds.", with the router's wait counting down, and the button turned off until then.
-5. **Name it**: suggest "Home", in the user's language, e.g. "Zuhause" (08, 2026-12-09), editable. The router is remembered by its serial number.
+5. **Name it**: suggest the router's model, e.g. "Internet-Box 5 Pro", or "Home" in the user's language, e.g. "Zuhause", when the router doesn't say (08, 2026-12-09 and 2026-12-10), editable. The router is remembered by its serial number.
 6. **Done**: Home tab. A one-time tip: "Away from home? Set up a VPN in More › Remote access."
 
 **Acceptance**: a new user with the password gets from first launch to the Home tab in under a minute on an Internet Box 4, without typing an address, when the phone uses the router's DNS. When it doesn't (e.g. a Pi-hole), discovery still finds the router by its address.
@@ -159,7 +159,7 @@ All of it needs Advanced mode.
 - **Firewall**: one mode for IPv4 and IPv6, as on the router's web page, which sets both levels together (03): *Off* (IPv4 *Low*, IPv6 *Off*), *Standard* (both *Medium*) and *Strict* (both *High*), each with a line on what it lets in: "The internet can reach your devices over IPv6. Not recommended.", "The internet can reach your devices over IPv6, except for some common services." and "Over IPv6, only your devices can start connections." Under them: "Over IPv4, the internet reaches your devices only through port forwarding or the DMZ, whatever the mode." Choosing a mode doesn't ask. The mode shown is the IPv6 level's, as on the web page; when IPv4 has another mode's level: "IPv4 is set to Standard. Choosing a mode sets IPv4 and IPv6 alike, as the router's web page does." When the router is set to *Custom*, show "Custom (set on the router's web page)" and don't offer it: custom rules are left out (D3). Under it: "Choosing a mode turns the custom rules off. The router keeps them." One picker, not one for each level (08).
 - **UPnP** on or off, without asking: "Lets devices such as game consoles open ports by themselves."
 - **Port forwarding**: the rules that the router's web page shows, in its order, by their first port (03). Each has its name, "TCP 25565 → Raspberry Pi" (", port 8096" when the port on the device is another), and its switch. A port that a device opened itself says "Opened by the device itself (UPnP)". The router's own rules aren't shown. *Add a rule*, or tap a rule to change it: name, device (picked from the device list, not typed as an IP address), port or range, the port on the device (the same by default, "Same"), protocol (*TCP*, *UDP* or *Both*: "If you're not sure, choose Both."), and *On*. The checks are the web page's (03), with the problem in red under the field:
-  - The name: up to 40 letters, digits, spaces or symbols, not another rule's: "Up to 40 letters, digits, spaces or symbols, without accents or emoji.", "There's already a rule named “minecraft”." A rule keeps its name, which is in its ID: it's the editor's title.
+  - The name: up to 40 letters, digits, spaces or symbols, not another rule's: "Up to 40 letters, digits, spaces or symbols, without accents or emoji.", "There's already a rule named “minecraft”." The editor's title is the rule's name. A new name makes the rule again, as the name is in its ID (03); *Rename* in the rule's menu opens the editor with the name ready to change.
   - The ports: from 1 to 65535, not the router's own 7547 ("The router keeps port 7547 for itself."), and none that another rule, on or off, forwards with one of the protocols: "The rule “ssh” forwards this port already." A range goes to one port on the device, or to the same range.
   - Only rules made on the web page or in the app can be changed, unless they're only for some addresses ("Only from …"): the app doesn't show that field. Others made there have the switch and *Delete*. Ports that devices opened themselves have only the switch, as on the web page.
 - **Delete**, a swipe or the rule's menu, asks first: "Delete “minecraft”? Port 25565 is then no longer forwarded to “Raspberry Pi”." The red button: *Delete*.
@@ -225,16 +225,16 @@ Model, firmware, uptime, number of starts and why it last started ("after a powe
 
 ## Connection states
 
-One banner at the top of every screen, under its navigation bar, with cached data dimmed below:
+One banner at the top of every screen, under its navigation bar, with cached data dimmed below. Connecting and reconnecting are quieter, as Mail's "Checking for Mail…" is: a spinner and the line under the screen's title, with the screen as it is below. That needs iOS 26; before, they're banners too.
 
 | State | Banner | Action |
 | --- | --- | --- |
-| Connecting | "Connecting to Home…" | — |
+| Connecting | "Connecting to Home…" (under the title) | — |
 | Not at home | "Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN." | *Try again* |
 | Wrong password | "The router didn't accept the password." | *Enter password* |
 | Logins blocked | "Too many wrong passwords. Trying again in 15 seconds…", with the router's wait | tries again by itself |
 | Router busy | "The router isn't answering. Trying again…" | backs off by itself |
-| Reconnecting | "Reconnecting to Home…", after a change that cut this iPhone off (*Safety*) | waits for the router, up to a minute |
+| Reconnecting | "Reconnecting to Home…" (under the title), after a change that cut this iPhone off (*Safety*) | waits for the router, up to a minute |
 | Restarting | "Your router is restarting. This takes a few minutes." | progress |
 | A different router | "This isn't Home, it's another Internet-Box." | *Add it* |
 | Certificate | "This router's certificate can't be checked." | *Details*: the certificate, and "Trust this router?" (02 › *TLS*) |

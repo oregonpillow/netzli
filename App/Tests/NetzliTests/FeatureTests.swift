@@ -270,3 +270,21 @@ struct BlockingTests {
         #expect(BlockingSection.footer(ownSchedule: true, timeLimit: hour) == times + limit)
     }
 }
+
+/// Onboarding's last step (01 › Onboarding).
+@MainActor
+@Suite("Onboarding")
+struct OnboardingTests {
+    @Test("A new router is named after its model, or Home when it doesn't say")
+    func suggestedName() {
+        func found(_ model: JSONValue?) -> FoundRouter {
+            var json: [String: JSONValue] = ["SerialNumber": "SN1"]
+            json["ModelName"] = model
+            return FoundRouter(address: .standard, info: DeviceInfo(json: .object(json)))
+        }
+        #expect(OnboardingModel.suggestedName(for: found("IB5-P-00")) == "Internet-Box 5 Pro")
+        #expect(OnboardingModel.suggestedName(for: found("IB4-00")) == "Internet-Box 4")
+        #expect(OnboardingModel.suggestedName(for: found(nil)) == RouterProfile.defaultName)
+        #expect(OnboardingModel.suggestedName(for: nil) == RouterProfile.defaultName)
+    }
+}

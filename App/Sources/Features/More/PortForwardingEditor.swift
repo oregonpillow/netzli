@@ -1,8 +1,8 @@
 import InternetBoxKit
 import SwiftUI
 
-/// (A) A port forwarding rule, new or changed (01 › Security (A)): its name, which a rule keeps; its device, picked from
-/// the device list, with the offer of a fixed IP address when it has none; its ports and protocol; and whether it's on.
+/// (A) A port forwarding rule, new or changed (01 › Security (A)): its name; its device, picked from the device list,
+/// with the offer of a fixed IP address when it has none; its ports and protocol; and whether it's on.
 /// The checks are the router's web page's (03). Saving a rule that's on and takes the VPN's port while the VPN is on asks
 /// to turn the VPN off first (01 › Remote access).
 struct PortForwardingEditor: View {
@@ -10,18 +10,19 @@ struct PortForwardingEditor: View {
     enum Target: Hashable, Identifiable {
         /// A new rule, for a device when it's opened from the device's screen.
         case new(mac: String?)
-        /// A rule the app can change (`PortForwardingRule.isEditable`), with its device when it's known.
-        case rule(PortForwardingRule, mac: String?)
+        /// A rule the app can change (`PortForwardingRule.isEditable`), with its device when it's known. With
+        /// `renaming`, the name field has the focus: the rule's *Rename*.
+        case rule(PortForwardingRule, mac: String?, renaming: Bool = false)
 
         var id: String {
             switch self {
             case .new(let mac): "new:\(mac ?? "")"
-            case .rule(let rule, _): rule.id
+            case .rule(let rule, _, _): rule.id
             }
         }
 
         var rule: PortForwardingRule? {
-            if case .rule(let rule, _) = self { rule } else { nil }
+            if case .rule(let rule, _, _) = self { rule } else { nil }
         }
     }
 
@@ -32,6 +33,7 @@ struct PortForwardingEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: PortForwardingDraft
     @State private var saving = false
+    @FocusState private var nameFocused: Bool
     /// The fixed IP address's sheet, for the device chosen.
     @State private var fixesAddress = false
 
@@ -39,7 +41,7 @@ struct PortForwardingEditor: View {
         self.target = target
         switch target {
         case .new(let mac): _draft = State(initialValue: PortForwardingDraft(mac: mac))
-        case .rule(let rule, let mac): _draft = State(initialValue: PortForwardingDraft(rule, mac: mac))
+        case .rule(let rule, let mac, _): _draft = State(initialValue: PortForwardingDraft(rule, mac: mac))
         }
     }
 
@@ -92,6 +94,9 @@ struct PortForwardingEditor: View {
         }
         .changeHost()
         .interactiveDismissDisabled(saving)
+        .onAppear {
+            if case .rule(_, _, renaming: true) = target { nameFocused = true }
+        }
         .sheet(isPresented: $fixesAddress) {
             if let device {
                 FixedAddressSheet(device: device, pool: .default)
@@ -101,7 +106,7 @@ struct PortForwardingEditor: View {
 
     private var form: some View {
         let rules = rules
-        let nameProblem = target.rule == nil ? draft.nameProblem(among: rules) : nil
+        let nameProblem = draft.nameProblem(among: rules, editing: target.rule)
         let external = draft.externalPorts(among: rules, except: target.rule?.id)
         let portProblem: PortForwardingDraft.PortProblem? =
             switch external {
@@ -110,22 +115,21 @@ struct PortForwardingEditor: View {
             case nil: draft.internalProblem(external: nil)
             }
         return Form {
-            if target.rule == nil {
-                Section {
-                    TextField("Name", text: $draft.name, prompt: Text(verbatim: "minecraft"))
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.asciiCapable)
-                        .accessibilityIdentifier("ruleName")
-                    if let nameProblem {
-                        Text(Words.portForwardingNameProblem(nameProblem, name: draft.trimmedName))
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                            .accessibilityIdentifier("ruleProblem")
-                    }
-                } header: {
-                    Text("Name")
+            Section {
+                TextField("Name", text: $draft.name, prompt: Text(verbatim: "minecraft"))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.asciiCapable)
+                    .focused($nameFocused)
+                    .accessibilityIdentifier("ruleName")
+                if let nameProblem {
+                    Text(Words.portForwardingNameProblem(nameProblem, name: draft.trimmedName))
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("ruleProblem")
                 }
+            } header: {
+                Text("Name")
             }
             deviceSection
             Section {
@@ -219,7 +223,13 @@ struct PortForwardingEditor: View {
             let off = VPNServerSwitch.offForRule(port: more.vpnPort, saving: true, key: change.key)
             guard await changes.perform(off).result != nil else { return false }
         }
-        return await changes.perform(change).result != nil
+        let outcome = await changes.perform(change)
+        if values.renaming != nil, case .failed = outcome {
+            // A failed change isn't read back: the rules as the router has them now, the old one put back, or gone if
+            // that failed too.
+            await more.loadPortForwarding()
+        }
+        return outcome.result != nil
     }
 }
 
@@ -269,6 +279,8 @@ struct PortForwardingDraft: Hashable {
     /// What Save sends, once everything's there and right.
     struct Values: Hashable {
         var name: String
+        /// The rule that gets this name instead of its own, if it's renamed.
+        var renaming: PortForwardingRule?
         var address: String
         /// As the router writes it, e.g. "8000-8010".
         var externalPort: String
@@ -278,15 +290,19 @@ struct PortForwardingDraft: Hashable {
         var isEnabled: Bool
         var externalPorts: ClosedRange<Int>
 
-        /// Whether saving changes `rule`, which has this name.
+        /// Whether saving changes `rule`.
         func changes(_ rule: PortForwardingRule) -> Bool {
-            address != rule.destinationIPAddress || externalPort != rule.externalPort
+            name != rule.name || address != rule.destinationIPAddress || externalPort != rule.externalPort
                 || (internalPort ?? externalPort) != (rule.internalPort ?? rule.externalPort)
                 || portProtocol != rule.portProtocol || isEnabled != rule.isEnabled
         }
 
         /// `firewall.set_port_forwarding`, by the rule's control (`PortForwardingSwitch.key`), as the router gives the
         /// rule the ID "webui_" and its name (03).
+        ///
+        /// A rule's name is in its ID, so a renamed rule is made anew: `firewall.delete_port_forwarding` first, as the
+        /// router may not take two rules for the same port, then the rule with its new name. If that fails, the rule
+        /// is put back as it was.
         var change: Change<RouterAnswer> {
             var arguments: [String: JSONValue] = [
                 "name": .string(name), "destination_ip": .string(address), "external_port": .string(externalPort),
@@ -295,12 +311,28 @@ struct PortForwardingDraft: Hashable {
             if let internalPort { arguments["internal_port"] = .string(internalPort) }
             let values = self
             return Change(
-                "firewall.set_port_forwarding", arguments: arguments, key: PortForwardingSwitch.key("webui_\(name)")
-            ) {
-                try await $0.firewall.setPortForwarding(
-                    name: values.name, destinationIP: values.address, externalPort: values.externalPort,
-                    internalPort: values.internalPort, protocol: values.portProtocol, enabled: values.isEnabled)
+                "firewall.set_port_forwarding", arguments: arguments,
+                key: PortForwardingSwitch.key(renaming?.id ?? "webui_\(name)")
+            ) { box in
+                guard let old = values.renaming else { return try await values.set(on: box) }
+                try await box.firewall.deletePortForwarding(name: old.id)
+                do {
+                    return try await values.set(on: box)
+                } catch {
+                    if let address = old.destinationIPAddress, let externalPort = old.externalPort {
+                        _ = try? await box.firewall.setPortForwarding(
+                            name: old.name, destinationIP: address, externalPort: externalPort,
+                            internalPort: old.internalPort, protocol: old.portProtocol ?? .both, enabled: old.isEnabled)
+                    }
+                    throw error
+                }
             }
+        }
+
+        private func set(on box: InternetBox) async throws -> RouterAnswer {
+            try await box.firewall.setPortForwarding(
+                name: name, destinationIP: address, externalPort: externalPort, internalPort: internalPort,
+                protocol: portProtocol, enabled: isEnabled)
         }
     }
 
@@ -334,9 +366,18 @@ struct PortForwardingDraft: Hashable {
     /// The name, without spaces at its ends.
     var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
-    /// Why the name can't be a new rule's; nil while it's empty, which only keeps Save off.
-    func nameProblem(among rules: [PortForwardingRule]) -> PortForwardingNameProblem? {
-        trimmedName.isEmpty ? nil : PortForwardingNameProblem.check(name, among: rules)
+    /// Whether `rule`, which is being changed, gets another name.
+    func renames(_ rule: PortForwardingRule?) -> Bool {
+        rule.map { trimmedName != $0.name } ?? false
+    }
+
+    /// Why the name can't be a new rule's, or `rule`'s new name; nil while it's empty, which only keeps Save off, and
+    /// while it's `rule`'s own.
+    func nameProblem(
+        among rules: [PortForwardingRule], editing rule: PortForwardingRule?
+    ) -> PortForwardingNameProblem? {
+        guard !trimmedName.isEmpty, rule == nil || renames(rule) else { return nil }
+        return PortForwardingNameProblem.check(name, among: rules.filter { $0.id != rule?.id })
     }
 
     /// The public ports, or why they can't be saved: not a port or a range, the router's own port, or one that another
@@ -377,7 +418,7 @@ struct PortForwardingDraft: Hashable {
 
     /// What Save sends, for a new rule or for `rule`; nil while something's missing or wrong.
     func values(among rules: [PortForwardingRule], editing rule: PortForwardingRule?, address: String?) -> Values? {
-        guard let address, !trimmedName.isEmpty, rule != nil || nameProblem(among: rules) == nil,
+        guard let address, !trimmedName.isEmpty, nameProblem(among: rules, editing: rule) == nil,
             case .success(let external)? = externalPorts(among: rules, except: rule?.id)
         else { return nil }
         var internalText: String?
@@ -387,8 +428,9 @@ struct PortForwardingDraft: Hashable {
         case nil: break
         }
         return Values(
-            name: rule?.name ?? trimmedName, address: address, externalPort: Self.text(external),
-            internalPort: internalText, portProtocol: portProtocol, isEnabled: isEnabled, externalPorts: external)
+            name: trimmedName, renaming: renames(rule) ? rule : nil, address: address,
+            externalPort: Self.text(external), internalPort: internalText, portProtocol: portProtocol,
+            isEnabled: isEnabled, externalPorts: external)
     }
 
     /// Ports as the router writes them: "25565", or "8000-8010".

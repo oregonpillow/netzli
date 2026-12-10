@@ -510,11 +510,13 @@ public struct LightStatus: Sendable, Hashable, Codable {
 
 /// The router's model in the app's words (01 › Names and icons): "Internet-Box 4" for "IB4-…", and so on.
 public enum RouterModelName {
-    /// "Internet-Box 4" for "IB4-00"; anything else as the router names it; nil for no model.
+    /// "Internet-Box 4" for "IB4-00", "Internet-Box 5 Pro" for "IB5-P-00"; anything else as the router names it; nil
+    /// for no model.
     public static func display(_ modelName: String?) -> String? {
         guard let modelName, !modelName.isEmpty else { return nil }
         guard let generation = generation(of: modelName) else { return modelName }
-        return "Internet-Box \(generation)"
+        let isPro = modelName.uppercased().split(separator: "-").dropFirst().first == "P"
+        return "Internet-Box \(generation)" + (isPro ? " Pro" : "")
     }
 
     /// The number in "IB<n>-…", e.g. 4 for "IB4-00".
