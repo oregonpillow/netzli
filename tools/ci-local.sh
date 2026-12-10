@@ -1,16 +1,24 @@
 #!/bin/zsh
-# Runs what CI runs (.github/workflows/ci.yml), both jobs, on this Mac rather than on GitHub's macOS runner, whose
-# minutes cost (02 › CI). It tests a clean copy of a commit, as CI does, so a file that isn't committed fails here too.
+# Runs what CI runs (.github/workflows/ci.yml), both jobs, on this Mac rather than on GitHub's macOS runner, which is
+# too small for the app's UI tests (02 › CI). It tests a clean copy of a commit, as CI does, so a file that isn't
+# committed fails here too.
 #
-#   tools/ci-local.sh              the current commit
-#   tools/ci-local.sh <commit>     another one, e.g. a branch
+#   tools/ci-local.sh                     the current commit
+#   tools/ci-local.sh <commit>            another one, e.g. a branch
+#   tools/ci-local.sh --new-simulator     on a new simulator, deleted after, rather than the one in use: no files,
+#                                         settings or permissions from earlier runs, e.g. before a release (02 › Release)
 #
 # Needs the Xcode and the simulator that ci.yml names (it reads them from there), XcodeGen, uv and jq. Like CI, it runs
-# without the router or any secret: it unsets the IB_ variables. It takes about half an hour. The summary at the end
+# without the router or any secret: it unsets the IB_ variables. It takes about 40 minutes. The summary at the end
 # goes into the pull request; the logs, and the test results if the app's tests fail, are kept only if a step fails.
 set -euo pipefail
 repo=${0:A:h:h}
 cd "$repo"
+new_simulator=0
+if [[ ${1:-} == --new-simulator ]]; then
+    new_simulator=1
+    shift
+fi
 
 for tool in git xcodebuild xcodegen uv jq; do
     if ! command -v $tool >/dev/null; then
@@ -43,7 +51,13 @@ work=$(mktemp -d "${${TMPDIR:-/tmp}%/}/netzli-ci.XXXXXX")
 logs=$work/logs
 mkdir "$logs"
 failed=0
+simulator=${${destination#platform=iOS Simulator,name=}/,OS=/ with iOS }
+new_udid=
 cleanup() {
+    if [[ -n $new_udid ]]; then
+        xcrun simctl shutdown "$new_udid" 2>/dev/null || true
+        xcrun simctl delete "$new_udid"
+    fi
     if (( failed )); then
         print "The logs are in $logs. Delete $work when you're done with them."
     else
@@ -52,6 +66,14 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'failed=1; exit 130' INT TERM
+
+if (( new_simulator )); then
+    device=${${destination#*name=}%%,*}
+    os=${destination##*OS=}
+    new_udid=$(xcrun simctl create "Netzli CI" "$device" "com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}")
+    destination="platform=iOS Simulator,id=$new_udid"
+    simulator+=" (a new one)"
+fi
 
 summary=()
 job_failed=0
@@ -147,7 +169,6 @@ if [[ -d build/Netzli.xcresult ]]; then
     if (( failed )); then mv build/Netzli.xcresult "$logs/"; fi
 fi
 
-simulator=${${destination#platform=iOS Simulator,name=}/,OS=/ with iOS }
 print
 print "CI on this Mac: $(git -C "$repo" rev-parse --short "$commit"), Xcode $xcode_version" \
     "($(xcodebuild -version | sed -n 's/^Build version //p')), $simulator"
