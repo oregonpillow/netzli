@@ -505,10 +505,9 @@ extension E2ETests {
             try await Router.with(target) { router in
                 let before = try await router.wifiSettings()
                 var seen: [String] = []
-                for band in [WiFiBand.twoPointFourGHz, .fiveGHz] {
-                    let id = try await router.radioID(band)
+                for (band, name) in try await router.radioNames() {
                     let started = router.now
-                    let answer = try await router.box.wifi.scan(id: id).body
+                    let answer = try await router.box.wifi.scan(name).body
                     let seconds = Int(router.now.timeIntervalSince(started).rounded())
                     #expect(answer.arrayValue != nil, "The \(band.rawValue) scan isn't a list")
                     let networks = NeighbourNetwork.list(in: answer)
@@ -695,6 +694,11 @@ extension E2ETests {
                     let asked = router.now
                     try await wifi.setGuestEnabled(true, hours: 1)
                     #expect(try await isOn())
+                    // An Internet Box 5 Pro switches a moment after answering: a change sent before may be undone by it.
+                    let up = try await router.waitFor(timeout: 30, every: .seconds(1)) {
+                        try await router.accessPointsUp(guest: true).contains(true)
+                    }
+                    #expect(up, "The guest Wi-Fi's access points didn't come up")
                     let set = try await timer()
                     #expect((3540...3600).contains(GuestNetwork.secondsLeft(in: set)), "The timer isn't set to 1 hour")
                     let guest = try await wifi.guest().body
@@ -712,6 +716,9 @@ extension E2ETests {
                     try await wifi.setGuestEnabled(false)
                     let off = try await isOn() == false
                     #expect(off, "Turned off while its timer runs, it stays on")
+                    _ = try await router.waitFor(timeout: 30, every: .seconds(1)) {
+                        try await !router.accessPointsUp(guest: true).contains(true)
+                    }
                     let afterOff = try await timer()
                     try await router.wait(.seconds(5))
                     let afterOffLater = try await timer()
@@ -724,17 +731,29 @@ extension E2ETests {
                     if try await wifi.guestSecondsLeft() > 0 {
                         _ = try await router.box.connection.call(
                             .sysbus("NMC/WlanTimer:setActivationTimer", ["InterfaceName": "guest", "Timeout": 0]))
+                        try await router.wait(.seconds(2))
                         let on = try await isOn()
                         seen.append("setting the timer to 0, it's \(on ? "on" : "off")")
                     }
                     if try await isOn() {
+                        // Not while it's still switching on.
+                        _ = try await router.waitFor(timeout: 30, every: .seconds(1)) {
+                            try await router.accessPointsUp(guest: true).contains(true)
+                        }
                         try await wifi.setGuestEnabled(false)
                     }
                     if target == .router {
                         print("08 › H25, the guest Wi-Fi's timer: \(seen.joined(separator: "; ")).")
                     }
                 }
+                let down = try await router.waitFor(timeout: 30, every: .seconds(1)) {
+                    try await !router.accessPointsUp(guest: true).contains(true)
+                }
+                #expect(down, "The guest Wi-Fi's access points stayed up")
+                // And it stays off.
+                try await router.wait(.seconds(5))
                 #expect(try await isOn() == false)
+                #expect(try await !router.accessPointsUp(guest: true).contains(true))
                 #expect(try await wifi.guestSecondsLeft() == 0)
             }
         }
@@ -758,6 +777,12 @@ extension E2ETests {
                 try await run {
                     try await wifi.setEnabled(false)
                     #expect(try await isOn() == false)
+                    // An Internet Box 5 Pro turns Wi-Fi off a few seconds after answering: turning it on before may
+                    // leave it off.
+                    let down = try await router.waitFor(timeout: 30, every: .seconds(1)) {
+                        try await !router.accessPointsUp().contains(true)
+                    }
+                    #expect(down, "The access points stayed up")
                     // The router would turn all of Wi-Fi back on with the guest Wi-Fi.
                     let refused = await routerError { try await wifi.setGuestEnabled(true) }
                     #expect(refused?.kind == "invalidInput")
@@ -765,10 +790,14 @@ extension E2ETests {
                     #expect(try await isOn() == false)
                 } finally: {
                     try await wifi.setEnabled(true)
+                    _ = try await router.waitFor(timeout: 90, every: .seconds(2)) {
+                        try await router.accessPointsUp().contains(true)
+                    }
                     if guestWasOn {
                         try await wifi.setGuestEnabled(true)
                     }
                 }
+                #expect(try await router.accessPointsUp().contains(true))
                 #expect(try await isOn())
                 #expect(try await guestIsOn() == guestWasOn)
             }
@@ -786,15 +815,54 @@ extension E2ETests {
                 let bandsShareSettings = try await wifi.status().body["ConfigurationMode"]?.isTruthy == true
                 // When the bands share their settings, one change, without a band, sets them all.
                 let written: [(AccessPoint, WiFiBand?)] =
-                    bandsShareSettings
-                    ? main.prefix(1).map { ($0, nil) }
-                    : main.filter { $0.band == .twoPointFourGHz || $0.band == .fiveGHz }.map { ($0, $0.band) }
+                    bandsShareSettings ? main.prefix(1).map { ($0, nil) } : main.map { ($0, $0.band) }
                 try #require(!written.isEmpty, "No Wi-Fi network to write back")
+                let up = try await router.upAccessPoints()
                 for (accessPoint, band) in written {
                     try await wifi.setNetwork(
                         ssid: accessPoint.ssid, visible: accessPoint.settings["SSIDAdvertisementEnabled"]?.boolValue,
                         band: band)
+                    #expect(try await router.wifiRestarted(up))
                 }
+                let kept = try await router.wifiSettings() == before
+                #expect(kept, "The Wi-Fi's settings changed")
+            }
+        }
+
+        @Test(
+            "A band's network hidden and shown again; the other bands' stay as they are",
+            arguments: Target.disruptive, WiFiBand.allCases)
+        func hideOneBand(_ target: Target, _ band: WiFiBand) async throws {
+            try await Router.with(target) { router in
+                let wifi = router.box.wifi
+                guard try await router.isWired() else {
+                    try router.skip("This Mac isn't wired to the router, so it would lose its connection")
+                }
+                if try await wifi.status().body["ConfigurationMode"]?.isTruthy == true {
+                    try router.skip("The Wi-Fi bands share their settings")
+                }
+                guard let accessPoint = try await wifi.accessPoints().first(where: { !$0.isGuest && $0.band == band })
+                else {
+                    try router.skip("This router has no \(band.rawValue) Wi-Fi")
+                }
+                guard accessPoint.settings["SSIDAdvertisementEnabled"]?.isTruthy == true else {
+                    try router.skip("The \(band.rawValue) network is hidden: not touching it")
+                }
+                func others(_ settings: JSONValue) -> [String: JSONValue] {
+                    (settings["accessPoints"]?.objectValue ?? [:]).filter { $0.key != accessPoint.name }
+                }
+                let before = try await router.wifiSettings()
+                let up = try await router.upAccessPoints()
+                try await run {
+                    try await wifi.setNetwork(visible: false, band: band)
+                    #expect(try await router.wifiRestarted(up))
+                    let hidden = try await router.wifiSettings()
+                    #expect(hidden["accessPoints"]?[accessPoint.name]?[1] == false)
+                    #expect(others(hidden) == others(before), "Another band's network changed")
+                } finally: {
+                    try await wifi.setNetwork(visible: true, band: band)
+                }
+                #expect(try await router.wifiRestarted(up))
                 let kept = try await router.wifiSettings() == before
                 #expect(kept, "The Wi-Fi's settings changed")
             }
@@ -819,14 +887,14 @@ extension E2ETests {
 
         @Test(
             "A band's channel and width written back (08 › H27)",
-            arguments: Target.disruptive, [WiFiBand.twoPointFourGHz, .fiveGHz])
+            arguments: Target.disruptive, WiFiBand.allCases)
         func channelWrittenBack(_ target: Target, _ band: WiFiBand) async throws {
             try await Router.with(target) { router in
                 guard try await router.isWired() else {
                     try router.skip("This Mac isn't wired to the router, so it could lose its connection")
                 }
-                let id = try await router.radioID(band)
-                let before = try await router.radio(id: id)
+                let name = try await router.radioName(band)
+                let before = try await router.radio(name)
                 let channel: WiFiChannel =
                     before.isAutoChannel == true ? .automatic : .number(Int(try #require(before.channel)))
                 // A width the web UI doesn't offer stays as it is. (test_e2e.py: test_set_channel_reverts)
@@ -835,14 +903,14 @@ extension E2ETests {
                 }
                 let asked = router.now
                 try await router.box.wifi.setChannel(band: band, channel: channel, width: width)
-                let after = try await router.radio(id: id)
+                let after = try await router.radio(name)
                 #expect(after.isAutoChannel == before.isAutoChannel)
                 #expect(after.channelWidthSetting == before.channelWidthSetting)
                 if before.isAutoChannel != true {
                     #expect(after.channel == before.channel)
                 }
                 // The router may look for a channel again, or listen for radar on 5 GHz.
-                let seen = try await router.watch(radio: id, from: asked, for: 90)
+                let seen = try await router.watch(radio: name, from: asked, for: 90)
                 if target == .router {
                     print(
                         """
@@ -855,12 +923,12 @@ extension E2ETests {
 
         @Test(
             "Finding a better channel: refused while the channel is set by hand, otherwise the router looks (08 › H27)",
-            arguments: Target.disruptive, [WiFiBand.twoPointFourGHz, .fiveGHz])
+            arguments: Target.disruptive, WiFiBand.allCases)
         func searchChannel(_ target: Target, _ band: WiFiBand) async throws {
             try await Router.with(target) { router in
                 let wifi = router.box.wifi
-                let id = try await router.radioID(band)
-                let before = try await router.radio(id: id)
+                let name = try await router.radioName(band)
+                let before = try await router.radio(name)
                 guard before.isAutoChannel == true else {
                     // Refused before anything is sent.
                     let refused = await routerError { try await wifi.searchChannel(band: band) }
@@ -873,8 +941,8 @@ extension E2ETests {
                 }
                 let asked = router.now
                 try await wifi.searchChannel(band: band)
-                let seen = try await router.watch(radio: id, from: asked, for: 120)
-                #expect(try await router.radio(id: id).isAutoChannel == true)
+                let seen = try await router.watch(radio: name, from: asked, for: 120)
+                #expect(try await router.radio(name).isAutoChannel == true)
                 if target == .router {
                     print(
                         """
@@ -1473,29 +1541,56 @@ struct Router: Sendable {
         return ["accessPoints": .object(accessPoints), "entries": .object(entries)]
     }
 
-    /// The number of the main Wi-Fi's radio on a band, for `wifi.radio(id:)` and `wifi.scan(id:)`. It skips the test
-    /// on a router without the band.
-    func radioID(_ band: WiFiBand) async throws -> Int {
-        let accessPoint = try await box.wifi.accessPoints().first { !$0.isGuest && $0.band == band }
-        guard let id = accessPoint?.radio.flatMap(InternetBox.WiFi.radioID(radio:)) else {
-            try skip("This router has no \(band.rawValue) Wi-Fi")
-        }
-        return id
+    /// Whether each access point of the Wi-Fi, or of the guest Wi-Fi, is up: switching takes a few seconds.
+    /// (test_e2e.py: _access_points_up)
+    func accessPointsUp(guest: Bool = false) async throws -> [Bool] {
+        try await box.wifi.accessPoints().filter { $0.isGuest == guest }.map { $0.settings["VAPStatus"] == "Up" }
     }
 
-    func radio(id: Int) async throws -> RadioStatus {
-        RadioStatus(json: try await box.wifi.radio(id: id).body)
+    /// The Wi-Fi's access points that are up, by name. (test_e2e.py: _up_access_points)
+    func upAccessPoints() async throws -> Set<String> {
+        let accessPoints = try await box.wifi.accessPoints()
+        return Set(accessPoints.filter { !$0.isGuest && $0.settings["VAPStatus"] == "Up" }.map(\.name))
+    }
+
+    /// Waits for the access points in `up` to restart after a change, if they do: an Internet Box 5 Pro restarts them a
+    /// few seconds after it answered, and another change sent meanwhile could race it. False if they don't come back
+    /// up. (test_e2e.py: _wifi_restarted)
+    func wifiRestarted(_ up: Set<String>) async throws -> Bool {
+        _ = try await waitFor(timeout: 15, every: .seconds(1)) { !up.isSubset(of: try await upAccessPoints()) }
+        return try await waitFor(timeout: 60, every: .seconds(2)) { up.isSubset(of: try await upAccessPoints()) }
+    }
+
+    /// The name of the main Wi-Fi's radio on a band, e.g. "wifi0_bcm" or "rad6g0", for `wifi.radio(_:)` and
+    /// `wifi.scan(_:)`. It skips the test on a router without the band.
+    func radioName(_ band: WiFiBand) async throws -> String {
+        guard let name = try await radioNames().first(where: { $0.band == band })?.name else {
+            try skip("This router has no \(band.rawValue) Wi-Fi")
+        }
+        return name
+    }
+
+    /// The main Wi-Fi's radios, by band, e.g. 2.4, 5 and 6 GHz on an Internet Box 5 Pro.
+    func radioNames() async throws -> [(band: WiFiBand, name: String)] {
+        let accessPoints = try await box.wifi.accessPoints().filter { !$0.isGuest }
+        return WiFiBand.allCases.compactMap { band in
+            accessPoints.first { $0.band == band }?.radio.map { (band, $0) }
+        }
+    }
+
+    func radio(_ name: String) async throws -> RadioStatus {
+        RadioStatus(json: try await box.wifi.radio(name).body)
     }
 
     /// What a radio shows until `seconds` after `start`, read every 2 s: each new state, with the seconds since `start`
     /// (08 › H27).
-    func watch(radio id: Int, from start: Date, for seconds: TimeInterval) async throws -> [String] {
+    func watch(radio name: String, from start: Date, for seconds: TimeInterval) async throws -> [String] {
         var seen: [String] = []
         var last: String?
         while true {
             let state: String
             do {
-                state = Self.describe(try await radio(id: id))
+                state = Self.describe(try await radio(name))
             } catch {
                 state = "the read failed: \(note(error))"
             }

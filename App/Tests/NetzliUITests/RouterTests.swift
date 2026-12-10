@@ -60,7 +60,8 @@ final class RouterTests: XCTestCase {
         expect("Internet is working", in: app, timeout: 30)
         expect("Internet now", in: app, timeout: 30)
         expect("connected ·", in: app, timeout: 30, scrolling: true)
-        expect("Internet-Box 4", in: app, scrolling: true)
+        // The router's model, e.g. "Internet-Box 5 Pro".
+        expect("Internet-Box", in: app, scrolling: true)
         expectNoProblems(in: app)
 
         // Live: the internet's speed with history within 2 s (01 › Live, *Acceptance*), then every part.
@@ -75,7 +76,8 @@ final class RouterTests: XCTestCase {
         let wired = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wired,'")).firstMatch
         XCTAssertTrue(wired.waitForExistence(timeout: 10))
         wired.tap()
-        expect("ETH4", in: app)
+        // The ports, e.g. "ETH4".
+        expect("ETH", in: app)
         expectNoProblems(in: app)
         app.goBack()
         expect("Top devices", in: app, scrolling: true)
@@ -88,7 +90,8 @@ final class RouterTests: XCTestCase {
 
         app.showTab("Wi-Fi")
         expect("Home network", in: app, timeout: 30)
-        expect("Guest network", in: app)
+        // After a card for each band, e.g. three with 6 GHz.
+        expect("Guest network", in: app, scrolling: true)
         expectNoProblems(in: app)
 
         app.showTab("More")
