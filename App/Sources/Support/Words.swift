@@ -36,6 +36,17 @@ enum Words {
         }
     }
 
+    /// A network card's bands, one a line: "5 GHz, channel 36", or "6 GHz, off" while its access point is down, e.g.
+    /// while that band or the Wi-Fi is off (01 › Wi-Fi).
+    static func bands(_ card: [WiFiNetwork]) -> String {
+        card.map { network in
+            let band = network.band.map(band) ?? String(localized: "Wi-Fi")
+            guard network.isUp else { return String(localized: "\(band), off") }
+            guard let channel = network.channel, channel > 0 else { return band }
+            return String(localized: "\(band), channel \(channel)")
+        }.joined(separator: "\n")
+    }
+
     /// "Wi-Fi 6" for "ax"; the standard's name for older ones, e.g. "802.11g".
     static func wifiStandard(_ device: DeviceSummary) -> String? {
         if let generation = device.wifiGeneration { return String(localized: "Wi-Fi \(generation)") }

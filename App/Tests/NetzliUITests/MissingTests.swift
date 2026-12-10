@@ -42,7 +42,7 @@ final class MissingTests: XCTestCase {
         XCTAssertFalse(app.element(containing: "Couldn't").exists)
     }
 
-    /// Empty lists say what's normal, and offer the next step.
+    /// Empty lists say what's normal, and offer the next step; without a DynDNS host name, *Add a VPN device* warns.
     @MainActor
     func testEmptyLists() {
         let blocking = XCUIApplication.netzli(
@@ -55,10 +55,16 @@ final class MissingTests: XCTestCase {
             "in the toolbar, and under the text")
 
         let remoteAccess = XCUIApplication.netzli(
-            "-reset", "-demo", "-open", "remoteAccess", "-demoEmpty", "Client:_get")
+            "-reset", "-demo", "-open", "remoteAccess", "-demoEmpty", "Client:_get", "-demoEmpty", "DynDNS:getHosts")
         remoteAccess.launch()
         expect("No VPN devices yet.", in: remoteAccess)
-        XCTAssertTrue(remoteAccess.buttons["addVPNDevice"].exists)
+        let add = remoteAccess.buttons["addVPNDevice"]
+        XCTAssertTrue(add.exists)
+        XCTAssertFalse(remoteAccess.element(containing: "Host names").exists)
+        // Without a DynDNS host name, adding a VPN device says to set one up first.
+        add.tap()
+        expect("Set up DynDNS first, unless you have a fixed IP address.", in: remoteAccess)
+        XCTAssertTrue(remoteAccess.element("setUpDynDNS").exists)
 
         let devices = XCUIApplication.netzli("-reset", "-demo", "-tab", "devices", "-demoEmpty", "Devices:get")
         devices.launch()

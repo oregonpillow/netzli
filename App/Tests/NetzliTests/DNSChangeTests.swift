@@ -39,6 +39,19 @@ struct DNSChangeTests {
         #expect(ipv6.problem == "“1.1.1.1” isn't an IPv6 address, such as 2606:4700:4700::1111.")
     }
 
+    @Test("A public service fills in both fields with servers the router takes as they are")
+    func publicServices() {
+        #expect(PublicDNSService.all.filter { $0.ipv6.isEmpty }.map(\.name).allSatisfy { $0.hasPrefix("Swisscom") })
+        for version in [InternetBox.DNS.Version.ipv4, .ipv6] {
+            for service in PublicDNSService.all where !service.servers(version).isEmpty {
+                var draft = DNSServersDraft(version: version, servers: ["192.168.0.53"])
+                draft.use(service)
+                #expect(draft.servers == service.servers(version), "\(service.name), \(version)")
+                #expect(draft.servers?.count == 2)
+            }
+        }
+    }
+
     @Test("Saving doesn't ask, and Network shows the servers read back")
     func save() async throws {
         let home = try await ChangeTests.Household()

@@ -162,7 +162,7 @@ private struct NetworkRows: View {
             password: first?.password, isOpen: first.map { SharedNetwork(card: [$0])?.isOpen ?? false } ?? false)
         if !card.isEmpty {
             LabeledContent("Bands") {
-                Text(bands)
+                Text(Words.bands(card))
                     .multilineTextAlignment(.trailing)
             }
             let devices = card.compactMap(\.connectedDevices).reduce(0, +)
@@ -185,14 +185,6 @@ private struct NetworkRows: View {
             .disabled(phase != nil || isOffline || !target.knowsPassword)
             .accessibilityIdentifier(target.isGuest ? "editGuestNetwork" : "editNetwork")
         }
-    }
-
-    private var bands: String {
-        card.map { network in
-            let band = network.band.map(Words.band) ?? String(localized: "Wi-Fi")
-            guard let channel = network.channel, channel > 0 else { return band }
-            return String(localized: "\(band), channel \(channel)")
-        }.joined(separator: "\n")
     }
 }
 

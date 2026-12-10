@@ -684,6 +684,28 @@
         }
       }
     },
+    "%@, off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, aus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, désactivé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, off"
+          }
+        }
+      }
+    },
     "%lld MHz" : {
       "localizations" : {
         "de" : {
@@ -11620,6 +11642,28 @@
         }
       }
     },
+    "Public DNS services" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffentliche DNS-Dienste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Services DNS publics"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servizi DNS pubblici"
+          }
+        }
+      }
+    },
     "Public IP address" : {
       "localizations" : {
         "de" : {
@@ -12856,6 +12900,28 @@
         }
       }
     },
+    "Serial number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seriennummer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numéro de série"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di serie"
+          }
+        }
+      }
+    },
     "Servers" : {
       "localizations" : {
         "de" : {
@@ -12918,6 +12984,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imposta una programmazione"
+          }
+        }
+      }
+    },
+    "Set up DynDNS first, unless you have a fixed IP address." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte zuerst DynDNS ein, ausser du hast eine feste IP-Adresse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurez d’abord DynDNS, sauf si vous avez une adresse IP fixe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura prima DynDNS, a meno che tu non abbia un indirizzo IP fisso."
+          }
+        }
+      }
+    },
+    "Set up DynDNS in My Swisscom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DynDNS in My Swisscom einrichten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer DynDNS dans My Swisscom"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura DynDNS in My Swisscom"
           }
         }
       }
@@ -14072,6 +14182,50 @@
         }
       }
     },
+    "Swisscom with Internet-Guard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swisscom mit Internet-Guard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swisscom avec Internet-Guard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swisscom con Internet-Guard"
+          }
+        }
+      }
+    },
+    "Swisscom without Internet-Guard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swisscom ohne Internet-Guard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swisscom sans Internet-Guard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swisscom senza Internet-Guard"
+          }
+        }
+      }
+    },
     "TCP and UDP" : {
       "localizations" : {
         "de" : {
@@ -14888,6 +15042,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il router"
+          }
+        }
+      }
+    },
+    "The router (default)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router (Standard)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur (par défaut)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router (predefinito)"
           }
         }
       }
@@ -18142,24 +18318,24 @@
         }
       }
     },
-    "Your public IP address can change. The device then can't connect until you add it again." : {
+    "Your public IP address can change. The device then can't connect until you add it again. A DynDNS host name follows your public IP address, and Netzli offers it here." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine öffentliche IP-Adresse kann sich ändern. Das Gerät kann sich dann erst wieder verbinden, wenn du es neu hinzufügst."
+            "value" : "Deine öffentliche IP-Adresse kann sich ändern. Das Gerät kann sich dann erst wieder verbinden, wenn du es neu hinzufügst. Ein DynDNS-Hostname zeigt immer auf deine öffentliche IP-Adresse, und Netzli bietet ihn hier an."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre adresse IP publique peut changer. L’appareil ne pourra alors plus se connecter tant que vous ne l’aurez pas ajouté à nouveau."
+            "value" : "Votre adresse IP publique peut changer. L’appareil ne pourra alors plus se connecter tant que vous ne l’aurez pas ajouté à nouveau. Un nom d’hôte DynDNS suit votre adresse IP publique, et Netzli le propose ici."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo indirizzo IP pubblico può cambiare. In quel caso il dispositivo non può connettersi finché non lo aggiungi di nuovo."
+            "value" : "Il tuo indirizzo IP pubblico può cambiare. In quel caso il dispositivo non può connettersi finché non lo aggiungi di nuovo. Un nome host DynDNS segue il tuo indirizzo IP pubblico, e Netzli lo propone qui."
           }
         }
       }
