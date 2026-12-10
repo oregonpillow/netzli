@@ -40,6 +40,8 @@ final class RouterTests: XCTestCase {
             XCTAssertTrue(found.waitForExistence(timeout: 10), "no Internet-Box at the given address")
         }
         XCTAssertTrue(found.label.hasPrefix("Internet-Box"), found.label)
+        // e.g. "Internet-Box 5 Pro found at internetbox.swisscom.ch"
+        let model = found.label.components(separatedBy: " found at ").first
         app.buttons["Continue"].tap()
 
         // The password is filled in. One try: if the router refuses, the test stops.
@@ -53,7 +55,8 @@ final class RouterTests: XCTestCase {
             XCTFail(refused ? "The router didn't accept the password." : "The password check didn't finish.")
             return
         }
-        XCTAssertEqual(name.value as? String, "Home")
+        // A new router is named after its model.
+        XCTAssertEqual(name.value as? String, model)
         app.buttons["finishOnboarding"].tap()
 
         // Home, then every tab: each shows the router's data, without problems.
