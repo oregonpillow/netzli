@@ -17,7 +17,10 @@ struct RemoteAccessView: View {
                         VPNPortClash()
                     }
                 } footer: {
-                    Text("Use your home network from anywhere, and reach your devices at home.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Use your home network from anywhere, and reach your devices at home.")
+                        LearnMoreButton(.vpn)
+                    }
                 }
             }
             if !more.vpnClients.isHidden {

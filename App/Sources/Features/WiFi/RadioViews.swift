@@ -32,7 +32,10 @@ struct RadioSections: View {
                     SteeringSwitch()
                 }
             } footer: {
-                Text("Moves devices between 2.4 and 5 GHz, to the band that suits them best.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Moves devices between 2.4 and 5 GHz, to the band that suits them best.")
+                    LearnMoreButton(.bandSteering)
+                }
             }
         }
     }
@@ -47,7 +50,11 @@ private struct RadioRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Wi-Fi \(Words.band(band))")
-            if let radio {
+            if radio?.isEnabled == false {
+                Text("Off")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else if let radio {
                 Text(Words.radio(radio))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -101,8 +108,9 @@ struct SteeringSwitch: View {
     }
 }
 
-/// (A) A band's radio (01 › Wi-Fi): its channel and width, which *Change channel* sets; *Find a better channel now*
-/// while the router chooses the channel; and how busy the channel is, from Live while the screen is on show.
+/// (A) A band's radio (01 › Wi-Fi): the band on or off; its channel and width, which *Change channel* sets; *Find a
+/// better channel now* while the router chooses the channel; and how busy the channel is, from Live while the screen
+/// is on show.
 struct RadioView: View {
     let band: WiFiBand
     @Environment(RouterStore.self) private var router
@@ -117,6 +125,16 @@ struct RadioView: View {
         let radio = name.flatMap { wifi.radios.value?[$0] ?? live.snapshot.radios[$0] }
         List {
             if name != nil {
+                Section {
+                    BandSwitch(band: band, radio: radio)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(
+                            "Turning it off moves its devices to another band. Those that can't move lose their connection, on the guest network too."
+                        )
+                        LearnMoreButton(.bands)
+                    }
+                }
                 settings(radio)
                 if let radio {
                     now(radio)
@@ -192,6 +210,7 @@ struct RadioView: View {
                     }
                     .disabled(
                         editPhase != nil || searchPhase != nil || isOffline || radio?.isSearchingChannel == true
+                            || radio?.isEnabled == false
                     )
                     .accessibilityIdentifier("searchChannel")
                 }
@@ -253,6 +272,26 @@ struct RadioView: View {
         "wifi.search_channel:\(band.rawValue)"
     }
 
+    static func bandKey(_ band: WiFiBand) -> String {
+        "wifi.set_band_enabled:\(band.rawValue)"
+    }
+
+    /// `wifi.set_band_enabled`: off asks first, as devices on the band, the guest Wi-Fi's too, move to another band or
+    /// lose their connection. A band takes about 20 seconds to come back on: the switch stays busy until the radio
+    /// shows it, as it does while the radio goes down.
+    static func turn(_ band: WiFiBand, on: Bool) -> Change<RouterAnswer> {
+        var change = Change(
+            "wifi.set_band_enabled", arguments: ["band": .string(band.rawValue), "enable": .bool(on)],
+            key: bandKey(band), details: [ChangeDetail(label: String(localized: "Band"), value: Words.band(band))],
+            cutsOff: on ? .nothing : .radio(band)
+        ) { try await $0.wifi.setBandEnabled(band, on) }
+        change.shows = { router in
+            guard let radio = router.wifi.radio(for: band) else { return true }
+            return radio.isEnabled == on && (radio.status == "Up") == on
+        }
+        return change
+    }
+
     /// `wifi.search_channel`: it asks first, as devices on the band lose their connection for a moment if the router
     /// moves to another channel.
     static func search(_ band: WiFiBand) -> Change<RouterAnswer> {
@@ -260,6 +299,36 @@ struct RadioView: View {
             "wifi.search_channel", arguments: ["band": .string(band.rawValue)], key: searchKey(band),
             cutsOff: .radio(band)
         ) { try await $0.wifi.searchChannel(band: band) }
+    }
+}
+
+/// (A) A band on or off (01 › Wi-Fi), like each band's switch on the router's web page, on the band's own screen
+/// (owner). Off asks first, with the *This iPhone* warning when it's on the band.
+private struct BandSwitch: View {
+    let band: WiFiBand
+    let radio: RadioStatus?
+    @Environment(ChangeCoordinator.self) private var changes
+    @Environment(\.isOffline) private var isOffline
+    /// Where it was switched to, until the router's answer is read back.
+    @State private var asked: Bool?
+
+    var body: some View {
+        let phase = changes.phase(of: RadioView.bandKey(band))
+        Toggle(
+            isOn: Binding {
+                asked ?? radio?.isEnabled ?? true
+            } set: { on in
+                asked = on
+                Task {
+                    await changes.perform(RadioView.turn(band, on: on))
+                    asked = nil
+                }
+            }
+        ) {
+            ChangeLabel(verbatim: String(localized: "Wi-Fi \(Words.band(band))"), phase: phase)
+        }
+        .disabled(phase != nil || isOffline || radio?.isEnabled == nil)
+        .accessibilityIdentifier("bandSwitch")
     }
 }
 

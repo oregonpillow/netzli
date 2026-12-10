@@ -275,7 +275,10 @@ private struct GuestSection: View {
             } header: {
                 Text("Guest network")
             } footer: {
-                Text("For visitors: they get the internet, but not your devices at home.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("For visitors: they get the internet, but not your devices at home.")
+                    LearnMoreButton(.guestNetwork)
+                }
             }
         }
     }

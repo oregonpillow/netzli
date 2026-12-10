@@ -329,6 +329,18 @@ extension FunctionCatalog {
             readBack: .init("Read back: `wifi.radio(id)` of the band's radio.", functions: ["wifi.radio"])
         ),
         CatalogFunction(
+            name: "wifi.set_band_enabled",
+            parameters: [.init("band", "Literal['2.4GHz', '5GHz', '6GHz']"), .init("enable", "bool")],
+            action: .disruptive,
+            secretResult: false,
+            requiresPassword: true,
+            tier: .advanced,
+            screen: "Wi-Fi > Radio",
+            question: "Turn off this Wi-Fi band? Its devices move to another band, or lose their connection if they can't.",
+            askWhen: .whenArgument("enable", is: false),
+            readBack: .init("Read back: `wifi.radio(id)` of the band's radio, and `wifi.summary`, whose networks show whether they're up.", functions: ["wifi.radio", "wifi.summary"])
+        ),
+        CatalogFunction(
             name: "wifi.set_channel",
             parameters: [.init("band", "Literal['2.4GHz', '5GHz', '6GHz']"), .init("channel", "int | Literal['auto']"), .init("bandwidth", "str | None", default: .null)],
             action: .disruptive,

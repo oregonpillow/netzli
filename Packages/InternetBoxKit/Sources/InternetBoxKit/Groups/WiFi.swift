@@ -550,6 +550,30 @@ extension InternetBox {
             return try await connection.call(.sysbus("NeMo/Intf/\(radio.name):startAutoChannelSelection"))
         }
 
+        /// Turns one band's Wi-Fi on or off, like each band's switch in the web UI's Wi-Fi settings.
+        ///
+        /// Devices on the band move to another band, or lose their connection if they can't. The guest Wi-Fi uses the
+        /// same radios, so it stops on that band too. Turning Wi-Fi as a whole off and on (`setEnabled(_:)`) keeps each
+        /// band's setting. `summary()` shows which bands are up: a band takes about 20 seconds to come back on.
+        ///
+        /// Seen on an Internet Box 5 Pro (firmware 15.21.34): a band that's off turns off Wi-Fi 7 multi-link (MLO) for
+        /// the others too (`MLDStatus` "BSSDisabled" in `mibs("lan")`). With 6 GHz off, after the router restarted,
+        /// 5 GHz showed as up but no device could join it until Wi-Fi was turned off and on again with `setEnabled(_:)`.
+        /// With all bands on, it restarted normally.
+        ///
+        /// - Parameters:
+        ///   - band: 2.4 or 5 GHz, or 6 GHz on a router that has it, e.g. an Internet Box 5 Pro.
+        ///   - enable: true to turn the band on, false to turn it off.
+        ///
+        /// Throws `invalidInput` if the router has no such band, or doesn't accept the change.
+        /// (wifi.py: set_band_enabled)
+        @discardableResult
+        public func setBandEnabled(_ band: WiFiBand, _ enable: Bool) async throws -> RouterAnswer {
+            let radio = try await self.radio(band: band)
+            return try await setWLANMIBs(
+                radio.accessPoint, ["wlanradio": .object([radio.name: .object(["PersistentEnable": .bool(enable)])])])
+        }
+
         /// Turns band steering on or off, like the WLAN steering switch in the web UI.
         ///
         /// With band steering on, the router moves wireless devices to the band, or WLAN-Box, that suits them best,

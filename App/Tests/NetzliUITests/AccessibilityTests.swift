@@ -45,6 +45,7 @@ final class AccessibilityTests: XCTestCase {
         Sheet(launch: ["-open", "security"], opener: "identifier == 'dmzDevice'", title: "Exposed device"),
         Sheet(launch: ["-open", "network"], opener: "identifier == 'dns-ipv4'", title: "DNS servers for IPv4"),
         Sheet(launch: ["-open", "blocking"], opener: "identifier == 'addBlockedDevice'", title: "Add a device"),
+        Sheet(launch: ["-tab", "wifi"], opener: "identifier == 'learnMore-guestNetwork'", title: "Guest network"),
     ]
 
     /// The screens and sheets whose layout changes at the accessibility text sizes: rows with a speed, the banner,

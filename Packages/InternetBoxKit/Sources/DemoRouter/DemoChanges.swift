@@ -565,7 +565,7 @@ extension DemoRouter {
         }
         guard found else { throw Self.notFound("set") }
         if enable {
-            setAccessPoints(accessPoints("lan"), up: true)
+            setAccessPoints(accessPoints("lan").filter(radioIsOn), up: true)
         } else {
             setAccessPoints(accessPoints("lan").union(accessPoints("guest")), up: false)
             editAnswers(to: Self.guestStatus) { answer in
@@ -588,7 +588,7 @@ extension DemoRouter {
         if enable, !wifiOn {
             _ = try setWiFi(["Enable": true])
         }
-        setAccessPoints(accessPoints("guest").subtracting(accessPoints("lan")), up: enable)
+        setAccessPoints(accessPoints("guest").subtracting(accessPoints("lan")).filter(radioIsOn), up: enable)
         return ["status": true]
     }
 
@@ -623,8 +623,44 @@ extension DemoRouter {
         }
         for (radio, settings) in mibs["wlanradio"]?.objectValue ?? [:] {
             setRadio(radio, settings)
+            if let enable = settings["PersistentEnable"]?.boolValue { setRadio(radio, on: enable) }
         }
         return ["status": .null]
+    }
+
+    /// Turns a band's radio on or off (wifi.py: set_band_enabled): its access points, the guest Wi-Fi's too, go down,
+    /// and come up again while Wi-Fi, and the guest Wi-Fi for its own, is on. The router takes about 20 seconds to
+    /// bring a band up; the demo does it at once.
+    func setRadio(_ name: String, on: Bool) {
+        let status: JSONValue = on ? "Up" : "Down"
+        let state: [String: JSONValue] = ["Enable": .bool(on), "Status": .bool(on), "RadioStatus": status]
+        editAnswers(to: .sysbus("NeMo/Intf/\(name):get")) { answer in
+            answer.setting("status", Self.setting(state, in: answer["status"] ?? [:]))
+        }
+        editMIBs { mibs in
+            guard let radio = mibs["wlanradio"]?[name] else { return mibs }
+            return mibs.setting(path: ["wlanradio", name], radio.setting("RadioStatus", status))
+        }
+        let wifiOn = fixture.entry(for: Self.wifiStatus)?.answer?["data"]?["Enable"]?.boolValue ?? true
+        let guestOn = fixture.entry(for: Self.guestStatus)?.answer?["data"]?["Enable"]?.boolValue ?? false
+        let home = accessPoints("lan")
+        let onRadio = home.union(accessPoints("guest")).filter { radio(of: $0) == name }
+        setAccessPoints(onRadio.intersection(home), up: on && wifiOn)
+        setAccessPoints(onRadio.subtracting(home), up: on && wifiOn && guestOn)
+    }
+
+    /// An access point's radio, e.g. "wifi0_bcm" for "wl0".
+    func radio(of accessPoint: String) -> String? {
+        ["lan", "guest"].lazy.compactMap { interface in
+            self.interfaceMIBs(interface)?["base"]?[accessPoint]?["LLIntf"]?.objectValue?.keys.sorted().first
+        }.first
+    }
+
+    /// Whether an access point's radio is on (`PersistentEnable`): a band that's off keeps its access points down.
+    func radioIsOn(_ accessPoint: String) -> Bool {
+        guard let radio = radio(of: accessPoint) else { return true }
+        let answer = fixture.entry(for: .sysbus("NeMo/Intf/\(radio):get"))?.answer
+        return answer?["status"]?["PersistentEnable"]?.boolValue ?? true
     }
 
     /// Saves a radio's settings into its own answer too (`NeMo/Intf/wifi0_bcm:get`), and the width it then uses into

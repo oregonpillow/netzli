@@ -101,6 +101,7 @@ private struct FirewallModeSection: View {
                     Text(
                         "Over IPv4, the internet reaches your devices only through port forwarding or the DMZ, whatever the mode."
                     )
+                    LearnMoreButton(.firewall)
                 }
             }
         }
@@ -152,7 +153,10 @@ private struct UPnPSection: View {
                     UPnPSwitch()
                 }
             } footer: {
-                Text("Lets devices such as game consoles open ports by themselves.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Lets devices such as game consoles open ports by themselves.")
+                    LearnMoreButton(.upnp)
+                }
             }
         }
     }
@@ -220,12 +224,15 @@ private struct PortForwardingSection: View {
             } header: {
                 Text("Port forwarding")
             } footer: {
-                if rules.contains(where: { $0.origin == .webUI && !$0.isEditable }) {
-                    Text(
-                        "Sends connections from the internet to a device at home, e.g. to a game server. Some rules can be changed only on the router's web page."
-                    )
-                } else {
-                    Text("Sends connections from the internet to a device at home, e.g. to a game server.")
+                VStack(alignment: .leading, spacing: 4) {
+                    if rules.contains(where: { $0.origin == .webUI && !$0.isEditable }) {
+                        Text(
+                            "Sends connections from the internet to a device at home, e.g. to a game server. Some rules can be changed only on the router's web page."
+                        )
+                    } else {
+                        Text("Sends connections from the internet to a device at home, e.g. to a game server.")
+                    }
+                    LearnMoreButton(.portForwarding)
                 }
             }
         }
@@ -455,9 +462,12 @@ private struct DMZSection: View {
             } header: {
                 Text("DMZ")
             } footer: {
-                Text(
-                    "One device can get every connection from the internet that no rule forwards. Choose only a device that's safe to reach from anywhere."
-                )
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(
+                        "One device can get every connection from the internet that no rule forwards. Choose only a device that's safe to reach from anywhere."
+                    )
+                    LearnMoreButton(.dmz)
+                }
             }
         }
     }

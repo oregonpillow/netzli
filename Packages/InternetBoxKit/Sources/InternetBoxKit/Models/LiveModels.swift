@@ -181,6 +181,9 @@ public struct RadioStatus: Sendable, Hashable, Codable {
     public var noiseDBm: Int64?
     /// e.g. "Up" (`RadioStatus`).
     public var status: String?
+    /// Whether the band is turned on (`PersistentEnable`), which `WiFi.setBandEnabled(_:_:)` sets. Its status may
+    /// lag: a band takes about 20 seconds to come up.
+    public var isEnabled: Bool?
     public var connectedDevices: Int64?
 
     public init(json: JSONValue) {
@@ -196,6 +199,7 @@ public struct RadioStatus: Sendable, Hashable, Codable {
         interference = json["Interference"]?.intValue
         noiseDBm = json["Noise"]?.intValue
         status = json["RadioStatus"]?.stringValue
+        isEnabled = (json["PersistentEnable"] ?? json["Enable"])?.boolValue
         connectedDevices = json["ActiveAssociatedDevices"]?.intValue
     }
 }

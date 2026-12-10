@@ -953,6 +953,56 @@ extension E2ETests {
             }
         }
 
+        @Test(
+            "A band off, then on again: its networks go down, and come back (wifi.py: set_band_enabled)",
+            arguments: Target.disruptive, WiFiBand.allCases)
+        func bandOffAndOn(_ target: Target, _ band: WiFiBand) async throws {
+            try await Router.with(target) { router in
+                let wifi = router.box.wifi
+                guard try await router.isWired() else {
+                    try router.skip("This Mac isn't wired to the router, so it could lose its connection")
+                }
+                guard try await wifi.status().body["Enable"]?.isTruthy == true else {
+                    try router.skip("Wi-Fi is off: not touching it")
+                }
+                let name = try await router.radioName(band)
+                guard try await router.radio(name).status == "Up" else {
+                    try router.skip("The \(band.rawValue) Wi-Fi is off: not touching it")
+                }
+                func bandIsUp() async throws -> Bool {
+                    try await wifi.summary().networks.contains { !$0.isGuest && $0.band == band && $0.isUp }
+                }
+                let asked = router.now
+                var down: TimeInterval?
+                try await run {
+                    try await wifi.setBandEnabled(band, false)
+                    #expect(try await router.radio(name).isEnabled == false)
+                    let wentDown = try await router.waitFor(timeout: 30, every: .seconds(2)) {
+                        try await router.radio(name).status != "Up"
+                    }
+                    #expect(wentDown, "The radio stayed up")
+                    down = router.now.timeIntervalSince(asked)
+                    #expect(try await bandIsUp() == false, "its network shows as down")
+                } finally: {
+                    try await wifi.setBandEnabled(band, true)
+                }
+                let turnedOn = router.now
+                let cameUp = try await router.waitFor(timeout: 60, every: .seconds(2)) {
+                    try await router.radio(name).status == "Up"
+                }
+                #expect(cameUp, "The radio didn't come back up")
+                #expect(try await router.radio(name).isEnabled == true)
+                #expect(try await router.waitFor(timeout: 30, every: .seconds(2)) { try await bandIsUp() })
+                if target == .router {
+                    print(
+                        """
+                        The \(band.rawValue) band off after \(Int(down ?? -1)) s, and up again \
+                        \(Int(router.now.timeIntervalSince(turnedOn))) s after it was turned on.
+                        """)
+                }
+            }
+        }
+
         @Test("Band steering written back", arguments: Target.disruptive)
         func steeringWrittenBack(_ target: Target) async throws {
             try await Router.with(target) { router in

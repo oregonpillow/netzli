@@ -423,6 +423,9 @@ public enum FunctionRegistry {
         "wifi.search_channel": { box, arguments in
             try await box.wifi.searchChannel(band: arguments.band("band")).json
         },
+        "wifi.set_band_enabled": { box, arguments in
+            try await box.wifi.setBandEnabled(arguments.band("band"), arguments.bool("enable")).json
+        },
         "wifi.set_channel": { box, arguments in
             try await box.wifi.setChannel(
                 band: arguments.band("band"), channel: arguments.channel("channel"),

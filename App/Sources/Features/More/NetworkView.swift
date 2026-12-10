@@ -98,9 +98,12 @@ private struct DeviceDNSSection: View {
             } header: {
                 Text("DNS servers for devices")
             } footer: {
-                Text(
-                    "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect."
-                )
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(
+                        "If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect."
+                    )
+                    LearnMoreButton(.dnsServers)
+                }
             }
         }
     }
@@ -187,7 +190,10 @@ private struct LeasesSection: View {
             } header: {
                 Text(title)
             } footer: {
-                Text("A device with a fixed IP address always gets the same one.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("A device with a fixed IP address always gets the same one.")
+                    LearnMoreButton(.fixedIPAddress)
+                }
             }
         }
     }

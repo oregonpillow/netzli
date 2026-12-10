@@ -361,6 +361,36 @@ struct WiFiChangeTests {
         #expect(auto.result != nil && wifi.radio(for: .twoPointFourGHz)?.isAutoChannel == true)
     }
 
+    @Test("A band off: asked first, with the warning on this iPhone's band; read back into the radio and the cards")
+    func bandOffAndOn() async throws {
+        let home = try await ChangeTests.Household()
+        let wifi = home.router.wifi
+        await wifi.loadAdvanced()
+        let off = RadioView.turn(.twoPointFourGHz, on: false)
+        #expect(off.cutsOff == .radio(.twoPointFourGHz))
+        #expect(off.arguments == ["band": "2.4GHz", "enable": false])
+
+        let (question, outcome) = await home.perform(off)
+        #expect(question?.text == FunctionCatalog.function(named: "wifi.set_band_enabled")?.question)
+        #expect(question?.warning == nil, "the demo's iPhone is on 5 GHz")
+        #expect(question?.confirm == "Turn off")
+        #expect(question?.details.map(\.value) == ["2.4 GHz"])
+        #expect(outcome.result != nil)
+        let radio = try #require(wifi.radio(for: .twoPointFourGHz))
+        #expect(radio.isEnabled == false && radio.status == "Down")
+        #expect(wifi.homeNetworks.first { $0.band == .twoPointFourGHz }?.isUp == false, "the card shows it too")
+        #expect(wifi.homeNetworks.first { $0.band == .fiveGHz }?.isUp == true)
+
+        let (onQuestion, on) = await home.perform(RadioView.turn(.twoPointFourGHz, on: true))
+        #expect(onQuestion == nil, "on doesn't ask")
+        #expect(on.result != nil && wifi.radio(for: .twoPointFourGHz)?.isEnabled == true)
+        #expect(wifi.homeNetworks.allSatisfy { $0.isUp })
+
+        let (fiveQuestion, cancelled) = await home.perform(RadioView.turn(.fiveGHz, on: false), confirm: false)
+        #expect(fiveQuestion?.warning == ChangeCoordinator.thisIPhoneWarning, "the demo's iPhone is on 5 GHz")
+        #expect(cancelled.result == nil && wifi.radio(for: .fiveGHz)?.isEnabled == true)
+    }
+
     @Test("Find a better channel now: asked first; refused while the channel is set by hand")
     func searchChannel() async throws {
         let home = try await ChangeTests.Household()
