@@ -144,6 +144,21 @@ CHANNELS = {
 }
 LAN_CHANNELS = wlan_mibs({"wl0": WL0, "wl1": WL1}, **CHANNELS)
 WIFI_SETTINGS = {"status": None, "data": {"Enable": True, "ConfigurationMode": False, "WPSEnable": True}}
+# An Internet Box 5 Pro answers in "status", with TempEnable, and its radios and access points have other names. Its
+# 6 GHz Wi-Fi is its own, with its own channels (pyinternetbox's tests).
+WIFI_SETTINGS_5_PRO = {"status": {"Enable": True, "Status": True, "TempEnable": True, "ConfigurationMode": False}}
+VAP2G = ("rad2g0", "2.4GHz", "Home", "Old-Password-1")
+VAP5G = ("rad5g0", "5GHz", "Home", "Old-Password-1")
+VAP6G = ("rad6g0", "6GHz", "Home", "Old-Password-1")
+CHANNELS_5_PRO = {
+    "rad6g0": {
+        "Channel": 53,
+        "AutoChannelEnable": True,
+        "PossibleChannels": "1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93",
+    }
+}
+LAN_5_PRO = wlan_mibs({"vap2g0priv": VAP2G, "vap5g0priv": VAP5G, "vap6g0priv": VAP6G}, **CHANNELS_5_PRO)
+GUEST_5_PRO = wlan_mibs({"vap2g0guest": ("rad2g0", "2.4GHz", "Visitors", "Guest-Password-1")})
 WIFI_OFF = {"status": None, "data": {"Enable": False, "ConfigurationMode": False, "WPSEnable": True}}
 WIFI_COMBINED = {"status": None, "data": {"Enable": True, "ConfigurationMode": True, "WPSEnable": True}}
 SSIDS = {
@@ -386,11 +401,17 @@ CASES = [
     Case("wifi.guest"),
     Case("wifi.radio", {"id": 0}),
     Case("wifi.radio", {"id": 2}),
+    Case("wifi.radio", {"id": "1"}),
+    Case("wifi.radio", {"id": "rad6g0"}),
+    Case("wifi.radio", {"id": "rad5g0:scan"}, [], fails=True),
+    Case("wifi.radio", {"id": -1}, [], fails=True),
     Case("wifi.scan", {"id": 1}),
+    Case("wifi.scan", {"id": "rad6g0"}),
     Case("wifi.search_channel", {"band": "5GHz"}, [LAN_CHANNELS, OK]),
     Case("wifi.search_channel", {"band": "2.4GHz"}, [LAN_CHANNELS], "channel set by hand", fails=True),
     Case("wifi.search_channel", {"band": "2.4GHz"}, [LAN_5GHZ_ONLY], "no such band", fails=True),
-    Case("wifi.search_channel", {"band": "6GHz"}, [], fails=True),
+    Case("wifi.search_channel", {"band": "6GHz"}, [LAN], "no such band", fails=True),
+    Case("wifi.search_channel", {"band": "6GHz"}, [LAN_5_PRO, OK], "an Internet Box 5 Pro"),
     Case("wifi.set_channel", {"band": "5GHz", "channel": 36, "bandwidth": "80MHz"}, [LAN_CHANNELS, NULL]),
     Case("wifi.set_channel", {"band": "2.4GHz", "channel": "auto"}, [LAN_CHANNELS, NULL]),
     Case("wifi.set_channel", {"band": "2.4GHz", "channel": 11, "bandwidth": "20MHz"}, [LAN_CHANNELS, NULL]),
@@ -403,10 +424,23 @@ CASES = [
     ),
     Case("wifi.set_channel", {"band": "5GHz", "channel": 140}, [LAN_CHANNELS], "not offered by the web UI", fails=True),
     Case("wifi.set_channel", {"band": "5GHz", "channel": 36, "bandwidth": "40MHz"}, [], fails=True),
+    Case("wifi.set_channel", {"band": "6GHz", "channel": 37, "bandwidth": "160MHz"}, [LAN_5_PRO, NULL], "an Internet Box 5 Pro"),
+    Case("wifi.set_channel", {"band": "6GHz", "channel": "auto", "bandwidth": "Auto"}, [LAN_5_PRO, NULL], "an Internet Box 5 Pro"),
+    Case("wifi.set_channel", {"band": "6GHz", "channel": 36}, [LAN_5_PRO], "not one of the radio's channels", fails=True),
+    Case(
+        "wifi.set_channel",
+        {"band": "6GHz", "channel": 37},
+        [wlan_mibs({"vap6g0priv": VAP6G}, rad6g0={"PossibleChannels": ""})],
+        "the radio doesn't list its channels",
+        fails=True,
+    ),
+    Case("wifi.set_channel", {"band": "6GHz", "channel": 37, "bandwidth": "40MHz"}, [], fails=True),
+    Case("wifi.set_channel", {"band": "6GHz", "channel": 37}, [LAN], "no such band", fails=True),
     Case("wifi.set_channel", {"band": "5GHz", "channel": 36}, [LAN_CHANNELS, {"status": False}], "refused", fails=True),
     Case("wifi.set_channel", {"band": "5GHz", "channel": 36}, [LAN_CHANNELS, REASONS], "refused with reasons", fails=True),
     Case("wifi.set_enabled", {"enable": False}, [WIFI_SETTINGS, OK]),
     Case("wifi.set_enabled", {"enable": True}, [{"status": {"Enable": False, "Status": False}}, OK], "without ConfigurationMode"),
+    Case("wifi.set_enabled", {"enable": True}, [WIFI_SETTINGS_5_PRO, OK], "TempEnable: an Internet Box 5 Pro"),
     Case("wifi.set_guest_enabled", {"enable": True, "hours": 4}, [WIFI_SETTINGS, OK, OK]),
     Case("wifi.set_guest_enabled", {"enable": True}, [WIFI_SETTINGS, OK, OK]),
     Case("wifi.set_guest_enabled", {"enable": False}),
@@ -451,7 +485,21 @@ CASES = [
     ),
     Case("wifi.set_network", {"visible": False, "band": "5GHz"}, [LAN, GUEST, WIFI_SETTINGS, NULL, SSIDS, OK], "hide one band"),
     Case("wifi.set_network", {}, [], fails=True),
-    Case("wifi.set_network", {"ssid": "MyHome", "band": "6GHz"}, [LAN, GUEST], fails=True),
+    Case("wifi.set_network", {"ssid": "MyHome", "band": "6GHz"}, [LAN, GUEST, WIFI_SETTINGS], "no such band", fails=True),
+    Case("wifi.set_network", {"ssid": "MyHome"}, [LAN_5_PRO, GUEST_5_PRO, NULL, NULL, NULL], "an Internet Box 5 Pro: no copy"),
+    Case("wifi.set_network", {"ssid": "Home-6", "band": "6GHz"}, [LAN_5_PRO, GUEST_5_PRO, WIFI_SETTINGS_5_PRO, NULL], "6 GHz"),
+    Case(
+        "wifi.set_network",
+        {"password": "New-Password-2", "band": "5GHz"},
+        [
+            wlan_mibs({"vap2g0priv": VAP2G, "vap5g0priv": ("rad5g0", "5GHz", "Home-5", "Old-Password-1"), "vap6g0priv": VAP6G}),
+            GUEST_5_PRO,
+            WIFI_SETTINGS_5_PRO,
+            NULL,
+        ],
+        "5 GHz on an Internet Box 5 Pro: no copy",
+    ),
+    Case("wifi.set_network", {"ssid": "MyHome"}, [wlan_mibs({}), wlan_mibs({})], "no Wi-Fi network", fails=True),
     Case("wifi.set_network", {"ssid": "MyHome", "band": "5GHz"}, [LAN, GUEST, WIFI_COMBINED], "bands share their settings", fails=True),
     Case("wifi.set_network", {"ssid": "MyHome", "band": "2.4GHz"}, [LAN_5GHZ_ONLY, GUEST, WIFI_SETTINGS], "no such band", fails=True),
     Case("wifi.set_network", {"ssid": "Visitors"}, [LAN, GUEST], "the guest Wi-Fi's name", fails=True),
@@ -481,6 +529,7 @@ CASES = [
     Case("wifi.station_stats", {"id": 0}),
     Case("wifi.station_stats", {"id": "1"}),
     Case("wifi.station_stats", {"id": "wlguest2"}),
+    Case("wifi.station_stats", {"id": "vap5g0priv"}),
     Case("wifi.station_stats", {"id": "wl0:getMIBs"}, [], fails=True),
     Case("wifi.station_stats", {"id": -1}, [], fails=True),
     Case("wifi.status"),
@@ -883,7 +932,8 @@ class Recorder:
         self.task: int | None = None
         self.tasks = 0
 
-    def post(self, endpoint: str, data: dict | None = None, auth_required: bool = True) -> str:
+    def post(self, endpoint: str, data: dict | None = None, auth_required: bool = True, *, timeout: object = None) -> str:
+        # How long to wait isn't part of the request: the app's tests check the scan's own (WiFi.scanTimeout).
         self._record({"verb": "POST", "path": endpoint, "body": json.loads(json.dumps(data)), "auth": auth_required})
         return self._answer(endpoint)
 

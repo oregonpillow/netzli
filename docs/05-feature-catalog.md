@@ -1,6 +1,6 @@
 # 05 · Feature catalog
 
-The pyinternetbox functions the app uses, and where. Generated from pyinternetbox (commit `797c3cf`) by [`tools/gen_feature_catalog.py`](../tools/gen_feature_catalog.py): don't edit this file by hand (see *Keeping this up to date* below).
+The pyinternetbox functions the app uses, and where. Generated from pyinternetbox (commit `7fdbd4e`) by [`tools/gen_feature_catalog.py`](../tools/gen_feature_catalog.py): don't edit this file by hand (see *Keeping this up to date* below).
 
 The app doesn't port all of pyinternetbox: only the everyday features and a handful of advanced ones (decision D3 in [00-overview.md](00-overview.md)). Every other function is *Left out* and named under its group, so leaving it out is a decision, not an oversight. People who need those can use pyinternetbox or the router's web page.
 
@@ -21,7 +21,7 @@ The app doesn't port all of pyinternetbox: only the everyday features and a hand
 
 - 101 functions in the app: 57 reads, 32 writes, 12 disruptive
 - 49 Everyday, 25 Advanced, 27 Internal
-- 135 left out, of 236 in pyinternetbox
+- 143 left out, of 244 in pyinternetbox
 
 InternetBoxKit ports exactly the functions in the tables, each with a golden case (02 › *Testing*). To add a left-out function later, give it a tier and a screen in the script's map, run the script again, then port it like the others.
 
@@ -56,7 +56,7 @@ Python: `internetbox_client/resources/sysbus.py`
 | `time()` | read | Internal | Live | yes | `/sysbus/Time:getTime` | The router's clock: the offset between the router's and the phone's time on live charts (04). |
 | `veip()` | read | Everyday | Internet | no | `/sysbus/NeMo/Intf/veip0:get` | Fibre: optical power (SignalRxPower is in thousandths of a dBm) and line rates. |
 
-Left out: `gpio`, `multipath_tcp`, `nemo_has_flag`, `netmaster`, `veip_mibs`.
+Left out: `gpio`, `multipath_tcp`, `nemo_has_flag`, `netmaster`, `time_status`, `veip_mibs`.
 
 ## `mitigation`
 
@@ -82,7 +82,7 @@ Python: `internetbox_client/resources/nmc.py`
 | `status()` | read | Internal | Home | no | `/sysbus/NMC:get` | No password needed. ActiveWANInterface. |
 | `wan_status(details: bool = False)` | read | Everyday | Home, Internet | yes | `/sysbus/NMC:getWANStatus` | details=True: public IPv4 and IPv6, gateway and DNS. Without a session, only the basics. |
 
-Left out: `backup_to_swisscom`, `bdd`, `delete_static_route`, `network_config`, `orientation`, `phonebook_backup`, `set_static_route`, `static_routes`, `wan_mtu`.
+Left out: `backup_to_swisscom`, `bdd`, `delete_static_route`, `line_disconnections`, `network_config`, `orientation`, `phonebook_backup`, `set_static_route`, `static_routes`, `wan_mtu`.
 
 ## `dns`
 
@@ -105,22 +105,22 @@ Python: `internetbox_client/resources/wifi.py`
 | --- | --- | --- | --- | --- | --- | --- |
 | `activation_timer()` | read | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/WlanTimer:getActivationTimer` | How long the guest Wi-Fi stays on: "Turns off: After 3 hours". The seconds left: the timer counts down (03 › Quirks to keep). |
 | `guest()` | read | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/Guest:get` |  |
-| `radio(id: int)` | read | Advanced | Live, Wi-Fi, Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/wifi{id}_bcm:get` | Channel, load, interference and noise: poll every 15 s on the radio screen, 30 s on Gentle. |
-| `scan(id: int)` | **write** | Advanced | Wi-Fi > Nearby networks | yes | `/sysbus/NeMo/Intf/wifi{id}_bcm:scan` | Labelled write, but it only scans: no confirmation needed. Nothing to read back: it returns the scan and changes nothing. |
-| `search_channel(band: Literal[2.4GHz, 5GHz])` | **disruptive** | Advanced | Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/{radio_name}:startAutoChannelSelection` | **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio. |
-| `set_channel(band: Literal[2.4GHz, 5GHz], channel: int \| Literal[auto], bandwidth: str \| None = None)` | **disruptive** | Advanced | Wi-Fi > Radio | yes | see source | Only offer the channels and widths in wifi.py (_5GHZ_CHANNELS, _BANDWIDTHS). **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio, and `wifi.summary`, whose networks show their channel. |
+| `radio(id: int \| str)` | read | Advanced | Live, Wi-Fi, Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/{_radio_interface(id)}:get` | Channel, load, interference and noise: poll every 15 s on the radio screen, 30 s on Gentle. By the radio's name, e.g. wifi0_bcm on an Internet Box 4, rad6g0 on a 5 Pro. |
+| `scan(id: int \| str)` | **write** | Advanced | Wi-Fi > Nearby networks | yes | `/sysbus/NeMo/Intf/{_radio_interface(id)}:scan` | Labelled write, but it only scans: no confirmation needed. Waits up to 2 minutes: 6 GHz takes 38 s on an Internet Box 5 Pro. Nothing to read back: it returns the scan and changes nothing. |
+| `search_channel(band: Literal[2.4GHz, 5GHz, 6GHz])` | **disruptive** | Advanced | Wi-Fi > Radio | yes | `/sysbus/NeMo/Intf/{radio_name}:startAutoChannelSelection` | **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio. |
+| `set_channel(band: Literal[2.4GHz, 5GHz, 6GHz], channel: int \| Literal[auto], bandwidth: str \| None = None)` | **disruptive** | Advanced | Wi-Fi > Radio | yes | see source | Only offer the channels and widths in wifi.py (_5GHZ_CHANNELS, _BANDWIDTHS). 6 GHz: the radio's PossibleChannels. **Ask first** (see below). Read back: `wifi.radio(id)` of the band's radio, and `wifi.summary`, whose networks show their channel. |
 | `set_enabled(enable: bool)` | **disruptive** | Everyday | Wi-Fi | yes | `/sysbus/NMC/Wifi:set` | Warn if this iPhone is on that Wi-Fi: "This iPhone will lose its connection to the router." **Ask first** (see below). Read back: `wifi.status`. |
 | `set_guest_enabled(enable: bool, hours: int = 0)` | **disruptive** | Everyday | Wi-Fi > Guest | yes | `/sysbus/NMC/Guest:set`<br>`/sysbus/NMC/WlanTimer:setActivationTimer` | Turning it on asks how long first: 1 hour, 4 hours, 1 day, or until it's turned off (01 › Wi-Fi). Refused while Wi-Fi is off, as the router would turn all of Wi-Fi on with it: the switch is off then. **Ask first** (see below). Read back: `wifi.guest` and `wifi.activation_timer`. |
 | `set_guest_network(ssid: str \| None = None, password: str \| None = None)` | **disruptive** | Everyday | Wi-Fi > Guest | yes | see source | Name and password only: the guest network can't be hidden. Same validation as wifi.py: _check_ssid, _check_password, different from the main network. **Ask first** (see below). Read back: `wifi.summary`. |
-| `set_network(ssid: str \| None = None, password: str \| None = None, visible: bool \| None = None, band: Literal[2.4GHz, 5GHz] \| None = None)` | **disruptive** | Everyday | Wi-Fi | yes | see source | Port _check_changes, and the rule that bands with the same name need the same password. Also copies to 6 GHz (_copy_to_6ghz). Saves all bands at once, like the web UI: a device on one band may lose its connection as soon as that band changes. **Ask first** (see below). Read back: `wifi.summary`. |
+| `set_network(ssid: str \| None = None, password: str \| None = None, visible: bool \| None = None, band: Literal[2.4GHz, 5GHz, 6GHz] \| None = None)` | **disruptive** | Everyday | Wi-Fi | yes | see source | Port _check_changes, and the rule that bands with the same name need the same password. On a router without 6 GHz Wi-Fi of its own, 5 GHz's settings also go to 6 GHz (_copy_to_6ghz). Saves all bands at once, like the web UI: a device on one band may lose its connection as soon as that band changes. **Ask first** (see below). Read back: `wifi.summary`. |
 | `set_steering_enabled(enable: bool)` | **disruptive** | Advanced | Wi-Fi | yes | `/sysbus/SSW/Steering:set` | Turning it on needs the same name and password on 2.4 and 5 GHz. **Ask first** (see below). Read back: `wifi.steering`. |
 | `ssid()` | read | Internal | Wi-Fi | yes | `/sysbus/SSW/DataElements/Network/SSID:get` | 6 GHz entries (WLAN-Boxes). |
-| `station_stats(id: int \| str)` | read | Internal | Live, Device | yes | `/sysbus/NeMo/Intf/{name}:getStationStats` | Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (wl<n>) or its name, e.g. "wlguest2". Live reads every access point, the guest ones too (04 › Guest Wi-Fi). |
-| `status()` | read | Internal | Wi-Fi | no | `/sysbus/NMC/Wifi:get` | No password needed. Enable and ConfigurationMode. |
+| `station_stats(id: int \| str)` | read | Internal | Live, Device | yes | `/sysbus/NeMo/Intf/{_access_point(id)}:getStationStats` | Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (wl<n>) or its name, e.g. "wlguest2". Live reads every access point, the guest ones too (04 › Guest Wi-Fi). |
+| `status()` | read | Internal | Wi-Fi | yes | `/sysbus/NMC/Wifi:get` | Enable and ConfigurationMode, and TempEnable on an Internet Box 5 Pro, which answers only Status without the password. |
 | `steering()` | read | Advanced | Wi-Fi | yes | `/sysbus/SSW/Steering:get` |  |
 | `summary()` | read | Everyday | Wi-Fi | yes | see source | Names, passwords (shown after Face ID), channels, device counts. Plus "Share" with a Wi-Fi QR code. Built on wifi._access_points(), which the capability check uses too (02). |
 
-Left out: `guest_mibs`, `latest_power`, `per_antenna_rssi`, `power`, `set_device_steering`, `set_standard`, `set_wlan_box_sync`, `set_wps_enabled`, `spectrum_info`, `start_wps_pairing`, `steering_exception_list`, `steering_log`, `steering_master_config`, `steering_operating_standards`, `steering_radio`, `stop_wps_pairing`.
+Left out: `association_counts`, `guest_mibs`, `latest_power`, `per_antenna_rssi`, `power`, `set_band_enabled`, `set_device_steering`, `set_standard`, `set_wlan_box_sync`, `set_wps_enabled`, `spectrum_info`, `start_wps_pairing`, `steering_exception_list`, `steering_log`, `steering_master_config`, `steering_operating_standards`, `steering_radio`, `stop_wps_pairing`.
 
 ## `lan`
 
@@ -209,7 +209,7 @@ Python: `internetbox_client/resources/dhcp.py`
 | `delete_static_lease(mac: str, pool: Literal[default, guest] = default)` | **write** | Everyday | Device, Network | yes | `/sysbus/DHCPv4/Server/Pool/{_pool(pool)}:deleteStaticLease` | Read back: `dhcp.static_leases(pool)` of the same pool, without the device. |
 | `static_leases(pool: Literal[default, guest] = default)` | read | Everyday | Device, Network | yes | `/sysbus/DHCPv4/Server/Pool/{_pool(pool)}:getStaticLeases` | Pools: default and guest. Network lists both. |
 
-Left out: `ipv6_prefix_information`, `ipv6_server_status`, `server_pool`.
+Left out: `ipv6_prefix_information`, `ipv6_prefix_leases`, `ipv6_server_status`, `leases`, `server_pool`, `stats`.
 
 ## `dyndns`
 
@@ -293,7 +293,7 @@ None of these groups' functions are in the app:
 - `phonebook` (`internetbox_client/resources/phonebook.py`): `add_contact`, `all_contacts`, `delete_contact`, `get_contact`, `modify_contact`
 - `power_management` (`internetbox_client/resources/power_management.py`): `profiles`, `set_wifi_6ghz_power_saving`
 - `oops_tracker` (`internetbox_client/resources/oops_tracker.py`): `oopses`, `status`
-- `user_management` (`internetbox_client/resources/user_management.py`): `user_log`
+- `user_management` (`internetbox_client/resources/user_management.py`): `login_counters`, `user_log`
 - `vpn` (`internetbox_client/resources/vpn.py`): `servers_config`, `status`
 - `webui` (`internetbox_client/resources/webui.py`): `release_notes`, `status`
 - `ap_services` (`internetbox_client/resources/ap_services.py`): `info`

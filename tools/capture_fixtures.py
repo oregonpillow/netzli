@@ -111,10 +111,11 @@ class Recorder:
         self.session = session
         self.calls: list[tuple[dict, object, dict | None]] = []
 
-    def post(self, endpoint: str, data: dict | None = None, auth_required: bool = True) -> str:
+    def post(self, endpoint: str, data: dict | None = None, auth_required: bool = True, *, timeout: object = None) -> str:
         call = {"verb": "POST", "path": endpoint, "body": json.loads(json.dumps(data)), "auth": auth_required}
         try:
-            text = self.session.post(endpoint, data, auth_required)
+            extra = {} if timeout is None else {"timeout": timeout}
+            text = self.session.post(endpoint, data, auth_required, **extra)
         except requests.HTTPError as error:
             self.calls.append((call, None, failure(error.response)))
             raise
@@ -224,12 +225,13 @@ def record(client: InternetBoxClient) -> tuple[Capture, dict]:
         if isinstance(status, dict):
             access_points.update((status.get("wlanvap") or {}).keys())
             radios.update((status.get("wlanradio") or {}).keys())
+    # By number on an Internet Box 4 (wifi0_bcm, wl0), as the app's first fixtures were; by name on others, e.g. rad6g0.
     for radio in sorted(radios):
-        if match := re.fullmatch(r"wifi(\d+)_bcm", radio):
-            capture.call("wifi.radio", id=int(match.group(1)))
+        match = re.fullmatch(r"wifi(\d+)_bcm", radio)
+        capture.call("wifi.radio", id=int(match.group(1)) if match else radio)
     for access_point in sorted(access_points):
-        if match := re.fullmatch(r"wl(\d+)", access_point):
-            capture.call("wifi.station_stats", id=int(match.group(1)))
+        match = re.fullmatch(r"wl(\d+)", access_point)
+        capture.call("wifi.station_stats", id=int(match.group(1)) if match else access_point)
     for interface in ["veip0", "bridge", *sorted(access_points)]:
         capture.call("sysbus.net_dev_stats", interface=interface)
 

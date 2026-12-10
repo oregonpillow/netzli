@@ -1,5 +1,5 @@
 {
- "pyinternetbox": "797c3cf107354d6a4012d476b0d75b45982c0d7d",
+ "pyinternetbox": "7fdbd4e590f06a5af61ecfe1bfc3229fde996271",
  "cases": [
   {
    "case": "devices.block(mac='aa-bb-cc-dd-ee-ff'): without a schedule",
@@ -1833,6 +1833,72 @@
    "error": null
   },
   {
+   "case": "wifi.radio(id='1')",
+   "group": "wifi",
+   "method": "radio",
+   "arguments": {
+    "id": "1"
+   },
+   "answers": [
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/wifi1_bcm:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.radio(id='rad6g0')",
+   "group": "wifi",
+   "method": "radio",
+   "arguments": {
+    "id": "rad6g0"
+   },
+   "answers": [
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/rad6g0:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.radio(id='rad5g0:scan')",
+   "group": "wifi",
+   "method": "radio",
+   "arguments": {
+    "id": "rad5g0:scan"
+   },
+   "answers": [],
+   "calls": [],
+   "error": "A radio is a number or a name such as \"rad5g0\", got 'rad5g0:scan'"
+  },
+  {
+   "case": "wifi.radio(id=-1)",
+   "group": "wifi",
+   "method": "radio",
+   "arguments": {
+    "id": -1
+   },
+   "answers": [],
+   "calls": [],
+   "error": "A radio is a number or a name such as \"rad5g0\", got -1"
+  },
+  {
    "case": "wifi.scan(id=1)",
    "group": "wifi",
    "method": "scan",
@@ -1846,6 +1912,28 @@
     {
      "verb": "POST",
      "path": "/sysbus/NeMo/Intf/wifi1_bcm:scan",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.scan(id='rad6g0')",
+   "group": "wifi",
+   "method": "scan",
+   "arguments": {
+    "id": "rad6g0"
+   },
+   "answers": [
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/rad6g0:scan",
      "body": {
       "parameters": {}
      },
@@ -1942,15 +2030,65 @@
    "error": "This router has no 2.4GHz Wi-Fi network."
   },
   {
-   "case": "wifi.search_channel(band='6GHz')",
+   "case": "wifi.search_channel(band='6GHz'): no such band",
    "group": "wifi",
    "method": "search_channel",
    "arguments": {
     "band": "6GHz"
    },
-   "answers": [],
-   "calls": [],
-   "error": "band must be \"2.4GHz\" or \"5GHz\", got '6GHz'"
+   "answers": [
+    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wl1\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wl1\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": "This router has no 6GHz Wi-Fi network."
+  },
+  {
+   "case": "wifi.search_channel(band='6GHz'): an Internet Box 5 Pro",
+   "group": "wifi",
+   "method": "search_channel",
+   "arguments": {
+    "band": "6GHz"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap2g0priv\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}, \"vap5g0priv\": {\"LLIntf\": {\"rad5g0\": {\"Name\": \"rad5g0\"}}}, \"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}, \"rad5g0\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"rad6g0\": {\"AutoChannelEnable\": true, \"Channel\": 53, \"OperatingFrequencyBand\": \"6GHz\", \"PossibleChannels\": \"1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93\"}}, \"wlanvap\": {\"vap2g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap5g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/rad6g0:startAutoChannelSelection",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
   },
   {
    "case": "wifi.set_channel(band='5GHz', channel=36, bandwidth='80MHz')",
@@ -2203,6 +2341,193 @@
    "error": "The 5GHz bandwidth must be one of ['80MHz', 'Auto'], got '40MHz'"
   },
   {
+   "case": "wifi.set_channel(band='6GHz', channel=37, bandwidth='160MHz'): an Internet Box 5 Pro",
+   "group": "wifi",
+   "method": "set_channel",
+   "arguments": {
+    "band": "6GHz",
+    "channel": 37,
+    "bandwidth": "160MHz"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap2g0priv\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}, \"vap5g0priv\": {\"LLIntf\": {\"rad5g0\": {\"Name\": \"rad5g0\"}}}, \"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}, \"rad5g0\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"rad6g0\": {\"AutoChannelEnable\": true, \"Channel\": 53, \"OperatingFrequencyBand\": \"6GHz\", \"PossibleChannels\": \"1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93\"}}, \"wlanvap\": {\"vap2g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap5g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap6g0priv:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanradio": {
+         "rad6g0": {
+          "Channel": 37,
+          "AutoChannelEnable": false,
+          "OperatingChannelBandwidth": "160MHz"
+         }
+        }
+       }
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.set_channel(band='6GHz', channel='auto', bandwidth='Auto'): an Internet Box 5 Pro",
+   "group": "wifi",
+   "method": "set_channel",
+   "arguments": {
+    "band": "6GHz",
+    "channel": "auto",
+    "bandwidth": "Auto"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap2g0priv\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}, \"vap5g0priv\": {\"LLIntf\": {\"rad5g0\": {\"Name\": \"rad5g0\"}}}, \"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}, \"rad5g0\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"rad6g0\": {\"AutoChannelEnable\": true, \"Channel\": 53, \"OperatingFrequencyBand\": \"6GHz\", \"PossibleChannels\": \"1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93\"}}, \"wlanvap\": {\"vap2g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap5g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap6g0priv:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanradio": {
+         "rad6g0": {
+          "AutoChannelEnable": true,
+          "OperatingChannelBandwidth": "Auto"
+         }
+        }
+       }
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.set_channel(band='6GHz', channel=36): not one of the radio's channels",
+   "group": "wifi",
+   "method": "set_channel",
+   "arguments": {
+    "band": "6GHz",
+    "channel": 36
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap2g0priv\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}, \"vap5g0priv\": {\"LLIntf\": {\"rad5g0\": {\"Name\": \"rad5g0\"}}}, \"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}, \"rad5g0\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"rad6g0\": {\"AutoChannelEnable\": true, \"Channel\": 53, \"OperatingFrequencyBand\": \"6GHz\", \"PossibleChannels\": \"1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93\"}}, \"wlanvap\": {\"vap2g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap5g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": "The 6GHz channel must be \"auto\" or one of 1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85, 89, 93, got 36"
+  },
+  {
+   "case": "wifi.set_channel(band='6GHz', channel=37): the radio doesn't list its channels",
+   "group": "wifi",
+   "method": "set_channel",
+   "arguments": {
+    "band": "6GHz",
+    "channel": 37
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad6g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"6GHz\", \"PossibleChannels\": \"\"}}, \"wlanvap\": {\"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": "The 6GHz channel must be \"auto\" or one of , got 37"
+  },
+  {
+   "case": "wifi.set_channel(band='6GHz', channel=37, bandwidth='40MHz')",
+   "group": "wifi",
+   "method": "set_channel",
+   "arguments": {
+    "band": "6GHz",
+    "channel": 37,
+    "bandwidth": "40MHz"
+   },
+   "answers": [],
+   "calls": [],
+   "error": "The 6GHz bandwidth must be one of ['80MHz', '160MHz', 'Auto'], got '40MHz'"
+  },
+  {
+   "case": "wifi.set_channel(band='6GHz', channel=37): no such band",
+   "group": "wifi",
+   "method": "set_channel",
+   "arguments": {
+    "band": "6GHz",
+    "channel": 37
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wl1\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wl1\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": "This router has no 6GHz Wi-Fi network."
+  },
+  {
    "case": "wifi.set_channel(band='5GHz', channel=36): refused",
    "group": "wifi",
    "method": "set_channel",
@@ -2310,7 +2635,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
@@ -2345,7 +2670,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
@@ -2354,6 +2679,41 @@
       "parameters": {
        "Enable": true,
        "Status": true
+      }
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.set_enabled(enable=True): TempEnable: an Internet Box 5 Pro",
+   "group": "wifi",
+   "method": "set_enabled",
+   "arguments": {
+    "enable": true
+   },
+   "answers": [
+    "{\"status\": {\"ConfigurationMode\": false, \"Enable\": true, \"Status\": true, \"TempEnable\": true}}",
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:set",
+     "body": {
+      "parameters": {
+       "Enable": true,
+       "TempEnable": true,
+       "ConfigurationMode": false
       }
      },
      "auth": true
@@ -2381,7 +2741,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
@@ -2426,7 +2786,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
@@ -2493,7 +2853,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     }
    ],
    "error": "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first with set_enabled(True)."
@@ -3459,7 +3819,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
@@ -3534,7 +3894,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
@@ -3633,7 +3993,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
@@ -3695,7 +4055,7 @@
    "error": "Nothing to change: give ssid, password or visible."
   },
   {
-   "case": "wifi.set_network(ssid='MyHome', band='6GHz')",
+   "case": "wifi.set_network(ssid='MyHome', band='6GHz'): no such band",
    "group": "wifi",
    "method": "set_network",
    "arguments": {
@@ -3704,7 +4064,312 @@
    },
    "answers": [
     "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wl1\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wl1\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
-    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wlguest2\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wlguest2\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}"
+    "{\"status\": {\"base\": {\"wl0\": {\"LLIntf\": {\"wifi0_bcm\": {\"Name\": \"wifi0_bcm\"}}}, \"wlguest2\": {\"LLIntf\": {\"wifi1_bcm\": {\"Name\": \"wifi1_bcm\"}}}}, \"wlanradio\": {\"wifi0_bcm\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"wifi1_bcm\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"wl0\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"wlguest2\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"data\": {\"ConfigurationMode\": false, \"Enable\": true, \"WPSEnable\": true}, \"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/guest:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": "This router has no 6GHz Wi-Fi network."
+  },
+  {
+   "case": "wifi.set_network(ssid='MyHome'): an Internet Box 5 Pro: no copy",
+   "group": "wifi",
+   "method": "set_network",
+   "arguments": {
+    "ssid": "MyHome"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap2g0priv\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}, \"vap5g0priv\": {\"LLIntf\": {\"rad5g0\": {\"Name\": \"rad5g0\"}}}, \"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}, \"rad5g0\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"rad6g0\": {\"AutoChannelEnable\": true, \"Channel\": 53, \"OperatingFrequencyBand\": \"6GHz\", \"PossibleChannels\": \"1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93\"}}, \"wlanvap\": {\"vap2g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap5g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": {\"base\": {\"vap2g0guest\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"vap2g0guest\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": null}",
+    "{\"status\": null}",
+    "{\"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/guest:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap2g0priv:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "vap2g0priv": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 0
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap5g0priv:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "vap5g0priv": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 1
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap6g0priv:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "vap6g0priv": {
+          "SSID": "MyHome",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 2
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.set_network(ssid='Home-6', band='6GHz'): 6 GHz",
+   "group": "wifi",
+   "method": "set_network",
+   "arguments": {
+    "ssid": "Home-6",
+    "band": "6GHz"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap2g0priv\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}, \"vap5g0priv\": {\"LLIntf\": {\"rad5g0\": {\"Name\": \"rad5g0\"}}}, \"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}, \"rad5g0\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"rad6g0\": {\"AutoChannelEnable\": true, \"Channel\": 53, \"OperatingFrequencyBand\": \"6GHz\", \"PossibleChannels\": \"1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93\"}}, \"wlanvap\": {\"vap2g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap5g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": {\"base\": {\"vap2g0guest\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"vap2g0guest\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": {\"ConfigurationMode\": false, \"Enable\": true, \"Status\": true, \"TempEnable\": true}}",
+    "{\"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/guest:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap6g0priv:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "vap6g0priv": {
+          "SSID": "Home-6",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "Old-Password-1",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 0
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.set_network(password='New-Password-2', band='5GHz'): 5 GHz on an Internet Box 5 Pro: no copy",
+   "group": "wifi",
+   "method": "set_network",
+   "arguments": {
+    "password": "New-Password-2",
+    "band": "5GHz"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {\"vap2g0priv\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}, \"vap5g0priv\": {\"LLIntf\": {\"rad5g0\": {\"Name\": \"rad5g0\"}}}, \"vap6g0priv\": {\"LLIntf\": {\"rad6g0\": {\"Name\": \"rad6g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}, \"rad5g0\": {\"Channel\": 36, \"OperatingFrequencyBand\": \"5GHz\"}, \"rad6g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"6GHz\"}}, \"wlanvap\": {\"vap2g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap5g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home-5\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}, \"vap6g0priv\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Home\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Old-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": {\"base\": {\"vap2g0guest\": {\"LLIntf\": {\"rad2g0\": {\"Name\": \"rad2g0\"}}}}, \"wlanradio\": {\"rad2g0\": {\"Channel\": 6, \"OperatingFrequencyBand\": \"2.4GHz\"}}, \"wlanvap\": {\"vap2g0guest\": {\"ActiveAssociatedDeviceNumberOfEntries\": 2, \"RadioReference\": \"\", \"SSID\": \"Visitors\", \"SSIDAdvertisementEnabled\": true, \"Security\": {\"KeyPassPhrase\": \"Guest-Password-1\", \"ModeEnabled\": \"WPA2-WPA3-Personal\", \"WEPKey\": \"\"}, \"VAPStatus\": \"Up\"}}}}",
+    "{\"status\": {\"ConfigurationMode\": false, \"Enable\": true, \"Status\": true, \"TempEnable\": true}}",
+    "{\"status\": null}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/lan:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/guest:getMIBs",
+     "body": {
+      "parameters": {
+       "mibs": "wlanvap || wlanradio || base",
+       "flag": "",
+       "traverse": "down"
+      }
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NMC/Wifi:get",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    },
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap5g0priv:setWLANConfig",
+     "body": {
+      "parameters": {
+       "mibs": {
+        "wlanvap": {
+         "vap5g0priv": {
+          "SSID": "Home-5",
+          "SSIDAdvertisementEnabled": true,
+          "Security": {
+           "KeyPassPhrase": "New-Password-2",
+           "WEPKey": "",
+           "ModeEnabled": "WPA2-WPA3-Personal"
+          }
+         }
+        }
+       }
+      }
+     },
+     "auth": true,
+     "task": 0
+    }
+   ],
+   "error": null
+  },
+  {
+   "case": "wifi.set_network(ssid='MyHome'): no Wi-Fi network",
+   "group": "wifi",
+   "method": "set_network",
+   "arguments": {
+    "ssid": "MyHome"
+   },
+   "answers": [
+    "{\"status\": {\"base\": {}, \"wlanradio\": {}, \"wlanvap\": {}}}",
+    "{\"status\": {\"base\": {}, \"wlanradio\": {}, \"wlanvap\": {}}}"
    ],
    "calls": [
     {
@@ -3732,7 +4397,7 @@
      "auth": true
     }
    ],
-   "error": "band must be \"2.4GHz\" or \"5GHz\", got '6GHz'"
+   "error": "This router has no Wi-Fi network to change."
   },
   {
    "case": "wifi.set_network(ssid='MyHome', band='5GHz'): bands share their settings",
@@ -3778,7 +4443,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     }
    ],
    "error": "The Wi-Fi bands share their settings (combined mode), so a single band can't be changed."
@@ -3827,7 +4492,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     }
    ],
    "error": "This router has no 2.4GHz Wi-Fi network."
@@ -4032,7 +4697,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     }
    ],
    "error": "The 5GHz and 2.4GHz networks would have the same name but different passwords. Give them the same password, or different names."
@@ -4502,6 +5167,28 @@
    "error": null
   },
   {
+   "case": "wifi.station_stats(id='vap5g0priv')",
+   "group": "wifi",
+   "method": "station_stats",
+   "arguments": {
+    "id": "vap5g0priv"
+   },
+   "answers": [
+    "{\"status\": true}"
+   ],
+   "calls": [
+    {
+     "verb": "POST",
+     "path": "/sysbus/NeMo/Intf/vap5g0priv:getStationStats",
+     "body": {
+      "parameters": {}
+     },
+     "auth": true
+    }
+   ],
+   "error": null
+  },
+  {
    "case": "wifi.station_stats(id='wl0:getMIBs')",
    "group": "wifi",
    "method": "station_stats",
@@ -4538,7 +5225,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     }
    ],
    "error": null
@@ -4580,7 +5267,7 @@
      "body": {
       "parameters": {}
      },
-     "auth": false
+     "auth": true
     },
     {
      "verb": "POST",
