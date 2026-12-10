@@ -116,6 +116,13 @@ final class WaitLog {
     var states: [ConnectionState] = []
 }
 
+/// How often a change's `shows` looked at the stores, and whether its control was busy meanwhile.
+@MainActor
+final class Looks {
+    var count = 0
+    var busy = false
+}
+
 /// `ChangeCoordinator` (07 › P3.1, 01 › Safety) with the demo's router.
 @MainActor
 @Suite("Changes")
@@ -181,9 +188,7 @@ struct ChangeTests {
     }
 
     static func wifi(_ on: Bool) -> Change<RouterAnswer> {
-        Change("wifi.set_enabled", arguments: ["enable": .bool(on)], cutsOff: on ? .nothing : .wifi) {
-            try await $0.wifi.setEnabled(on)
-        }
+        WiFiView.turn(on)
     }
 
     static let restart = RestartButton.change
@@ -218,6 +223,7 @@ struct ChangeTests {
         }
         #expect(CutOff.homeWiFi(band: nil) == .allHomeWiFi)
         #expect(CutOff.homeWiFi(band: .fiveGHz) == fiveGHz)
+        #expect(CutOff.homeWiFi(band: .fiveGHz, copiesTo6GHz: false) == .homeWiFi(bands: [.fiveGHz]))
         #expect(CutOff.homeWiFi(band: .twoPointFourGHz) == .homeWiFi(bands: [.twoPointFourGHz]))
     }
 
@@ -406,6 +412,77 @@ struct ChangeTests {
         #expect(home.router.devices.device("02:00:00:00:00:0E")?.name == "Home server")
         #expect(home.router.devices.device("02:00:00:00:00:0D")?.name == "Office printer")
         #expect(!changes.isBusy("02:00:00:00:00:0E") && !changes.isBusy("02:00:00:00:00:0D"))
+    }
+
+    // MARK: - Read back
+
+    @Test("A change the router makes after it answers: read back until the stores show it, the control busy meanwhile")
+    func readBackUntilShown() async throws {
+        let home = try await Household()
+        let looks = Looks()
+        var change = GuestSwitch.change(true, hours: 1)
+        let shows = try #require(change.shows)
+        // An Internet Box 5 Pro turns the guest Wi-Fi on a moment after it answers: here, at the third look.
+        change.shows = { router in
+            looks.count += 1
+            if looks.count == 2 { looks.busy = router.changes.isBusy("wifi.set_guest_enabled") }
+            return looks.count >= 3 && shows(router)
+        }
+        let before = await home.demo.requests.count
+        let (_, outcome) = await home.perform(change)
+        #expect(outcome.result != nil)
+        #expect(looks.count == 3 && looks.busy)
+        #expect(await home.calls(since: before).filter { $0 == "NMC/Guest:get" }.count == 3)
+        #expect(home.waits.states.count == 2, "it waited before reading again")
+        #expect(home.router.wifi.isGuestOn == true)
+    }
+
+    @Test("A change that doesn't show: read back again for 30 seconds, then left as the router says")
+    func readBackGivesUp() async throws {
+        let home = try await Household()
+        let looks = Looks()
+        var change = WiFiView.turn(true)
+        change.shows = { _ in
+            looks.count += 1
+            return false
+        }
+        let (_, outcome) = await home.perform(change)
+        #expect(outcome.result != nil)
+        #expect(looks.count == 16, "at once, then every 2 seconds for 30 seconds")
+        #expect(home.changes.failure == nil)
+        #expect(!home.changes.isBusy("wifi.set_enabled"))
+    }
+
+    @Test("The Wi-Fi switches show their change once the access points follow, not just the setting")
+    func showsAccessPoints() async throws {
+        let home = try await Household()
+        let wifi = home.router.wifi
+        let wifiOn = try #require(WiFiView.turn(true).shows)
+        let wifiOff = try #require(WiFiView.turn(false).shows)
+        let guestOn = try #require(GuestSwitch.change(true, hours: 0).shows)
+        var summary = try #require(wifi.summary.value)
+        #expect(wifiOn(home.router))
+        #expect(!wifiOff(home.router))
+        // An Internet Box 5 Pro has the new setting at once, and switches its access points a few seconds later.
+        summary.enabled = false
+        wifi.summary.value = summary
+        #expect(!wifiOff(home.router))
+        summary.networks = summary.networks.map { network in
+            var network = network
+            network.isUp = false
+            return network
+        }
+        wifi.summary.value = summary
+        #expect(wifiOff(home.router))
+        wifi.guest.value?.isEnabled = true
+        #expect(!guestOn(home.router))
+        summary.networks = summary.networks.map { network in
+            var network = network
+            network.isUp = network.isGuest
+            return network
+        }
+        wifi.summary.value = summary
+        #expect(guestOn(home.router))
     }
 
     // MARK: - Expected disconnections

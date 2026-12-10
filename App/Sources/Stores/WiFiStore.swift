@@ -13,7 +13,8 @@ final class WiFiStore {
     var guestTimer: Loaded<Int>
     /// The Wi-Fi schedule: when Wi-Fi is off. nil when there's none.
     var schedule: Loaded<Schedule?>
-    /// (A) Each radio's channel, width and load, by the radio's name, e.g. "wifi0_bcm" (`wifi.radio`). Read for the
+    /// (A) Each radio's channel, width and load, by the radio's name, e.g. "wifi0_bcm" on an Internet Box 4 or "rad6g0"
+    /// on an Internet Box 5 Pro (`wifi.radio`). Read for the
     /// Advanced section and after a change; while the radio screen is on show, Live's reads come in too (`takeLive`).
     var radios = Loaded<[String: RadioStatus]>()
     /// (A) Whether band steering is on (`wifi.steering`).
@@ -63,8 +64,7 @@ final class WiFiStore {
             await router.read("wifi.radio") { box in
                 var radios: [String: RadioStatus] = [:]
                 for name in names {
-                    guard let id = InternetBox.WiFi.radioID(radio: name) else { continue }
-                    radios[name] = RadioStatus(json: try await box.wifi.radio(id: id).body)
+                    radios[name] = RadioStatus(json: try await box.wifi.radio(name).body)
                 }
                 return radios
             })
@@ -78,11 +78,9 @@ final class WiFiStore {
 
     /// Scans for the networks around the router on a band. It changes nothing.
     func scan(_ band: WiFiBand) async {
-        guard let router, let name = radioName(for: band), let id = InternetBox.WiFi.radioID(radio: name) else {
-            return
-        }
+        guard let router, let name = radioName(for: band) else { return }
         neighbours[band, default: Loaded()].start()
-        let result = await router.read("wifi.scan") { NeighbourNetwork.list(in: try await $0.wifi.scan(id: id).body) }
+        let result = await router.read("wifi.scan") { NeighbourNetwork.list(in: try await $0.wifi.scan(name).body) }
         neighbours[band, default: Loaded()].apply(result)
     }
 
@@ -96,7 +94,7 @@ final class WiFiStore {
         if radios.didFail { radios.phase = .idle }
     }
 
-    /// The main Wi-Fi's radios, e.g. "wifi0_bcm" and "wifi1_bcm", from the router's capabilities.
+    /// The main Wi-Fi's radios, e.g. "wifi0_bcm" and "wifi1_bcm" on an Internet Box 4, from the router's capabilities.
     var radioNames: [String] {
         let accessPoints = router?.capabilities?.accessPoints ?? []
         return Set(accessPoints.filter { !$0.isGuest }.compactMap(\.radio)).sorted()
@@ -147,6 +145,13 @@ final class WiFiStore {
     var isOn: Bool? { summary.value?.enabled }
     /// Whether the guest Wi-Fi is on.
     var isGuestOn: Bool? { guest.value?.isEnabled }
+
+    /// Whether an access point of the Wi-Fi, or of the guest Wi-Fi, is up, or nil without any. They follow the
+    /// switches a few seconds later, on an Internet Box 5 Pro only once it has answered (03 › *Quirks to keep*).
+    func isUp(guest: Bool) -> Bool? {
+        let networks = summary.value?.networks.filter { $0.isGuest == guest } ?? []
+        return networks.isEmpty ? nil : networks.contains(where: \.isUp)
+    }
 
     /// Whether the Wi-Fi schedule has Wi-Fi off now, and until when.
     func offBySchedule(now: Date = .now) -> (off: Bool, until: Date?) {

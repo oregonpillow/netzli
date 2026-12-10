@@ -37,7 +37,9 @@ extension InternetBox {
         /// the router refuses an address outside its network (10.128.0.0/16) and the router's own. A reservation for a
         /// device the router doesn't know yet adds the device to the device list (`Devices.get`). The router refuses
         /// another address for a device that has a reservation ("Lease is already static") and keeps the one it has:
-        /// `changeStaticLease(mac:ip:pool:)` changes it.
+        /// `changeStaticLease(mac:ip:pool:)` changes it. It also refuses an address another device's lease holds ("IP
+        /// address already reserved for other lease"), even one that neither `staticLeases(pool:)` nor `Devices.get`
+        /// shows.
         ///
         /// - Parameters:
         ///   - mac: the device's MAC address, e.g. "AA:BB:CC:DD:EE:FF".
@@ -57,7 +59,8 @@ extension InternetBox {
         /// Changes the IP address reserved for a device (a static DHCP lease).
         ///
         /// The router changes the reservation in place; the web UI deletes it and adds a new one instead. The device
-        /// gets the address the next time it renews its lease, e.g. when it reconnects.
+        /// gets the address the next time it renews its lease, e.g. when it reconnects. An address another device's
+        /// lease holds may be refused, as with `addStaticLease(mac:ip:pool:)` (seen once, as "Invalid parameter value").
         ///
         /// - Parameters:
         ///   - mac: the device's MAC address, e.g. "AA:BB:CC:DD:EE:FF".
@@ -86,6 +89,10 @@ extension InternetBox {
         }
 
         /// Removes a device's fixed IP address (a static DHCP lease).
+        ///
+        /// The device's lease can stay on the address. Until it runs out or the router restarts, the router refuses the
+        /// address to other devices: the leases don't outlast a restart (`PersistentLeases` is false on an Internet Box
+        /// 4).
         ///
         /// - Parameters:
         ///   - mac: the device's MAC address.

@@ -50,8 +50,19 @@ public struct LocalNetwork: Sendable, Hashable, Codable {
         self.netmask = netmask
     }
 
-    /// The IPv4 address of an interface, from `getifaddrs`: `en0` is the Wi-Fi on an iPhone (02 › This iPhone).
-    public static func current(interface: String = "en0") -> LocalNetwork? {
+    /// The phone's network: `en0`, the Wi-Fi on an iPhone (02 › This iPhone). In the simulator, the Mac's first
+    /// interface with an IPv4 address that isn't link-local, e.g. a cable's, as `en0` is the Mac's Wi-Fi, which may be
+    /// off.
+    public static func current() -> LocalNetwork? {
+        #if targetEnvironment(simulator)
+            (0..<32).lazy.compactMap { current(interface: "en\($0)") }.first { $0.address.value >> 16 != 0xA9FE }
+        #else
+            current(interface: "en0")
+        #endif
+    }
+
+    /// The IPv4 address of an interface, from `getifaddrs`, e.g. `en0`.
+    public static func current(interface: String) -> LocalNetwork? {
         var list: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&list) == 0, let first = list else { return nil }
         defer { freeifaddrs(list) }
@@ -141,6 +152,31 @@ public enum Discovery {
             }
         }
         return Outcome(found: found, untrusted: found == nil ? untrusted : [])
+    }
+
+    /// Where the router with `serialNumber` answers among the `candidates`, all asked at once: its home address, once
+    /// it was found elsewhere, e.g. by its name. Nil if it answers at none of them.
+    public static func homeAddress(
+        of serialNumber: String,
+        network: LocalNetwork? = LocalNetwork.current(),
+        dnsServers: [String] = Discovery.dnsServers(),
+        probe: @escaping Probe = { await Discovery.probe($0) }
+    ) async -> RouterAddress? {
+        await withTaskGroup(of: RouterAddress?.self) { group in
+            for address in candidates(network: network, dnsServers: dnsServers) {
+                group.addTask {
+                    guard case .internetBox(let info) = await probe(address), info.serialNumber == serialNumber
+                    else { return nil }
+                    return address
+                }
+            }
+            for await address in group {
+                guard let address else { continue }
+                group.cancelAll()
+                return address
+            }
+            return nil
+        }
     }
 
     /// The addresses to try when `internetbox.swisscom.ch` doesn't answer, e.g. because the phone uses a Pi-hole: the

@@ -51,12 +51,15 @@ struct GuestSwitch: View {
         }
     }
 
-    /// `wifi.set_guest_enabled`: on for `hours`, 0 until it's turned off.
+    /// `wifi.set_guest_enabled`: on for `hours`, 0 until it's turned off. An Internet Box 5 Pro turns the guest Wi-Fi
+    /// on a moment after it answers: the switch waits for it, as turning it off meanwhile can leave it on.
     static func change(_ on: Bool, hours: Int = 0) -> Change<RouterAnswer> {
-        Change(
+        var change = Change(
             "wifi.set_guest_enabled", arguments: ["enable": .bool(on), "hours": JSONValue(hours)],
             cutsOff: on ? .nothing : .guestWiFi
         ) { try await $0.wifi.setGuestEnabled(on, hours: hours) }
+        change.shows = { $0.wifi.isGuestOn == on && ($0.wifi.isUp(guest: true) ?? on) == on }
+        return change
     }
 }
 

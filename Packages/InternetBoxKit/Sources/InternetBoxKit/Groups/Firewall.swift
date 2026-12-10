@@ -176,7 +176,8 @@ extension InternetBox {
         ///     external ports, the same range, or a single port to send the whole range to it.
         ///   - protocol: TCP, UDP or both.
         ///   - enabled: whether the rule is on.
-        /// - Returns: the router's answer, with the rule's ID.
+        /// - Returns: the router's answer, whose `status` is the rule's ID, e.g. "webui_minecraft". `portForwarding()`
+        ///   has the stored rule.
         ///
         /// Throws `invalidInput` if `internalPort` is a range other than `externalPort`, or if the rule would send the
         /// UDP port of the router's VPN server to a device while the server is on. The router doesn't reliably refuse

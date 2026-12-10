@@ -13,7 +13,9 @@ final class LaunchTests: XCTestCase {
     func testColdStartToHome() throws {
         let app = XCUIApplication.netzli()
         app.launch()
-        guard app.navigationBars["Home"].waitForExistence(timeout: 10) else {
+        // Home's title is the router's name, e.g. "Internet-Box 5 Pro": its tab shows it's open.
+        let home = app.tabBars.buttons["Home"]
+        guard home.waitForExistence(timeout: 10), home.isSelected else {
             throw XCTSkip("Needs a router saved in the app, with App lock off: Home didn't open.")
         }
         if app.element(containing: "Demo: these aren't real devices.").exists {

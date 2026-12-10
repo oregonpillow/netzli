@@ -78,11 +78,19 @@ public struct Arguments: Sendable {
         value(name)
     }
 
+    /// A Wi-Fi radio's name: as in pyinternetbox, a number, or a text of digits, is the radio "wifi" and the number
+    /// and "_bcm", an Internet Box 4's; anything else is the name, e.g. "rad6g0". (wifi.py: _radio_interface)
+    public func radio(_ name: String) throws -> String {
+        let id = try stringOrInt(name)
+        let isNumber = !id.isEmpty && id.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
+        return isNumber ? "wifi\(id)_bcm" : id
+    }
+
     /// A Wi-Fi band, e.g. "2.4GHz".
     public func band(_ name: String) throws -> WiFiBand {
         let text = try string(name)
         guard let band = WiFiBand(rawValue: text) else {
-            throw RouterError.invalidInput("The band must be “2.4GHz” or “5GHz”, not “\(text)”.")
+            throw RouterError.invalidInput("The band must be “2.4GHz”, “5GHz” or “6GHz”, not “\(text)”.")
         }
         return band
     }
@@ -410,8 +418,8 @@ public enum FunctionRegistry {
         // wifi
         "wifi.activation_timer": { box, _ in try await box.wifi.activationTimer().json },
         "wifi.guest": { box, _ in try await box.wifi.guest().json },
-        "wifi.radio": { box, arguments in try await box.wifi.radio(id: arguments.int("id")).json },
-        "wifi.scan": { box, arguments in try await box.wifi.scan(id: arguments.int("id")).json },
+        "wifi.radio": { box, arguments in try await box.wifi.radio(arguments.radio("id")).json },
+        "wifi.scan": { box, arguments in try await box.wifi.scan(arguments.radio("id")).json },
         "wifi.search_channel": { box, arguments in
             try await box.wifi.searchChannel(band: arguments.band("band")).json
         },

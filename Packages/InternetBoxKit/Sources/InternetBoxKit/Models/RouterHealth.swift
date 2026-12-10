@@ -10,7 +10,7 @@ public enum RouterDate {
     }
 }
 
-/// The router's memory, from `devices.memoryStatus()`, in kB.
+/// The router's memory, from `devices.memoryStatus()`, in KiB (the router's "kB").
 public struct MemoryStatus: Sendable, Hashable, Codable {
     public var totalKB: Int64?
     public var freeKB: Int64?
@@ -36,6 +36,7 @@ public struct MemoryStatus: Sendable, Hashable, Codable {
 /// A temperature sensor, from `temperature.sensor()`, e.g. "cpu", "wl0" or "eth10g".
 public struct TemperatureSensor: Sendable, Hashable, Codable {
     public var name: String
+    /// nil without a reading: an Internet Box 5 Pro's sensor of a radio that's off reads -274 °C, below absolute zero.
     public var celsius: Double?
     public var isEnabled: Bool
     /// e.g. "Enabled".
@@ -44,7 +45,7 @@ public struct TemperatureSensor: Sendable, Hashable, Codable {
 
     public init(name: String, json: JSONValue) {
         self.name = name
-        celsius = json["Value"]?.doubleValue
+        celsius = json["Value"]?.doubleValue.flatMap { $0 < -273.15 ? nil : $0 }
         isEnabled = json["Enable"]?.boolValue ?? true
         status = json["Status"]?.stringValue
         lastUpdate = RouterDate.parse(json["LastUpdate"]?.stringValue)
@@ -61,18 +62,16 @@ public struct TemperatureSensor: Sendable, Hashable, Codable {
 
 /// Thermal mitigation, from `mitigation.status()`: the router slows itself down while it's too hot.
 public struct ThermalMitigation: Sendable, Hashable, Codable {
-    /// "Disabled" while the router isn't too hot.
+    /// While the router isn't too hot, "Disabled" on an Internet Box 4 and "Monitoring" on an Internet Box 5 Pro;
+    /// "Mitigation" while it slows itself down.
     public var status: String?
 
     public init(json: JSONValue) {
         status = json["Status"]?.stringValue
     }
 
-    /// Whether it's on: its status isn't "Disabled" (08 › Q7).
-    public var isOn: Bool {
-        guard let status, !status.isEmpty else { return false }
-        return status != "Disabled"
-    }
+    /// Whether it's on: its status is "Mitigation", as the router's web page reads it (08 › Q7).
+    public var isOn: Bool { status == "Mitigation" }
 }
 
 /// How warm the router is, in a word (08 › Q7).

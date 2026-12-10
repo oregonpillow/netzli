@@ -241,7 +241,7 @@ private struct NowSection: View {
                     LabeledContent("Wi-Fi standard", value: standard)
                 }
                 if let width = station?.stats.channelWidth ?? device.channelWidth {
-                    LabeledContent("Channel width", value: width.replacingOccurrences(of: "MHz", with: " MHz"))
+                    LabeledContent("Channel width", value: Words.channelWidth(width))
                 }
                 if let ratio = station?.stats.signalNoiseRatio ?? device.signalNoiseRatio {
                     LabeledContent("Signal-to-noise ratio", value: "\(ratio) dB")

@@ -90,8 +90,9 @@ extension DemoRouter {
             if let key = service.between("Devices.Device.", "") { return try setDevice(key, settings) }
         case .sysbus(let path):
             if let name = path.between("NeMo/Intf/", ":setWLANConfig") { return try setWLANConfig(name, parameters) }
-            if path.between("NeMo/Intf/", ":scan") != nil, let answer = fixture.entry(for: call)?.answer {
-                // A scan changes nothing: it finds the networks recorded around the router.
+            if path.between("NeMo/Intf/", ":scan") != nil {
+                // A scan changes nothing: it finds the networks recorded around the router, by a radio it has.
+                guard let answer = fixture.entry(for: call)?.answer else { throw Self.notFound("scan") }
                 return answer
             }
             if let radio = path.between("NeMo/Intf/", ":startAutoChannelSelection") { return try searchChannel(radio) }
@@ -515,7 +516,7 @@ extension DemoRouter {
     // MARK: - Wi-Fi
 
     /// Whether Wi-Fi is on (wifi.py: status).
-    static let wifiStatus = RouterCall.sysbus("NMC/Wifi:get").withoutLogin()
+    static let wifiStatus = RouterCall.sysbus("NMC/Wifi:get")
     /// The guest Wi-Fi (wifi.py: guest).
     static let guestStatus = RouterCall.sysbus("NMC/Guest:get")
     /// The Wi-Fi network entries (SSW), e.g. "priv5g" (wifi.py: ssid).

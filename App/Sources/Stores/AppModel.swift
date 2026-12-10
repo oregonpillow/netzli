@@ -339,4 +339,7 @@ struct FoundRouter: Hashable, Sendable {
     var address: RouterAddress
     var info: DeviceInfo
     var pin: CertificatePin?
+    /// Where the same router answers on the home network, when it was found elsewhere, e.g. by its name: the password
+    /// step looks for it (`Discovery.homeAddress(of:)`).
+    var homeAddress: RouterAddress?
 }

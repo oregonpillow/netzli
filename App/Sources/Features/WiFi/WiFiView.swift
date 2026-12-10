@@ -105,10 +105,18 @@ private struct WiFiSwitch: View {
     }
 
     private func turn(_ on: Bool) async {
-        await changes.perform(
-            Change("wifi.set_enabled", arguments: ["enable": .bool(on)], cutsOff: on ? .nothing : .wifi) {
-                try await $0.wifi.setEnabled(on)
-            })
+        await changes.perform(WiFiView.turn(on))
+    }
+}
+
+extension WiFiView {
+    /// `wifi.set_enabled`. An Internet Box 5 Pro switches a few seconds after it answers: the switch waits for it.
+    static func turn(_ on: Bool) -> Change<RouterAnswer> {
+        var change = Change("wifi.set_enabled", arguments: ["enable": .bool(on)], cutsOff: on ? .nothing : .wifi) {
+            try await $0.wifi.setEnabled(on)
+        }
+        change.shows = { $0.wifi.isOn == on && ($0.wifi.isUp(guest: false) ?? on) == on }
+        return change
     }
 }
 

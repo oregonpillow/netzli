@@ -187,11 +187,18 @@ final class OnboardingModel {
     // MARK: - Password
 
     func checkPassword() async {
-        guard let found, !password.isEmpty, blockedUntil == nil, !isCheckingPassword else { return }
+        guard var found, !password.isEmpty, blockedUntil == nil, !isCheckingPassword else { return }
         isCheckingPassword = true
         defer { isCheckingPassword = false }
+        // By its name, an Internet Box 5 Pro may not take the login: at its home address it does (02 › *Home address*).
+        if found.homeAddress == nil, IPv4Address(found.address.host)?.isPrivate != true,
+            let serial = found.info.serialNumber
+        {
+            found.homeAddress = await Discovery.homeAddress(of: serial)
+            if self.found?.info.serialNumber == serial { self.found?.homeAddress = found.homeAddress }
+        }
         let outcome = await PasswordCheck.check(
-            address: found.address, username: username, password: password, pin: found.pin)
+            address: found.homeAddress ?? found.address, username: username, password: password, pin: found.pin)
         switch outcome {
         case .accepted:
             problem = nil
@@ -225,6 +232,7 @@ final class OnboardingModel {
             serialNumber: serial, name: trimmed.isEmpty ? Self.suggestedName(for: found) : trimmed,
             address: found.address, username: username)
         profile.pin = found.pin
+        profile.homeAddress = found.homeAddress
         profile.model = found.info.modelName
         profile.firmware = found.info.softwareVersion
         profile.lastSeen = .now

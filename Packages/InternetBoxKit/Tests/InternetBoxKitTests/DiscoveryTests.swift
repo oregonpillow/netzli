@@ -133,6 +133,28 @@ struct DiscoveryTests {
         #expect(Set(table.asked.withLock { $0 }) == ["internetbox.swisscom.ch", "192.168.1.1", "192.168.1.254"])
     }
 
+    @Test("Its home address: the candidate where the same router answers, without waiting for the others")
+    func homeAddress() async {
+        let start = ContinuousClock.now
+        let network = Self.network("192.168.1.37", "255.255.255.0")
+        let home = await Discovery.homeAddress(of: "CH0000000001", network: network, dnsServers: ["192.168.1.53"]) {
+            switch $0.host {
+            case "192.168.1.1": return .internetBox(Self.otherBox)
+            case "192.168.1.254": return .internetBox(Self.box)
+            default:
+                // Ends early only when it's cancelled.
+                try? await Task.sleep(for: .seconds(60))
+                return .nothing
+            }
+        }
+        #expect(home?.host == "192.168.1.254")
+        #expect(ContinuousClock.now - start < .seconds(30))
+        let table = TableProbe(["192.168.1.1": .internetBox(Self.otherBox)])
+        let none = await Discovery.homeAddress(of: "CH0000000001", network: network, dnsServers: [], probe: table.probe)
+        #expect(none == nil)
+        #expect(Set(table.asked.withLock { $0 }) == ["192.168.1.1", "192.168.1.254"])
+    }
+
     @Test("Certificates that can't be checked are reported when no router is found")
     func untrusted() async {
         let details = CertificateDetails(

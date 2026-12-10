@@ -42,5 +42,5 @@ tracking, and nothing is collected: see the [privacy policy](privacy.md).
 Netzli is free, in English, German, French and Italian, for iPhone with iOS 18 or later. It's coming to the App
 Store. Its code is open source, on [GitHub](https://github.com/oregonpillow/netzli).
 
-It's made for the Internet-Box from Swisscom, and tested on the Internet-Box 4. Questions or problems: see
-[Support](support.md).
+It's made for the Internet-Box from Swisscom, and tested on the Internet-Box 4 and the Internet-Box 5 Pro.
+Questions or problems: see [Support](support.md).

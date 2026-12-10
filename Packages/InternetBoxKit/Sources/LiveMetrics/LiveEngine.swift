@@ -398,8 +398,10 @@ public actor LiveEngine {
             progress.hasHistory = true
         }
         let box = box
-        let (stats, at) = try await timed {
-            NetDevStats(json: try await box.sysbus.netDevStats(interface: interface).body)
+        let (read, at) = try await timed { try await Self.netDevStats(interface, box: box) }
+        guard let stats = read else {
+            progress.started.remove(interface)
+            return
         }
         guard let counters = CounterSource.internet.counters(stats) else {
             throw RouterError.unexpectedAnswer("No counters for \(interface).")
@@ -426,22 +428,36 @@ public actor LiveEngine {
             .filter { !snapshot.unavailable.contains(.interface($0)) }
         guard !names.isEmpty else { throw Done() }
         let box = box
-        let results = await readEach(names) { name in
-            NetDevStats(json: try await box.sysbus.netDevStats(interface: name).body)
-        }
+        let results = await readEach(names) { name in try await Self.netDevStats(name, box: box) }
         let interval = interval(guest ? .guestNetworks : .networks) ?? 5
         try gather(results, source: LiveSource.interface, progress: &progress) { snapshot, name, stats, at, startsRun in
             let source: CounterSource = name == "bridge" ? .bridge : .accessPoint
-            guard let counters = source.counters(stats) else { return }
+            guard let stats, let counters = source.counters(stats) else { return }
             snapshot.interfaces[name, default: Series()]
                 .add(.init(at: at, interval: interval, value: counters), startsRun: startsRun)
+        }
+        // An access point without counters now starts a new run when they're back.
+        for (name, result) in results {
+            if case .success((nil, _)) = result { progress.started.remove(name) }
+        }
+    }
+
+    /// An interface's counters (S2, S3, S4), or nil while it has none: an Internet Box 5 Pro has none for an access
+    /// point that's off, nor for the fibre without a connection. It answers with "not found" then, error 196618 "Intf
+    /// not bound to any NetDev.Link", so Live keeps reading it, for when it's back. (pyinternetbox's metrics.py:
+    /// net_dev_stats)
+    static func netDevStats(_ interface: String, box: InternetBox) async throws -> NetDevStats? {
+        do {
+            return NetDevStats(json: try await box.sysbus.netDevStats(interface: interface).body)
+        } catch RouterError.notAvailable(let reason) where reason.contains("not bound to any NetDev") {
+            return nil
         }
     }
 
     /// S7 on each access point, the guest ones too: every device's speed, and the watched devices' speed and signal.
     private func readStations(_ progress: inout Progress) async throws {
         let points = capabilities.accessPoints.filter {
-            InternetBox.WiFi.isAccessPointName($0.name)
+            InternetBox.WiFi.isInterfaceName($0.name)
                 && !snapshot.unavailable.contains(.stations($0.name))
         }
         guard !points.isEmpty else { throw Done() }
@@ -505,8 +521,7 @@ public actor LiveEngine {
         guard !names.isEmpty else { throw Done() }
         let box = box
         let results = await readEach(names) { name in
-            guard let id = InternetBox.WiFi.radioID(radio: name) else { throw RouterError.notAvailable(name) }
-            return RadioStatus(json: try await box.wifi.radio(id: id).body)
+            RadioStatus(json: try await box.wifi.radio(name).body)
         }
         try gather(results, source: LiveSource.radio, progress: &progress) { snapshot, name, status, _, _ in
             snapshot.radios[name] = status

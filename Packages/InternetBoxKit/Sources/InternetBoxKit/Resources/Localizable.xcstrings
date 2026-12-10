@@ -747,28 +747,6 @@
         }
       }
     },
-    "The band must be 2.4 GHz or 5 GHz, not 6 GHz." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Band muss 2.4 GHz oder 5 GHz sein, nicht 6 GHz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La bande doit être 2.4 GHz ou 5 GHz, et non 6 GHz."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La banda deve essere 2.4 GHz o 5 GHz, non 6 GHz."
-          }
-        }
-      }
-    },
     "The guest Wi-Fi has no encryption, so it has no password. Choose an encryption on the router's web page first." : {
       "localizations" : {
         "de" : {
@@ -1477,6 +1455,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questo router non ha una rete Wi-Fi %@."
+          }
+        }
+      }
+    },
+    "This router has no Wi-Fi network to change." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Router hat kein WLAN, das sich ändern lässt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce routeur n’a pas de réseau Wi-Fi à modifier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo router non ha una rete Wi-Fi da modificare."
           }
         }
       }

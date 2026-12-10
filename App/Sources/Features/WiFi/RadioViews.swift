@@ -373,11 +373,16 @@ struct ChannelEditor: View {
         }
     }
 
-    private var widthFooter: String {
+    /// What the widths mean, and what "Auto" chooses from on the band (wifi.py: _BANDWIDTHS).
+    var widthFooter: String {
         let wider = String(
             localized: "A wider channel is faster, but shares the air with more of your neighbours' networks.")
         guard widths.contains("Auto") else { return wider }
-        return wider + " " + String(localized: "Automatic: 80 or 160 MHz, as the router chooses.")
+        let automatic =
+            band == .sixGHz
+            ? String(localized: "Automatic: 160 or 320 MHz, as the router chooses.")
+            : String(localized: "Automatic: 80 or 160 MHz, as the router chooses.")
+        return wider + " " + automatic
     }
 
     private func save() {

@@ -199,6 +199,36 @@ struct EngineTests {
         watcher.cancel()
     }
 
+    @Test("An access point without counters now is read on, and its counters start a new run when they're back")
+    func notBound() async throws {
+        typealias T = EngineTests
+        let setup = await Setup()
+        let key = "NeMo/Intf/wlguest2:getNetDevStats"
+        // An Internet Box 5 Pro's answer for an access point that's off (pyinternetbox 0.8.0's exporter).
+        let notBound = RouterError.notAvailable(
+            "Intf not bound to any NetDev.Link (wlguest2); Function execution failed (getNetDevStats)")
+        let clock = setup.clock
+        let counters = { @Sendable (_: RouterCall) -> JSONValue in
+            ["status": ["RxBytes": T.bytes(clock.seconds, mbps: 0.1), "TxBytes": T.bytes(clock.seconds, mbps: 1)]]
+        }
+        await setup.router.fail(key, with: notBound)
+        let watcher = await setup.watch([.networks])
+        await setup.settle(sleeping: 2)
+        await setup.router.on(key, counters)
+        await setup.advance(2, thenSleeping: 2)
+        await setup.advance(5, thenSleeping: 2)
+        await setup.router.fail(key, with: notBound)
+        await setup.advance(5, thenSleeping: 2)
+        await setup.router.on(key, counters)
+        await setup.advance(5, thenSleeping: 2)
+        #expect(await setup.count(key) == 5)
+        let snapshot = await setup.engine.snapshot
+        #expect(snapshot.unavailable.isEmpty && snapshot.failure == nil)
+        let runs = try #require(snapshot.interfaces["wlguest2"]).runs
+        #expect(runs.map(\.points.count) == [2, 1], "no speed across the time without counters")
+        watcher.cancel()
+    }
+
     @Test("Failures are tried again after 2, 4, 8, 16, then 30 s")
     func backoff() async throws {
         #expect((1...6).map(LiveEngine.backoff) == [2, 4, 8, 16, 30, 30])

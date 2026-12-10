@@ -6,9 +6,12 @@ extension InternetBox {
         let connection: any RouterConnection
 
         /// Whether Wi-Fi is on (`Enable`), WPS (`WPSEnable`), and whether the bands share their settings
-        /// (`ConfigurationMode`). Works without the password. (wifi.py: status)
+        /// (`ConfigurationMode`).
+        ///
+        /// An Internet Box 4 answers in `data`, an Internet Box 5 Pro in `status`, with `TempEnable` too. Without
+        /// logging in, the Internet Box 5 Pro only answers `Status`, so this logs in. (wifi.py: status)
         public func status() async throws -> RouterAnswer {
-            try await connection.call(.sysbus("NMC/Wifi:get").withoutLogin())
+            try await connection.call(.sysbus("NMC/Wifi:get"))
         }
 
         /// The guest Wi-Fi: on or off (`Enable`), its addresses (10.128.0.1 and its DHCP range) and when it turns off
@@ -88,23 +91,41 @@ extension InternetBox {
         /// A Wi-Fi radio: its band, channel and width, and its channel load, interference and noise now
         /// (`RadioStatus`).
         ///
-        /// - Parameter id: the radio's number, as in its name "wifi{id}_bcm". Which band a radio serves differs
-        ///   between routers: `OperatingFrequencyBand` in the answer shows it.
+        /// - Parameter name: the radio's name, e.g. "wifi0_bcm" on an Internet Box 4 or "rad5g0" on an Internet Box 5
+        ///   Pro, as in `AccessPoint.radio`. Which band a radio serves differs between routers:
+        ///   `OperatingFrequencyBand` in the answer shows it.
         ///
-        /// (wifi.py: radio)
+        /// Throws `invalidInput` for a name that isn't one, e.g. with a colon or slash. (wifi.py: radio)
+        public func radio(_ name: String) async throws -> RouterAnswer {
+            try await connection.call(.sysbus("NeMo/Intf/\(try Self.checkedRadio(name)):get"))
+        }
+
+        /// `radio(_:)` for the radio "wifi{id}_bcm", e.g. "wifi0_bcm" for 0, an Internet Box 4's. (wifi.py: radio)
         public func radio(id: Int) async throws -> RouterAnswer {
-            try await connection.call(.sysbus("NeMo/Intf/wifi\(id)_bcm:get"))
+            try await radio("wifi\(id)_bcm")
         }
 
         /// Scans for nearby networks with a radio. It changes no setting.
         ///
-        /// - Parameter id: the radio's number, as in its name "wifi{id}_bcm". Which band a radio serves differs
-        ///   between routers: `OperatingFrequencyBand` in `radio(id:)` shows it.
+        /// A scan takes a while: an Internet Box 5 Pro took about 20 seconds on 2.4 GHz and 38 on 6 GHz, so this waits
+        /// up to 2 minutes for the answer (`scanTimeout`). Other requests to the radio may fail meanwhile.
         ///
-        /// (wifi.py: scan)
-        public func scan(id: Int) async throws -> RouterAnswer {
-            try await connection.call(.sysbus("NeMo/Intf/wifi\(id)_bcm:scan"))
+        /// - Parameter name: the radio's name: see `radio(_:)`.
+        ///
+        /// Throws `invalidInput` for a name that isn't one. (wifi.py: scan)
+        public func scan(_ name: String) async throws -> RouterAnswer {
+            var call = RouterCall.sysbus("NeMo/Intf/\(try Self.checkedRadio(name)):scan")
+            call.timeout = Self.scanTimeout
+            return try await connection.call(call)
         }
+
+        /// `scan(_:)` with the radio "wifi{id}_bcm", an Internet Box 4's. (wifi.py: scan)
+        public func scan(id: Int) async throws -> RouterAnswer {
+            try await scan("wifi\(id)_bcm")
+        }
+
+        /// How long `scan(_:)` waits for the router's answer. (wifi.py: SCAN_TIMEOUT)
+        public static let scanTimeout = Duration.seconds(120)
 
         /// Whether band steering is on (`Enable`): `BandSteering`. (wifi.py: steering)
         public func steering() async throws -> RouterAnswer {
@@ -115,13 +136,13 @@ extension InternetBox {
         /// standard (`StationStats`). The counters are the access point's: what it sent is the device's download
         /// (04 › Directions). They start again when a device reconnects.
         ///
-        /// - Parameter name: the access point's name, e.g. "wl0", or "wlguest2" for a guest Wi-Fi's, as in
-        ///   `accessPoints()`. Which band an access point serves differs between routers: in `accessPoints()`, its
-        ///   radio's band.
+        /// - Parameter name: the access point's name, e.g. "wl0", or "wlguest2" for a guest Wi-Fi's, on an Internet Box
+        ///   4, "vap5g0priv" on an Internet Box 5 Pro, as in `accessPoints()`. Which band an access point serves
+        ///   differs between routers: in `accessPoints()`, its radio's band.
         ///
         /// Throws `invalidInput` for a name that isn't one, e.g. with a colon or slash. (wifi.py: station_stats)
         public func stationStats(accessPoint name: String) async throws -> RouterAnswer {
-            guard Self.isAccessPointName(name) else {
+            guard Self.isInterfaceName(name) else {
                 throw RouterError.invalidInput(
                     "An access point is a number or a name such as “wlguest2”, not “\(name)”.")
             }
@@ -133,21 +154,21 @@ extension InternetBox {
             try await stationStats(accessPoint: "wl\(id)")
         }
 
-        /// Whether `name` can name an access point for `stationStats(accessPoint:)`: ASCII letters, digits and _, so
-        /// it can't reach another of the router's functions.
-        public static func isAccessPointName(_ name: String) -> Bool {
+        /// Whether `name` can name an access point for `stationStats(accessPoint:)`, or a radio for `radio(_:)`: ASCII
+        /// letters, digits and _, so it can't reach another of the router's functions.
+        public static func isInterfaceName(_ name: String) -> Bool {
             !name.isEmpty
                 && name.unicodeScalars.allSatisfy {
                     $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_")
                 }
         }
 
-        /// The number in a radio's name, for `radio(id:)`: 0 for "wifi0_bcm"; nil for names it can't take.
-        public static func radioID(radio name: String) -> Int? {
-            guard name.hasPrefix("wifi"), name.hasSuffix("_bcm") else { return nil }
-            let digits = name.dropFirst(4).dropLast(4)
-            guard !digits.isEmpty, digits.allSatisfy(\.isASCII), digits.allSatisfy(\.isNumber) else { return nil }
-            return Int(digits)
+        /// `name`, if it can name a radio (`isInterfaceName(_:)`). (wifi.py: _radio_interface)
+        static func checkedRadio(_ name: String) throws -> String {
+            guard isInterfaceName(name) else {
+                throw RouterError.invalidInput("A radio is a number or a name such as “rad5g0”, not “\(name)”.")
+            }
+            return name
         }
 
         /// The settings in `status()`, e.g. ConfigurationMode and WPSEnable. (wifi.py: _settings)
@@ -178,12 +199,8 @@ extension InternetBox {
 
         /// The Wi-Fi access point on a band, e.g. "wl0", its radio, e.g. "wifi0_bcm", and the radio's settings.
         ///
-        /// Throws `invalidInput` for 6 GHz, or a band the router has no Wi-Fi network on. (wifi.py: _radio)
+        /// Throws `invalidInput` for a band the router has no Wi-Fi network on. (wifi.py: _radio)
         func radio(band: WiFiBand) async throws -> (accessPoint: String, name: String, settings: JSONValue) {
-            guard band != .sixGHz else {
-                throw RouterError.invalidInput(
-                    String(localized: "The band must be 2.4 GHz or 5 GHz, not 6 GHz.", bundle: .module))
-            }
             let mibs = try await self.mibs("lan")
             let radios = mibs["wlanradio"]?.objectValue ?? [:]
             for accessPoint in (mibs["wlanvap"]?.objectValue ?? [:]).keys.sorted() {
@@ -201,13 +218,14 @@ extension InternetBox {
         public static let fiveGHzChannels = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112]
 
         /// The channels `setChannel(band:channel:width:)` takes on a band: on 5 GHz those the web UI offers
-        /// (`fiveGHzChannels`); on 2.4 GHz the radio's (`RadioStatus.possibleChannels`), or 1 to 13 if it lists none.
-        /// None on 6 GHz. (wifi.py: set_channel)
+        /// (`fiveGHzChannels`); on 2.4 and 6 GHz the radio's (`RadioStatus.possibleChannels`), usually 1 to 13 on 2.4
+        /// GHz and 1 to 93, every fourth, on 6 GHz. If the radio lists none: 1 to 13 on 2.4 GHz, none on 6 GHz.
+        /// (wifi.py: set_channel)
         public static func channels(_ band: WiFiBand, possible: [Int]) -> [Int] {
             switch band {
             case .fiveGHz: fiveGHzChannels
             case .twoPointFourGHz: possible.isEmpty ? Array(1...13) : possible
-            case .sixGHz: []
+            case .sixGHz: possible
             }
         }
 
@@ -225,12 +243,13 @@ extension InternetBox {
         }
 
         /// The channel widths the web UI offers on a band, as the router writes them: 2.4 GHz "20MHz" or "40MHz";
-        /// 5 GHz "80MHz", or "Auto" for 80 or 160 MHz. None on 6 GHz. (wifi.py: _BANDWIDTHS)
+        /// 5 GHz "80MHz", or "Auto" for 80 or 160 MHz; 6 GHz "80MHz", "160MHz", or "Auto" for 160 or 320 MHz.
+        /// (wifi.py: _BANDWIDTHS)
         public static func channelWidths(_ band: WiFiBand) -> [String] {
             switch band {
             case .twoPointFourGHz: ["20MHz", "40MHz"]
             case .fiveGHz: ["80MHz", "Auto"]
-            case .sixGHz: []
+            case .sixGHz: ["80MHz", "160MHz", "Auto"]
             }
         }
 
@@ -242,12 +261,18 @@ extension InternetBox {
         /// from a wired connection or with the button on the router. The guest Wi-Fi stays off when Wi-Fi comes back
         /// on (the web UI's switch doesn't turn it on again either): `setGuestEnabled(_:hours:)` turns it on.
         ///
+        /// The router answers before it switches, and an Internet Box 5 Pro (firmware 15.21.34) turns Wi-Fi off a few
+        /// seconds later: turning it back on before that once left it off. Wait until `summary()` shows the networks
+        /// down.
+        ///
         /// (wifi.py: set_enabled)
         @discardableResult
         public func setEnabled(_ enable: Bool) async throws -> RouterAnswer {
             let current = try await settings()
-            // Internet Box 5 models: the web UI sends TempEnable instead of Status (untested).
-            var parameters: [String: JSONValue] = ["Enable": .bool(enable), "Status": .bool(enable)]
+            // Like the web UI: an Internet Box 5 Pro refuses Status as read-only and takes TempEnable (seen on
+            // firmware 15.21.34).
+            let toggle = current["TempEnable"] != nil ? "TempEnable" : "Status"
+            var parameters: [String: JSONValue] = ["Enable": .bool(enable), toggle: .bool(enable)]
             if let mode = current["ConfigurationMode"] {
                 parameters["ConfigurationMode"] = mode
             }
@@ -261,7 +286,9 @@ extension InternetBox {
         /// seconds (seen on an Internet Box 4). So this refuses: `setEnabled(_:)` turns Wi-Fi on first.
         ///
         /// Turning it on sets its timer in a second call, `NMC/WlanTimer:setActivationTimer`. Setting the timer turns
-        /// the guest Wi-Fi on, also with 0, so turning it off never sends it (08 › H25).
+        /// the guest Wi-Fi on, also with 0, so turning it off never sends it (08 › H25). An Internet Box 5 Pro
+        /// (firmware 15.21.34) does that a moment after answering: turning the guest Wi-Fi off right after turning it on
+        /// can leave it on. Wait until `summary()` shows it up first.
         ///
         /// - Parameters:
         ///   - enable: true to turn the guest Wi-Fi on, false to turn it off.
@@ -290,8 +317,12 @@ extension InternetBox {
         ///
         /// Settings left out stay as they are, and so does the encryption. Wireless devices lose their connection while
         /// the router applies the change, and must then reconnect with the new name and password. The guest Wi-Fi has
-        /// its own settings: `setGuestNetwork(ssid:password:)`. A change of the 5 GHz network also goes to the 6 GHz
-        /// network, as in the web UI: Wi-Fi extenders use it.
+        /// its own settings: `setGuestNetwork(ssid:password:)`.
+        ///
+        /// A router without 6 GHz Wi-Fi of its own, e.g. an Internet Box 4, keeps a 6 GHz network for WLAN-Box 3
+        /// extenders: a change of the 5 GHz network gives it the same name, password and visibility, as the web UI
+        /// does. A router with 6 GHz Wi-Fi of its own, e.g. an Internet Box 5 Pro, has it among its access points,
+        /// and its web UI leaves it out when the 5 GHz settings change: so does this.
         ///
         /// Like the web UI, this saves all bands at once. A device on the Wi-Fi, e.g. this iPhone, may lose its
         /// connection then, so the router's answer may not arrive although the change was made: `summary()` shows it
@@ -302,7 +333,7 @@ extension InternetBox {
         ///   - password: 12 to 63 characters, with a lower-case letter, an upper-case letter, a digit and a symbol
         ///     such as - or !.
         ///   - visible: false hides the name: devices then have to enter it to join.
-        ///   - band: 2.4 or 5 GHz to change one band only, when the bands have their own settings
+        ///   - band: one band only, e.g. 6 GHz on an Internet Box 5 Pro, when the bands have their own settings
         ///     (`ConfigurationMode` false in `status()`). nil: all bands.
         ///
         /// Throws `invalidInput` if the web UI would refuse a value, or the router doesn't accept the change. Bands
@@ -319,10 +350,6 @@ extension InternetBox {
             let guest = accessPoints.filter(\.isGuest)
             var changed = main
             if let band {
-                guard band != .sixGHz else {
-                    throw RouterError.invalidInput(
-                        String(localized: "The band must be 2.4 GHz or 5 GHz, not 6 GHz.", bundle: .module))
-                }
                 if try await settings()["ConfigurationMode"]?.isTruthy == true {
                     throw RouterError.invalidInput(
                         String(
@@ -336,6 +363,10 @@ extension InternetBox {
                             localized: "This router has no \(Self.words(band.rawValue)) Wi-Fi network.", bundle: .module
                         ))
                 }
+            }
+            guard !changed.isEmpty else {
+                throw RouterError.invalidInput(
+                    String(localized: "This router has no Wi-Fi network to change.", bundle: .module))
             }
             try Self.checkChanges(
                 changed, others: guest, ssid: ssid, password: password, guest: false)
@@ -375,12 +406,13 @@ extension InternetBox {
             // runs to its end, and the first save that failed is thrown, then the first copy.
             var saves: [Int: Result<RouterAnswer, any Error>] = [:]
             var copies: [Int: Result<Void, any Error>] = [:]
+            let copiesTo6GHz = !main.contains { $0.settings["Band"] == "6GHz" }
             await withTaskGroup(of: Saved.self) { group in
                 for (index, new) in newSettings.enumerated() {
                     group.addTask {
                         .save(index, await Self.result { try await setWLANConfig(new.name, new.settings) })
                     }
-                    if main.first(where: { $0.name == new.name })?.settings["Band"] == "5GHz" {
+                    if copiesTo6GHz, main.first(where: { $0.name == new.name })?.settings["Band"] == "5GHz" {
                         group.addTask { .copy(index, await Self.result { try await copyTo6GHz(new.settings) }) }
                     }
                 }
@@ -455,11 +487,12 @@ extension InternetBox {
         /// when it hears one. The guest Wi-Fi uses the same radios, so it changes too.
         ///
         /// - Parameters:
-        ///   - band: 2.4 or 5 GHz.
-        ///   - channel: a channel, or `.automatic` to let the router choose: `channels(_:possible:)`. 2.4 GHz: one
-        ///     of the radio's `PossibleChannels`, usually 1 to 13. 5 GHz: 36 to 64 or 100 to 112, like the web UI.
+        ///   - band: 2.4 or 5 GHz, or 6 GHz on a router with 6 GHz Wi-Fi, e.g. an Internet Box 5 Pro.
+        ///   - channel: a channel, or `.automatic` to let the router choose: `channels(_:possible:)`. 2.4 and 6 GHz:
+        ///     one of the radio's `PossibleChannels`, usually 1 to 13 on 2.4 GHz and 1 to 93 (every fourth) on 6 GHz.
+        ///     5 GHz: 36 to 64 or 100 to 112, like the web UI.
         ///   - width: the channel width: `channelWidths(_:)`. 2.4 GHz: "20MHz" or "40MHz". 5 GHz: "80MHz", or "Auto"
-        ///     for 80 or 160 MHz. nil: it stays as it is.
+        ///     for 80 or 160 MHz. 6 GHz: "80MHz", "160MHz", or "Auto" for 160 or 320 MHz. nil: it stays as it is.
         ///
         /// Throws `invalidInput` if the router has no such band, the channel or width isn't one the web UI offers, or
         /// the router doesn't accept the change. (wifi.py: set_channel)
@@ -467,7 +500,7 @@ extension InternetBox {
         public func setChannel(band: WiFiBand, channel: WiFiChannel, width: String? = nil) async throws -> RouterAnswer
         {
             let widths = Self.channelWidths(band)
-            if let width, !widths.isEmpty, !widths.contains(width) {
+            if let width, !widths.contains(width) {
                 throw RouterError.invalidInput(
                     String(
                         localized:
@@ -585,8 +618,9 @@ extension InternetBox {
             return answer
         }
 
-        /// Gives the 6 GHz network the 5 GHz network's name, password and visibility, as the web UI does: Wi-Fi
-        /// extenders use it. Like the web UI, it ignores the router's errors here. (wifi.py: _copy_to_6ghz)
+        /// Gives the 6 GHz network of a router without 6 GHz Wi-Fi of its own the 5 GHz network's name, password and
+        /// visibility, as the web UI does: Wi-Fi extenders use it. Like the web UI, it ignores the router's errors here.
+        /// (wifi.py: _copy_to_6ghz)
         func copyTo6GHz(_ settings: JSONValue) async throws {
             let entries = try await ssid().status.flatMap { $0.isTruthy ? $0.objectValue : nil } ?? [:]
             let name = entries.keys.sorted().first { name in
