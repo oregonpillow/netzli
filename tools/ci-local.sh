@@ -148,9 +148,16 @@ step "InternetBoxKit tests" eval '(cd Packages/InternetBoxKit && swift test -Xsw
 step "Generate the Xcode project" xcodegen generate
 # On two copies of the simulator at once, each with whole test classes, which nearly halves the UI tests' time. Not
 # more: a third gains less, and puts more load on tests that look for something brief, e.g. "Copied" (owner).
+# The backup test runs after, alone on the simulator itself: on a copy, the system's file picker shows the backup it
+# saved, but gives the app no file when it's tapped.
+backup_test=NetzliUITests/MoreTests/testBackups
 step "App tests (unit, and UI in demo mode)" xcodebuild test -quiet -project Netzli.xcodeproj -scheme Netzli \
     -destination "$destination" -derivedDataPath build/DerivedData -resultBundlePath build/Netzli.xcresult \
-    -parallel-testing-enabled YES -parallel-testing-worker-count 2 SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+    -parallel-testing-enabled YES -parallel-testing-worker-count 2 -skip-testing:$backup_test \
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+step "The backup test, on the simulator itself" xcodebuild test-without-building -quiet -project Netzli.xcodeproj \
+    -scheme Netzli -destination "$destination" -derivedDataPath build/DerivedData \
+    -resultBundlePath build/Backups.xcresult -only-testing:$backup_test
 # What TestFlight and the App Store get: the tests build for debugging only.
 step "Release build" xcodebuild build -quiet -project Netzli.xcodeproj -scheme Netzli -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath build/Release CODE_SIGNING_ALLOWED=NO \
@@ -165,10 +172,12 @@ if [[ -n ${kit_log[1]:-} ]]; then
     runs=(${(f)"$(grep -oE 'Test run with [0-9]+ tests?' "${kit_log[1]}" | grep -oE '[0-9]+')"})
     counts+=("  InternetBoxKit: ${(j: + :)runs} tests")
 fi
-if [[ -d build/Netzli.xcresult ]]; then
-    counts+=("  App: $(xcrun xcresulttool get test-results summary --path build/Netzli.xcresult |
-        jq -r '"\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped"')")
-    if (( failed )); then mv build/Netzli.xcresult "$logs/"; fi
+results=(build/Netzli.xcresult(N) build/Backups.xcresult(N))
+if (( ${#results} )); then
+    counts+=("  App: $(for result in $results; do xcrun xcresulttool get test-results summary --path $result; done |
+        jq -rs 'def total(f): map(f) | add;
+            "\(total(.passedTests)) passed, \(total(.failedTests)) failed, \(total(.skippedTests)) skipped"')")
+    if (( failed )); then mv $results "$logs/"; fi
 fi
 
 print
