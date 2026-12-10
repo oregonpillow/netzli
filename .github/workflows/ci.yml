@@ -15,13 +15,14 @@ permissions:
   contents: read
 
 jobs:
-  # macOS minutes cost: this job runs only when started by hand (Actions › CI › Run workflow). Before each push,
-  # tools/ci-local.sh runs both jobs on a Mac, and the pull request shows its summary (02 › CI).
+  # Only when started by hand (Actions › CI › Run workflow): the runner is too small for the app's UI tests, which time
+  # out there at random. Before each push, tools/ci-local.sh runs both jobs on a Mac, and the pull request shows its
+  # summary (02 › CI).
   build:
     name: Build and test
     if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
-    # GitHub's runner is slower than the Mac: the app's tests alone took over 35 minutes there.
+    # The app's tests alone took over an hour there, and 35 minutes on the Mac.
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
