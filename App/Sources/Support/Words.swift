@@ -198,10 +198,13 @@ enum Words {
 
     // MARK: - Wi-Fi radios
 
-    /// A channel width as the router writes it, in words: "20 MHz" for "20MHz", "Automatic" for "Auto".
+    /// A channel width as the router writes it, in words: "20 MHz" for "20MHz", "Automatic" for "Auto". An Internet
+    /// Box 5 Pro writes which of the two 320 MHz channel layouts on 6 GHz it uses too: "320 MHz" for "320MHz-1".
     static func channelWidth(_ width: String) -> String {
         if width == "Auto" { return automatic }
-        guard width.hasSuffix("MHz"), let mhz = Int(width.dropLast(3)) else { return width }
+        guard let unit = width.range(of: "MHz"), let mhz = Int(width[..<unit.lowerBound]),
+            width[unit.upperBound...].allSatisfy({ $0 == "-" || $0.isNumber })
+        else { return width }
         return megahertz(Int64(mhz))
     }
 

@@ -6,8 +6,11 @@ import SwiftUI
 /// opened.
 struct NetworkTarget: Identifiable, Hashable {
     var isGuest: Bool
-    /// The band it changes alone, 2.4 or 5 GHz; nil: every band.
+    /// The band it changes alone, e.g. 2.4 GHz; nil: every band.
     var band: WiFiBand?
+    /// Whether new 5 GHz settings also go to 6 GHz: on a router without 6 GHz Wi-Fi of its own, e.g. an Internet Box 4,
+    /// for WLAN-Boxes (`wifi.set_network`).
+    var copiesTo6GHz = true
     var name: String
     var isHidden: Bool
     /// e.g. "WPA2-WPA3-Personal", or "None".
@@ -30,8 +33,8 @@ struct NetworkTarget: Identifiable, Hashable {
     /// waits until then, as *Share* does.
     var knowsPassword: Bool { password != nil || isOpen }
 
-    /// The guest Wi-Fi, or the home Wi-Fi on its bands: 5 GHz settings also go to 6 GHz.
-    var cutOff: CutOff { isGuest ? .guestWiFi : .homeWiFi(band: band) }
+    /// The guest Wi-Fi, or the home Wi-Fi on its bands.
+    var cutOff: CutOff { isGuest ? .guestWiFi : .homeWiFi(band: band, copiesTo6GHz: copiesTo6GHz) }
 
     /// "Home network", "Home network · 2.4 GHz" or "Guest network".
     var title: String {
@@ -43,20 +46,20 @@ struct NetworkTarget: Identifiable, Hashable {
 
 extension NetworkTarget {
     /// What a card's *Edit* changes. Nil for a card `wifi.set_network` can't change alone: one band of several that
-    /// share their settings, a 6 GHz band, or some bands of several (02 › Capabilities).
+    /// share their settings, or some bands of several (02 › Capabilities). A 6 GHz card is the router's own 6 GHz Wi-Fi,
+    /// e.g. an Internet Box 5 Pro's: it has its own settings.
     init?(card: [WiFiNetwork], in summary: WiFiSummary?) {
         guard let first = card.first, let name = first.ssid else { return nil }
         var band: WiFiBand?
         let home = (summary?.networks ?? []).filter { !$0.isGuest }
         if !first.isGuest, card.count < home.count {
-            guard summary?.bandsShareSettings == false, card.count == 1, let own = first.band, own != .sixGHz else {
-                return nil
-            }
+            guard summary?.bandsShareSettings == false, card.count == 1, let own = first.band else { return nil }
             band = own
         }
         self.init(
-            isGuest: first.isGuest, band: band, name: name, isHidden: card.contains { $0.isVisible == false },
-            encryption: first.encryption, password: first.password.flatMap { $0.isEmpty ? nil : $0 })
+            isGuest: first.isGuest, band: band, copiesTo6GHz: !home.contains { $0.band == .sixGHz }, name: name,
+            isHidden: card.contains { $0.isVisible == false }, encryption: first.encryption,
+            password: first.password.flatMap { $0.isEmpty ? nil : $0 })
     }
 }
 

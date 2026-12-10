@@ -43,7 +43,7 @@ struct WiFiChangeTests {
 
     // MARK: - Edit network
 
-    @Test("Edit changes the whole home network, one band with settings of its own, or the guest network")
+    @Test("Edit changes the whole home network, one band with settings of its own, 6 GHz too, or the guest network")
     func targets() throws {
         let shared = Self.summary([Self.home5, Self.home24, Self.guest])
         let home = try #require(NetworkTarget(card: [Self.home5, Self.home24], in: shared))
@@ -56,10 +56,12 @@ struct WiFiChangeTests {
         #expect(NetworkTarget(card: [own24], in: apart)?.band == .twoPointFourGHz)
         #expect(NetworkTarget(card: [own24], in: apart)?.cutOff == .homeWiFi(bands: [.twoPointFourGHz]))
         #expect(NetworkTarget(card: [Self.home5], in: apart)?.cutOff == .homeWiFi(bands: [.fiveGHz, .sixGHz]))
-        let six = Self.network("wl2", band: .sixGHz, ssid: "Home 6", password: "Sunflower-42")
-        #expect(
-            NetworkTarget(card: [six], in: Self.summary([Self.home5, six], bandsShareSettings: false)) == nil,
-            "wifi.set_network can't change 6 GHz alone")
+        // An Internet Box 5 Pro has 6 GHz Wi-Fi of its own: 5 GHz settings don't go to 6 GHz there.
+        let six = Self.network("vap6g0priv", band: .sixGHz, ssid: "Home 6", password: "Sunflower-42")
+        let ownSix = Self.summary([Self.home5, own24, six], bandsShareSettings: false)
+        #expect(NetworkTarget(card: [six], in: ownSix)?.band == .sixGHz)
+        #expect(NetworkTarget(card: [six], in: ownSix)?.cutOff == .homeWiFi(bands: [.sixGHz]))
+        #expect(NetworkTarget(card: [Self.home5], in: ownSix)?.cutOff == .homeWiFi(bands: [.fiveGHz]))
 
         let guest = try #require(NetworkTarget(card: [Self.guest], in: shared))
         #expect(guest.isGuest && guest.band == nil)
@@ -298,6 +300,26 @@ struct WiFiChangeTests {
         #expect(ChannelEditor.channel(of: fiveGHz) == .automatic)
         #expect(fiveGHzEditor.channels == InternetBox.WiFi.fiveGHzChannels, "not 116 to 140, as in the web UI")
         #expect(fiveGHzEditor.widths.map(Words.channelWidth) == ["80 MHz", "Automatic"])
+        #expect(fiveGHzEditor.widthFooter.hasSuffix("Automatic: 80 or 160 MHz, as the router chooses."))
+    }
+
+    @Test("An Internet Box 5 Pro's 6 GHz radio: the radio's channels, and widths up to 320 MHz, in words")
+    func sixGHzRadio() {
+        let radio = RadioStatus(json: [
+            "OperatingFrequencyBand": "6GHz", "Channel": 53, "AutoChannelEnable": true,
+            "PossibleChannels": "1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93",
+            "CurrentOperatingChannelBandwidth": "320MHz-1", "OperatingChannelBandwidth": "Auto", "RadioStatus": "Up",
+        ])
+        #expect(Words.radio(radio) == "Channel 53, automatic · 320 MHz")
+        #expect(Words.radioWidth(radio) == "320 MHz, automatic")
+        #expect(RadioView.footer(band: .sixGHz, radio: radio)?.hasPrefix("Find a better channel now") == true)
+        let editor = ChannelEditor(band: .sixGHz, radio: radio)
+        #expect(ChannelEditor.channel(of: radio) == .automatic)
+        #expect(editor.channels == Array(stride(from: 1, through: 93, by: 4)))
+        #expect(editor.widths.map(Words.channelWidth) == ["80 MHz", "160 MHz", "Automatic"])
+        #expect(editor.widthFooter.hasSuffix("Automatic: 160 or 320 MHz, as the router chooses."))
+        #expect(Words.channelWidth("320MHz-2") == "320 MHz")
+        #expect(Words.channelWidth("320MHz-x") == "320MHz-x")
     }
 
     @Test("A new channel: asked first, with the warning on this iPhone's band; read back into the radio and the cards")

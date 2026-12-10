@@ -9,7 +9,8 @@ import os
 /// 2. One change at a time: the others wait their turn.
 /// 3. Makes the change. After one that cuts this iPhone off, a lost connection is expected: it waits until the router
 ///    answers again, up to 3 minutes after a restart.
-/// 4. Reads the setting back into the stores, as the catalog says.
+/// 4. Reads the setting back into the stores, as the catalog says, and again until they show it, if the change says
+///    what to look for.
 /// 5. Shows a failure in plain words, with the router's reasons under *Details*.
 ///
 /// The questions and failures show in the topmost view with `changeHost()`.
@@ -50,6 +51,8 @@ final class ChangeCoordinator {
         var restart: TimeInterval = 180
         /// Until it goes away after being asked to restart: one that doesn't, didn't restart.
         var goingDown: TimeInterval = 60
+        /// Until the stores show a change the router made after it answered (`Change.shows`).
+        var shows: TimeInterval = 30
     }
 
     @ObservationIgnored weak var router: RouterStore?
@@ -173,14 +176,20 @@ final class ChangeCoordinator {
         return false
     }
 
-    /// Reads the setting back into the stores, as the catalog says (01 › Safety).
+    /// Reads the setting back into the stores, as the catalog says (01 › Safety), and again until they show the change
+    /// (`Change.shows`), for a while.
     private func readBack<Result: Sendable>(_ change: Change<Result>, on router: RouterStore) async {
         guard let function = FunctionCatalog.function(named: change.function) else { return }
         running?.phase = .checking
-        await withTaskGroup(of: Void.self) { group in
-            for reload in Reload.after(function, arguments: change.arguments) {
-                group.addTask { await reload.run(on: router) }
+        let deadline = clock().addingTimeInterval(waits.shows)
+        while !Task.isCancelled {
+            await withTaskGroup(of: Void.self) { group in
+                for reload in Reload.after(function, arguments: change.arguments) {
+                    group.addTask { await reload.run(on: router) }
+                }
             }
+            guard let shows = change.shows, !shows(router), clock() < deadline else { return }
+            try? await sleep(.seconds(waits.retry))
         }
     }
 

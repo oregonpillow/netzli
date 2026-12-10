@@ -2851,6 +2851,28 @@
         }
       }
     },
+    "Automatic: 160 or 320 MHz, as the router chooses." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch: Der Router wählt 160 oder 320 MHz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique: 160 ou 320 MHz, selon le choix du routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatico: 160 o 320 MHz, a scelta del router."
+          }
+        }
+      }
+    },
     "Automatic: 80 or 160 MHz, as the router chooses." : {
       "localizations" : {
         "de" : {

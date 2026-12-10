@@ -23,6 +23,10 @@ struct Change<Result: Sendable> {
     var details: [ChangeDetail]
     /// What it cuts off, for the *This iPhone* warning (01 › Safety).
     var cutsOff: CutOff
+    /// Whether the stores show the change once it's read back. The router can answer before it switches, e.g. an
+    /// Internet Box 5 Pro turning Wi-Fi off: until they show it, it's read back again, and the control stays busy, so
+    /// it isn't switched back before the router has switched (03 › Quirks to keep). nil: reading it back once is enough.
+    var shows: (@MainActor @Sendable (RouterStore) -> Bool)?
     /// Makes the change.
     var run: @Sendable (InternetBox) async throws -> Result
 
@@ -63,8 +67,8 @@ enum CutOff: Hashable, Sendable {
     /// Every Wi-Fi network during the Wi-Fi schedule's off periods: the schedule turned on. It warns like `.wifi`, but
     /// the connection goes at once only if Wi-Fi is off now (`offNow`).
     case wifiSchedule(offNow: Bool)
-    /// The home Wi-Fi on these bands: a new name or password, or band steering. New settings for 5 GHz also go to
-    /// 6 GHz, for WLAN-Boxes (03 › Quirks to keep, *Wi-Fi settings*).
+    /// The home Wi-Fi on these bands: a new name or password, or band steering. On a router without 6 GHz Wi-Fi of its
+    /// own, new settings for 5 GHz also go to 6 GHz, for WLAN-Boxes (03 › Quirks to keep, *Wi-Fi settings*).
     case homeWiFi(bands: Set<WiFiBand>)
     /// Every Wi-Fi network on a band, the guest Wi-Fi's too, as they share the band's radio: a new channel.
     case radio(WiFiBand)
@@ -79,11 +83,12 @@ enum CutOff: Hashable, Sendable {
     /// The home Wi-Fi on every band.
     static let allHomeWiFi = CutOff.homeWiFi(bands: Set(WiFiBand.allCases))
 
-    /// The home Wi-Fi on a band, or on every band for nil: 5 GHz settings also go to 6 GHz.
-    static func homeWiFi(band: WiFiBand?) -> CutOff {
+    /// The home Wi-Fi on a band, or on every band for nil. On a router without 6 GHz Wi-Fi of its own (`copiesTo6GHz`),
+    /// 5 GHz settings also go to 6 GHz.
+    static func homeWiFi(band: WiFiBand?, copiesTo6GHz: Bool = true) -> CutOff {
         switch band {
         case nil: allHomeWiFi
-        case .fiveGHz?: .homeWiFi(bands: [.fiveGHz, .sixGHz])
+        case .fiveGHz? where copiesTo6GHz: .homeWiFi(bands: [.fiveGHz, .sixGHz])
         case let band?: .homeWiFi(bands: [band])
         }
     }
