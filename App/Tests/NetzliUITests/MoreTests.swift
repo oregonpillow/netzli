@@ -45,12 +45,14 @@ final class MoreTests: XCTestCase {
         XCTAssertFalse(app.element(containing: "Last test:").exists)
     }
 
-    /// *Restart router* asks first, with the *This iPhone* warning. "Restarting…" shows until the demo answers again,
-    /// after 30 s; *Hide* shows the app meanwhile, with the banner.
+    /// The router's serial number and MAC address. *Restart router* asks first, with the *This iPhone* warning.
+    /// "Restarting…" shows until the demo answers again, after 30 s; *Hide* shows the app meanwhile, with the banner.
     @MainActor
     func testRestart() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-open", "router")
         app.launch()
+        expect("Serial number", in: app)
+        expect("MAC address", in: app)
         let restart = app.buttons["restart"]
         app.scroll(to: restart)
         expectEnabled(restart)
@@ -201,7 +203,7 @@ final class MoreTests: XCTestCase {
 
     /// (A) More › Network's DNS servers for devices (07 › P4.3): not without Advanced mode. With it: the household's
     /// Pi-hole over IPv4 and the router over IPv6; an address checked as it's typed, saved without a question; a server
-    /// for IPv6 in its short form; and the router again.
+    /// for IPv6 in its short form; a public service filling in both fields; and the router again.
     @MainActor
     func testDNSServers() {
         let everyday = XCUIApplication.netzli("-reset", "-demo", "-open", "network")
@@ -249,7 +251,13 @@ final class MoreTests: XCTestCase {
         expect(ipv6, label: "IPv6, 2606:4700:4700::1111")
 
         ipv4.tap()
-        app.buttons["The router"].tap()
+        app.buttons["dnsServices"].tap()
+        let quad9 = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Quad9")).firstMatch
+        XCTAssertTrue(quad9.waitForExistence(timeout: 5))
+        quad9.tap()
+        XCTAssertEqual(first.value as? String, "9.9.9.9")
+        XCTAssertEqual(app.textFields["dnsSecond"].value as? String, "149.112.112.112")
+        app.buttons["The router (default)"].tap()
         expectEnabled(save)
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 10))
@@ -383,6 +391,7 @@ final class MoreTests: XCTestCase {
         XCTAssertFalse(confirm.isEnabled, "no name yet")
         XCTAssertFalse(app.element("vpnNameProblem").exists, "no red while it's empty")
         expect("muellers.example.net", in: app)
+        XCTAssertFalse(app.element("setUpDynDNS").exists, "with a DynDNS host name, no need")
 
         let name = app.textFields["vpnDeviceName"]
         name.replaceText(with: "Lena iPad")

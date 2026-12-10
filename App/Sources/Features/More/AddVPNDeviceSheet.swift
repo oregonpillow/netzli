@@ -12,6 +12,7 @@ struct AddVPNDeviceSheet: View {
     @Environment(MoreStore.self) private var more
     @Environment(ChangeCoordinator.self) private var changes
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var name = ""
     @State private var reachesHome = true
     /// A DynDNS host name, or nil for the public IP address. The first host name until one is chosen.
@@ -50,6 +51,10 @@ struct AddVPNDeviceSheet: View {
         .interactiveDismissDisabled(adding || added != nil)
         .onChange(of: hosts, initial: true) { _, hosts in
             if !choseEndpoint { endpoint = hosts.first }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Back from My Swisscom, e.g. with a new DynDNS host name.
+            if phase == .active, added == nil, hosts.isEmpty { Task { await more.loadDynDNS() } }
         }
     }
 
@@ -100,10 +105,26 @@ struct AddVPNDeviceSheet: View {
             } header: {
                 Text("Finds your router at")
             } footer: {
-                if hosts.isEmpty {
-                    Text("Your public IP address can change. The device then can't connect until you add it again.")
-                } else {
+                if !hosts.isEmpty {
                     Text("A host name follows your public IP address when it changes.")
+                }
+            }
+            if hosts.isEmpty {
+                Section {
+                    Label {
+                        Text("Set up DynDNS first, unless you have a fixed IP address.")
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                    Link(destination: Self.routerSettings) {
+                        Label("Set up DynDNS in My Swisscom", systemImage: "arrow.up.forward.app")
+                    }
+                    .accessibilityIdentifier("setUpDynDNS")
+                } footer: {
+                    Text(
+                        "Your public IP address can change. The device then can't connect until you add it again. A DynDNS host name follows your public IP address, and Netzli offers it here."
+                    )
                 }
             }
             if serverIsOff {
@@ -131,6 +152,9 @@ struct AddVPNDeviceSheet: View {
             }
         }
     }
+
+    /// My Swisscom's router settings, where DynDNS is set up.
+    static let routerSettings = URL(string: "https://www.swisscom.ch/myswisscom/d?useCase=routerSettings")!
 
     /// "Public IP address, 203.0.113.1", or without it when it isn't known.
     private var publicAddress: String {

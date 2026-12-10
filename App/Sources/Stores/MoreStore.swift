@@ -58,6 +58,12 @@ final class MoreStore {
         if router.capabilities?.line.kind ?? .fibre == .fibre { router.fibre.apply(results.3) }
     }
 
+    /// The DynDNS host names, e.g. again when the app comes back from My Swisscom, where they're set up.
+    func loadDynDNS() async {
+        guard let router else { return }
+        dynDNS.apply(await router.read("dyndns.hosts") { DynDNSHost.list(in: try await $0.dyndns.hosts().body) })
+    }
+
     /// More › Remote access: the VPN server, its devices and their connections, the DynDNS names, and the port
     /// forwarding rules, which mustn't take the VPN's port (01 › Remote access). The VPN devices' configurations that
     /// no longer work are deleted then (`VPNConfigurations.prune`).
@@ -71,12 +77,11 @@ final class MoreStore {
         async let clients = router.read("wireguard.clients") {
             WireGuardClient.list(in: try await $0.wireguard.clients().body)
         }
-        async let hosts = router.read("dyndns.hosts") { DynDNSHost.list(in: try await $0.dyndns.hosts().body) }
+        async let hosts: Void = loadDynDNS()
         async let rules: Void = loadPortForwarding()
         let results = await (server, clients, hosts, rules)
         vpnServer.apply(results.0)
         vpnClients.apply(results.1)
-        dynDNS.apply(results.2)
         if let clients = results.1.value { vpnConfigurations.prune(keeping: clients, keptBefore: keptCount) }
         let names = (results.1.value ?? []).map(\.alias)
         var status: [String: WireGuardClientStatus] = [:]

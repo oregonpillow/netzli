@@ -43,6 +43,17 @@ struct WiFiChangeTests {
 
     // MARK: - Edit network
 
+    @Test("A card's bands: each with its channel, or off while its network is down")
+    func bandsOnACard() {
+        var home5 = Self.home5
+        var home24 = Self.home24
+        home5.channel = 36
+        home24.channel = 0
+        #expect(Words.bands([home5, home24]) == "5 GHz, channel 36\n2.4 GHz")
+        home24.isUp = false
+        #expect(Words.bands([home5, home24]) == "5 GHz, channel 36\n2.4 GHz, off")
+    }
+
     @Test("Edit changes the whole home network, one band with settings of its own, 6 GHz too, or the guest network")
     func targets() throws {
         let shared = Self.summary([Self.home5, Self.home24, Self.guest])

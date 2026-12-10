@@ -1,8 +1,8 @@
 import InternetBoxKit
 import SwiftUI
 
-/// More › Router (01): model, firmware, uptime, starts and why it last started, *Restart*, the lights and the
-/// temperatures, and in Advanced mode, backups.
+/// More › Router (01): model, firmware, serial number and MAC address, uptime, starts and why it last started,
+/// *Restart*, the lights and the temperatures, and in Advanced mode, backups.
 struct RouterView: View {
     @Environment(RouterStore.self) private var router
     @Environment(MoreStore.self) private var more
@@ -16,6 +16,12 @@ struct RouterView: View {
                 LoadedRows(router.info, retry: { await more.loadRouter() }) {
                     LabeledContent("Model", value: Words.model(router.info.value?.modelName))
                     LabeledContent("Firmware", value: router.info.value?.softwareVersion ?? "15.21.36")
+                    if let serial = router.info.value?.serialNumber, !serial.isEmpty {
+                        CopyableRow(title: "Serial number", value: serial)
+                    }
+                    if let mac = router.info.value?.baseMAC, !mac.isEmpty {
+                        CopyableRow(title: "MAC address", value: mac)
+                    }
                     // A TimelineView is a row even when it shows nothing.
                     if router.uptime() != nil {
                         TimelineView(.periodic(from: .now, by: 60)) { context in
