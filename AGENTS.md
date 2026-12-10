@@ -53,6 +53,27 @@ For every phase:
 - What you learned about the router goes into the docs: into [docs/03-router-protocol.md](docs/03-router-protocol.md) or [docs/04-live-metrics.md](docs/04-live-metrics.md), and the checks you did in [docs/08-open-questions.md](docs/08-open-questions.md) have their answers there.
 - If the spec was wrong or unclear, it's fixed in the same change.
 
+## Working with the owner
+
+How the work runs day to day, as agreed with the owner. It holds for every session, on any machine.
+
+- **One step per pull request**, from its own branch. Commit in sensible steps, signed (`git commit -S`, with the SSH key GitHub knows as a signing key). **Never merge**: the owner merges, with a merge commit, when they say so for that pull request. After a merge, pull `main`, run `xcodegen generate` and delete the local branch; GitHub deletes the remote one.
+- **CI runs on the Mac you work on.** Commit first, then run `tools/ci-local.sh` on that commit, with no other heavy builds while it runs (about 40 minutes). Its summary goes into the pull request's *Tested*. One run per pull request, at the end: bundle small string and doc changes rather than testing each one. A commit that changes only docs or code comments, on top of one that passed, needs no new run: say so in *Tested*. GitHub's *Build and test* runs only before a release (02 › *Release*).
+- **The router**: the owner may allow a change to the real router. Ask first, every time: a permission covers only what was asked. Don't retry in a loop when the router doesn't answer: stop and say so.
+- **The owner's data stays out of git**: device names, MAC addresses, neighbours' Wi-Fi, public addresses and serial numbers don't go into committed docs, fixtures or pull request text. Delete temporary files that hold router data once you're done with them. Never commit the router's web page files or its translations: they're Swisscom's.
+- **TestFlight**: after a merge that testers should get, upload a build with `tools/testflight.sh` (02 › *Release*).
+- **Ask only what's the owner's to decide**: what the app does and says, and anything with their accounts, money or router. Decide the rest with common sense and write it down (*When something is unclear*). Explain in plain words: what changed, what the owner has to do, and why.
+- **Clean up**: shut down the simulators you started, stop servers, delete your temporary files. The temporary folder can be emptied at any time, e.g. when the Mac restarts for an update, so anything that matters goes into git.
+
+### A new machine
+
+It must be a Mac on the owner's home network: Xcode builds the app, and the agent reads the router on the home network. Besides P0.0 in [docs/07-roadmap.md](docs/07-roadmap.md), copy or set up what git doesn't hold:
+
+- Xcode 27.2 with the iPhone 17 simulator (iOS 27.2) for CI, and the iPhone 18 Pro and iPhone Duo simulators for the App Store's screenshots ([docs/app-store.md](docs/app-store.md)). `brew install xcodegen uv jq imagemagick gh`.
+- `App/Config/Local.xcconfig` (the signing team) and `../pyinternetbox/TODO.md`, both not committed.
+- An SSH key, added on GitHub as an authentication key and as a signing key, with git set to sign with it; `gh auth login`.
+- Xcode signed in to the owner's Apple Account, for TestFlight; `IB_PASSWORD` in the agent's environment.
+
 ## When something is unclear
 
 Look for the answer in this order: this spec, the pyinternetbox source and docstrings, pyinternetbox's `docs/`. If it's still open, choose the simplest option that keeps the rules above, write it down in [docs/08-open-questions.md](docs/08-open-questions.md) › *Decided during implementation*, and carry on.

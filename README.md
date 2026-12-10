@@ -40,7 +40,7 @@ Read in this order:
 1. Do the owner's steps first ([docs/07-roadmap.md](docs/07-roadmap.md) › P0.0): a GitHub repository, Xcode selected, XcodeGen, pyinternetbox's environment, and the router's password in the agent's environment, so it can read from the router. It never changes the router's settings: steps that need that, or an iPhone, are marked **[owner]**.
 2. Give the AI this repository and a checkout of [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) next to it, at `../pyinternetbox`. pyinternetbox is the reference for every request the app sends.
 3. Ask it to read `AGENTS.md`, then do **one phase** of [docs/07-roadmap.md](docs/07-roadmap.md), e.g. *"Implement phase P0. Stop when its checklist is done."*
-4. Review the result, do the phase's **[owner]** steps, try it in the simulator (demo mode) or on your phone at home, and commit.
+4. Review its pull request, do the phase's **[owner]** steps, try it in the simulator (demo mode) or on your phone at home, and merge it.
 5. Next phase. When something in the spec turns out wrong, fix the spec in the same change, so it stays true.
 
 Phases are small enough to review, and each ends with something that runs.
