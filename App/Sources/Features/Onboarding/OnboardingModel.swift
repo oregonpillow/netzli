@@ -179,6 +179,11 @@ final class OnboardingModel {
         path.append(.password)
     }
 
+    /// The name suggested for the router: its model, e.g. "Internet-Box 5 Pro", or "Home" when it doesn't say.
+    static func suggestedName(for router: FoundRouter?) -> String {
+        RouterModelName.display(router?.info.modelName) ?? RouterProfile.defaultName
+    }
+
     // MARK: - Password
 
     func checkPassword() async {
@@ -190,6 +195,7 @@ final class OnboardingModel {
         switch outcome {
         case .accepted:
             problem = nil
+            name = Self.suggestedName(for: found)
             path.append(.name)
         case .blocked(let until):
             problem = nil
@@ -216,7 +222,7 @@ final class OnboardingModel {
         guard let found, let serial = found.info.serialNumber, !serial.isEmpty else { return nil }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         var profile = RouterProfile(
-            serialNumber: serial, name: trimmed.isEmpty ? RouterProfile.defaultName : trimmed,
+            serialNumber: serial, name: trimmed.isEmpty ? Self.suggestedName(for: found) : trimmed,
             address: found.address, username: username)
         profile.pin = found.pin
         profile.model = found.info.modelName

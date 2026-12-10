@@ -230,6 +230,7 @@ struct ModelTests {
     @Test("Router models in the app's words (01 › Names and icons)")
     func modelNames() {
         #expect(RouterModelName.display("IB4-00") == "Internet-Box 4")
+        #expect(RouterModelName.display("IB5-P-00") == "Internet-Box 5 Pro")
         #expect(RouterModelName.display("ib3-12") == "Internet-Box 3")
         #expect(RouterModelName.display("IB10-01") == "Internet-Box 10")
         #expect(RouterModelName.display("IBX-00") == "IBX-00")
