@@ -30,7 +30,7 @@ Screens marked **(A)** below, or sections and actions inside screens marked so, 
 1. **Welcome**: what the app does, in two lines, and that it isn't from Swisscom. Two buttons: *Get started* and *Try the demo*.
 2. **Local network**: explain why the app needs to reach devices on the home network, then trigger iOS's *Local Network* permission prompt (the first request to the router does it). If it's denied, explain how to allow it in Settings.
 3. **Find the router**: automatic (02 › *Discovery*). Show what was found, e.g. "Internet-Box 4 found at 192.168.1.1", with the model from the router. If nothing is found: "Connect to your home Wi-Fi", *Try again*, and *Enter address* (a host name or IP address).
-4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password." After 5 wrong passwords in a row the router refuses logins for a moment (03 › *Login*): "Too many wrong passwords. Try again in 15 seconds.", with the router's wait counting down, and the button turned off until then.
+4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password." After 5 wrong passwords in a row the router refuses logins for a moment (03 › *Login*): "Too many wrong passwords. Try again in 15 seconds.", with the router's wait counting down, and the button turned off until then. For a router without encryption, the Internet Box 2 (02 › *Discovery*, *Plain HTTP*), a second note: "This router doesn't encrypt its connection: your password and settings cross your home network unencrypted, as they do on its web page." More › Router says it too, under the model.
 5. **Name it**: suggest the router's model, e.g. "Internet-Box 5 Pro", or "Home" in the user's language, e.g. "Zuhause", when the router doesn't say (08, 2026-12-09 and 2026-12-10), editable. The router is remembered by its serial number.
 6. **Done**: Home tab. A one-time tip: "Away from home? Set up a VPN in More › Remote access."
 
@@ -284,7 +284,7 @@ Stock iOS, so it feels at home and stays easy to build:
 ### Names and icons
 
 - **Device icons**: each of the router's device types (`DEVICE_TYPES` in pyinternetbox's `devices.py`) has an SF Symbol, in one table in the app; unknown types get the generic one. A test checks that every type has a symbol. The icon picker shows the same symbols with plain names, e.g. "Tablet" for `tablette` and "Smart plug" for `ha-switch`.
-- **Router models**: `ModelName` from `DeviceInfo:get` shows as "Internet-Box 4" for `IB4-…`, "Internet-Box 3" for `IB3-…`, and so on; anything else as the router names it. Only `IB4-00` has been seen so far (pyinternetbox's models page).
+- **Router models**: `ModelName` from `DeviceInfo:get` shows as "Internet-Box 4" for `IB4-…`, "Internet-Box 3" for `IB3-…`, and so on, with "Pro" for `IB5-P-…`; the Internet Box 2's `SG2-NP-00` as "Internet-Box 2"; anything else as the router names it. `IB4-00`, `IB5-P-00` and `SG2-NP-00` have been seen so far (pyinternetbox's models page).
 
 ## Demo mode
 
