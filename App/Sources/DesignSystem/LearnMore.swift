@@ -232,13 +232,20 @@ struct LearnMoreButton: View {
     }
 
     var body: some View {
-        Button("Learn more…") { showing = true }
-            .font(.footnote)
-            .accessibilityHint(Text(topic.title))
-            .accessibilityIdentifier("learnMore-\(topic.rawValue)")
-            .sheet(isPresented: $showing) {
-                ExplanationSheet(topic: topic)
-            }
+        Button {
+            showing = true
+        } label: {
+            // The note's small text, but a target of 44 points, as the accessibility audit asks.
+            Text("Learn more…")
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .font(.footnote)
+        .accessibilityHint(Text(topic.title))
+        .accessibilityIdentifier("learnMore-\(topic.rawValue)")
+        .sheet(isPresented: $showing) {
+            ExplanationSheet(topic: topic)
+        }
     }
 }
 

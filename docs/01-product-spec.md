@@ -255,7 +255,7 @@ The banner is for the connection as a whole. Inside a screen:
 
 ## Learn more
 
-Settings that need some knowing have *Learn more…* at the end of the grey note under their section, as iOS Settings does, rather than a button next to each, or a setting to show or hide them (owner, 08). It opens a sheet, full height so all of it shows, with the topic's name and three short parts, *What it is*, *Why use it* and *Watch out*, in the app's plain words, and *Done*. Each shows only where its setting does, so the Advanced ones only in Advanced mode:
+Settings that need some knowing have *Learn more…* at the end of the grey note under their section, as iOS Settings does, rather than a button next to each, or a setting to show or hide them (owner, 08). It's 44 points tall, as the accessibility audit asks of what can be tapped, so it sits a paragraph's gap below the note. It opens a sheet, full height so all of it shows, with the topic's name and three short parts, *What it is*, *Why use it* and *Watch out*, in the app's plain words, and *Done*. Each shows only where its setting does, so the Advanced ones only in Advanced mode:
 
 | Topic | Where |
 | --- | --- |
