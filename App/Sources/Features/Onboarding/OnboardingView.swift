@@ -278,6 +278,9 @@ private struct PasswordStep: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("The password of your router's web page, internetbox.swisscom.ch.")
+                    if model.found?.address.isPlainHTTP == true {
+                        Text(Words.unencrypted)
+                    }
                     if !showsUser, model.username == "admin" {
                         Button("Other user") { showsUser = true }
                             .font(.footnote)

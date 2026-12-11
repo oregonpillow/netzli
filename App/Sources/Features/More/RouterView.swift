@@ -51,6 +51,10 @@ struct RouterView: View {
                     .accessibilityElement(children: .combine)
                     .loadState(router.bootHistory)
                 }
+            } footer: {
+                if router.profile.address.isPlainHTTP {
+                    Text(Words.unencrypted)
+                }
             }
             Section {
                 RestartButton()

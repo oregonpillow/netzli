@@ -100,12 +100,19 @@ public enum Discovery {
 
     /// What an address answered.
     public enum ProbeResult: Sendable, Hashable {
-        case internetBox(DeviceInfo)
+        /// An Internet Box answered: over plain HTTP if it refused HTTPS, e.g. an Internet Box 2.
+        case internetBox(DeviceInfo, overPlainHTTP: Bool = false)
         /// Something answered with a certificate that can't be checked: the app shows its details and asks "Trust
         /// this router?" (02 › TLS).
         case untrustedCertificate(CertificateDetails)
         /// No answer, or not an Internet Box's.
         case nothing
+
+        /// Where the router answered, when `asked` was asked: its plain HTTP address if it answered over HTTP.
+        public func address(asked: RouterAddress) -> RouterAddress {
+            guard case .internetBox(_, true) = self else { return asked }
+            return asked.plainHTTP ?? asked
+        }
     }
 
     public typealias Probe = @Sendable (RouterAddress) async -> ProbeResult
@@ -130,7 +137,7 @@ public enum Discovery {
     ) async -> Outcome {
         var untrusted: [CertificateDetails] = []
         switch await probe(.standard) {
-        case .internetBox(let info): return Outcome(found: Found(address: .standard, info: info), untrusted: [])
+        case .internetBox(let info, _): return Outcome(found: Found(address: .standard, info: info), untrusted: [])
         case .untrustedCertificate(let details): untrusted.append(details)
         case .nothing: break
         }
@@ -146,7 +153,8 @@ public enum Discovery {
         var found: Found?
         for (index, address) in candidates.enumerated() {
             switch results[index] {
-            case .internetBox(let info): found = found ?? Found(address: address, info: info)
+            case .internetBox(let info, _):
+                found = found ?? Found(address: results[index]?.address(asked: address) ?? address, info: info)
             case .untrustedCertificate(let details): untrusted.append(details)
             case .nothing, nil: break
             }
@@ -165,9 +173,9 @@ public enum Discovery {
         await withTaskGroup(of: RouterAddress?.self) { group in
             for address in candidates(network: network, dnsServers: dnsServers) {
                 group.addTask {
-                    guard case .internetBox(let info) = await probe(address), info.serialNumber == serialNumber
-                    else { return nil }
-                    return address
+                    let result = await probe(address)
+                    guard case .internetBox(let info, _) = result, info.serialNumber == serialNumber else { return nil }
+                    return result.address(asked: address)
                 }
             }
             for await address in group {
@@ -223,10 +231,15 @@ public enum Discovery {
         }
     }
 
-    /// Asks `address` for `DeviceInfo:get`, without the password, for up to 3 s (`timeout`, longer in tests).
+    /// Asks `address` for `DeviceInfo:get`, without the password, for up to 3 s (`timeout`, longer in tests). A router
+    /// that refuses HTTPS is asked again over plain HTTP, as pyinternetbox 0.9.0 does for an Internet Box 2, which
+    /// serves only HTTP: only a refused connection, not a timeout, and only at an IP address (`RouterAddress.plainHTTP`).
+    ///
+    /// - Parameter allowsPlainHTTP: false for a router saved with HTTPS: it keeps it, as anyone on the network could
+    ///   refuse HTTPS and answer over HTTP in its name.
     public static func probe(
-        _ address: RouterAddress, pin: CertificatePin? = nil, configuration: URLSessionConfiguration = .ephemeral,
-        timeout: Duration = probeTimeout
+        _ address: RouterAddress, pin: CertificatePin? = nil, allowsPlainHTTP: Bool = true,
+        configuration: URLSessionConfiguration = .ephemeral, timeout: Duration = probeTimeout
     ) async -> ProbeResult {
         configuration.timeoutIntervalForResource = timeout.seconds + 1
         let connection = HTTPRouterConnection(address: address, password: nil, pin: pin, configuration: configuration)
@@ -234,12 +247,21 @@ public enum Discovery {
         call.timeout = timeout
         do {
             let info = DeviceInfo(json: try await connection.call(call).body)
-            return info.isInternetBox ? .internetBox(info) : .nothing
+            return info.isInternetBox ? .internetBox(info, overPlainHTTP: address.isPlainHTTP) : .nothing
         } catch RouterError.certificate {
             return await connection.lastCertificateFailure.map(ProbeResult.untrustedCertificate) ?? .nothing
+        } catch RouterError.unreachable(let underlying) {
+            guard allowsPlainHTTP, isRefused(underlying), let plain = address.plainHTTP else { return .nothing }
+            return await probe(plain, configuration: configuration, timeout: timeout)
         } catch {
             return .nothing
         }
+    }
+
+    /// Whether nothing listens on the port: the router answered, but refused the connection, e.g. HTTPS's on an
+    /// Internet Box 2 (pyinternetbox's `connection_refused`).
+    static func isRefused(_ error: any Error) -> Bool {
+        (error as? URLError)?.code == .cannotConnectToHost
     }
 
     /// Where a saved router is when a call to it fails with `unreachable` (02 › Discovery).
@@ -257,7 +279,7 @@ public enum Discovery {
     public static func presence(
         of serialNumber: String, at address: RouterAddress, probe: Probe = { await Discovery.probe($0) }
     ) async -> Presence {
-        guard case .internetBox(let info) = await probe(address) else { return .notHere }
+        guard case .internetBox(let info, _) = await probe(address) else { return .notHere }
         return info.serialNumber == serialNumber ? .busy : .differentRouter(info)
     }
 }

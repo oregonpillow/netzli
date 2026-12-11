@@ -1,7 +1,8 @@
 import Foundation
 import InternetBoxKit
 
-/// How the app reaches a router: the real one over HTTPS, or the demo (02 › Demo).
+/// How the app reaches a router: the real one over HTTPS (plain HTTP for one that refuses HTTPS), or the demo (02 ›
+/// Demo).
 struct RouterLink: Sendable {
     let connection: any RouterConnection
     let isDemo: Bool
@@ -24,7 +25,8 @@ struct RouterLink: Sendable {
         let pin = profile.pin
         return RouterLink(
             connection: connection, isDemo: false, address: address,
-            probe: { await Discovery.probe($0, pin: pin) },
+            // A router keeps the scheme it was saved with: no plain HTTP for one saved with HTTPS.
+            probe: { await Discovery.probe($0, pin: pin, allowsPlainHTTP: false) },
             moved: { .http(profile, at: $0, password: password) },
             logout: { await connection.logout() },
             certificateFailure: { await connection.lastCertificateFailure })

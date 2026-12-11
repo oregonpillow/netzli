@@ -604,6 +604,14 @@ enum Words {
         RouterModelName.display(modelName) ?? String(localized: "Internet-Box")
     }
 
+    /// For a router reached over plain HTTP, e.g. an Internet Box 2, which refuses HTTPS (02 › Discovery).
+    static var unencrypted: String {
+        String(
+            localized:
+                "This router doesn't encrypt its connection: your password and settings cross your home network unencrypted, as they do on its web page."
+        )
+    }
+
     /// A temperature sensor's name: "Processor" for "cpu", "Wi-Fi 5 GHz" for an access point's radio, e.g. "wl0", as
     /// the capabilities name its band; otherwise as the router names it.
     static func sensor(_ name: String, capabilities: Capabilities?) -> String {

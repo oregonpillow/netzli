@@ -6,6 +6,11 @@
 	<string>Netzli</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID shows your Wi-Fi passwords and other secrets, and locks Netzli if you turn on App lock.</string>
 	<key>NSLocalNetworkUsageDescription</key>

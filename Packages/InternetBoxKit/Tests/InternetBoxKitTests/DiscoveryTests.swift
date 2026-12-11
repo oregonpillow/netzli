@@ -96,6 +96,12 @@ struct DiscoveryTests {
             "Manufacturer": "Arcadyan", "ModelName": "IB4-00", "SerialNumber": "CH0000000002",
             "SoftwareVersion": "15.21.36",
         ])
+    /// An Internet Box 2, which serves only plain HTTP (firmware 14.40.10).
+    static let ib2 = DeviceInfo(
+        json: [
+            "Manufacturer": "Askey", "ModelName": "SG2-NP-00", "SerialNumber": "CH0000000003",
+            "SoftwareVersion": "14.40.10",
+        ])
 
     /// A probe that answers from a table and keeps the addresses it was asked.
     final class TableProbe: Sendable {
@@ -166,6 +172,21 @@ struct DiscoveryTests {
         #expect(outcome.untrusted == [details])
     }
 
+    @Test("A router that answered over plain HTTP is found at its plain HTTP address")
+    func foundOverPlainHTTP() async {
+        let network = Self.network("192.168.1.37", "255.255.255.0")
+        let table = TableProbe(["192.168.1.1": .internetBox(Self.ib2, overPlainHTTP: true)])
+        let outcome = await Discovery.find(network: network, dnsServers: [], probe: table.probe)
+        #expect(outcome.found?.address.url == "http://192.168.1.1")
+        let home = await Discovery.homeAddress(
+            of: "CH0000000003", network: network, dnsServers: [], probe: table.probe)
+        #expect(home?.url == "http://192.168.1.1")
+
+        let address = RouterAddress(host: "192.168.1.1", port: nil)
+        #expect(Discovery.ProbeResult.internetBox(Self.box).address(asked: address) == address)
+        #expect(Discovery.ProbeResult.nothing.address(asked: address) == address)
+    }
+
     @Test("Busy, a different router, or not here")
     func presence() async {
         let address = RouterAddress(host: "192.168.1.1", port: nil)
@@ -199,6 +220,66 @@ struct DiscoveryTests {
 
         let nowhere = RouterAddress(host: "nowhere-\(UUID().uuidString.lowercased()).test", port: nil)
         #expect(await Discovery.probe(nowhere, configuration: StubURLProtocol.configuration()) == .nothing)
+    }
+
+    /// Answers like an Internet Box 2: HTTPS fails, nothing listening on its port, and plain HTTP answers
+    /// `DeviceInfo:get`.
+    actor HTTPOnlyRouter {
+        nonisolated let host: String
+        /// How HTTPS fails: refused, or e.g. a timeout.
+        let httpsError: URLError.Code
+        private(set) var requests: [StubRequest] = []
+
+        init(host: String, httpsError: URLError.Code = .cannotConnectToHost) {
+            self.host = host
+            self.httpsError = httpsError
+            StubURLProtocol.register(host: host) { [self] request in try await handle(request) }
+        }
+
+        func handle(_ request: StubRequest) throws -> StubResponse {
+            requests.append(request)
+            guard request.scheme == "http" else { throw URLError(httpsError) }
+            return .json(["status": .object(DiscoveryTests.ib2.json)])
+        }
+
+        var schemes: [String] { requests.map(\.scheme) }
+    }
+
+    @Test("A router that refuses HTTPS is asked again over plain HTTP, only at an IP address")
+    func probeOverPlainHTTP() async throws {
+        func ask(_ address: RouterAddress, allowsPlainHTTP: Bool = true) async -> Discovery.ProbeResult {
+            await Discovery.probe(
+                address, allowsPlainHTTP: allowsPlainHTTP, configuration: StubURLProtocol.configuration(),
+                timeout: .seconds(30))
+        }
+        let router = HTTPOnlyRouter(host: "192.0.2.41")
+        defer { StubURLProtocol.unregister(host: router.host) }
+        let address = RouterAddress(host: router.host, port: nil)
+        let result = await ask(address)
+        #expect(result == .internetBox(Self.ib2, overPlainHTTP: true))
+        #expect(result.address(asked: address).url == "http://192.0.2.41")
+        #expect(await router.schemes == ["https", "http"])
+        #expect(await router.requests.last?.authorization == "X-Sah null")
+        // A router saved with HTTPS keeps it.
+        #expect(await ask(address, allowsPlainHTTP: false) == .nothing)
+        // Its plain HTTP address is asked over HTTP only.
+        let plain = try #require(address.plainHTTP)
+        #expect(await ask(plain) == .internetBox(Self.ib2, overPlainHTTP: true))
+        // Not with a port of its own.
+        #expect(await ask(RouterAddress(host: router.host, port: 8443)) == .nothing)
+        #expect(await router.schemes == ["https", "http", "https", "http", "https"])
+
+        // A timeout isn't a refusal: the router may only be busy.
+        let slow = HTTPOnlyRouter(host: "192.0.2.42", httpsError: .timedOut)
+        defer { StubURLProtocol.unregister(host: slow.host) }
+        #expect(await ask(RouterAddress(host: slow.host, port: nil)) == .nothing)
+        #expect(await slow.schemes == ["https"])
+
+        // A name, e.g. internetbox.swisscom.ch, needs HTTPS.
+        let named = HTTPOnlyRouter(host: "box-\(UUID().uuidString.lowercased()).test")
+        defer { StubURLProtocol.unregister(host: named.host) }
+        #expect(await ask(RouterAddress(host: named.host, port: nil)) == .nothing)
+        #expect(await named.schemes == ["https"])
     }
 }
 

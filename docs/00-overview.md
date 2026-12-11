@@ -51,7 +51,7 @@ All Internet Boxes run SoftAtHome's software, which has the same API (pyinternet
 | Internet Box 3 | Expected to work | Copper (DSL) or fibre: the internet interface differs (04 › *DSL lines*) |
 | Internet Box 5 Pro | Tested by pyinternetbox (firmware 15.21.34), and the app's reads on one | Fibre, 2.4, 5 and 6 GHz (Wi-Fi 7), with radios and access points of other names (`rad6g0`, `vap6g0priv`). Its 6 GHz network has settings of its own, and its Wi-Fi switch takes `TempEnable` (03 › *Quirks to keep*). |
 | Internet Box 5 | Expected to work | Wi-Fi 7, like the 5 Pro |
-| Internet Box 2 | Partly | Older firmware |
+| Internet Box 2 | Tested by pyinternetbox (firmware 14.40.10), and the app's onboarding and reads on one | Plain HTTP only: the app finds it over HTTP and says the connection isn't encrypted (02 › *Discovery*, *Plain HTTP*). Names itself `SG2-NP-00`. No LEDs, temperatures, WireGuard or fibre port; ports `ETH0` to `ETH3`; `wifi0_bcm` is 2.4 GHz (03 › *Base*). |
 | Wingo boxes | Unknown | Same hardware, Wingo's firmware. Login, the certificate and the default host name need checking (08 › H13). |
 
 The app must not assume a model. It finds out what the router has (bands, guest access points, fibre or DSL, WireGuard, WLAN-Boxes) and shows only what's there: 02 › *Capabilities*.

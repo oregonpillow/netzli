@@ -6,6 +6,8 @@ import Synchronization
 /// A request as the stub received it, with its body read.
 struct StubRequest: Sendable {
     let method: String
+    /// "https", or "http" for plain HTTP.
+    let scheme: String
     let path: String
     let query: String?
     let headers: [String: String]
@@ -76,6 +78,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         }
         let received = StubRequest(
             method: request.httpMethod ?? "GET",
+            scheme: url.scheme ?? "",
             path: url.path(),
             query: url.query(),
             headers: request.allHTTPHeaderFields ?? [:],

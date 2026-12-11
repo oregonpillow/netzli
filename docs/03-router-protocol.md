@@ -4,7 +4,8 @@ How to talk to an Internet Box. The examples come from an Internet Box 4 (IB4-00
 
 ## Base
 
-- `https://<host>`, where the host is `internetbox.swisscom.ch` or the router's IP address. HTTPS only: the router doesn't serve the API over HTTP. The certificate: 02 › *TLS*.
+- `https://<host>`, where the host is `internetbox.swisscom.ch` or the router's IP address. HTTPS only: the Internet Box 4 and 5 Pro don't serve the API over HTTP. The certificate: 02 › *TLS*.
+- **An Internet Box 2** is the other way round: it refuses HTTPS (nothing listens on port 443) and serves its web page and the API over plain HTTP, `http://<IP address>`, with the same requests and the same login. It names itself `SG2-NP-00`, made by Askey. Without the password it answers `DeviceInfo:get` like the others. It has no LEDs, temperature sensors, WireGuard, thermal mitigation or fibre port: those reads answered HTTP 404, and `sysbus.veip` "Object or parameter not found (NeMo/Intf/veip0)". The app finds it over plain HTTP (02 › *Discovery*, *Plain HTTP*). Checked on 2026-12-10 from an iPhone on one with firmware 14.40.10; pyinternetbox's models page has the rest, e.g. its ports `ETH0` to `ETH3` and its radios the other way round, `wifi0_bcm` for 2.4 GHz.
 - **The name** `internetbox.swisscom.ch`: the router's DNS answers it with the router's own addresses on the home network, for IPv4 and IPv6. Public DNS servers answer with Swisscom's public addresses, 138.188.117.153 and `2a02:a90:400e::1`. From the home network, the router answers at those too, but:
   - at 138.188.117.153, only requests with `Host: internetbox.swisscom.ch`: with the IP address as `Host`, it drops the connection;
   - at `2a02:a90:400e::1`, from a cable not at all, and over Wi-Fi only the first 12 KB or so of an answer: a 140 KB device list (`Devices:get`) never came, while the router's own addresses and 138.188.117.153 gave it in about 1 s.
