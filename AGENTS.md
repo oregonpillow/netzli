@@ -72,7 +72,7 @@ It must be a Mac on the owner's home network: Xcode builds the app, and the agen
 - Xcode 27.2 with the iPhone 17 simulator (iOS 27.2) for CI, and the iPhone 18 Pro and iPhone Duo simulators for the App Store's screenshots ([docs/app-store.md](docs/app-store.md)). `brew install xcodegen uv jq imagemagick gh`.
 - `App/Config/Local.xcconfig` (the signing team) and `../pyinternetbox/TODO.md`, both not committed.
 - An SSH key, added on GitHub as an authentication key and as a signing key, with git set to sign with it; `gh auth login`.
-- Xcode signed in to the owner's Apple Account, for TestFlight; `IB_PASSWORD` in the agent's environment.
+- The App Store Connect API key in the login keychain, for TestFlight (`tools/testflight.sh --store-key`, 02 › *Release*): on a new machine, a new key, as Apple lets you download one only once; `IB_PASSWORD` in the agent's environment.
 
 ## When something is unclear
 
