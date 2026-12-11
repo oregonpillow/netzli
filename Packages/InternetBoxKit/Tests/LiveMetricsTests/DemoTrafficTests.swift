@@ -154,6 +154,33 @@ struct DemoTrafficTests {
         await #expect(throws: RouterError.self) { try await events.poll(id: id + 1) }
     }
 
+    @Test("A new channel starts with the router's health of the last 20 minutes that wasn't sent yet, since it started")
+    func healthBacklog() async throws {
+        let time = Mutex(0.0)
+        let demo = try DemoRouter.household(
+            now: Self.start, calendar: Self.calendar, clock: { Self.start.addingTimeInterval(time.withLock { $0 }) })
+        let box = InternetBox(connection: demo)
+        func open() async throws -> (loads: [Date], cpu: [Date]) {
+            let events = EventBatch(answer: try await box.events.openChannel(events: LiveEngine.healthEvents)).events
+            return (events.compactMap(\.systemInfo?.timestamp), events.compactMap { $0.cpu?.all?.timestamp })
+        }
+        let first = try await open()
+        #expect(first.loads.count == 240)
+        #expect((9...10).contains(first.cpu.count))
+        #expect(first.loads.first == Self.start.addingTimeInterval(-1195) && first.loads.last == Self.start)
+        #expect(zip(first.loads, first.loads.dropFirst()).allSatisfy { $1.timeIntervalSince($0) == 5 })
+
+        // A minute later, only that minute's.
+        time.withLock { $0 = 60 }
+        let again = try await open()
+        #expect(again.loads.first == Self.start.addingTimeInterval(5) && again.loads.count == 12)
+
+        // After a restart, from when the router started again, 30 s later.
+        try await box.nmc.reboot()
+        time.withLock { $0 = 100 }
+        #expect(try await open().loads == [95, 100].map { Self.start.addingTimeInterval($0) })
+    }
+
     @Test("Live's figures on the demo add up")
     func live() async throws {
         let clock = TestClock()

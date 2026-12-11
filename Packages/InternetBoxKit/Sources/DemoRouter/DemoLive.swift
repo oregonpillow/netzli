@@ -3,7 +3,7 @@ import InternetBoxKit
 
 /// The demo's answers to Live's reads (02 › Demo, 04 › Sources): every counter, history and device list from one
 /// simulation (`DemoTraffic`), the router's clock, and event channels that send the router's health as the router
-/// does, `sysinfo` every 5 s and `cpu` every 126 s (08 › H6).
+/// does, `sysinfo` every 5 s and `cpu` every 126 s (08 › H6), after the last 20 minutes' at first (`healthBacklog`).
 extension DemoRouter {
     /// An open event channel: what it's subscribed to, and until when its events were sent.
     struct EventChannel: Sendable {
@@ -179,12 +179,23 @@ extension DemoRouter {
 
     // MARK: - Event channels (S8)
 
-    /// Opens a channel for the events it names, e.g. `sysinfo` and `cpu`.
+    /// How far back a new channel's first answer goes. The router's health has no history to read, so on a router the
+    /// health charts start empty, the processor's for up to 2 minutes; the demo's start full, as its traffic charts do
+    /// (08 › *Decided during implementation*, 2026-12-11).
+    static let healthBacklog: TimeInterval = 20 * 60
+
+    /// Opens a channel for the events it names, e.g. `sysinfo` and `cpu`. Unlike the router, it answers with the
+    /// events of the last 20 minutes that no channel has sent yet, since the router started (`healthBacklog`).
     func openChannel(_ call: RouterCall, at now: Date) -> JSONValue {
         let names = (call.parameters["events"]?.arrayValue ?? []).compactMap { $0["event"]?.stringValue }
         lastChannel += 1
-        channels[lastChannel] = EventChannel(events: Set(names), sentUntil: now)
-        return ["status": ["channelid": .int(Int64(lastChannel)), "events": []]]
+        let channel = EventChannel(events: Set(names), sentUntil: now)
+        channels[lastChannel] = channel
+        let start = [healthSentUntil, bootedAt].compactMap(\.self)
+            .reduce(now.addingTimeInterval(-Self.healthBacklog), max)
+        let backlog = Self.events(of: channel, from: start, to: now, bootedAt: bootedAt, limit: nil)
+        healthSentUntil = now
+        return ["status": ["channelid": .int(Int64(lastChannel)), "events": .array(backlog)]]
     }
 
     /// The channel's events since the last poll, or the next one: the router holds a poll until an event comes, or
@@ -205,6 +216,7 @@ extension DemoRouter {
             let events = Self.events(of: channel, from: channel.sentUntil, to: now, bootedAt: bootedAt)
             if !events.isEmpty || now >= deadline {
                 channels[id]?.sentUntil = now
+                healthSentUntil = now
                 return ["status": ["channelid": .int(Int64(id)), "events": .array(events)]]
             }
             let next = Self.nextEvent(of: channel, after: now) ?? deadline
@@ -223,17 +235,21 @@ extension DemoRouter {
         }.min()
     }
 
-    /// The events due after `start`, up to `end`: at most the last 3 of each kind.
+    /// The events due after `start`, up to `end`: at most the last `limit` of each kind.
     ///
-    /// - Parameter bootedAt: when the router started, for its uptime.
-    static func events(of channel: EventChannel, from start: Date, to end: Date, bootedAt: Date?) -> [JSONValue] {
+    /// - Parameters:
+    ///   - bootedAt: when the router started, for its uptime.
+    ///   - limit: how many of each kind at most; nil for all.
+    static func events(
+        of channel: EventChannel, from start: Date, to end: Date, bootedAt: Date?, limit: Int? = 3
+    ) -> [JSONValue] {
         let first = Int(start.timeIntervalSince1970.rounded(.down)) + 1
         let last = Int(end.timeIntervalSince1970.rounded(.down))
         guard first <= last else { return [] }
         var due: [(time: Int, event: JSONValue)] = []
         for event in eventTimes where channel.events.contains(event.name) {
             let firstDue = first + ((event.phase - first) % event.every + event.every) % event.every
-            for time in Array(stride(from: firstDue, through: last, by: event.every)).suffix(3) {
+            for time in Array(stride(from: firstDue, through: last, by: event.every)).suffix(limit ?? .max) {
                 let date = Date(timeIntervalSince1970: TimeInterval(time))
                 let uptime = bootedAt.map { max(0, Int64(date.timeIntervalSince($0))) } ?? 0
                 let attributes = event.name == "cpu" ? cpu(at: date) : systemInfo(at: date, uptime: uptime)

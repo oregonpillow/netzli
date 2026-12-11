@@ -23,6 +23,9 @@ public actor DemoRouter: RouterConnection {
     /// The router's time zone: schedules and time limits go by its days (03 › Quirks to keep).
     let calendar: Calendar
     var channels: [Int: EventChannel] = [:]
+    /// Until when the router's health was sent, on any channel: a new channel starts with what came since
+    /// (`openChannel`).
+    var healthSentUntil: Date?
     /// Channel IDs count up, as on the router (08 › H7).
     var lastChannel = 96
 
