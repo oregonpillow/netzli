@@ -57,8 +57,7 @@ final class WiFiTests: XCTestCase {
         expect("This iPhone too: open Settings › Wi-Fi and choose “Mueller”.", in: app)
         screenshot("New Wi-Fi saved", of: app)
 
-        app.buttons["shareNewWiFi"].tap()
-        enterPasscodeIfAsked(before: app.navigationBars["Share Wi-Fi"])
+        tapAndUnlock(app.buttons["shareNewWiFi"], until: app.navigationBars["Share Wi-Fi"])
         XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
         expect("QR code to join Mueller", in: app)
         expect("Gartenhaus-17", in: app)

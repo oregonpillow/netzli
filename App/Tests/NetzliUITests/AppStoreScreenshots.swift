@@ -82,10 +82,9 @@ final class AppStoreScreenshots: XCTestCase {
         app = launch("-tab", "wifi")
         let share = app.buttons[shareLabel].firstMatch
         expectEnabled(share)
-        share.tap()
         // A simulator that has just started asks later.
         let code = app.images.matching(NSPredicate(format: "label CONTAINS 'QR'")).firstMatch
-        enterPasscodeIfAsked(before: code)
+        tapAndUnlock(share, until: code)
         XCTAssertTrue(code.waitForExistence(timeout: 20))
         sleep(1)
         keep("Share Wi-Fi", of: app)

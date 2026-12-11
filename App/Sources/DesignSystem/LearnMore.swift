@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A topic that *Learn more…* explains, under a section's note (01 › *Learn more*): what it is, why you'd use it, and
-/// what to watch out for, in plain words. Each shows only where its setting does, so the Advanced ones only in Advanced
+/// what's good to know, in plain words. Each shows only where its setting does, so the Advanced ones only in Advanced
 /// mode.
 enum Explanation: String, Identifiable, CaseIterable {
     /// (A) The Wi-Fi tab's band steering.
@@ -161,7 +161,7 @@ enum Explanation: String, Identifiable, CaseIterable {
         }
     }
 
-    var watchOut: String {
+    var goodToKnow: String {
         switch self {
         case .bandSteering:
             String(
@@ -249,8 +249,8 @@ struct LearnMoreButton: View {
     }
 }
 
-/// A topic's explanation: what it is, why use it, and what to watch out for. A full sheet rather than a half one, so
-/// *Watch out* shows without dragging it up.
+/// A topic's explanation: what it is, why use it, and what's good to know. A full sheet rather than a half one, so
+/// *Good to know* shows without dragging it up.
 struct ExplanationSheet: View {
     let topic: Explanation
     @Environment(\.dismiss) private var dismiss
@@ -258,14 +258,14 @@ struct ExplanationSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("What it is") {
+                Section("What is it?") {
                     Text(topic.whatItIs)
                 }
-                Section("Why use it") {
+                Section("Why use it?") {
                     Text(topic.whyUseIt)
                 }
-                Section("Watch out") {
-                    Text(topic.watchOut)
+                Section("Good to know") {
+                    Text(topic.goodToKnow)
                 }
             }
             .navigationTitle(topic.title)

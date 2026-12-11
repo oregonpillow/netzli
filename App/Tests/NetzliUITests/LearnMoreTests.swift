@@ -21,7 +21,7 @@ final class LearnMoreTests: XCTestCase {
         learnMore.tap()
         let bar = app.navigationBars["Guest network"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
-        for text in ["What it is", "Why use it", "Watch out", "but can't reach your devices at home."] {
+        for text in ["What is it?", "Why use it?", "Good to know", "but can't reach your devices at home."] {
             expect(text, in: app)
         }
         screenshot("Learn more", of: app)
@@ -42,7 +42,7 @@ final class LearnMoreTests: XCTestCase {
             learnMore.tap()
             let bar = app.navigationBars[title]
             XCTAssertTrue(bar.waitForExistence(timeout: 5), title)
-            expect("Watch out", in: app)
+            expect("Good to know", in: app)
             bar.buttons["Done"].tap()
             XCTAssertTrue(bar.waitForNonExistence(timeout: 5), title)
         }

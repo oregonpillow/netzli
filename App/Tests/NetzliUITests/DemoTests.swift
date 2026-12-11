@@ -214,15 +214,13 @@ final class DemoTests: XCTestCase {
         expect("Müller", in: app)
         XCTAssertFalse(app.element(containing: "Sonnenblume-42").exists, "the password is hidden")
 
-        app.button(containing: "Show password").tap()
-        enterPasscodeIfAsked(before: app.element(containing: "Sonnenblume-42"))
+        tapAndUnlock(app.button(containing: "Show password"), until: app.element(containing: "Sonnenblume-42"))
         expect("Sonnenblume-42", in: app)
         app.button(containing: "Hide password").tap()
         XCTAssertTrue(app.button(containing: "Show password").waitForExistence(timeout: 5))
         XCTAssertFalse(app.element(containing: "Sonnenblume-42").exists)
 
-        app.buttons["Share"].firstMatch.tap()
-        enterPasscodeIfAsked(before: app.navigationBars["Share Wi-Fi"])
+        tapAndUnlock(app.buttons["Share"].firstMatch, until: app.navigationBars["Share Wi-Fi"])
         XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
         expect("QR code to join Müller", in: app)
         expect("Sonnenblume-42", in: app)
@@ -237,8 +235,7 @@ final class DemoTests: XCTestCase {
     func testSaveQRCodeToPhotos() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "wifi")
         app.launch()
-        app.buttons["Share"].firstMatch.tap()
-        enterPasscodeIfAsked(before: app.navigationBars["Share Wi-Fi"])
+        tapAndUnlock(app.buttons["Share"].firstMatch, until: app.navigationBars["Share Wi-Fi"])
         XCTAssertTrue(app.navigationBars["Share Wi-Fi"].waitForExistence(timeout: 10))
         app.toolbars.buttons["Share"].tap()
         // The share sheet shows a few actions, and the others under View More.

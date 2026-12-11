@@ -7266,6 +7266,28 @@
         }
       }
     },
+    "Good to know" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gut zu wissen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bon à savoir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buono a sapersi"
+          }
+        }
+      }
+    },
     "Guest" : {
       "localizations" : {
         "de" : {
@@ -18446,28 +18468,6 @@
         }
       }
     },
-    "Watch out" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Achtung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attention"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attenzione"
-          }
-        }
-      }
-    },
     "Weak" : {
       "localizations" : {
         "de" : {
@@ -18600,46 +18600,46 @@
         }
       }
     },
-    "What it is" : {
+    "What is it?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was es ist"
+            "value" : "Was ist das?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce que c’est"
+            "value" : "Qu’est-ce que c’est?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Che cos’è"
+            "value" : "Che cos’è?"
           }
         }
       }
     },
-    "Why use it" : {
+    "Why use it?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wozu es dient"
+            "value" : "Wozu dient das?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À quoi ça sert"
+            "value" : "À quoi ça sert?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A cosa serve"
+            "value" : "A cosa serve?"
           }
         }
       }
