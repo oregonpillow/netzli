@@ -236,6 +236,9 @@ struct ModelTests {
         #expect(RouterModelName.display("IB5-P-00") == "Internet-Box 5 Pro")
         #expect(RouterModelName.display("ib3-12") == "Internet-Box 3")
         #expect(RouterModelName.display("IB10-01") == "Internet-Box 10")
+        // An Internet Box 2 (firmware 14.40.10): not a Pro.
+        #expect(RouterModelName.display("SG2-NP-00") == "Internet-Box 2")
+        #expect(RouterModelName.display("SGX-00") == "SGX-00")
         #expect(RouterModelName.display("IBX-00") == "IBX-00")
         #expect(RouterModelName.display("Wingo Box") == "Wingo Box")
         #expect(RouterModelName.display("") == nil)

@@ -510,8 +510,8 @@ public struct LightStatus: Sendable, Hashable, Codable {
 
 /// The router's model in the app's words (01 › Names and icons): "Internet-Box 4" for "IB4-…", and so on.
 public enum RouterModelName {
-    /// "Internet-Box 4" for "IB4-00", "Internet-Box 5 Pro" for "IB5-P-00"; anything else as the router names it; nil
-    /// for no model.
+    /// "Internet-Box 4" for "IB4-00", "Internet-Box 5 Pro" for "IB5-P-00", "Internet-Box 2" for "SG2-NP-00"; anything
+    /// else as the router names it; nil for no model.
     public static func display(_ modelName: String?) -> String? {
         guard let modelName, !modelName.isEmpty else { return nil }
         guard let generation = generation(of: modelName) else { return modelName }
@@ -519,10 +519,11 @@ public enum RouterModelName {
         return "Internet-Box \(generation)" + (isPro ? " Pro" : "")
     }
 
-    /// The number in "IB<n>-…", e.g. 4 for "IB4-00".
+    /// The number in "IB<n>-…", e.g. 4 for "IB4-00", or in "SG<n>-…", as an Internet Box 2 names itself ("SG2-NP-00",
+    /// firmware 14.40.10).
     public static func generation(of modelName: String) -> Int? {
         let upper = modelName.uppercased()
-        guard upper.hasPrefix("IB"), let dash = upper.firstIndex(of: "-") else { return nil }
+        guard upper.hasPrefix("IB") || upper.hasPrefix("SG"), let dash = upper.firstIndex(of: "-") else { return nil }
         let digits = upper[upper.index(upper.startIndex, offsetBy: 2)..<dash]
         guard !digits.isEmpty, digits.allSatisfy(\.isNumber) else { return nil }
         return Int(digits)

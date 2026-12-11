@@ -276,6 +276,30 @@ struct RouterAddressTests {
                 == "https://internetbox.swisscom.ch/sysbus/NMC/Wifi:get")
         #expect(try RouterAddress("[fe80::1]:8443").url(path: "/ws")?.absoluteString == "https://[fe80::1]:8443/ws")
     }
+
+    @Test("Plain HTTP, for a router that refuses HTTPS: only at an IP address on HTTPS's own port")
+    func plainHTTP() throws {
+        let plain = try #require(try RouterAddress("192.168.1.1").plainHTTP)
+        #expect(plain.isPlainHTTP)
+        #expect(plain.url == "http://192.168.1.1")
+        #expect(plain.url(path: "/ws")?.absoluteString == "http://192.168.1.1/ws")
+        #expect(plain.plainHTTP == nil)
+        #expect(try RouterAddress("[fe80::1]").plainHTTP?.url == "http://[fe80::1]")
+        #expect(try RouterAddress("192.168.1.1:8443").plainHTTP == nil)
+        #expect(RouterAddress.standard.plainHTTP == nil)
+        // An http:// address the user typed still starts with HTTPS.
+        #expect(try !RouterAddress("http://192.168.1.1").isPlainHTTP)
+    }
+
+    @Test("Saved with its scheme; one saved before there was plain HTTP is HTTPS")
+    func savedAddress() throws {
+        let plain = try #require(try RouterAddress("192.168.1.1").plainHTTP)
+        #expect(try JSONDecoder().decode(RouterAddress.self, from: JSONEncoder().encode(plain)) == plain)
+        let older = try JSONDecoder().decode(
+            RouterAddress.self, from: Data(#"{"host":"192.168.1.1","port":8443}"#.utf8))
+        #expect(older == RouterAddress(host: "192.168.1.1", port: 8443))
+        #expect(older.url == "https://192.168.1.1:8443")
+    }
 }
 
 @Suite("Secrets")
