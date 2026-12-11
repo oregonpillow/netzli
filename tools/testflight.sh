@@ -12,7 +12,7 @@
 #
 # It signs in to App Store Connect with the API key in the login keychain (02 › Release, *App Store Connect API key*),
 # without one with the Apple Account in Xcode › Settings › Accounts. The key is written to a file only while xcodebuild
-# runs, in a folder of its own that's deleted after, with Xcode's upload logs, which hold what it signed in with.
+# runs, in a folder of its own that's deleted after; Xcode's upload logs, which hold what it signed in with, too.
 #
 # Needs XcodeGen, DEVELOPMENT_TEAM in App/Config/Local.xcconfig (README › Building), the key or the account, and main
 # checked out, clean and pushed, after tools/ci-local.sh passed on it. The archive stays in build/testflight/, for crash
@@ -82,9 +82,18 @@ if [[ $(git rev-parse HEAD) != $(git rev-parse origin/main) ]]; then
     exit 1
 fi
 
-# The API key, if the keychain has one, for this run only.
+# The API key, if the keychain has one, for this run only. After, Xcode's upload logs go too: they hold what it signed in
+# with. It writes them in the user's temporary folder, whatever TMPDIR says, and names them in the export's log.
 private=$(mktemp -d)
-trap 'rm -rf $private' EXIT
+cleanup() {
+    local logs
+    rm -rf $private
+    [[ -n ${out:-} && -f $out/export.log ]] || return 0
+    sed -n 's/.*Created bundle at path "\(.*\.xcdistributionlogs\)".*/\1/p' $out/export.log | while read -r logs; do
+        rm -rf $logs
+    done
+}
+trap cleanup EXIT
 trap 'exit 130' INT TERM
 signin=()
 key_id=$(security find-generic-password -s $key_service 2>/dev/null | sed -n 's/^ *"acct"<blob>="\(.*\)"$/\1/p')
@@ -128,8 +137,7 @@ plutil -insert manageAppVersionAndBuildNumber -bool NO $export_options
 
 if (( upload )); then print "Upload…"; else print "Export, without uploading…"; fi
 # Only Apple's tools: /usr/bin/rsync, which packs the app, starts another rsync, and Homebrew's doesn't understand it.
-# Xcode's upload logs go into the private folder (TMPDIR): they hold the session or token it signed in with.
-PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=$private/ xcodebuild -exportArchive -archivePath $out/Netzli.xcarchive \
+PATH=/usr/bin:/bin:/usr/sbin:/sbin xcodebuild -exportArchive -archivePath $out/Netzli.xcarchive \
     -exportOptionsPlist $export_options -exportPath $out/export -allowProvisioningUpdates $signin \
     >$out/export.log 2>&1 || {
     grep -A1 "^error:" $out/export.log | sed 's/^/  /' >&2 || true
