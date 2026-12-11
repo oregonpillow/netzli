@@ -163,15 +163,9 @@ final class MoreTests: XCTestCase {
         app.scroll(to: save)
         expectEnabled(save)
         screenshot("Router, Advanced", of: app)
-        save.tap()
         // The system's save dialog, in On My iPhone.
         let saveFile = app.buttons["DOCPicker.actionButton"]
-        if !enterPasscodeIfAsked(before: saveFile), !saveFile.waitForExistence(timeout: 5) {
-            // The first time after the simulator starts, the system's passcode question can fail to show ("UI
-            // activation timed out after 5 seconds"), and the app saves nothing, as when it's cancelled. Again:
-            save.tap()
-            enterPasscodeIfAsked(before: saveFile)
-        }
+        tapAndUnlock(save, until: saveFile)
         XCTAssertTrue(saveFile.waitForExistence(timeout: 10))
         let name = app.textFields["DOCPicker.filenameTextField"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
@@ -408,8 +402,7 @@ final class MoreTests: XCTestCase {
         name.replaceText(with: "Lena-iPad")
         XCTAssertTrue(app.element("vpnNameProblem").waitForNonExistence(timeout: 5))
         screenshot("Add a VPN device", of: app)
-        confirm.tap()
-        enterPasscodeIfAsked(before: app.element("vpnQRCode"))
+        tapAndUnlock(confirm, until: app.element("vpnQRCode"))
 
         XCTAssertTrue(app.element("vpnQRCode").waitForExistence(timeout: 10))
         XCTAssertTrue(app.navigationBars["Lena-iPad"].exists)
@@ -435,9 +428,8 @@ final class MoreTests: XCTestCase {
         app.scroll(to: show)
         XCTAssertTrue(show.waitForExistence(timeout: 10))
         screenshot("VPN device added here", of: app)
-        show.tap()
         let code = app.element("vpnQRCode")
-        enterPasscodeIfAsked(before: code)
+        tapAndUnlock(show, until: code)
         XCTAssertTrue(code.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Send to WireGuard"].exists)
         expect("Keep it safe. It's kept on this iPhone only: the router doesn't keep the private key.", in: app)

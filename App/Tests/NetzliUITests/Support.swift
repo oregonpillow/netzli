@@ -169,6 +169,19 @@ extension XCTestCase {
         return false
     }
 
+    /// Taps `button`, which asks for Face ID or the passcode, and answers it, so that `next` shows, e.g. a password.
+    /// The system's question can fail to show, the first time after the simulator starts or while it's busy ("UI
+    /// activation timed out after 5 seconds"), and the app then does nothing, as when it's cancelled: then it taps
+    /// again, once.
+    @MainActor
+    func tapAndUnlock(_ button: XCUIElement, until next: XCUIElement) {
+        button.tap()
+        if !enterPasscodeIfAsked(before: next), !next.waitForExistence(timeout: 5) {
+            button.tap()
+            enterPasscodeIfAsked(before: next)
+        }
+    }
+
     /// A screenshot in the results, for a look at the screens: only with `TEST_RUNNER_NETZLI_SCREENSHOTS=1`, and
     /// only in demo mode.
     @MainActor
