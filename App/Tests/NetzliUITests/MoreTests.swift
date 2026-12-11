@@ -166,7 +166,12 @@ final class MoreTests: XCTestCase {
         save.tap()
         // The system's save dialog, in On My iPhone.
         let saveFile = app.buttons["DOCPicker.actionButton"]
-        enterPasscodeIfAsked(before: saveFile)
+        if !enterPasscodeIfAsked(before: saveFile), !saveFile.waitForExistence(timeout: 5) {
+            // The first time after the simulator starts, the system's passcode question can fail to show ("UI
+            // activation timed out after 5 seconds"), and the app saves nothing, as when it's cancelled. Again:
+            save.tap()
+            enterPasscodeIfAsked(before: saveFile)
+        }
         XCTAssertTrue(saveFile.waitForExistence(timeout: 10))
         let name = app.textFields["DOCPicker.filenameTextField"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
