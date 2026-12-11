@@ -147,9 +147,10 @@ final class OnboardingModel {
         }
         isProbingAddress = true
         defer { isProbingAddress = false }
-        switch await Discovery.probe(address) {
-        case .internetBox(let info):
-            search = .found(FoundRouter(address: address, info: info))
+        let result = await Discovery.probe(address)
+        switch result {
+        case .internetBox(let info, _):
+            search = .found(FoundRouter(address: result.address(asked: address), info: info))
             return true
         case .untrustedCertificate(let details):
             search = .untrusted(details)
@@ -167,7 +168,7 @@ final class OnboardingModel {
         guard let pin = details.pin, let address = try? RouterAddress(details.host) else { return }
         search = .searching
         switch await Discovery.probe(address, pin: pin) {
-        case .internetBox(let info): search = .found(FoundRouter(address: address, info: info, pin: pin))
+        case .internetBox(let info, _): search = .found(FoundRouter(address: address, info: info, pin: pin))
         case .untrustedCertificate(let details): search = .untrusted(details)
         case .nothing: search = .nothing
         }

@@ -145,7 +145,7 @@ final class RouterStore {
         let home = profile.homeAddress.flatMap { $0 == address ? nil : $0 }
         async let atHome = Self.probe(link, at: home)
         async let atAddress = link.probe(address)
-        if let home, case .internetBox(let found) = await atHome, found.serialNumber == profile.serialNumber {
+        if let home, case .internetBox(let found, _) = await atHome, found.serialNumber == profile.serialNumber {
             move(to: home)
             info.apply(.value(found))
             return true
@@ -154,7 +154,7 @@ final class RouterStore {
         // A change cut the connection on purpose meanwhile: it waits for the router itself.
         guard !state.expectsDisconnection else { return false }
         switch found {
-        case .internetBox(let found):
+        case .internetBox(let found, _):
             guard found.serialNumber == profile.serialNumber else {
                 await foundOtherRouter(found)
                 return false
@@ -190,7 +190,8 @@ final class RouterStore {
         else { return }
         profile.homeAddress = home
         saveProfile()
-        guard case .internetBox(let there) = await link.probe(home), there.serialNumber == profile.serialNumber else {
+        guard case .internetBox(let there, _) = await link.probe(home), there.serialNumber == profile.serialNumber
+        else {
             return
         }
         move(to: home)
@@ -337,12 +338,12 @@ final class RouterStore {
             let found = await link.probe(link.address)
             guard !Task.isCancelled, !state.expectsDisconnection else { return }
             switch found {
-            case .internetBox(let found) where found.serialNumber == profile.serialNumber:
+            case .internetBox(let found, _) where found.serialNumber == profile.serialNumber:
                 busyTries += 1
                 let wait = min(Self.longestBackoff, 5 * pow(2, Double(busyTries - 1)))
                 state = .busy(retryAt: .now.addingTimeInterval(wait))
                 retry(after: wait)
-            case .internetBox(let found):
+            case .internetBox(let found, _):
                 await foundOtherRouter(found)
             case .untrustedCertificate(let details):
                 state = .certificateFailed(details)
@@ -388,7 +389,7 @@ final class RouterStore {
 
     /// Whether this router answers at the connection's address, without the password (02 › Discovery).
     func answersAgain() async -> Bool {
-        guard case .internetBox(let found) = await link.probe(link.address) else { return false }
+        guard case .internetBox(let found, _) = await link.probe(link.address) else { return false }
         return found.serialNumber == profile.serialNumber
     }
 

@@ -16674,6 +16674,28 @@
         }
       }
     },
+    "This router doesn't encrypt its connection: your password and settings cross your home network unencrypted, as they do on its web page." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Router verschlüsselt seine Verbindung nicht: Dein Passwort und deine Einstellungen gehen unverschlüsselt durch dein Heimnetz, wie auf der Webseite des Routers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce routeur ne chiffre pas sa connexion: votre mot de passe et vos réglages passent sans chiffrement sur votre réseau domestique, comme sur la page web du routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo router non cifra la sua connessione: la tua password e le tue impostazioni passano senza cifratura sulla rete domestica, come sulla pagina web del router."
+          }
+        }
+      }
+    },
     "This router has no %@ Wi-Fi." : {
       "localizations" : {
         "de" : {
