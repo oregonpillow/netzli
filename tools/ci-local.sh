@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Runs what CI runs (.github/workflows/ci.yml), both jobs, on this Mac rather than on GitHub's macOS runner, which is
+# Runs what CI runs (.github/workflows/ci.yml), all its jobs, on this Mac rather than on GitHub's macOS runner, which is
 # too small for the app's UI tests (02 › CI). It tests a clean copy of a commit, as CI does, so a file that isn't
 # committed fails here too.
 #
@@ -22,7 +22,7 @@ fi
 
 for tool in git xcodebuild xcodegen uv jq; do
     if ! command -v $tool >/dev/null; then
-        print -u2 "$tool is missing (README › Building)."
+        print -u2 "$tool is missing (docs/development.md › Building)."
         exit 1
     fi
 done
@@ -127,7 +127,7 @@ generate() {
     if [[ -n $(git -C "$netzli" status --porcelain) ]]; then
         git -C "$netzli" status --short
         git -C "$netzli" diff
-        print "Generated files are out of date. Run the scripts in tools/ (README › Building) and commit what they write."
+        print "Generated files are out of date. Run the scripts in tools/ (docs/development.md › Building) and commit what they write."
         return 1
     fi
 }
@@ -137,6 +137,11 @@ step "Check the tools' code" eval '(cd "$pyinternetbox" && uv run ruff check --l
 step "Generated files are up to date" generate
 git -C "$netzli" reset --quiet --hard
 git -C "$netzli" clean --quiet -fdx
+
+# The website builds, with the version of Zensical that ci.yml has.
+job_failed=0
+zensical=$(grep -o 'zensical==[0-9.]*' $workflow | head -1)
+step "The website builds" eval '(cd "$netzli" && uvx --from $zensical zensical build --clean --strict)'
 
 # Build and test.
 job_failed=0

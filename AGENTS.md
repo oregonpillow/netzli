@@ -4,7 +4,7 @@ Instructions for anyone, human or AI, implementing Netzli from this specificatio
 
 ## Read first
 
-1. [README.md](README.md), then the docs in order: 00 → 08. 05 is a long reference table: skim it, then look things up as you need them.
+1. [docs/development.md](docs/development.md), then the docs in order: 00 → 08. 05 is a long reference table: skim it, then look things up as you need them.
 2. Work one phase of [docs/07-roadmap.md](docs/07-roadmap.md) at a time. A phase is done when every item on its checklist is. Steps marked **[owner]** are the owner's: prepare them, say exactly what to do, and leave them (07 › *Who does what*).
 
 ## The reference implementation
@@ -27,6 +27,7 @@ pyinternetbox (`../pyinternetbox`, or https://github.com/oregonpillow/pyinternet
 - **No servers, analytics or crash reporters** that send data off the phone.
 - **Swift 6 with strict concurrency**, SwiftUI, Observation (`@Observable`), Swift Testing. Minimum iOS 18.
 - **The project file is generated**: edit `project.yml` (XcodeGen), never `*.xcodeproj` by hand.
+- **The docs are the website** (02 › *Release*): what's in `docs/` is published. Write it as Zensical reads it: a nested list indented by 4 spaces, a blank line before a list, and links out of `docs/` as full GitHub addresses. `uvx --from zensical==0.1.6 zensical build --strict` checks it.
 - **Everything works in demo mode**: every screen, without a router. App Review depends on it, and so do previews and UI tests.
 - **The look is stock iOS** ([docs/01-product-spec.md](docs/01-product-spec.md) › *Look*): system components and colours, nothing custom without a reason.
 - **Advanced features stay hidden** in the app unless Advanced mode is on. [docs/05-feature-catalog.md](docs/05-feature-catalog.md) says which features are Advanced. Shortcuts can't hide actions, so Advanced actions refuse to run while Advanced mode is off ([docs/06-shortcuts-alerts.md](docs/06-shortcuts-alerts.md) › *Advanced*).

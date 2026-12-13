@@ -132,9 +132,9 @@ Advanced mode can't hide actions from Shortcuts, which reads its list when the a
 
 - **Ask first.** Actions whose router function has a question (05 › *Questions to ask first*) have an *Ask first* parameter, on by default. When it's on and the question's condition applies, the action asks with `requestConfirmation`, using the same question as the app, plus "This iPhone will lose its connection to the router." when that applies (01 › *Safety*). An automation that must run unattended, e.g. a restart at night, can turn *Ask first* off; that's the user's own choice.
 - **Authentication** (`authenticationPolicy`):
-  - Face ID or the passcode every time (`.requiresLocalDeviceAuthentication`): *Share Wi-Fi*, *Get Wi-Fi password*.
-  - Allowed while locked (`.alwaysAllowed`): *Check internet*, *Get guest Wi-Fi*, *Get last speed test*.
-  - An unlocked iPhone (`.requiresAuthentication`): every other action. So nobody can unblock a device or turn on the guest Wi-Fi from a locked iPhone, e.g. with the Action button.
+    - Face ID or the passcode every time (`.requiresLocalDeviceAuthentication`): *Share Wi-Fi*, *Get Wi-Fi password*.
+    - Allowed while locked (`.alwaysAllowed`): *Check internet*, *Get guest Wi-Fi*, *Get last speed test*.
+    - An unlocked iPhone (`.requiresAuthentication`): every other action. So nobody can unblock a device or turn on the guest Wi-Fi from a locked iPhone, e.g. with the Action button.
 
 ### Speed test
 

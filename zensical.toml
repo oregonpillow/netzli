@@ -1,6 +1,7 @@
-# The website, with the privacy policy and support pages that App Store Connect and the app link to (02 › Release):
-# website/, built with Zensical (https://zensical.org), as pyinternetbox's documentation is, and published to GitHub
-# Pages by .github/workflows/pages.yml. Preview it with: uvx --from zensical==0.1.6 zensical serve
+# The website: docs/, built with Zensical (https://zensical.org), as pyinternetbox's documentation is, and published to
+# GitHub Pages by .github/workflows/pages.yml. Home, Support and the privacy policy are for people who use Netzli (App
+# Store Connect and the app link to the last two: 02 › Release); Development is the specification. Preview it with:
+# uvx --from zensical==0.1.6 zensical serve
 [project]
 site_name = "Netzli"
 site_url = "https://oregonpillow.github.io/netzli/"
@@ -9,23 +10,39 @@ site_author = "Timothy Pillow"
 repo_url = "https://github.com/oregonpillow/netzli"
 repo_name = "oregonpillow/netzli"
 copyright = "Netzli isn't affiliated with or endorsed by Swisscom or Wingo."
-# docs/ is the specification, not the website; build/ is ignored by git.
-docs_dir = "website"
+# build/ is ignored by git.
 site_dir = "build/site"
 extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },
   { "Support" = "support.md" },
   { "Privacy policy" = "privacy.md" },
+  { "Development" = [
+    "development.md",
+    { "Specification" = [
+      "00-overview.md",
+      "01-product-spec.md",
+      "02-architecture.md",
+      "03-router-protocol.md",
+      "04-live-metrics.md",
+      "05-feature-catalog.md",
+      "06-shortcuts-alerts.md",
+      "07-roadmap.md",
+      "08-open-questions.md",
+    ] },
+    "app-store.md",
+  ] },
 ]
 
 [project.theme]
 language = "en"
-logo = "images/icon.png"
+logo = "images/logo.png"
 favicon = "images/icon.png"
 features = [
+  "content.code.copy",
   "navigation.footer",
   "navigation.instant",
+  "navigation.sections",
   "navigation.tabs",
   "navigation.top",
   "search.highlight",
@@ -59,4 +76,10 @@ attr_list = {}
 md_in_html = {}
 toc.permalink = true
 pymdownx.details = {}
+# Escapes, links and task lists as GitHub shows them, as the specification is read there too.
+pymdownx.escapeall = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.magiclink = {}
 pymdownx.superfences = {}
+pymdownx.tasklist.custom_checkbox = true

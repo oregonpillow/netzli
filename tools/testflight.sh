@@ -14,9 +14,9 @@
 # without one with the Apple Account in Xcode › Settings › Accounts. The key is written to a file only while xcodebuild
 # runs, in a folder of its own that's deleted after; Xcode's upload logs, which hold what it signed in with, too.
 #
-# Needs XcodeGen, DEVELOPMENT_TEAM in App/Config/Local.xcconfig (README › Building), the key or the account, and main
-# checked out, clean and pushed, after tools/ci-local.sh passed on it. The archive stays in build/testflight/, for crash
-# reports' symbols.
+# Needs XcodeGen, DEVELOPMENT_TEAM in App/Config/Local.xcconfig (docs/development.md › Building), the key or the
+# account, and main checked out, clean and pushed, after tools/ci-local.sh passed on it. The archive stays in
+# build/testflight/, for crash reports' symbols.
 set -euo pipefail
 repo=${0:A:h:h}
 cd "$repo"
@@ -59,13 +59,13 @@ esac
 
 for tool in xcodebuild xcodegen; do
     if ! command -v $tool >/dev/null; then
-        print -u2 "$tool is missing (README › Building)."
+        print -u2 "$tool is missing (docs/development.md › Building)."
         exit 1
     fi
 done
 team=$(sed -n 's/^[[:space:]]*DEVELOPMENT_TEAM[[:space:]]*=[[:space:]]*\([A-Z0-9]*\).*/\1/p' App/Config/Local.xcconfig 2>/dev/null | head -1)
 if [[ -z $team ]]; then
-    print -u2 "DEVELOPMENT_TEAM isn't set in App/Config/Local.xcconfig (README › Building)."
+    print -u2 "DEVELOPMENT_TEAM isn't set in App/Config/Local.xcconfig (docs/development.md › Building)."
     exit 1
 fi
 if [[ $(git branch --show-current) != main ]]; then
