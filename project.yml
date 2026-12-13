@@ -1,5 +1,5 @@
-# The Xcode project is generated from this file: run `xcodegen generate` (README › Building). Netzli.xcodeproj
-# isn't committed; don't edit it by hand.
+# The Xcode project is generated from this file: run `xcodegen generate` (docs/development.md › Building).
+# Netzli.xcodeproj isn't committed; don't edit it by hand.
 name: Netzli
 
 options:

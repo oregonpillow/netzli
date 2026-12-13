@@ -15,7 +15,7 @@ cd "$repo"
 
 for tool in xcodebuild xcodegen jq; do
     if ! command -v $tool >/dev/null; then
-        print -u2 "$tool is missing (README › Building)."
+        print -u2 "$tool is missing (docs/development.md › Building)."
         exit 1
     fi
 done

@@ -123,6 +123,21 @@ jobs:
           if [ -n "$(git status --porcelain)" ]; then
             git status --short
             git diff
-            echo "::error::Generated files are out of date. Run the scripts in tools/ (README › Building) and commit what they write."
+            echo "::error::Generated files are out of date. Run the scripts in tools/ (docs/development.md › Building) and commit what they write."
             exit 1
           fi
+
+  # docs/ is the website too (02 › Release): a broken link there fails pages.yml after the merge, so it fails here
+  # first. The same version of Zensical as pages.yml.
+  website:
+    name: The website builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        run: pipx install uv
+
+      - name: Build the website
+        run: uvx --from zensical==0.1.6 zensical build --clean --strict

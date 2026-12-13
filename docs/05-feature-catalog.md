@@ -1,6 +1,6 @@
 # 05 · Feature catalog
 
-The pyinternetbox functions the app uses, and where. Generated from pyinternetbox (commit `7fdbd4e`) by [`tools/gen_feature_catalog.py`](../tools/gen_feature_catalog.py): don't edit this file by hand (see *Keeping this up to date* below).
+The pyinternetbox functions the app uses, and where. Generated from pyinternetbox (commit `7fdbd4e`) by [`tools/gen_feature_catalog.py`](https://github.com/oregonpillow/netzli/blob/main/tools/gen_feature_catalog.py): don't edit this file by hand (see *Keeping this up to date* below).
 
 The app doesn't port all of pyinternetbox: only the everyday features and a handful of advanced ones (decision D3 in [00-overview.md](00-overview.md)). Every other function is *Left out* and named under its group, so leaving it out is a decision, not an oversight. People who need those can use pyinternetbox or the router's web page.
 
@@ -10,10 +10,10 @@ The app doesn't port all of pyinternetbox: only the everyday features and a hand
 
 - **Action**: pyinternetbox's label. `read` changes nothing. **write** changes a setting. **disruptive** cuts the internet or Wi-Fi for others.
 - **Tier**:
-  - *Everyday*: always visible.
-  - *Advanced*: only visible with Advanced mode on (Settings › Advanced mode).
-  - *Internal*: no screen of its own; other features use it, e.g. the live-metrics engine.
-  - *Left out*: not in the app. Not in the tables; listed by name under each group, and in *Groups left out*.
+    - *Everyday*: always visible.
+    - *Advanced*: only visible with Advanced mode on (Settings › Advanced mode).
+    - *Internal*: no screen of its own; other features use it, e.g. the live-metrics engine.
+    - *Left out*: not in the app. Not in the tables; listed by name under each group, and in *Groups left out*.
 - **Ask first**: the app asks before running it. The question comes from `utils/confirmations.py`; the condition says when it applies.
 - **Auth**: "no" means it works without the password (see `docs/reference/without-password.md` in pyinternetbox).
 
@@ -116,7 +116,7 @@ Python: `internetbox_client/resources/wifi.py`
 | `set_network(ssid: str \| None = None, password: str \| None = None, visible: bool \| None = None, band: Literal[2.4GHz, 5GHz, 6GHz] \| None = None)` | **disruptive** | Everyday | Wi-Fi | yes | see source | Port _check_changes, and the rule that bands with the same name need the same password. On a router without 6 GHz Wi-Fi of its own, 5 GHz's settings also go to 6 GHz (_copy_to_6ghz). Saves all bands at once, like the web UI: a device on one band may lose its connection as soon as that band changes. **Ask first** (see below). Read back: `wifi.summary`. |
 | `set_steering_enabled(enable: bool)` | **disruptive** | Advanced | Wi-Fi | yes | `/sysbus/SSW/Steering:set` | Turning it on needs the same name and password on 2.4 and 5 GHz. **Ask first** (see below). Read back: `wifi.steering`. |
 | `ssid()` | read | Internal | Wi-Fi | yes | `/sysbus/SSW/DataElements/Network/SSID:get` | 6 GHz entries (WLAN-Boxes). |
-| `station_stats(id: int \| str)` | read | Internal | Live, Device | yes | `/sysbus/NeMo/Intf/{_access_point(id)}:getStationStats` | Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (wl<n>) or its name, e.g. "wlguest2". Live reads every access point, the guest ones too (04 › Guest Wi-Fi). |
+| `station_stats(id: int \| str)` | read | Internal | Live, Device | yes | `/sysbus/NeMo/Intf/{_access_point(id)}:getStationStats` | Live data for each Wi-Fi device: traffic counters, link rates, signal, standard. Counts from the router's side: Tx = the device's download. Takes an access point's number (`wl<n>`) or its name, e.g. "wlguest2". Live reads every access point, the guest ones too (04 › Guest Wi-Fi). |
 | `status()` | read | Internal | Wi-Fi | yes | `/sysbus/NMC/Wifi:get` | Enable and ConfigurationMode, and TempEnable on an Internet Box 5 Pro, which answers only Status without the password. |
 | `steering()` | read | Advanced | Wi-Fi | yes | `/sysbus/SSW/Steering:get` |  |
 | `summary()` | read | Everyday | Wi-Fi | yes | see source | Names, passwords (shown after Face ID), channels, device counts. Plus "Share" with a Wi-Fi QR code. Built on wifi._access_points(), which the capability check uses too (02). |
@@ -323,6 +323,6 @@ The app adds one more warning of its own: **this iPhone will lose its connection
 
 ## Keeping this up to date
 
-This file comes from [`tools/gen_feature_catalog.py`](../tools/gen_feature_catalog.py). The script reads pyinternetbox's methods (signatures, `@write` and `@disruptive` labels, `@secret_result`, `auth_required=False`, endpoints, questions) and joins them with its hand-written map of tiers, screens and notes, the app's wording of some questions, and what to read back after each change. When pyinternetbox gains a method, the script stops with "missing from MAP" until the method is in the map, in a tier or as left out, so new functions can't be missed. A function in the app that changes something must say what to read back.
+This file comes from [`tools/gen_feature_catalog.py`](https://github.com/oregonpillow/netzli/blob/main/tools/gen_feature_catalog.py). The script reads pyinternetbox's methods (signatures, `@write` and `@disruptive` labels, `@secret_result`, `auth_required=False`, endpoints, questions) and joins them with its hand-written map of tiers, screens and notes, the app's wording of some questions, and what to read back after each change. When pyinternetbox gains a method, the script stops with "missing from MAP" until the method is in the map, in a tier or as left out, so new functions can't be missed. A function in the app that changes something must say what to read back.
 
-To move a function to another tier or screen, or into the app, change the map and run the script again; how to run it is at the top of the script. It writes the app's `FunctionCatalog.swift` from the same data (02 › *The API groups*), and the golden requests of [`tools/export_golden_requests.py`](../tools/export_golden_requests.py) cover the same functions.
+To move a function to another tier or screen, or into the app, change the map and run the script again; how to run it is at the top of the script. It writes the app's `FunctionCatalog.swift` from the same data (02 › *The API groups*), and the golden requests of [`tools/export_golden_requests.py`](https://github.com/oregonpillow/netzli/blob/main/tools/export_golden_requests.py) cover the same functions.

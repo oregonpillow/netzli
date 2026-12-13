@@ -13,9 +13,9 @@ which App Store Connect counts in bytes (UTF-8), so that é or ä counts twice a
 - **Name** [30]: `Netzli`
 - **Category**: Utilities. No secondary category.
 - **Age rating**: 4+. In the questionnaire, *No* or *None* everywhere:
-  - *Parental controls*: No. Apple means controls over what the app itself shows. Netzli's internet blocking controls
+    - *Parental controls*: No. Apple means controls over what the app itself shows. Netzli's internet blocking controls
     the router, not the app's content.
-  - *Unrestricted web access*: No. Links open in Safari, not in the app.
+    - *Unrestricted web access*: No. Links open in Safari, not in the app.
 - **Privacy**: *Data Not Collected* (02 › *Security and privacy*).
 - **Privacy policy URL**: https://oregonpillow.github.io/netzli/privacy/
 - **Support URL**: https://oregonpillow.github.io/netzli/support/
