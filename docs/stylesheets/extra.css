@@ -13,3 +13,8 @@
   border-radius: 1.5rem;
   box-shadow: var(--md-shadow-z2);
 }
+
+/* A wider layout than the theme's 61rem, as pyinternetbox's: the specification's tables have long cells. */
+.md-grid {
+  max-width: 80rem;
+}
