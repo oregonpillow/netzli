@@ -7,9 +7,11 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/home.jpg" width="240" alt="Home: whether the internet works, its speed now and the devices connected" />
-  <img src="docs/images/live.jpg" width="240" alt="Live: the speed over the last 15 minutes, split by wired, Wi-Fi and guests" />
-  <img src="docs/images/devices.jpg" width="240" alt="Devices: who's connected, and how much each one uses" />
+  <img src="docs/images/home.jpg" width="230" alt="Home: whether the internet works, its speed now and the devices connected" />
+  &nbsp;&nbsp;
+  <img src="docs/images/live.jpg" width="230" alt="Live: the speed over the last 15 minutes, split by wired, Wi-Fi and guests" />
+  &nbsp;&nbsp;
+  <img src="docs/images/devices.jpg" width="230" alt="Devices: who's connected, and how much each one uses" />
 </p>
 
 Netzli, Swiss German for "little network", is an iPhone app to look after a Swisscom Internet-Box. See what's on your
