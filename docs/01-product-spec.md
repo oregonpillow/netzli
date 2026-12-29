@@ -279,10 +279,10 @@ People who need help should be able to give everything that's needed in a few ta
 The screen, from the top:
 
 1. "Netzli writes a report for its developers: which iPhone, router and version of Netzli you have, and what went wrong lately. Nothing about your home: no names, addresses, passwords, Wi-Fi networks or settings. Netzli doesn't send it: you post it on GitHub, where everyone can read it. You need a GitHub account."
-2. **The report**, in full, as it will be posted, in a monospaced box that scrolls, and *Copy*. It's in English, whatever the app's language, for the people who read it on GitHub; the screen around it is in the app's language.
+2. **The report**, in full, as it will be posted, in monospaced text, and *Copy*. It's in English, whatever the app's language, for the people who read it on GitHub; the screen around it is in the app's language. It's made again as the router's answers come in, e.g. its capabilities after a login.
 3. **Add the router's answers**, a switch, off at first. Its note: "For a screen that shows something wrong, or a router Netzli doesn't know yet. Netzli asks your router again for everything it can show, and saves the answers in a file for you to add to the issue. Names, addresses and keys in it are replaced, and the settings you made, such as port forwarding, are left out." While it asks, "Asking your router… 23 of 61"; then *Save the file*, with its size, which opens the share sheet. Only with a router that answers; in the demo, the demo's router answers.
 4. **Open on GitHub**: Safari opens GitHub's form for a problem, with the report filled in. With the router's answers, its note says to add the file to the issue on GitHub.
-5. On a router Netzli hasn't been tested on (00 › *Supported routers*: *Tested* isn't ✅): "Netzli hasn't been tested on an Internet-Box 3 yet. Tell us how it goes, even if everything works." and *Report how it goes*, which opens the form for routers instead, with the report filled in.
+5. On a router Netzli hasn't been tested on (00 › *Supported routers*: *Tested* isn't ✅): "Netzli hasn't been tested on an Internet-Box 3 yet. Tell us how it goes, even if everything works." and *Report how it goes*, which opens the form for routers instead, with the report and a title filled in. Not in the demo.
 
 *Suggest an idea*, in About, opens GitHub's form for ideas, without a report.
 
@@ -292,8 +292,8 @@ The screen, from the top:
 - **iPhone**: the model's identifier, e.g. `iPhone15,2`, the iOS version, how it's connected (Wi-Fi, mobile data, a VPN), and whether it may reach the local network.
 - **Router**: its model (`ProductClass`, e.g. `IB5-P-00`) and its firmware and hardware versions; how Netzli reaches it, as a kind, not the address (its name, a private address or a public one; HTTPS or plain HTTP; a certificate the user chose to trust); and the connection's state (*Connection states*), e.g. "not at home".
 - **What it has** (02 › *Capabilities*): fibre, DSL or Ethernet, and the link type; the Wi-Fi bands and guest access points; how many Ethernet ports and WLAN-Boxes; WireGuard; and the functions it doesn't have.
-- **What went wrong** in the last 7 days, newest first, at most 20: when; where (a read, a change, the connection, Live, the speed test, finding the router); the router function's name, as in 05; the kind of error (02 › *Errors*), with the HTTP status and the router's error numbers; and how often it happened. Not the error's text: the router's and the app's messages can repeat what was sent or read, such as a name.
-- **The last crash**, if Netzli crashed in the last 7 days: when, which build, the kind of exception, and where it happened in the code, as offsets into the app, for the build's symbols (02 › *Release*).
+- **What went wrong** in the last 7 days, newest first, at most 20: when, as a time ago; where (a read, a change, the connection, Live, the speed test, finding the router, the password); the router function's name, as in 05; the kind of error (02 › *Errors*), with the HTTP status and the router's error numbers; and how often it happened. Not the error's text: the router's and the app's messages can repeat what was sent or read, such as a name.
+- **The last crash**, if Netzli crashed in the last 7 days: when, which build, the kind of exception, and where it happened in the code, as offsets into the app and the system's libraries, for the build's symbols (02 › *Release*); and how many more crashes there were.
 
 For example:
 
@@ -309,7 +309,7 @@ Went wrong:
 - 2 min ago: read wifi.steering: unexpected answer
 - 1 h ago, 3 times: change wifi.set_enabled: refused, HTTP 500, router error 196618
 - yesterday: connection: not at home
-Crashed: 2 days ago, 1.0.0 (305): EXC_BAD_ACCESS (SIGSEGV)
+Crashed: 2 days ago, build 305: EXC_BAD_ACCESS (SIGSEGV)
   Netzli +0x1a2b3c
   SwiftUI +0x44d0f8
 ```
