@@ -13,8 +13,9 @@ Python's standard library only.
 - **Privacy**: what looks like a MAC address, a public IPv4 address, an IPv6 address, an e-mail address, a WireGuard key
   or configuration, or a password written out becomes "[removed]" in the post, which gets the label "privacy" and a
   comment that doesn't repeat it. GitHub keeps the post's earlier version, which only the owner can delete: the comment
-  asks them to. Attached .json and .txt files are checked too, and get the label, as a workflow can't remove them. The
-  stand-ins Netzli's file of the router's answers uses are fine: 02:00:00:00:…, 192.0.2.0/24, 2001:db8::/32 and the
+  asks them to. Attached .json and .txt files are checked too, and what's in an attached .zip, as Netzli shares the
+  router's answers in one; they get the label, as a workflow can't remove them. The stand-ins Netzli's file of the
+  router's answers uses are fine: 02:00:00:00:…, 192.0.2.0/24, 2001:db8::/32 and the
   like (02 › Problem reports).
 
     python3 tools/triage.py             # in the workflow: the event from GITHUB_EVENT_PATH, with GITHUB_TOKEN
@@ -27,6 +28,7 @@ import argparse
 import base64
 import binascii
 import hashlib
+import io
 import ipaddress
 import json
 import os
@@ -34,6 +36,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -279,13 +282,33 @@ def redact(text: str) -> tuple[str, list[str]]:
 
 
 ATTACHMENT = re.compile(
-    r"https://github\.com/(?:user-attachments/files|[\w.-]+/[\w.-]+/files)/\d+/[^\s)\]>\"']+\.(?:json|txt)", re.IGNORECASE
+    r"https://github\.com/(?:user-attachments/files|[\w.-]+/[\w.-]+/files)/\d+/[^\s)\]>\"']+\.(?:json|txt|zip)", re.IGNORECASE
 )
 
 
 def attachments(text: str) -> list[str]:
-    """The .json and .txt files attached to a post, by their addresses, each once."""
+    """The .json, .txt and .zip files attached to a post, by their addresses, each once."""
     return list(dict.fromkeys(ATTACHMENT.findall(text)))
+
+
+def attached_text(name: str, data: bytes) -> str:
+    """An attached file's text; for a .zip, what's in it, at most 10 MB in all. Nothing for a .zip that isn't one."""
+    if not name.lower().endswith(".zip"):
+        return data.decode("utf-8", errors="replace")
+    texts: list[str] = []
+    left = MAX_ATTACHMENT
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for member in archive.infolist():
+                if member.is_dir() or left <= 0:
+                    continue
+                with archive.open(member) as file:
+                    content = file.read(left)
+                left -= len(content)
+                texts.append(content.decode("utf-8", errors="replace"))
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, RuntimeError, EOFError, OSError):
+        pass
+    return "\n".join(texts)
 
 
 def joined(kinds: list[str]) -> str:
@@ -481,10 +504,10 @@ def triage(event_name: str, event: dict, github, table: list[Router]) -> Result:
         data = github.download(url)
         if data is None:
             continue
-        _, file_kinds = redact(data.decode("utf-8", errors="replace"))
+        name = url.rsplit("/", 1)[-1]
+        _, file_kinds = redact(attached_text(name, data))
         if file_kinds:
             add("privacy")
-            name = url.rsplit("/", 1)[-1]
             text = PRIVACY_FILE.format(name=name, kinds=joined(file_kinds), author=post.author)
             say(f"privacy-file:{hashlib.sha256(url.encode()).hexdigest()[:12]}", text)
 

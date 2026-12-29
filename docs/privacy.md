@@ -35,7 +35,7 @@ about your home: no names, addresses, passwords, Wi-Fi networks or settings.
   and, if Netzli crashed, the kind of crash and where in Netzli's code it happened, as iOS hands it over after a crash.
   Nothing else, and nothing that names you or your home.
 - If you turn on *Add the router's answers*, Netzli asks your router again for everything it shows and saves the
-  answers in a file for you to add to the report. Names, MAC and IP addresses, serial numbers, keys and passwords in it
+  answers in a file (a .zip) for you to add to the report. Names, MAC and IP addresses, serial numbers, keys and passwords in it
   are replaced, and so are dates, times and how much data was used; the settings you made, such as port forwarding,
   DNS servers, schedules and the VPN, are left out, except for their shape. What's left is how your router works: its
   model, its Wi-Fi channels and the like, and for each device its kind and maker, such as "iPhone" and "Apple". Netzli

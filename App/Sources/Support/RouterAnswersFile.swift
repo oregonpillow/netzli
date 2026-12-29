@@ -3,8 +3,9 @@ import InternetBoxKit
 import os
 
 /// The router's answers for a problem report (01 › *Reporting a problem*, 02 › Problem reports): asks the router for
-/// everything Netzli reads, makes the answers safe to post (`Fixture.forReport()`) and saves them in a file to share.
-/// The file is in a folder of its own in the temporary folder, deleted when it's no longer needed.
+/// everything Netzli reads, makes the answers safe to post (`Fixture.forReport()`) and saves them in a file to share:
+/// a .zip with the .json in it, as GitHub's iPhone app adds a .zip to an issue, but not a .json. The file is in a folder
+/// of its own in the temporary folder, deleted when it's no longer needed.
 @MainActor
 @Observable
 final class RouterAnswersFile {
@@ -59,10 +60,12 @@ final class RouterAnswersFile {
                 ) { done, total in
                     await self.asked(done, of: total, run: run)
                 }
-                let data = await Task.detached { recording.forReport().json.jsonData(pretty: true) }.value
-                try Task.checkCancellation()
                 let name = ["netzli", model, firmware].filter { !$0.isEmpty }.joined(separator: "-")
-                let url = folder.appending(path: "\(name).json")
+                let data = await Task.detached {
+                    ZipFile.data(name: "\(name).json", contents: recording.forReport().json.jsonData(pretty: true))
+                }.value
+                try Task.checkCancellation()
+                let url = folder.appending(path: "\(name).zip")
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try data.write(to: url, options: [.atomic, .completeFileProtection])
                 state = .ready(url, bytes: data.count)
