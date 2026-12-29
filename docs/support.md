@@ -21,8 +21,8 @@ version of Netzli you have (*Settings › About*) and which router, e.g. Interne
 
 ## Ideas and questions
 
-[Open an issue](https://github.com/oregonpillow/netzli/issues/new/choose) and choose *An idea*, *A question*, or *A
-better word* for a text in the app. Some things are left out of Netzli on purpose, such as telephony:
+[Open an issue](https://github.com/oregonpillow/netzli/issues/new/choose) and choose *An idea*, *A question*, or
+*Translation issue* for a text in the app. Some things are left out of Netzli on purpose, such as telephony:
 [what's left out, and why](00-overview.md#not-goals).
 
 ## A security problem

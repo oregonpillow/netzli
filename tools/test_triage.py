@@ -4,9 +4,11 @@
 python3 tools/test_triage.py
 """
 
+import io
 import re
 import sys
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -223,15 +225,32 @@ class PrivacyTests(unittest.TestCase):
         text = (
             "Here: [netzli-IB5-P-00-15.21.34.json](https://github.com/user-attachments/files/123/netzli-IB5-P-00.json) "
             "and https://github.com/oregonpillow/netzli/files/456/log.txt and a picture "
-            "https://github.com/user-attachments/assets/789"
+            "https://github.com/user-attachments/assets/789 and from Netzli "
+            "[netzli-IB5-P-00-15.21.34.zip](https://github.com/user-attachments/files/124/netzli-IB5-P-00-15.21.34.zip)"
         )
         self.assertEqual(
             triage.attachments(text),
             [
                 "https://github.com/user-attachments/files/123/netzli-IB5-P-00.json",
                 "https://github.com/oregonpillow/netzli/files/456/log.txt",
+                "https://github.com/user-attachments/files/124/netzli-IB5-P-00-15.21.34.zip",
             ],
         )
+
+    def test_attached_text(self):
+        def zipped(*files):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as archive:
+                for name, content in files:
+                    archive.writestr(name, content)
+            return data.getvalue()
+
+        self.assertEqual(triage.attached_text("log.txt", "grüezi".encode()), "grüezi")
+        zip_file = zipped(("netzli-IB4-00.json", '{"Key": "02:00:00:00:00:01"}'), ("notes/more.txt", "and more"))
+        self.assertEqual(triage.attached_text("netzli-IB4-00.zip", zip_file), '{"Key": "02:00:00:00:00:01"}\nand more')
+        self.assertEqual(triage.attached_text("broken.zip", b"PK\x03\x04 not really"), "")
+        big = zipped(("big.txt", "a" * (triage.MAX_ATTACHMENT + 5)))
+        self.assertEqual(len(triage.attached_text("big.zip", big)), triage.MAX_ATTACHMENT, "at most 10 MB, unzipped")
 
 
 class TriageTests(unittest.TestCase):
@@ -345,6 +364,26 @@ class TriageTests(unittest.TestCase):
         self.assertFalse([call for call in github.calls if call[0].startswith("edit")])
 
         github, result = self.run_triage(commented(f"The file: {url}", comment_id=79), FakeGitHub(files={url: safe}))
+        self.assertNotIn("privacy", result.labels_added)
+
+    def test_an_attached_zip(self):
+        url = "https://github.com/user-attachments/files/2/netzli-IB4-00-15.21.36.zip"
+
+        def zipped(content):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("netzli-IB4-00-15.21.36.json", content)
+            return data.getvalue()
+
+        private = zipped(f'{{"Key": "{PLANTED["mac"]}"}}')
+        github, result = self.run_triage(commented(f"The file: {url}", comment_id=80), FakeGitHub(files={url: private}))
+        self.assertIn("privacy", result.labels_added)
+        comment = github.posted()[0]
+        self.assertIn("netzli-IB4-00-15.21.36.zip", comment)
+        self.assertNotIn(PLANTED["mac"], comment)
+
+        safe = zipped('{"Key": "02:00:00:00:00:01", "IPAddress": "192.0.2.1"}')
+        github, result = self.run_triage(commented(f"The file: {url}", comment_id=81), FakeGitHub(files={url: safe}))
         self.assertNotIn("privacy", result.labels_added)
 
     def test_pull_requests_are_left_alone(self):

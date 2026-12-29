@@ -32,7 +32,7 @@ body:
     id: answers
     attributes:
       label: Your router's answers
-      description: In *Report a problem*, turn on *Add the router's answers*, tap *Save the file*, then add the file here. Names, addresses and keys in it are replaced, and your own settings are left out.
+      description: In *Report a problem*, turn on *Add the router's answers*, tap *Save the file*, then add the file here (a .zip). Names, addresses and keys in it are replaced, and your own settings are left out.
   - type: input
     id: setup
     attributes:

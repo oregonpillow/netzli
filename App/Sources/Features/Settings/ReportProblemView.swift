@@ -2,7 +2,7 @@ import InternetBoxKit
 import SwiftUI
 
 /// Report a problem (01 › *Reporting a problem*): the report for Netzli's developers, in full, to copy or to post on
-/// GitHub, where Safari opens the form with it filled in. Netzli sends nothing itself.
+/// GitHub, whose form opens with it filled in, in GitHub's app or in Safari. Netzli sends nothing itself.
 struct ReportProblemView: View {
     /// What onboarding found out about the local network, when it opens the report.
     var localNetwork: LocalNetworkAccess?
@@ -49,10 +49,10 @@ struct ReportProblemView: View {
             } footer: {
                 if addsAnswers {
                     Text(
-                        "Safari opens GitHub's form for a problem, with the report filled in. Add the file with the router's answers there too."
+                        "GitHub's form for a problem opens, in GitHub's app or in Safari, with the report filled in. Add the file with the router's answers there too."
                     )
                 } else {
-                    Text("Safari opens GitHub's form for a problem, with the report filled in.")
+                    Text("GitHub's form for a problem opens, in GitHub's app or in Safari, with the report filled in.")
                 }
             }
             if report.isTestedModel == false {

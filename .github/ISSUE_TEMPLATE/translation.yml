@@ -1,7 +1,7 @@
 # A text in the app that's wrong, unclear or cut off (02 › Issues and contributions). Keep the field ids:
 # tools/triage.py uses them.
-name: A better word
-description: A text in Netzli that's wrong, unclear or cut off, in any of its languages.
+name: Translation issue
+description: Issues related to translations
 labels: ["translation", "needs triage"]
 body:
   - type: dropdown

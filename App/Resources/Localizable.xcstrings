@@ -7310,6 +7310,50 @@
         }
       }
     },
+    "GitHub's form for a problem opens, in GitHub's app or in Safari, with the report filled in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Formular von GitHub für ein Problem öffnet sich, in der App von GitHub oder in Safari, mit dem Bericht schon ausgefüllt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le formulaire de GitHub pour un problème s’ouvre, dans l’app GitHub ou dans Safari, avec le rapport déjà rempli."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si apre il modulo di GitHub per un problema, nell’app di GitHub o in Safari, con il rapporto già compilato."
+          }
+        }
+      }
+    },
+    "GitHub's form for a problem opens, in GitHub's app or in Safari, with the report filled in. Add the file with the router's answers there too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Formular von GitHub für ein Problem öffnet sich, in der App von GitHub oder in Safari, mit dem Bericht schon ausgefüllt. Füge dort auch die Datei mit den Antworten des Routers bei."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le formulaire de GitHub pour un problème s’ouvre, dans l’app GitHub ou dans Safari, avec le rapport déjà rempli. Joignez-y aussi le fichier avec les réponses du routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si apre il modulo di GitHub per un problema, nell’app di GitHub o in Safari, con il rapporto già compilato. Aggiungi lì anche il file con le risposte del router."
+          }
+        }
+      }
+    },
     "Give 2.4 and 5 GHz the same name and password first." : {
       "localizations" : {
         "de" : {
@@ -13160,50 +13204,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In funzione da %@"
-          }
-        }
-      }
-    },
-    "Safari opens GitHub's form for a problem, with the report filled in." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari öffnet das Formular von GitHub für ein Problem, mit dem Bericht schon ausgefüllt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari ouvre le formulaire de GitHub pour un problème, avec le rapport déjà rempli."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari apre il modulo di GitHub per un problema, con il rapporto già compilato."
-          }
-        }
-      }
-    },
-    "Safari opens GitHub's form for a problem, with the report filled in. Add the file with the router's answers there too." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari öffnet das Formular von GitHub für ein Problem, mit dem Bericht schon ausgefüllt. Füge dort auch die Datei mit den Antworten des Routers bei."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari ouvre le formulaire de GitHub pour un problème, avec le rapport déjà rempli. Joignez-y aussi le fichier avec les réponses du routeur."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari apre il modulo di GitHub per un problema, con il rapporto già compilato. Aggiungi lì anche il file con le risposte del router."
           }
         }
       }

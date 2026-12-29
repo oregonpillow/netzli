@@ -45,6 +45,23 @@ struct ProblemReportTests {
         ethernetPorts: ["ETH0", "ETH1", "ETH2", "ETH3", "ETH4"], hasWireGuard: true, wlanBoxes: 0,
         missingFunctions: ["mitigation.status", "made.up"], probedAt: now)
 
+    /// The file in a ZIP file of `ZipFile`'s: one, with its sizes in its header. (`ZipFileTests` checks those with
+    /// macOS's unzip.)
+    static func unzipped(_ zip: Data) throws -> (name: String, contents: Data) {
+        let zip = Data(zip)
+        func number<Number: FixedWidthInteger>(at offset: Int, _: Number.Type) -> Int {
+            Int(Number(littleEndian: zip.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: offset, as: Number.self) }))
+        }
+        try #require(number(at: 0, UInt32.self) == 0x0403_4b50, "a ZIP file")
+        let nameEnd = 30 + number(at: 26, UInt16.self)
+        let start = nameEnd + number(at: 28, UInt16.self)
+        let stored = Data(zip[start..<start + number(at: 18, UInt32.self)])
+        let contents =
+            number(at: 8, UInt16.self) == 8 ? try (stored as NSData).decompressed(using: .zlib) as Data : stored
+        #expect(contents.count == number(at: 22, UInt32.self))
+        return (String(decoding: zip[30..<nameEnd], as: UTF8.self), contents)
+    }
+
     static func report(problems: [Problem] = [], crashes: [Crash] = []) -> ProblemReport {
         ProblemReport(
             netzli: .init(
@@ -351,8 +368,12 @@ struct ProblemReportTests {
             return
         }
         #expect(url.lastPathComponent.hasPrefix("netzli-IB4-00-"), "\(url.lastPathComponent)")
-        let data = try Data(contentsOf: url)
-        #expect(data.count == bytes)
+        #expect(url.pathExtension == "zip", "GitHub's iPhone app adds a .zip, but not a .json")
+        let zip = try Data(contentsOf: url)
+        #expect(zip.count == bytes)
+        let (name, data) = try Self.unzipped(zip)
+        #expect(name == url.deletingPathExtension().lastPathComponent + ".json")
+        #expect(data.count > 5 * zip.count, "compressed")
         let file = try Fixture(data: data)
         #expect(file.recordedBy?.hasPrefix("Netzli ") == true)
         #expect(file.entries.count >= total - 5)
