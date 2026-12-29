@@ -7,7 +7,7 @@ description: Set up a clone of Netzli (the iPhone app for Swisscom's Internet-Bo
 
 Netzli is built from its specification in `docs/`, by people and agents alike. Read `AGENTS.md` and `CONTRIBUTING.md`
 first: they hold the rules. You work for a contributor, not for the project's owner: the parts of `AGENTS.md` about the
-owner's Mac, router, TestFlight and morning triage are the owner's, and the owner reviews and merges.
+owner's Mac, router and TestFlight are the owner's, and the owner reviews and merges.
 
 ## 1. Set up
 

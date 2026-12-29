@@ -248,7 +248,7 @@ Before P5.8, for 1.0 (owner, 2026-12-29: "a must before I officially launch the 
 - [x] **P10.3 The router's answers**: `RouterRecording`, `Fixture.forReport()` and `ibox-probe record`; the switch and the file on the report's screen; the tests with the demo's router and the planted values.
 - [x] **P10.4 Triage on GitHub**: `triage.yml` with `tools/triage.py` and its tests, in CI and `tools/ci-local.sh`; `stale.yml`.
 - [x] **P10.5 Contributing**: `CONTRIBUTING.md`, the pull request template, `tools/setup.sh`, AGENTS.md for contributors and `CLAUDE.md`, and the agent skills.
-- [ ] **P10.6 The owner's triage** **[owner]**: the morning automation on the owner's Mac and the `netzli-triage` skill. The owner says whether the agent may post replies itself.
+- [ ] **P10.6 The owner's triage**, later: not for 1.0, and only if many issues come in (owner, 2026-12-29). Until then, the owner triages by hand. How it would work is in 08 (2026-12-29).
 
 **Done when**
 
