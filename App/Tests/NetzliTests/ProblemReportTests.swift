@@ -93,7 +93,10 @@ struct ProblemReportTests {
                   SwiftUI +0x44d0f8
                 """)
         #expect(!report.text.contains("SN-PLANTED"), "not the serial number")
-        #expect(report.isTestedModel == false, "an Internet-Box 5 Pro hasn't been tested in full")
+        #expect(report.isTestedModel == true, "the Internet-Box 5 Pro is Netzli's test router (00)")
+        var older = report
+        older.router?.model = "SG2-NP-00"
+        #expect(older.isTestedModel == false, "the Internet-Box 2 hasn't been tested in full: Report how it goes")
     }
 
     @Test("Without a router, with nothing wrong, in the demo")

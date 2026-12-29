@@ -261,7 +261,8 @@ struct ModelTests {
         }
         #expect(Set(tested) == RouterModelName.tested)
         #expect(RouterModelName.isTested("IB4-00"))
-        #expect(!RouterModelName.isTested("IB5-P-00"))
+        #expect(RouterModelName.isTested("ib5-p-00"))
+        #expect(!RouterModelName.isTested("SG2-NP-00"))
         #expect(!RouterModelName.isTested(nil))
     }
 
