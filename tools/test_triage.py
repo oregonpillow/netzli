@@ -138,7 +138,8 @@ class TableTests(unittest.TestCase):
     def test_routers(self):
         by_class = {router.product_class: router for router in TABLE if router.product_class}
         self.assertTrue(by_class["IB4-00"].tested)
-        self.assertFalse(by_class["IB5-P-00"].tested)
+        self.assertTrue(by_class["IB5-P-00"].tested)
+        self.assertFalse(by_class["SG2-NP-00"].tested)
         self.assertIn("Internet Box 5", [router.name for router in TABLE])
         self.assertIn("Internet Box 3", [router.name for router in TABLE])
 
@@ -153,8 +154,8 @@ class TableTests(unittest.TestCase):
 
 class SetupTests(unittest.TestCase):
     def test_from_the_report(self):
-        found = triage.setup([REPORT.format(version="1.0.0", model="IB5-P-00")], TABLE)
-        self.assertEqual(found.model, "IB5-P-00")
+        found = triage.setup([REPORT.format(version="1.0.0", model="SG2-NP-00")], TABLE)
+        self.assertEqual(found.model, "SG2-NP-00")
         self.assertEqual(found.version, (1, 0, 0))
         self.assertTrue(found.has_report)
         self.assertFalse(found.tested)
@@ -245,8 +246,10 @@ class TriageTests(unittest.TestCase):
         self.assertEqual(result.comments, [])
 
     def test_an_untested_router(self):
+        github, _ = self.run_triage(opened(REPORT.format(version="1.0.0", model="SG2-NP-00")))
+        self.assertEqual(github.calls, [("add", ("router: SG2-NP-00",)), ("add", ("untested router",))])
         github, _ = self.run_triage(opened(REPORT.format(version="1.0.0", model="IB5-P-00")))
-        self.assertEqual(github.calls, [("add", ("router: IB5-P-00",)), ("add", ("untested router",))])
+        self.assertEqual(github.calls, [("add", ("router: IB5-P-00",))])
 
     def test_an_older_version_asks_once(self):
         github = FakeGitHub(latest="v1.1.0")

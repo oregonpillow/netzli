@@ -48,7 +48,7 @@ Every Internet Box runs SoftAtHome's software, with the same API, so Netzli is m
 
 | Model | Reports itself as | Supported | Tested | Firmware tested |
 | --- | --- | :---: | :---: | --- |
-| Internet Box 5 Pro | `IB5-P-00` | ✅ | 🟡 | 15.21.34 |
+| Internet Box 5 Pro | `IB5-P-00` | ✅ | ✅ | 15.21.34 |
 | Internet Box 5 | | ✅ | ➖ | |
 | Internet Box 4 | `IB4-00` | ✅ | ✅ | 15.21.36 |
 | Internet Box 3 | | ✅ | ➖ | |
@@ -64,9 +64,9 @@ Every Internet Box runs SoftAtHome's software, with the same API, so Netzli is m
 
 The app doesn't assume a model. It finds out what the router has (bands, guest access points, fibre or DSL, WireGuard, WLAN-Boxes) and shows only what's there: 02 › *Capabilities*. What differs:
 
-- **Internet Box 5 Pro**: tested with Netzli's reads, and its changes with pyinternetbox's tests. Fibre; 2.4, 5 and 6 GHz (Wi-Fi 7), with radios and access points of other names (`rad6g0`, `vap6g0priv`). Its 6 GHz network has settings of its own, and its Wi-Fi switch takes `TempEnable` (03 › *Quirks to keep*).
+- **Internet Box 5 Pro**: Netzli's test router since December 2026, used with it every day, to read and to change settings, and with pyinternetbox's tests. Fibre; 2.4, 5 and 6 GHz (Wi-Fi 7), with radios and access points of other names (`rad6g0`, `vap6g0priv`). Its 6 GHz network has settings of its own, and its Wi-Fi switch takes `TempEnable` (03 › *Quirks to keep*).
 - **Internet Box 5**: Wi-Fi 7 on 2.4 and 5 GHz. Copper (DSL) or fibre: the internet interface differs (04 › *DSL lines*).
-- **Internet Box 4**: Netzli's own test router, which this specification's measurements come from. Fibre (`veip0`), 2.4 and 5 GHz, a 10 Gbit/s port (`ETH4`).
+- **Internet Box 4**: Netzli's first test router, which most of this specification's measurements come from. Fibre (`veip0`), 2.4 and 5 GHz, a 10 Gbit/s port (`ETH4`).
 - **Internet Box 3**: copper (DSL) or fibre: the internet interface differs (04 › *DSL lines*).
 - **Internet Box 2**: tested with Netzli's onboarding and reads, though not on every screen. Plain HTTP only: the app finds it over HTTP and says the connection isn't encrypted (02 › *Discovery*, *Plain HTTP*). No LEDs, temperatures, WireGuard or fibre port; ports `ETH0` to `ETH3`; `wifi0_bcm` is 2.4 GHz (03 › *Base*).
 - **Wingo's boxes**: the Internet Box 3 and 4, with Wingo's firmware. Login, the certificate and the default host name need checking (08 › H13).

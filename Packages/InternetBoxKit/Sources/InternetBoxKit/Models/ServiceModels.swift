@@ -512,7 +512,7 @@ public struct LightStatus: Sendable, Hashable, Codable {
 public enum RouterModelName {
     /// The models Netzli has been tested on, by `ProductClass`: those whose *Tested* is ✅ in 00 › *Supported routers*.
     /// A report from any other asks how it goes (01 › *Reporting a problem*). A test checks it against the table.
-    public static let tested: Set<String> = ["IB4-00"]
+    public static let tested: Set<String> = ["IB4-00", "IB5-P-00"]
 
     public static func isTested(_ productClass: String?) -> Bool {
         productClass.map { tested.contains($0.uppercased()) } ?? false
