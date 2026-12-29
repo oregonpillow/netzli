@@ -37,6 +37,7 @@ On the [website](https://oregonpillow.github.io/netzli/):
 - [Privacy policy](https://oregonpillow.github.io/netzli/privacy/)
 - [Development](https://oregonpillow.github.io/netzli/development/): how to build and test the app, and the
   specification it's built from. AI agents start with [AGENTS.md](AGENTS.md).
+- [Contributing](CONTRIBUTING.md): fixes, routers, translations and ideas are welcome; this says how.
 
 Netzli is built on what [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) learned about the router,
 rewritten in Swift.

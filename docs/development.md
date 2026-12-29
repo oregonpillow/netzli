@@ -34,12 +34,14 @@ Phases are small enough to review, and each ends with something that runs.
 
 ## Building
 
-You need Xcode 27.2 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The Xcode project is generated from `project.yml` and isn't committed:
+You need Xcode 27.2 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The Xcode project is generated from `project.yml` and isn't committed. `tools/setup.sh` checks the tools, writes `App/Config/Local.xcconfig` (below) and generates it:
 
 ```sh
-xcodegen generate
+tools/setup.sh                 # or tools/setup.sh ABCDE12345, with your signing team
 open Netzli.xcodeproj
 ```
+
+To contribute, see [CONTRIBUTING.md](https://github.com/oregonpillow/netzli/blob/main/CONTRIBUTING.md): what's welcome, how, and the skills for AI agents in `.agents/skills/`.
 
 Run the *Netzli* scheme on a simulator. Without a router, tap *Try the demo*, or pass `-demo`, as the UI tests do.
 
