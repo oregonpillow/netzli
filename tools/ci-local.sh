@@ -134,6 +134,7 @@ generate() {
 step "Set up pyinternetbox" clone_pyinternetbox
 step "Check the tools' code" eval '(cd "$pyinternetbox" && uv run ruff check --line-length 140 ../netzli/tools &&
     uv run ruff format --check --line-length 140 ../netzli/tools)'
+step "Triage's tests" eval '(cd "$netzli" && python3 tools/test_triage.py)'
 step "Generated files are up to date" generate
 git -C "$netzli" reset --quiet --hard
 git -C "$netzli" clean --quiet -fdx
@@ -176,6 +177,10 @@ if [[ -n ${kit_log[1]:-} ]]; then
     # Swift Testing's runs; XCTest's report no tests, as the package has none.
     runs=(${(f)"$(grep -oE 'Test run with [0-9]+ tests?' "${kit_log[1]}" | grep -oE '[0-9]+')"})
     counts+=("  InternetBoxKit: ${(j: + :)runs} tests")
+fi
+triage_log=("$logs"/*"Triage's tests.log"(N))
+if [[ -n ${triage_log[1]:-} ]]; then
+    counts+=("  Triage: $(grep -oE '^Ran [0-9]+' "${triage_log[1]}" | grep -oE '[0-9]+') tests")
 fi
 results=(build/Netzli.xcresult(N) build/Backups.xcresult(N))
 if (( ${#results} )); then

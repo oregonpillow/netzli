@@ -246,7 +246,7 @@ Before P5.8, for 1.0 (owner, 2026-12-29: "a must before I officially launch the 
 - [x] **P10.1 GitHub's forms** (02 › *Issues and contributions*): the issue forms for a problem, a router Netzli hasn't been tested on, an idea, a question and a better word; no blank issues; `SECURITY.md`, and GitHub's private security reporting turned on; the labels; the *Support* page. *2026-12-29: done. Five forms: a problem, a router Netzli hasn't been tested on, an idea, a question and a better word; the labels they add, and `needs info`, `untested router` and `privacy` for the triage; private security reporting is on. GitHub shows the forms once they're on `main`.*
 - [x] **P10.2 Report a problem** (01 › *Reporting a problem*, 02 › *Problem reports*): `ProblemLog`, `CrashLog`, `ProblemReport`, the screen in Settings › About and in onboarding, and the link to GitHub's form; in four languages, in the demo, with previews; the tests that nothing personal gets in.
 - [x] **P10.3 The router's answers**: `RouterRecording`, `Fixture.forReport()` and `ibox-probe record`; the switch and the file on the report's screen; the tests with the demo's router and the planted values.
-- [ ] **P10.4 Triage on GitHub**: `triage.yml` with `tools/triage.py` and its tests, in CI and `tools/ci-local.sh`; `stale.yml`.
+- [x] **P10.4 Triage on GitHub**: `triage.yml` with `tools/triage.py` and its tests, in CI and `tools/ci-local.sh`; `stale.yml`.
 - [ ] **P10.5 Contributing**: `CONTRIBUTING.md`, the pull request template, `tools/setup.sh`, AGENTS.md for contributors and `CLAUDE.md`, and the agent skills.
 - [ ] **P10.6 The owner's triage** **[owner]**: the morning automation on the owner's Mac and the `netzli-triage` skill. The owner says whether the agent may post replies itself.
 
