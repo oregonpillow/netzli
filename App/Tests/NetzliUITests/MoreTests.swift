@@ -131,8 +131,9 @@ final class MoreTests: XCTestCase {
         }
     }
 
-    /// Settings › About › Report a problem (07 › P10.2): the demo's report, with what went wrong, to copy or to open
-    /// on GitHub. The demo's router has been tested, so it doesn't ask how it goes.
+    /// Settings › About › Report a problem (07 › P10.2, P10.3): the demo's report, with what went wrong, to copy or to
+    /// open on GitHub, and the file of the demo's router's answers. The demo's router has been tested, so it doesn't
+    /// ask how it goes.
     @MainActor
     func testReportAProblem() {
         let app = XCUIApplication.netzli("-reset", "-demo", "-demoFail", "getWANStatus", "-open", "about")
@@ -149,6 +150,12 @@ final class MoreTests: XCTestCase {
         app.scroll(to: copy)
         copy.tap()
         XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 2))
+        let answers = app.switches["addAnswers"]
+        app.scroll(to: answers)
+        answers.flip()
+        let save = app.buttons["saveAnswers"]
+        XCTAssertTrue(save.waitForExistence(timeout: 20), "the demo's router answers")
+        XCTAssertTrue(save.label.hasPrefix("Save the file ("), save.label)
         app.scrollToEnd()
         XCTAssertTrue(app.buttons["Open on GitHub"].isHittable)
         XCTAssertFalse(app.buttons["Report how it goes"].exists)
