@@ -24,6 +24,8 @@ The app is built from this specification, one phase of the roadmap at a time. Re
 
 ## How to build it with an AI
 
+This is how the owner builds Netzli, a phase at a time. To contribute a change, see [CONTRIBUTING.md](https://github.com/oregonpillow/netzli/blob/main/CONTRIBUTING.md) instead.
+
 1. Do the owner's steps first ([07 · Roadmap](07-roadmap.md) › P0.0): a GitHub repository, Xcode selected, XcodeGen, pyinternetbox's environment, and the router's password in the agent's environment, so it can read from the router. It never changes the router's settings: steps that need that, or an iPhone, are marked **[owner]**.
 2. Give the AI this repository and a checkout of [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) next to it, at `../pyinternetbox`. pyinternetbox is the reference for every request the app sends.
 3. Ask it to read [AGENTS.md](https://github.com/oregonpillow/netzli/blob/main/AGENTS.md), then do **one phase** of [07 · Roadmap](07-roadmap.md), e.g. *"Implement phase P0. Stop when its checklist is done."*
@@ -34,12 +36,14 @@ Phases are small enough to review, and each ends with something that runs.
 
 ## Building
 
-You need Xcode 27.2 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The Xcode project is generated from `project.yml` and isn't committed:
+You need Xcode 27.2 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The Xcode project is generated from `project.yml` and isn't committed. `tools/setup.sh` checks the tools, writes `App/Config/Local.xcconfig` (below) and generates it:
 
 ```sh
-xcodegen generate
+tools/setup.sh                 # or tools/setup.sh ABCDE12345, with your signing team
 open Netzli.xcodeproj
 ```
+
+To contribute, see [CONTRIBUTING.md](https://github.com/oregonpillow/netzli/blob/main/CONTRIBUTING.md): what's welcome, how, and the skills for AI agents in `.agents/skills/`.
 
 Run the *Netzli* scheme on a simulator. Without a router, tap *Try the demo*, or pass `-demo`, as the UI tests do.
 
@@ -49,6 +53,8 @@ To run it on an iPhone, put your signing team in `App/Config/Local.xcconfig` (no
 DEVELOPMENT_TEAM = ABCDE12345
 NETZLI_BUNDLE_ID = com.yourname.netzli
 ```
+
+`tools/setup.sh ABCDE12345` writes them for you, with the bundle ID `com.abcde12345.netzli`.
 
 ### Tests
 
