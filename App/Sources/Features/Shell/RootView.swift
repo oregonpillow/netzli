@@ -167,6 +167,7 @@ extension View {
                     case .settings: SettingsView()
                     case .routers: RoutersView()
                     case .about: AboutView()
+                    case .report: ReportProblemView()
                     }
                 }
                 .withBanner()

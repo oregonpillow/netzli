@@ -56,6 +56,7 @@ final class AdvancedModeTests: XCTestCase {
         Screen(launch: ["-open", "settings"], title: "Settings"),
         Screen(launch: ["-open", "routers"], title: "Routers"),
         Screen(launch: ["-open", "about"], title: "About"),
+        Screen(launch: ["-open", "report"], title: "Report a problem"),
     ]
 
     /// The screens that only Advanced parts lead to.

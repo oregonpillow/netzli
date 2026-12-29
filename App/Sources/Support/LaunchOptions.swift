@@ -79,6 +79,7 @@ extension Navigator {
             case "settings": .settings
             case "routers": .routers
             case "about": .about
+            case "report": .report
             case "routerHealth": .routerHealth
             case "ports": .ports
             default:

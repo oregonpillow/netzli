@@ -33,6 +33,8 @@ struct OnboardingView: View {
                     }
                 }
         }
+        .onAppear { model.problems = app.problems }
+        .onChange(of: model.localNetwork) { _, access in app.localNetwork = access }
     }
 
     @ViewBuilder
@@ -164,6 +166,7 @@ private struct FindStep: View {
     @State private var enteringAddress = false
     @State private var address = ""
     @State private var certificate: CertificateQuestion?
+    @State private var reporting = false
 
     var body: some View {
         VStack(spacing: 20) {
@@ -201,6 +204,7 @@ private struct FindStep: View {
                         .buttonStyle(.borderedProminent)
                     Button("Try again") { Task { await model.findRouter() } }
                     Button("Enter address") { enteringAddress = true }
+                    Button("Report a problem") { reporting = true }
                 }
             case .nothing:
                 ContentUnavailableView {
@@ -216,6 +220,8 @@ private struct FindStep: View {
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
+                    // Settings can't be reached yet (01 › Onboarding).
+                    Button("Report a problem") { reporting = true }
                 }
             }
             if let problem = model.addressProblem {
@@ -245,6 +251,16 @@ private struct FindStep: View {
                 CertificateSheet(details: details) {
                     Task { await model.trust(details) }
                 }
+            }
+        }
+        .sheet(isPresented: $reporting) {
+            NavigationStack {
+                ReportProblemView(localNetwork: model.localNetwork)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { reporting = false }
+                        }
+                    }
             }
         }
     }

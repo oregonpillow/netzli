@@ -33,6 +33,9 @@ final class Navigator {
         case .vpnClient:
             tab = .more
             morePath = [.remoteAccess, route]
+        case .report:
+            tab = .more
+            morePath = [.about, route]
         case .band, .ports, .port, .routerHealth:
             tab = .live
             livePath = [route]
@@ -89,4 +92,6 @@ enum Route: Hashable {
     case settings
     case routers
     case about
+    /// Report a problem (01 › *Reporting a problem*).
+    case report
 }

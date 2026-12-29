@@ -180,6 +180,12 @@ struct AboutView: View {
                 LabeledContent("Version", value: Self.version)
             }
             Section {
+                NavigationLink("Report a problem", value: Route.report)
+                Link("Suggest an idea", destination: ProblemReport.ideaURL)
+            } footer: {
+                Text("On GitHub, where everyone can read them.")
+            }
+            Section {
                 Text("Not affiliated with or endorsed by Swisscom.")
                 Text(
                     "The router's API isn't public: Netzli uses it the way the router's web interface does, as pyinternetbox does. Use at your own risk."
