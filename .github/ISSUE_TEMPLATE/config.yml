@@ -1,0 +1,9 @@
+# The forms are the only way to open an issue, so each comes with what's needed (02 › Issues and contributions).
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/oregonpillow/netzli/security/advisories/new
+    about: Report it privately, so it can be fixed before anyone else knows.
+  - name: Support
+    url: https://oregonpillow.github.io/netzli/support/
+    about: The common questions, e.g. when Netzli doesn't find your router.

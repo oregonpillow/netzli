@@ -1,0 +1,34 @@
+# An idea for Netzli (02 › Issues and contributions). Keep the field ids: tools/triage.py uses them.
+name: An idea
+description: Something Netzli could do.
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Netzli does the everyday things, and a handful of advanced ones. Some things are left out on purpose, such as telephony: [what's left out, and why](https://oregonpillow.github.io/netzli/00-overview/#not-goals). For those, the router's web page or [pyinternetbox](https://github.com/oregonpillow/pyinternetbox) can help.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: 'What you want to get done, rather than a button: e.g. "See when the kids'' tablets were online last night".'
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Netzli help?
+  - type: input
+    id: router
+    attributes:
+      label: Your router
+      description: e.g. Internet-Box 4. Some routers can do more than others.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you post
+      options:
+        - label: It isn't left out on purpose (the link above), and there's no issue for it yet.
+          required: true
+        - label: I left out passwords, Wi-Fi names, device names, addresses and my settings.
+          required: true

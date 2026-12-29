@@ -1,6 +1,6 @@
 # 07 · Roadmap
 
-How to build the app, one phase at a time. **v1, the first App Store release, is P0 to P5**, in that order, **with P9's languages before P5.8** (08, 2026-12-06). P6 to P8 come after, in any order, except that P7 builds on P6's `RouterAccess`.
+How to build the app, one phase at a time. **v1, the first App Store release, is P0 to P5**, in that order, **with P9's languages and P10's reports before P5.8** (08, 2026-12-06 and 2026-12-29). P6 to P8 come after, in any order, except that P7 builds on P6's `RouterAccess`.
 
 ## How to work a phase
 
@@ -28,6 +28,7 @@ How to build the app, one phase at a time. **v1, the first App Store release, is
 | P7 · Alerts | Background refresh; alerts for new devices, restarts and IP address conflicts | 06 |
 | P8 · iPad and Mac | Sidebar layouts; a Mac app | below |
 | P9 · German, French, Italian | Translated app, actions and App Store page | 01 › *Accessibility and languages* |
+| P10 · Reports and contributions | *Report a problem* in the app; GitHub's forms and triage; help for contributors | 01 › *Reporting a problem*, 02 › *Problem reports*, *Issues and contributions* |
 
 ## Who does what
 
@@ -180,7 +181,7 @@ From a working app to the App Store.
 - [x] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved. *2026-11-29: the owner's icon is in the app (08, decided on 2026-11-29). 2026-12-04: the texts, App Store Connect's answers and the App Review notes are in [app-store.md](app-store.md); `tools/app-store-screenshots.sh` makes the screenshots, for the 6.9-inch iPhone and the iPhone Duo (08). The owner approved the texts. Left: **[owner]** at P5.8, enter them and the screenshots in App Store Connect, and try the app on the Duo simulator.*
 - [x] **P5.6 Router checks**: every check in 08 is answered, or explicitly left for later with a reason. *2026-12-04: done. The router still had firmware 15.21.36, and the E2E tests' reads found one new thing: once the guest Wi-Fi's timer has run out, the router refuses to read it, which the app now reads as no timer, as the web UI does (08 › H25). H12 to H15 need other routers, for P5.7's TestFlight households; H19 and H20 belong to P6 and P7; the open parts of H2, H9, H23, H24 and H27 aren't needed for 1.0, each with its reason in 08.*
 - [ ] **P5.7 TestFlight** **[owner]** with a few households, ideally including one with DSL (Internet Box 3 or 5) and one with WLAN-Boxes. The agent fixes what they find. *2026-12-04: ready. Version 1.0.0; `tools/testflight.sh` uploads a build of `main`, and TestFlight's texts and steps are in [app-store.md](app-store.md) › *TestFlight*.*
-- [ ] **P5.8 Release 1.0** **[owner]**, after P9: 1.0 is in English, German, French and Italian (08, 2026-12-06).
+- [ ] **P5.8 Release 1.0** **[owner]**, after P9 and P10: 1.0 is in English, German, French and Italian (08, 2026-12-06), and has *Report a problem* (08, 2026-12-29).
 
 **Done when**: App Review has approved v1.0, it's tagged `v1.0.0`, and README links to the App Store.
 
@@ -237,3 +238,21 @@ Before P5.8, for 1.0 (08, 2026-12-06). The actions and alerts don't exist yet: P
 - [x] **P9.4** App Store texts and screenshots in all four languages. *2026-12-09: the texts are in app-store.md, in the app's words and within Apple's limits; `tools/app-store-screenshots.sh` makes the screenshots in each language, with the demo's device names translated (08). **[owner]** A native speaker reads the texts, as for the app (P9.3); then they go into App Store Connect with the English ones, at P5.8.*
 
 **Done when**: the app and its App Store page work in English, German, French and Italian, and a native speaker has approved each.
+
+## P10 · Reports and contributions
+
+Before P5.8, for 1.0 (owner, 2026-12-29: "a must before I officially launch the app"). Once Netzli is on the App Store, problems and ideas will come in. People should be able to give everything that's needed in a few taps, and nothing about their home; the project should sort them with little work; and people who want to help, with or without an agent, should find their way.
+
+- [x] **P10.1 GitHub's forms** (02 › *Issues and contributions*): the issue forms for a problem, a router Netzli hasn't been tested on, an idea, a question and a better word; no blank issues; `SECURITY.md`, and GitHub's private security reporting turned on; the labels; the *Support* page. *2026-12-29: done. Five forms: a problem, a router Netzli hasn't been tested on, an idea, a question and a better word; the labels they add, and `needs info`, `untested router` and `privacy` for the triage; private security reporting is on. GitHub shows the forms once they're on `main`.*
+- [ ] **P10.2 Report a problem** (01 › *Reporting a problem*, 02 › *Problem reports*): `ProblemLog`, `CrashLog`, `ProblemReport`, the screen in Settings › About and in onboarding, and the link to GitHub's form; in four languages, in the demo, with previews; the tests that nothing personal gets in.
+- [ ] **P10.3 The router's answers**: `RouterRecording`, `Fixture.forReport()` and `ibox-probe record`; the switch and the file on the report's screen; the tests with the demo's router and the planted values.
+- [ ] **P10.4 Triage on GitHub**: `triage.yml` with `tools/triage.py` and its tests, in CI and `tools/ci-local.sh`; `stale.yml`.
+- [ ] **P10.5 Contributing**: `CONTRIBUTING.md`, the pull request template, `tools/setup.sh`, AGENTS.md for contributors and `CLAUDE.md`, and the agent skills.
+- [ ] **P10.6 The owner's triage** **[owner]**: the morning automation on the owner's Mac and the `netzli-triage` skill. The owner says whether the agent may post replies itself.
+
+**Done when**
+
+- A report from the demo, and one from the owner's router, open GitHub's form filled in; **[owner]** tried from an iPhone, with the router's answers added to an issue.
+- The tests show that no report, and no file of the router's answers, holds the demo's or the planted personal data; **[owner]** read one report and one file from the owner's router before they're posted.
+- The triage workflow's tests pass; **[owner]** a test issue gets its labels, and a planted MAC address is removed.
+- An agent following `netzli-contribute` on a new clone gets to a passing build and the demo.

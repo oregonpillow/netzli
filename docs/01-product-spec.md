@@ -29,7 +29,7 @@ Screens marked **(A)** below, or sections and actions inside screens marked so, 
 
 1. **Welcome**: what the app does, in two lines, and that it isn't from Swisscom. Two buttons: *Get started* and *Try the demo*.
 2. **Local network**: explain why the app needs to reach devices on the home network, then trigger iOS's *Local Network* permission prompt (the first request to the router does it). If it's denied, explain how to allow it in Settings.
-3. **Find the router**: automatic (02 › *Discovery*). Show what was found, e.g. "Internet-Box 4 found at 192.168.1.1", with the model from the router. If nothing is found: "Connect to your home Wi-Fi", *Try again*, and *Enter address* (a host name or IP address).
+3. **Find the router**: automatic (02 › *Discovery*). Show what was found, e.g. "Internet-Box 4 found at 192.168.1.1", with the model from the router. If nothing is found: "Connect to your home Wi-Fi", *Try again*, *Enter address* (a host name or IP address), and *Report a problem* (*Reporting a problem*), as Settings can't be reached yet.
 4. **Password**: "The password of your router's web page, internetbox.swisscom.ch." The user name defaults to `admin`; a small *Other user* link reveals the field. Check it by logging in. If it's wrong: "The router didn't accept this password." After 5 wrong passwords in a row the router refuses logins for a moment (03 › *Login*): "Too many wrong passwords. Try again in 15 seconds.", with the router's wait counting down, and the button turned off until then. For a router without encryption, the Internet Box 2 (02 › *Discovery*, *Plain HTTP*), a second note: "This router doesn't encrypt its connection: your password and settings cross your home network unencrypted, as they do on its web page." More › Router says it too, under the model.
 5. **Name it**: suggest the router's model, e.g. "Internet-Box 5 Pro", or "Home" in the user's language, e.g. "Zuhause", when the router doesn't say (08, 2026-12-09 and 2026-12-10), editable. The router is remembered by its serial number.
 6. **Done**: Home tab. A one-time tip: "Away from home? Set up a VPN in More › Remote access."
@@ -200,7 +200,7 @@ Model, firmware, serial number and MAC address (each copies, *Look*), uptime, nu
 - **App lock**: Face ID or the passcode when the app opens. Off by default.
 - **Demo mode**: enter or leave.
 - Later: **Alerts** (P7), and a **Shortcuts** page in More (P6): see 06.
-- **About**: version, source code, pyinternetbox, licences, the disclaimer, the privacy policy, "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that" (link), and "Need a setting that isn't here? The router's web page and pyinternetbox have the rest" (links).
+- **About**: version, *Report a problem* and *Suggest an idea* (*Reporting a problem*), source code, pyinternetbox, licences, the disclaimer, the privacy policy, "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that" (link), and "Need a setting that isn't here? The router's web page and pyinternetbox have the rest" (links).
 
 ## Safety
 
@@ -271,6 +271,52 @@ Settings that need some knowing have *Learn more…* at the end of the grey note
 | DMZ (A) | *Security* |
 | Firewall (A) | *Security* |
 | UPnP (A) | *Security* |
+
+## Reporting a problem
+
+People who need help should be able to give everything that's needed in a few taps, without looking anything up, and nothing about their home (07 › P10, 00 › D13). *Settings › About › Report a problem*, and in onboarding when no router is found. Netzli sends nothing itself: people post the report on GitHub, in an issue, where everyone can read it.
+
+The screen, from the top:
+
+1. "Netzli writes a report for its developers: which iPhone, router and version of Netzli you have, and what went wrong lately. Nothing about your home: no names, addresses, passwords, Wi-Fi networks or settings. Netzli doesn't send it: you post it on GitHub, where everyone can read it. You need a GitHub account."
+2. **The report**, in full, as it will be posted, in a monospaced box that scrolls, and *Copy*. It's in English, whatever the app's language, for the people who read it on GitHub; the screen around it is in the app's language.
+3. **Add the router's answers**, a switch, off at first. Its note: "For a screen that shows something wrong, or a router Netzli doesn't know yet. Netzli asks your router again for everything it can show, and saves the answers in a file for you to add to the issue. Names, addresses and keys in it are replaced, and the settings you made, such as port forwarding, are left out." While it asks, "Asking your router… 23 of 61"; then *Save the file*, with its size, which opens the share sheet. Only with a router that answers; in the demo, the demo's router answers.
+4. **Open on GitHub**: Safari opens GitHub's form for a problem, with the report filled in. With the router's answers, its note says to add the file to the issue on GitHub.
+5. On a router Netzli hasn't been tested on (00 › *Supported routers*: *Tested* isn't ✅): "Netzli hasn't been tested on an Internet-Box 3 yet. Tell us how it goes, even if everything works." and *Report how it goes*, which opens the form for routers instead, with the report filled in.
+
+*Suggest an idea*, in About, opens GitHub's form for ideas, without a report.
+
+**What the report holds**, and nothing else. Each line is made from values of a known kind, e.g. a version, a number, a state or a function's name; never from text the router or a person wrote, which can hold anything:
+
+- **Netzli**: its version and build, the app's language, Advanced mode, Live's pace, how many routers are saved, and whether it's the demo.
+- **iPhone**: the model's identifier, e.g. `iPhone15,2`, the iOS version, how it's connected (Wi-Fi, mobile data, a VPN), and whether it may reach the local network.
+- **Router**: its model (`ProductClass`, e.g. `IB5-P-00`) and its firmware and hardware versions; how Netzli reaches it, as a kind, not the address (its name, a private address or a public one; HTTPS or plain HTTP; a certificate the user chose to trust); and the connection's state (*Connection states*), e.g. "not at home".
+- **What it has** (02 › *Capabilities*): fibre, DSL or Ethernet, and the link type; the Wi-Fi bands and guest access points; how many Ethernet ports and WLAN-Boxes; WireGuard; and the functions it doesn't have.
+- **What went wrong** in the last 7 days, newest first, at most 20: when; where (a read, a change, the connection, Live, the speed test, finding the router); the router function's name, as in 05; the kind of error (02 › *Errors*), with the HTTP status and the router's error numbers; and how often it happened. Not the error's text: the router's and the app's messages can repeat what was sent or read, such as a name.
+- **The last crash**, if Netzli crashed in the last 7 days: when, which build, the kind of exception, and where it happened in the code, as offsets into the app, for the build's symbols (02 › *Release*).
+
+For example:
+
+```text
+Netzli report
+Netzli: 1.0.0 (310), German, Advanced mode on, Live updates Normal, 1 router
+iPhone: iPhone15,2, iOS 27.2, Wi-Fi, local network allowed
+Router: IB5-P-00, firmware 15.21.34, hardware 1.0, by its name, HTTPS, connected
+Internet: fibre (gpon, XGS-PON)
+Has: 2.4, 5 and 6 GHz; guest Wi-Fi on 2.4 and 5 GHz; 5 Ethernet ports; WireGuard; no WLAN-Box
+Doesn't have: mitigation.status
+Went wrong:
+- 2 min ago: read wifi.steering: unexpected answer
+- 1 h ago, 3 times: change wifi.set_enabled: refused, HTTP 500, router error 196618
+- yesterday: connection: not at home
+Crashed: 2 days ago, 1.0.0 (305): EXC_BAD_ACCESS (SIGSEGV)
+  Netzli +0x1a2b3c
+  SwiftUI +0x44d0f8
+```
+
+**Never in a report**, nor in the router's answers: names of devices, Wi-Fi networks (the neighbours' too) and routers; MAC addresses; IP addresses, public and private, and IPv6 prefixes; serial numbers and other IDs; passwords, keys, VPN configurations and QR codes; port forwarding, the DMZ, DNS servers, DynDNS names and fixed addresses; schedules and time limits; traffic, usage and when devices came and went; screenshots. They can tell who someone is, where they live or when they're home, and a GitHub account names the person who posts.
+
+**The router's answers** are a file in the format of this repository's fixtures (07 › P0.5), so the developers can test with it: Netzli's version, the router's model and firmware, and for each read function 05 puts in the app, the request and the router's answer. Personal data is replaced as in the fixtures (02 › *Tools and pyinternetbox*), and private IP addresses too. The answers that hold the household's own settings keep only their shape, without values: DNS servers, the DMZ, port forwarding, fixed addresses, DynDNS, schedules, time limits and the VPN. Backups, event channels, device logs and the settings of single devices aren't asked for (02 › *Problem reports*).
 
 ## Look
 

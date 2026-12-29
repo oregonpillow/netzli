@@ -1,0 +1,35 @@
+# A text in the app that's wrong, unclear or cut off (02 › Issues and contributions). Keep the field ids:
+# tools/triage.py uses them.
+name: A better word
+description: A text in Netzli that's wrong, unclear or cut off, in any of its languages.
+labels: ["translation", "needs triage"]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English
+        - Deutsch
+        - Français
+        - Italiano
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      description: e.g. "Wi-Fi tab › Guest network".
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says
+      description: The text, or a screenshot; crop out names and addresses.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say
