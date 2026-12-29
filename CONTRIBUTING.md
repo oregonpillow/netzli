@@ -11,8 +11,8 @@ contribution easy to take.
   routers](https://oregonpillow.github.io/netzli/00-overview/#supported-routers)). Telling us how it goes on yours
   helps everyone with the same router, even if everything works: *Report a problem › Report how it goes* in the app.
   With a Mac at home, you can add your router's answers as test data (the `netzli-new-router` skill, below).
-- **Translations**: Netzli is in English, German, French and Italian. A better word is an issue (*A better word*) or a
-  pull request to `App/Resources/Localizable.xcstrings`.
+- **Translations**: Netzli is in English, German, French and Italian. A better word is an issue (*Translation issue*) or
+  a pull request to `App/Resources/Localizable.xcstrings`.
 - **New features**: an [idea](https://github.com/oregonpillow/netzli/issues/new?template=idea.yml) first, please,
   before any code. Netzli leaves some of the router's features out on purpose, each for a reason ([05 · Feature
   catalog](https://oregonpillow.github.io/netzli/05-feature-catalog/)), and the app stays simple for people who aren't

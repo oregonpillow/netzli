@@ -404,7 +404,7 @@ GitHub's issues are the one place for problems, ideas and questions (07 › P10)
     - `router.yml`, *Netzli on a router we haven't tested* (`router support`, `needs triage`): the report, what works and what doesn't, and the router's answers.
     - `idea.yml`, *An idea* (`enhancement`, `needs triage`): the problem it solves and the idea, with a box to tick: 05 leaves some things out on purpose, each with its reason (00 › D3).
     - `question.yml`, *A question* (`question`, `needs triage`), with a link to the *Support* page.
-    - `translation.yml`, *A better word* (`translation`, `needs triage`): the language, where, what it says, and what it should say.
+    - `translation.yml`, *Translation issue* (`translation`, `needs triage`): the language, where, what it says, and what it should say.
     - `config.yml`: no blank issues; links to GitHub's private security reporting, which `SECURITY.md` explains, and to the *Support* page.
 - **Triage on GitHub** (`.github/workflows/triage.yml`, running `tools/triage.py`, Python's standard library only), when an issue or a comment is posted or edited, except by the workflow itself:
     - It labels the router's model from the report, e.g. `router: IB5-P-00`, or, without the report, from a model's name in 00's table written in the post, e.g. "Internet-Box 4"; and `untested router` when 00's table doesn't say *Tested* ✅.
