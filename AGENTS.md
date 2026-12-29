@@ -4,6 +4,8 @@ Instructions for anyone, human or AI, implementing Netzli from this specificatio
 
 ## Read first
 
+Contributing to Netzli, e.g. from a fork? Start with *Contributors* below and [CONTRIBUTING.md](CONTRIBUTING.md); this section and the roadmap's phases are how the owner builds Netzli.
+
 1. [docs/development.md](docs/development.md), then the docs in order: 00 → 08. 05 is a long reference table: skim it, then look things up as you need them.
 2. Work one phase of [docs/07-roadmap.md](docs/07-roadmap.md) at a time. A phase is done when every item on its checklist is. Steps marked **[owner]** are the owner's: prepare them, say exactly what to do, and leave them (07 › *Who does what*).
 
@@ -56,7 +58,7 @@ For every phase:
 
 ## Contributors
 
-Working for someone other than the owner, e.g. on a fork? The rules above hold for you too; *Working with the owner* below and *A new machine* are about the owner's Mac, router and accounts, and aren't yours. Start with [CONTRIBUTING.md](CONTRIBUTING.md). The skills in `.agents/skills/` (also `.claude/skills/` and `.github/skills/`) walk through the common jobs: `netzli-contribute`, `netzli-troubleshoot` and `netzli-new-router`. The router is the person's own: read only, and never a second wrong password. You don't merge, and you don't push to `oregonpillow/netzli`: the owner reviews pull requests.
+Working for someone other than the owner, e.g. on a fork? The rules above hold for you too; *Working with the owner* below and *A new machine* are about the owner's Mac, router and accounts, and aren't yours. Start with [CONTRIBUTING.md](CONTRIBUTING.md), not with the roadmap's phases. Proposals for pyinternetbox are an issue or a pull request there, not its `TODO.md`. The skills in `.agents/skills/` (also `.claude/skills/` and `.github/skills/`) walk through the common jobs: `netzli-contribute`, `netzli-troubleshoot` and `netzli-new-router`. The router is the person's own: read only, and never a second wrong password. You don't merge, and you don't push to `oregonpillow/netzli`: the owner reviews pull requests.
 
 ## Working with the owner
 

@@ -22,14 +22,16 @@ Security problems: privately, as [SECURITY.md](SECURITY.md) says, not in an issu
 
 ## How
 
-1. Fork the repository and clone it, on a Mac with Xcode 27.2.
-2. `tools/setup.sh` checks your tools and generates the Xcode project. With your signing team, `tools/setup.sh
-   ABCDE12345`, Netzli runs on your iPhone too.
+1. Fork the repository and clone it, on a Mac with the Xcode CI uses (27.2, in `.github/workflows/ci.yml`; older
+   ones are at developer.apple.com/download/all), its iPhone 17 simulator with iOS 27.2, and Homebrew.
+2. `tools/setup.sh` checks your tools and generates the Xcode project; it says what to install if something's missing.
+   With your signing team, `tools/setup.sh ABCDE12345`, Netzli runs on your iPhone too, under a bundle ID of yours.
 3. Run the *Netzli* scheme on a simulator and tap *Try the demo*: everything works there without a router.
 4. Make your change, with tests: `(cd Packages/InternetBoxKit && swift test)` and the app's tests in Xcode
    (⌘U). New text goes into the string catalogs, in all four languages.
-5. `tools/ci-local.sh` runs all of CI's checks on a clean copy of your commit (about 30 minutes). Put its summary in
-   the pull request, which asks what changed, why, and how you tested it.
+5. `tools/ci-local.sh` runs all of CI's checks on a clean copy of your commit (about 30 minutes, with the Xcode and
+   simulator above, uv and jq, and a network to fetch pyinternetbox). Put its summary in the pull request, which asks
+   what changed, why, and how you tested it.
 
 [Development](https://oregonpillow.github.io/netzli/development/) says more: the specification Netzli is built
 from, how to test with your own router, and the tools.
@@ -44,7 +46,8 @@ They're in [AGENTS.md](AGENTS.md), for people and AI agents alike. The ones that
   code, test data, issues or pull requests. `ibox-probe record` and the app's *Add the router's answers* replace them
   for you; read the file before you post it anyway.
 - **Port from [pyinternetbox](https://github.com/oregonpillow/pyinternetbox)**, which talks to the router: the
-  same requests, in the same order. A request it doesn't send goes into pyinternetbox first.
+  same requests, in the same order. A request it doesn't send goes into pyinternetbox first: open an issue or a pull
+  request there, and the Netzli change waits for it.
 - **No third-party dependencies, no servers, no analytics.** Apple's frameworks cover what's needed.
 - **Stock iOS**: system components and colours. **Demo mode** works everywhere. **Advanced** features stay hidden
   unless Advanced mode is on.
