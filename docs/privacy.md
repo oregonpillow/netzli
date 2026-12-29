@@ -34,6 +34,12 @@ about your home: no names, addresses, passwords, Wi-Fi networks or settings.
 - For the report, Netzli keeps on your iPhone what went wrong in the last 7 days, as a short list of kinds and numbers,
   and, if Netzli crashed, the kind of crash and where in Netzli's code it happened, as iOS hands it over after a crash.
   Nothing else, and nothing that names you or your home.
+- If you turn on *Add the router's answers*, Netzli asks your router again for everything it shows and saves the
+  answers in a file for you to add to the report. Names, MAC and IP addresses, serial numbers, keys and passwords in it
+  are replaced, and so are dates, times and how much data was used; the settings you made, such as port forwarding,
+  DNS servers, schedules and the VPN, are left out, except for their shape. What's left is how your router works: its
+  model, its Wi-Fi channels and the like, and for each device its kind and maker, such as "iPhone" and "Apple". Netzli
+  doesn't send the file either: it stays on your iPhone until you leave the report, unless you save or share it.
 
 ## Removing it
 
@@ -48,4 +54,5 @@ when.
 
 ## Changes
 
-- *29 December 2026*: *Reporting a problem*, and what Netzli keeps on your iPhone for it.
+- *29 December 2026*: *Reporting a problem*, what Netzli keeps on your iPhone for it, and the file of the router's
+  answers.
