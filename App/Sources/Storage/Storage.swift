@@ -91,6 +91,12 @@ final class Storage {
         try? FileManager.default.removeItem(at: speedTestsURL(serialNumber))
     }
 
+    // MARK: - Problem reports
+
+    /// What went wrong lately, and Netzli's crashes (02 › Problem reports): without personal data.
+    var problemsURL: URL { directory.appending(path: "problems.json") }
+    var crashesURL: URL { directory.appending(path: "crashes.json") }
+
     // MARK: - Passwords
 
     func password(serialNumber: String) -> String? {

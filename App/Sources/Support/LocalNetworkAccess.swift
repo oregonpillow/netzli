@@ -98,11 +98,17 @@ final class NetworkMonitor {
     private let monitor = NWPathMonitor()
     private var last: String?
     private var pending: Task<Void, Never>?
+    /// How this iPhone is connected now, for problem reports.
+    private(set) var connection: PhoneConnection?
 
     func start(onChange: @escaping @MainActor () -> Void) {
         monitor.pathUpdateHandler = { [weak self] path in
             let signature = Self.signature(of: path)
-            Task { @MainActor in self?.changed(signature, onChange: onChange) }
+            let connection = PhoneConnection(path)
+            Task { @MainActor in
+                self?.connection = connection
+                self?.changed(signature, onChange: onChange)
+            }
         }
         monitor.start(queue: .global(qos: .utility))
     }
@@ -126,5 +132,31 @@ final class NetworkMonitor {
     nonisolated static func signature(of path: NWPath) -> String {
         let interfaces = path.availableInterfaces.map(\.name).joined(separator: ",")
         return "\(path.status) \(interfaces)"
+    }
+}
+
+/// How this iPhone is connected, for problem reports (01 › *Reporting a problem*): the kind only.
+enum PhoneConnection: String, Sendable {
+    case wifi = "Wi-Fi"
+    case mobileData = "mobile data"
+    case wired
+    /// e.g. a VPN that takes all traffic.
+    case other = "other, e.g. a VPN"
+    case none = "no network"
+
+    nonisolated init(_ path: NWPath) {
+        if path.status != .satisfied {
+            self = .none
+        } else if path.usesInterfaceType(.other) {
+            self = .other
+        } else if path.usesInterfaceType(.wifi) {
+            self = .wifi
+        } else if path.usesInterfaceType(.cellular) {
+            self = .mobileData
+        } else if path.usesInterfaceType(.wiredEthernet) {
+            self = .wired
+        } else {
+            self = .other
+        }
     }
 }

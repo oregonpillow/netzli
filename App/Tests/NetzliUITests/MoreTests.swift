@@ -131,6 +131,30 @@ final class MoreTests: XCTestCase {
         }
     }
 
+    /// Settings › About › Report a problem (07 › P10.2): the demo's report, with what went wrong, to copy or to open
+    /// on GitHub. The demo's router has been tested, so it doesn't ask how it goes.
+    @MainActor
+    func testReportAProblem() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-demoFail", "getWANStatus", "-open", "about")
+        app.launch()
+        XCTAssertTrue(app.links["Suggest an idea"].waitForExistence(timeout: 10))
+        app.open("Report a problem")
+        let report = app.element("report")
+        XCTAssertTrue(report.waitForExistence(timeout: 10))
+        expect("Netzli report", in: app)
+        expect("in the demo", in: app)
+        expect("read nmc.wan_status: refused, HTTP 500", in: app)
+        XCTAssertFalse(app.element(containing: "Annas").exists, "no names")
+        let copy = app.buttons["Copy"]
+        app.scroll(to: copy)
+        copy.tap()
+        XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 2))
+        app.scrollToEnd()
+        XCTAssertTrue(app.buttons["Open on GitHub"].isHittable)
+        XCTAssertFalse(app.buttons["Report how it goes"].exists)
+        screenshot("Report a problem", of: app)
+    }
+
     /// More › Network: a swipe deletes a fixed IP address, without asking.
     @MainActor
     func testDeleteFixedIP() {

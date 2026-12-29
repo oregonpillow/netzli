@@ -245,6 +245,26 @@ struct ModelTests {
         #expect(RouterModelName.display(nil) == nil)
     }
 
+    @Test("The tested models are those 00 › Supported routers marks as tested")
+    func testedModels() throws {
+        let overview = GoldenRequests.fileURL.deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "docs/00-overview.md")
+        let table = try String(contentsOf: overview, encoding: .utf8)
+            .components(separatedBy: "## Supported routers")[1]
+            .components(separatedBy: "\n\n")[2]
+        // | Internet Box 4 | `IB4-00` | ✅ | ✅ | 15.21.36 |
+        let tested = table.split(separator: "\n").compactMap { row -> String? in
+            let cells = row.split(separator: "|", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            guard cells.count >= 5, cells[4] == "✅" else { return nil }
+            return cells[2].trimmingCharacters(in: CharacterSet(charactersIn: "`"))
+        }
+        #expect(Set(tested) == RouterModelName.tested)
+        #expect(RouterModelName.isTested("IB4-00"))
+        #expect(!RouterModelName.isTested("IB5-P-00"))
+        #expect(!RouterModelName.isTested(nil))
+    }
+
     @Test("Why the router started, from the boot history")
     func bootCauses() {
         func record(_ number: Int, _ reason: String, shutdown: String = "") -> BootRecord {

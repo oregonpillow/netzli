@@ -139,6 +139,7 @@ final class ChangeCoordinator {
                 return .unconfirmed
             }
             if let error = error as? RouterError { router.connectionFailed(error) }
+            router.problems?.note(.change, function: change.function, error: error)
             let failure = ChangeFailure(error, secretResult: secretResult ?? false)
             Self.logger.error(
                 """

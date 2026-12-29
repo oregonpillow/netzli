@@ -76,6 +76,7 @@ final class LiveStore {
         }
         guard !reportedFailure else { return }
         reportedFailure = true
+        router?.problems?.note(.live, error: failure)
         router?.connectionFailed(failure)
     }
 }

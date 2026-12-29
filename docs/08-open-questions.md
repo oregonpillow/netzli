@@ -299,6 +299,10 @@ Small decisions made along the way, so they're not made twice. Big ones go into 
 | 2026-12-29 | Which language is a report in? | English, whatever the app's language: the issues are read in English. The screen around it is translated. | 01, 02 |
 | 2026-12-29 | GitHub Discussions, for questions and ideas? (asked; the owner left it open) | Not for now: one place, the issues, with a form for ideas and one for questions. The owner can turn Discussions on later; then `config.yml` links to them. | 02 |
 | 2026-12-29 | May the triage agent post replies? | Not yet: it labels and drafts, and the owner approves what's posted in their name. The triage workflow's fixed comments (an old version, a missing report, the privacy check) go out by themselves, as the workflow's. | 02 |
+| 2026-12-29 | When something went wrong, in a report? | As a time ago, e.g. "2 min ago", "3 h ago", "yesterday", "4 days ago": no time zone, so no hint of where someone lives, and easy to read next to the issue's date. The crash's build number, as MetricKit gives it, not the version. | 01 › *Reporting a problem* |
+| 2026-12-29 | Whether this iPhone may reach the local network, in a report | Onboarding's check, when it ran since Netzli started; otherwise "allowed" when the router answers at a local address or its name, and nothing when that isn't known. The check itself takes up to a minute, too long to make someone wait for a report. | 01 › *Reporting a problem* |
+| 2026-12-29 | Which models count as tested, for *Report how it goes* | `RouterModelName.tested` in InternetBoxKit, the `ProductClass` of the rows whose *Tested* is ✅ in 00 › *Supported routers*, now only `IB4-00`; a test checks it against the table, so a new ✅ there fails the test until the list follows. The demo doesn't ask how it goes. | 00 › *Supported routers*, 02 |
+| 2026-12-29 | The demo's problems | In memory only, new with each demo, and only in the demo's report: the demo's failures, e.g. from `-demoFail`, aren't the user's router's. | 02 › *Problem reports* |
 
 ## Ideas for later
 

@@ -510,6 +510,14 @@ public struct LightStatus: Sendable, Hashable, Codable {
 
 /// The router's model in the app's words (01 › Names and icons): "Internet-Box 4" for "IB4-…", and so on.
 public enum RouterModelName {
+    /// The models Netzli has been tested on, by `ProductClass`: those whose *Tested* is ✅ in 00 › *Supported routers*.
+    /// A report from any other asks how it goes (01 › *Reporting a problem*). A test checks it against the table.
+    public static let tested: Set<String> = ["IB4-00"]
+
+    public static func isTested(_ productClass: String?) -> Bool {
+        productClass.map { tested.contains($0.uppercased()) } ?? false
+    }
+
     /// "Internet-Box 4" for "IB4-00", "Internet-Box 5 Pro" for "IB5-P-00", "Internet-Box 2" for "SG2-NP-00"; anything
     /// else as the router names it; nil for no model.
     public static func display(_ modelName: String?) -> String? {

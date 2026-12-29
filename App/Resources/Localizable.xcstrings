@@ -4579,6 +4579,28 @@
         }
       }
     },
+    "Copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia"
+          }
+        }
+      }
+    },
     "Copy IP address" : {
       "localizations" : {
         "de" : {
@@ -7838,6 +7860,28 @@
         }
       }
     },
+    "In English, for the people who read it on GitHub." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Englisch, für die Leute, die ihn auf GitHub lesen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En anglais, pour les personnes qui le lisent sur GitHub."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In inglese, per chi lo legge su GitHub."
+          }
+        }
+      }
+    },
     "Indoor sensor" : {
       "localizations" : {
         "de" : {
@@ -9902,6 +9946,28 @@
         }
       }
     },
+    "Netzli hasn't been tested on an %@ yet. Tell us how it goes, even if everything works." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli wurde noch nicht auf einer %@ getestet. Erzähl uns, wie es läuft, auch wenn alles funktioniert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli n’a pas encore été testé sur une %@. Dites-nous comment ça se passe, même si tout fonctionne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli non è ancora stato provato su una %@. Raccontaci come va, anche se tutto funziona."
+          }
+        }
+      }
+    },
     "Netzli is built on what pyinternetbox learned about the router." : {
       "localizations" : {
         "de" : {
@@ -10118,6 +10184,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Netzli comunica direttamente con la tua Internet-Box, tramite la rete domestica. Nulla passa da internet o da server di terzi."
+          }
+        }
+      }
+    },
+    "Netzli writes a report for its developers: which iPhone, router and version of Netzli you have, and what went wrong lately. Nothing about your home: no names, addresses, passwords, Wi-Fi networks or settings. Netzli doesn't send it: you post it on GitHub, where everyone can read it. You need a GitHub account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli schreibt einen Bericht für seine Entwickler: welches iPhone, welchen Router und welche Version von Netzli du hast, und was in letzter Zeit schiefging. Nichts über dein Zuhause: keine Namen, Adressen, Passwörter, WLANs oder Einstellungen. Netzli sendet ihn nicht: Du stellst ihn auf GitHub, wo alle ihn lesen können. Du brauchst dafür ein GitHub-Konto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli rédige un rapport pour ses développeurs: quel iPhone, quel routeur et quelle version de Netzli vous avez, et ce qui n’a pas fonctionné récemment. Rien sur votre domicile: ni noms, ni adresses, ni mots de passe, ni réseaux Wi-Fi, ni réglages. Netzli ne l’envoie pas: vous le publiez sur GitHub, où tout le monde peut le lire. Il vous faut un compte GitHub."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzli scrive un rapporto per i suoi sviluppatori: quale iPhone, router e versione di Netzli hai, e cosa è andato storto di recente. Niente sulla tua casa: nessun nome, indirizzo, password, rete Wi-Fi o impostazione. Netzli non lo invia: lo pubblichi tu su GitHub, dove tutti possono leggerlo. Ti serve un account GitHub."
           }
         }
       }
@@ -11134,6 +11222,28 @@
         }
       }
     },
+    "On GitHub, where everyone can read them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf GitHub, wo alle sie lesen können."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur GitHub, où tout le monde peut les lire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su GitHub, dove tutti possono leggerli."
+          }
+        }
+      }
+    },
     "On the guest network, %@. The device gets this address when it next connects." : {
       "localizations" : {
         "de" : {
@@ -11328,6 +11438,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri Impostazioni"
+          }
+        }
+      }
+    },
+    "Open on GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf GitHub öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir sur GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri su GitHub"
           }
         }
       }
@@ -12568,6 +12700,50 @@
         }
       }
     },
+    "Report a problem" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem melden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler un problème"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala un problema"
+          }
+        }
+      }
+    },
+    "Report how it goes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzählen, wie es läuft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dire comment ça se passe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Racconta come va"
+          }
+        }
+      }
+    },
     "Restart" : {
       "localizations" : {
         "de" : {
@@ -12918,6 +13094,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In funzione da %@"
+          }
+        }
+      }
+    },
+    "Safari opens GitHub's form for a problem, with the report filled in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari öffnet das Formular von GitHub für ein Problem, mit dem Bericht schon ausgefüllt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari ouvre le formulaire de GitHub pour un problème, avec le rapport déjà rempli."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari apre il modulo di GitHub per un problema, con il rapporto già compilato."
           }
         }
       }
@@ -14600,6 +14798,28 @@
         }
       }
     },
+    "Suggest an idea" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idee vorschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposer une idée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerisci un’idea"
+          }
+        }
+      }
+    },
     "Support" : {
       "localizations" : {
         "de" : {
@@ -15658,6 +15878,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La password della pagina web del router, internetbox.swisscom.ch."
+          }
+        }
+      }
+    },
+    "The report" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bericht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rapport"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il rapporto"
           }
         }
       }

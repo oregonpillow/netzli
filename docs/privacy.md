@@ -5,10 +5,10 @@ hide:
 
 # Privacy policy
 
-*4 December 2026*
+*29 December 2026*
 
-**Netzli collects no data.** It has no servers, no accounts, no analytics and no crash reports, and it doesn't track
-you.
+**Netzli collects no data.** It has no servers, no accounts and no analytics, it doesn't send crash reports, and it
+doesn't track you.
 
 ## What stays on your iPhone
 
@@ -23,6 +23,18 @@ you.
 - When you share a QR code or a VPN configuration, it goes where you send it.
 - Links in Netzli open in Safari.
 
+## Reporting a problem
+
+*Report a problem*, in *Settings › About*, writes a report for Netzli's developers: which iPhone, router and version of
+Netzli you have, and what went wrong lately, e.g. which of the router's functions failed, and how. It holds nothing
+about your home: no names, addresses, passwords, Wi-Fi networks or settings.
+
+- Netzli shows you the report in full, and doesn't send it. You choose whether to post it, on GitHub, where everyone can
+  read it, and you need a GitHub account for that.
+- For the report, Netzli keeps on your iPhone what went wrong in the last 7 days, as a short list of kinds and numbers,
+  and, if Netzli crashed, the kind of crash and where in Netzli's code it happened, as iOS hands it over after a crash.
+  Nothing else, and nothing that names you or your home.
+
 ## Removing it
 
 In Netzli, *Settings › Routers*, swipe a router and tap *Remove*: Netzli forgets its password and what it saved about
@@ -33,3 +45,7 @@ routers first to delete their passwords and VPN configurations too.
 
 Questions about this policy: see [Support](support.md). If this policy changes, this page will say what changed and
 when.
+
+## Changes
+
+- *29 December 2026*: *Reporting a problem*, and what Netzli keeps on your iPhone for it.
