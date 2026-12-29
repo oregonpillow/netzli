@@ -1,0 +1,47 @@
+# How Netzli works on a router it hasn't been tested on. The app opens it with the report filled in, like bug.yml.
+# Keep the field ids: the app and tools/triage.py use them.
+name: Netzli on a router we haven't tested
+description: How Netzli works on your Internet-Box, even if everything works.
+labels: ["router support", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Netzli is made for every Internet-Box, but hasn't been tried on each: [Supported routers](https://oregonpillow.github.io/netzli/00-overview/#supported-routers) says which have been. Your report helps everyone with the same router.
+
+        **The easiest way**: in Netzli, *Settings › About › Report a problem*, then *Report how it goes*. It fills in the report below.
+
+        Everyone can read issues. **Leave out** passwords, Wi-Fi names, device names, addresses and your settings, such as port forwarding.
+  - type: textarea
+    id: report
+    attributes:
+      label: Netzli's report
+      description: Netzli fills this in. Or, in *Report a problem*, tap *Copy* and paste it here.
+      render: text
+  - type: textarea
+    id: works
+    attributes:
+      label: What works?
+      description: e.g. finding the router, Home, Devices, Wi-Fi, Live, changing a setting.
+  - type: textarea
+    id: problems
+    attributes:
+      label: What doesn't?
+      description: What's missing, wrong or doesn't work. Screenshots help; crop out names and addresses.
+  - type: textarea
+    id: answers
+    attributes:
+      label: Your router's answers
+      description: In *Report a problem*, turn on *Add the router's answers*, tap *Save the file*, then add the file here. Names, addresses and keys in it are replaced, and your own settings are left out.
+  - type: input
+    id: setup
+    attributes:
+      label: Without the report
+      description: 'If you can''t make the report: your router''s model and Netzli''s version (*Settings › About*), e.g. "Internet-Box 3, Netzli 1.0.0 (310)".'
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I left out passwords, Wi-Fi names, device names, addresses and my settings.
+          required: true

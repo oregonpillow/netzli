@@ -393,12 +393,13 @@ No router and no secrets in CI. GitHub's macOS runner is too small for the app's
 
 GitHub's issues are the one place for problems, ideas and questions (07 › P10).
 
-- **Issue forms** in `.github/ISSUE_TEMPLATE/`, each with the labels it adds. Each asks people to leave out passwords, Wi-Fi names, addresses and settings, with a box to tick.
+- **Issue forms** in `.github/ISSUE_TEMPLATE/`, each with the labels it adds. Those about a setup ask people to leave out passwords, Wi-Fi names, device names, addresses and settings, with a box to tick. The app and `tools/triage.py` use the fields' `id`s.
     - `bug.yml`, *Something doesn't work* (`bug`, `needs triage`): what happened, what was expected, how to see it, and the report (`id: report`), which the app fills in (*Problem reports*). For those without the app's report, the router's model and Netzli's version.
     - `router.yml`, *Netzli on a router we haven't tested* (`router support`, `needs triage`): the report, what works and what doesn't, and the router's answers.
     - `idea.yml`, *An idea* (`enhancement`, `needs triage`): the problem it solves and the idea, with a box to tick: 05 leaves some things out on purpose, each with its reason (00 › D3).
+    - `question.yml`, *A question* (`question`, `needs triage`), with a link to the *Support* page.
     - `translation.yml`, *A better word* (`translation`, `needs triage`): the language, where, what it says, and what it should say.
-    - `config.yml`: no blank issues; links to the *Support* page, for questions, and to GitHub's private security reporting, which `SECURITY.md` explains.
+    - `config.yml`: no blank issues; links to GitHub's private security reporting, which `SECURITY.md` explains, and to the *Support* page.
 - **Triage on GitHub** (`.github/workflows/triage.yml`, running `tools/triage.py`, Python's standard library only), when an issue or a comment is posted or edited, except by the workflow itself:
     - It labels the router's model from the report, e.g. `router: IB5-P-00`, and `untested router` when 00's table doesn't say *Tested* ✅.
     - When Netzli's version is older than the latest release, it asks, once, to try the latest.

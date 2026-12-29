@@ -5,12 +5,30 @@ hide:
 
 # Support
 
-Questions, problems or ideas: [open an issue on GitHub](https://github.com/oregonpillow/netzli/issues). Say which
+## Report a problem
+
+The easiest way is from Netzli: *Settings › About › Report a problem*. Netzli writes a report with what's needed (your
+iPhone's, router's and Netzli's versions, and what went wrong lately), shows it to you, and opens GitHub's form with it
+filled in. If Netzli can't find your router, *Report a problem* is on that screen too. You need a GitHub account.
+
+Without Netzli: [open an issue on GitHub](https://github.com/oregonpillow/netzli/issues/new/choose), and say which
 version of Netzli you have (*Settings › About*) and which router, e.g. Internet-Box 4.
 
-!!! warning "Keep your secrets out"
+!!! warning "Keep your home out"
 
-    Never post your router's password, your Wi-Fi password or a VPN configuration.
+    Everyone can read issues. Never post your router's password, a Wi-Fi password or a VPN configuration, and leave out
+    names, addresses and your settings, such as port forwarding. Netzli's report has none of them.
+
+## Ideas and questions
+
+[Open an issue](https://github.com/oregonpillow/netzli/issues/new/choose) and choose *An idea*, *A question*, or *A
+better word* for a text in the app. Some things are left out of Netzli on purpose, such as telephony:
+[what's left out, and why](00-overview.md#not-goals).
+
+## A security problem
+
+Report it privately: [report a vulnerability](https://github.com/oregonpillow/netzli/security/advisories/new). More in
+[SECURITY.md](https://github.com/oregonpillow/netzli/blob/main/SECURITY.md).
 
 ## Netzli doesn't find my router
 

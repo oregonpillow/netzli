@@ -1,0 +1,46 @@
+# A problem with Netzli. The app opens this form with the report filled in: template=bug.yml&report=… (02 › Problem
+# reports). Keep the field ids: the app and tools/triage.py use them.
+name: Something doesn't work
+description: A problem with Netzli. The app fills in the report for you.
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **The easiest way**: in Netzli, *Settings › About › Report a problem*, then *Open on GitHub*. It fills in the report below: your iPhone's, router's and Netzli's versions, and what went wrong lately. Nothing about your home.
+
+        Everyone can read issues. **Leave out** passwords, Wi-Fi names, device names, addresses and your settings, such as port forwarding.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: In your own words. Screenshots help; crop out names and addresses.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: 'The steps, e.g. "Wi-Fi tab › Guest network › turn it on".'
+  - type: textarea
+    id: report
+    attributes:
+      label: Netzli's report
+      description: Netzli fills this in. Or, in *Report a problem*, tap *Copy* and paste it here.
+      render: text
+  - type: input
+    id: setup
+    attributes:
+      label: Without the report
+      description: 'If you can''t make the report: your router''s model and Netzli''s version (*Settings › About*), e.g. "Internet-Box 4, Netzli 1.0.0 (310)".'
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I left out passwords, Wi-Fi names, device names, addresses and my settings.
+          required: true
