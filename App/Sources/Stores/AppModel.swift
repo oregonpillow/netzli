@@ -23,6 +23,12 @@ final class AppModel {
     let storage: Storage
     let navigator = Navigator()
     let secrets = SecretsGate()
+    /// What went wrong lately with the saved routers, and Netzli's crashes, for problem reports (02 › Problem
+    /// reports).
+    let problems: ProblemLog
+    let crashes: CrashLog
+    /// What went wrong in the demo: in memory only, new with each demo.
+    private(set) var demoProblems = ProblemLog(url: nil)
 
     private(set) var mode = Mode.launching
     private(set) var profiles: [RouterProfile] = []
@@ -49,6 +55,8 @@ final class AppModel {
     private(set) var showsVPNTip = false
     /// Onboarding for another router, as a sheet: from Settings, or *Add it* in the banner.
     var addingRouter: AddRouter?
+    /// Whether iOS lets Netzli reach the local network, as onboarding found out last, for problem reports.
+    @ObservationIgnored var localNetwork: LocalNetworkAccess?
 
     /// For the App Store's screenshots (`-screenshots`).
     @ObservationIgnored let hidesDemoBanner: Bool
@@ -62,6 +70,8 @@ final class AppModel {
         if launch.reset { storage.reset() }
         if launch.advanced { storage.advancedMode = true }
         self.storage = storage
+        problems = ProblemLog(url: storage.problemsURL)
+        crashes = CrashLog(url: storage.crashesURL)
         faults = launch.faults
         hidesDemoBanner = launch.hidesDemoBanner
         launchNavigation = launch
@@ -84,6 +94,7 @@ final class AppModel {
             guard let self, scenePhase == .active, let router else { return }
             Task { await router.refresh() }
         }
+        crashes.start()
     }
 
     var router: RouterStore? {
@@ -93,6 +104,9 @@ final class AppModel {
     var activeProfile: RouterProfile? {
         profiles.first { $0.serialNumber == activeSerial } ?? profiles.first
     }
+
+    /// How this iPhone is connected now, for problem reports.
+    var phoneConnection: PhoneConnection? { monitor.connection }
 
     // MARK: - Routers
 
@@ -220,6 +234,7 @@ final class AppModel {
     private func startDemo() async {
         router?.stop()
         isDemo = true
+        demoProblems = ProblemLog(url: nil)
         let faults = faults
         do {
             let demo = try await Task.detached { try DemoRouter.household() }.value

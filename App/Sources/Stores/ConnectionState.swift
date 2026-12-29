@@ -45,6 +45,31 @@ enum ConnectionState: Equatable {
         self == .connected || self == .demo
     }
 
+    /// The problem it is, for problem reports (02 › Problem reports); nil when it's none.
+    var problem: Problem.Kind? {
+        switch self {
+        case .notAtHome: .notAtHome
+        case .wrongPassword: .wrongPassword
+        case .loginBlocked: .loginBlocked
+        case .busy: .busy
+        case .differentRouter: .differentRouter
+        case .certificateFailed: .certificate
+        case .connecting, .connected, .reconnecting, .restarting, .demo: nil
+        }
+    }
+
+    /// The state's name in a problem report, in English.
+    var reportName: String {
+        switch self {
+        case .connecting: "connecting"
+        case .connected: "connected"
+        case .reconnecting: "reconnecting after a change"
+        case .restarting: "restarting"
+        case .demo: "demo"
+        default: problem?.rawValue ?? "?"
+        }
+    }
+
     /// Whether the screens show cached data dimmed (01 › *Connection states*).
     var isOffline: Bool {
         switch self {

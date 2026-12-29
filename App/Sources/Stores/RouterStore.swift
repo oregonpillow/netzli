@@ -13,7 +13,11 @@ final class RouterStore {
     static let longestBackoff: TimeInterval = 60
 
     private(set) var profile: RouterProfile
-    private(set) var state: ConnectionState
+    private(set) var state: ConnectionState {
+        didSet {
+            if let kind = state.problem, kind != oldValue.problem { problems?.note(.connection, kind) }
+        }
+    }
     private(set) var capabilities: Capabilities?
     private(set) var isRefreshing = false
     /// When the router last answered a refresh.
@@ -40,6 +44,8 @@ final class RouterStore {
 
     @ObservationIgnored private(set) var link: RouterLink
     @ObservationIgnored private weak var app: AppModel?
+    /// Where what goes wrong is noted, for problem reports (02 › Problem reports): the app's, or the demo's.
+    @ObservationIgnored var problems: ProblemLog?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var presenceTask: Task<Void, Never>?
@@ -49,6 +55,7 @@ final class RouterStore {
         self.profile = profile
         self.link = link
         self.app = app
+        problems = app.map { link.isDemo ? $0.demoProblems : $0.problems }
         state = link.isDemo ? .demo : .connecting
         capabilities = snapshot?.capabilities
         info = Loaded(snapshot?.info)
@@ -285,17 +292,21 @@ final class RouterStore {
             case .notAvailable, .notPermitted:
                 Self.logger.notice(
                     "\(function, privacy: .public) isn't available: \(error.description, privacy: .public)")
+                // A function the router doesn't have is in the capabilities; one it refuses goes to the reports.
+                if case .notPermitted = error { problems?.note(.read, function: function, error: error) }
                 if capabilities?.has(function) == true, Capabilities.marksMissing(function) {
                     capabilities?.noteNotAvailable(function)
                 }
                 return .hidden
             case .rejected, .invalidInput, .unexpectedAnswer:
                 Self.logger.error("\(function, privacy: .public) failed: \(error.description, privacy: .public)")
+                problems?.note(.read, function: function, error: error)
                 return .failed(error)
             }
         } catch {
             if Task.isCancelled { return .cancelled }
             Self.logger.error("\(function, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+            problems?.note(.read, function: function, error: error)
             return .failed(nil)
         }
     }
@@ -324,6 +335,7 @@ final class RouterStore {
         case .unreachable(let underlying):
             let code = (underlying as NSError).code
             Self.logger.notice("\(error.description, privacy: .public) (\(code, privacy: .public))")
+            problems?.note(.connection, error: error)
             checkWhyUnreachable()
         case .notPermitted, .notAvailable, .rejected, .invalidInput, .unexpectedAnswer:
             break

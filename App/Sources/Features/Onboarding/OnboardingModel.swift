@@ -13,6 +13,18 @@ enum PasswordCheck {
         case certificate(CertificateDetails?)
         case failed(String)
 
+        /// For problem reports, without the details' text.
+        var problem: Problem.Kind? {
+            switch self {
+            case .accepted: nil
+            case .wrongPassword: .wrongPassword
+            case .blocked: .loginBlocked
+            case .unreachable: .unreachable
+            case .certificate: .certificate
+            case .failed: .failed
+            }
+        }
+
         /// The words for a problem.
         var message: String? {
             switch self {
@@ -75,6 +87,8 @@ final class OnboardingModel {
 
     let start: Start
     var path: [Step] = []
+    /// Where what goes wrong is noted, for problem reports (02 › Problem reports).
+    @ObservationIgnored var problems: ProblemLog?
 
     var localNetwork: LocalNetworkAccess?
     var isCheckingLocalNetwork = false
@@ -130,8 +144,10 @@ final class OnboardingModel {
             search = .found(FoundRouter(address: router.address, info: router.info))
         } else if let untrusted = outcome.untrusted.first {
             search = .untrusted(untrusted)
+            problems?.note(.discovery, .certificate)
         } else {
             search = .nothing
+            problems?.note(.discovery, .nothingFound)
         }
     }
 
@@ -154,8 +170,10 @@ final class OnboardingModel {
             return true
         case .untrustedCertificate(let details):
             search = .untrusted(details)
+            problems?.note(.discovery, .certificate)
             return true
         case .nothing:
+            problems?.note(.discovery, .nothingFound)
             addressProblem = String(
                 localized:
                     "No Internet-Box answers at this address. Check it, and that this iPhone is on your home Wi-Fi.")
@@ -200,6 +218,7 @@ final class OnboardingModel {
         }
         let outcome = await PasswordCheck.check(
             address: found.homeAddress ?? found.address, username: username, password: password, pin: found.pin)
+        if let problem = outcome.problem { problems?.note(.login, problem) }
         switch outcome {
         case .accepted:
             problem = nil

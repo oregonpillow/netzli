@@ -146,6 +146,7 @@ final class SpeedTestStore {
         task = nil
         guard let failure else { return }
         Self.logger.notice("The speed test failed: \(failure.message, privacy: .public)")
+        if let problem = failure.problem { router?.problems?.note(.speedTest, problem) }
         self.failure = failure
     }
 
@@ -171,28 +172,33 @@ struct SpeedTestFailure: Hashable, Sendable {
     var message: String
     /// The router's answer, or what was measured until then.
     var details: String?
+    /// For problem reports; nil when the read that failed went there already.
+    var problem: Problem.Kind?
 
     /// The router answered *Start test*, but not with "SUCCESS".
     static func notStarted(answer: JSONValue) -> SpeedTestFailure {
         SpeedTestFailure(
             message: String(localized: "The router didn't start the speed test."),
-            details: String(localized: "Its answer: \(answer.jsonString())"))
+            details: String(localized: "Its answer: \(answer.jsonString())"), problem: .notStarted)
     }
 
     /// The router said yes, but the test stays idle.
     static var staysIdle: SpeedTestFailure {
-        SpeedTestFailure(message: String(localized: "The speed test didn't start: the router's speed test stays idle."))
+        SpeedTestFailure(
+            message: String(localized: "The speed test didn't start: the router's speed test stays idle."),
+            problem: .staysIdle)
     }
 
     static func timedOut(after seconds: TimeInterval, measured: SpeedTestResult) -> SpeedTestFailure {
         SpeedTestFailure(
             message: String(localized: "The speed test didn't finish within \(Words.duration(seconds))."),
-            details: measured.isEmpty ? nil : String(localized: "Measured until then: \(Words.speedTest(measured))"))
+            details: measured.isEmpty ? nil : String(localized: "Measured until then: \(Words.speedTest(measured))"),
+            problem: .timedOut)
     }
 
     /// It ran, but said nothing about the ping or the speeds.
     static var noResult: SpeedTestFailure {
-        SpeedTestFailure(message: String(localized: "The speed test ended without a result."))
+        SpeedTestFailure(message: String(localized: "The speed test ended without a result."), problem: .noResult)
     }
 
     /// Its status couldn't be read: nil when it was cancelled.
