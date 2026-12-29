@@ -1,0 +1,39 @@
+# 02 › Issues and contributions, 07 › P10.4: labels new issues and comments, asks for what's missing, and removes what
+# looks private. tools/triage.py does the work; tools/test_triage.py tests it, in CI.
+#
+# Issues and comments are anyone's text: they're read from the event's file by the script, never put into a command
+# here. Changes made with the workflow's token don't start workflows, so its own edits don't come back.
+name: Triage
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+
+concurrency:
+  group: triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  triage:
+    name: Triage
+    if: github.actor != 'github-actions[bot]' && github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tools/triage.py
+            docs/00-overview.md
+          sparse-checkout-cone-mode: false
+
+      - name: Triage
+        run: python3 tools/triage.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

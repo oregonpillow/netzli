@@ -110,6 +110,11 @@ jobs:
           uv run ruff check --line-length 140 ../netzli/tools
           uv run ruff format --check --line-length 140 ../netzli/tools
 
+      # The triage workflow's script, with sample issues (02 › Issues and contributions).
+      - name: Triage's tests
+        working-directory: netzli
+        run: python3 tools/test_triage.py
+
       - name: Write the generated files again
         working-directory: pyinternetbox
         run: |

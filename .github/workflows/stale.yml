@@ -1,0 +1,32 @@
+# 02 › Issues and contributions, 07 › P10.4: an issue waiting for an answer ("needs info", which tools/triage.py adds)
+# closes after 14 days without one. The answer of the person who posted it removes the label (triage.yml); a comment
+# from anyone keeps it open. Nothing else is marked or closed, and pull requests aren't touched.
+name: Unanswered
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  close:
+    name: Close unanswered issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/stale@v11
+        with:
+          stale-issue-label: needs info
+          only-issue-labels: needs info
+          days-before-issue-stale: -1
+          days-before-issue-close: 14
+          remove-issue-stale-when-updated: false
+          close-issue-reason: not_planned
+          close-issue-message: >-
+            Closed, as we didn't hear back for two weeks. If it still happens, add Netzli's report here (*Settings ›
+            About › Report a problem*, then *Copy*), and it opens again.
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
