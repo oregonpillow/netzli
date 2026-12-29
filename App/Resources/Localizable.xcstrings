@@ -2198,6 +2198,28 @@
         }
       }
     },
+    "Add the router's answers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten des Routers beifügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joindre les réponses du routeur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi le risposte del router"
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "de" : {
@@ -2950,6 +2972,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple TV"
+          }
+        }
+      }
+    },
+    "Asking your router… %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frage den Router… %lld von %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrogation du routeur… %lld sur %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrogo il router… %lld di %lld"
           }
         }
       }
@@ -6932,6 +6976,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Segui la programmazione"
+          }
+        }
+      }
+    },
+    "For a screen that shows something wrong, or a router Netzli doesn't know yet. Netzli asks your router again for everything it can show, and saves the answers in a file for you to add to the issue. Names, addresses and keys in it are replaced, and the settings you made, such as port forwarding, are left out." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für eine Ansicht, die etwas Falsches zeigt, oder einen Router, den Netzli noch nicht kennt. Netzli fragt deinen Router nochmals nach allem, was es anzeigen kann, und speichert die Antworten in einer Datei, die du dem Bericht auf GitHub beifügst. Namen, Adressen und Schlüssel darin werden ersetzt, und deine Einstellungen, etwa die Portweiterleitung, werden weggelassen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour un écran qui affiche quelque chose de faux, ou un routeur que Netzli ne connaît pas encore. Netzli redemande à votre routeur tout ce qu’il peut afficher, et enregistre les réponses dans un fichier que vous joignez au rapport sur GitHub. Les noms, adresses et clés qu’il contient sont remplacés, et vos réglages, comme la redirection de port, sont laissés de côté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per una schermata che mostra qualcosa di sbagliato, o un router che Netzli non conosce ancora. Netzli chiede di nuovo al tuo router tutto ciò che può mostrare, e salva le risposte in un file da aggiungere al rapporto su GitHub. Nomi, indirizzi e chiavi al suo interno vengono sostituiti, e le impostazioni che hai fatto, come l’inoltro porte, vengono tralasciate."
           }
         }
       }
@@ -13120,6 +13186,28 @@
         }
       }
     },
+    "Safari opens GitHub's form for a problem, with the report filled in. Add the file with the router's answers there too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari öffnet das Formular von GitHub für ein Problem, mit dem Bericht schon ausgefüllt. Füge dort auch die Datei mit den Antworten des Routers bei."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari ouvre le formulaire de GitHub pour un problème, avec le rapport déjà rempli. Joignez-y aussi le fichier avec les réponses du routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari apre il modulo di GitHub per un problema, con il rapporto già compilato. Aggiungi lì anche il file con le risposte del router."
+          }
+        }
+      }
+    },
     "Same" : {
       "localizations" : {
         "de" : {
@@ -13226,6 +13314,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salva un backup delle impostazioni del router"
+          }
+        }
+      }
+    },
+    "Save the file (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei speichern (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le fichier (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva il file (%@)"
           }
         }
       }
@@ -19526,6 +19636,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il tuo router"
+          }
+        }
+      }
+    },
+    "Your router didn't answer. Try again when Netzli is connected to it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router hat nicht geantwortet. Versuch es nochmals, wenn Netzli mit ihm verbunden ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur n’a pas répondu. Réessayez quand Netzli y est connecté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo router non ha risposto. Riprova quando Netzli è connesso."
           }
         }
       }

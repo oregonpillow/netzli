@@ -65,6 +65,18 @@ public struct Anonymizer: Sendable {
 
     public init() {}
 
+    /// The values it replaced: names, MAC and IP addresses, e-mail addresses, UUIDs, keys and user agents. A problem
+    /// report's file checks that none is left anywhere (`Fixture.forReport()`). Not those that are stand-ins
+    /// themselves, as in answers anonymized before, e.g. the demo's: "Device 3" can stand for another device now.
+    var replacedValues: Set<String> {
+        let originals = Set(names.keys).union(macs.keys).union(emails.keys).union(ipv4.keys).union(ipv6.keys)
+            .union(uuids.keys).union(publicKeys.keys).union(userAgents.keys)
+        let standIns = Set(names.values).union(emails.values).union(ipv4.values).union(ipv6.values)
+            .union(uuids.values).union(publicKeys.values).union(userAgents.values)
+            .union(macs.values.map { macStandIn(number: $0, separator: ":", lowercase: false) })
+        return originals.subtracting(standIns)
+    }
+
     /// Anonymizes recorded values together: names and MAC addresses found in one are replaced in all.
     public mutating func anonymize(_ values: [JSONValue]) -> [JSONValue] {
         for value in values { collect(value, inDevice: false) }
@@ -85,6 +97,10 @@ public struct Anonymizer: Sendable {
 
     static func isLetterOrDigit(_ scalar: Unicode.Scalar) -> Bool {
         ("0"..."9").contains(scalar) || ("A"..."Z").contains(scalar) || ("a"..."z").contains(scalar)
+    }
+
+    static func isHexDigit(_ byte: UInt8) -> Bool {
+        (0x30...0x39).contains(byte) || (0x41...0x46).contains(byte) || (0x61...0x66).contains(byte)
     }
 
     /// Text with each character other than a letter or digit written as "_".
@@ -341,6 +357,8 @@ public struct Anonymizer: Sendable {
 
     /// Known MAC addresses written another way: without separators, or inside a longer string.
     private func replaceKnownMACs(in string: String) -> String {
+        // Any way of writing a MAC address has its 12 hexadecimal digits: most texts have fewer, and nothing to look for.
+        guard string.utf8.lazy.filter(Self.isHexDigit).count >= 12 else { return string }
         var result = string
         for (mac, number) in macs.sorted(by: { $0.value < $1.value }) {
             let pairs = mac.split(separator: ":")

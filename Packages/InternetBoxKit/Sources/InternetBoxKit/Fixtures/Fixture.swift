@@ -111,12 +111,15 @@ public struct Fixture: Sendable, Hashable {
     public var firmware: String
     /// When it was recorded, e.g. "2026-11-23".
     public var date: String
+    /// What recorded it, for a problem report's file, e.g. "Netzli 1.0.0 (310)".
+    public var recordedBy: String?
     public var entries: [Entry]
 
-    public init(model: String, firmware: String, date: String, entries: [Entry]) {
+    public init(model: String, firmware: String, date: String, recordedBy: String? = nil, entries: [Entry]) {
         self.model = model
         self.firmware = firmware
         self.date = date
+        self.recordedBy = recordedBy
         self.entries = entries
     }
 
@@ -127,6 +130,7 @@ public struct Fixture: Sendable, Hashable {
         self.model = model
         firmware = json["firmware"]?.stringValue ?? ""
         date = json["date"]?.stringValue ?? ""
+        recordedBy = json["recorded_by"]?.stringValue
         self.entries = try entries.map(Entry.init(json:))
     }
 
@@ -135,10 +139,12 @@ public struct Fixture: Sendable, Hashable {
     }
 
     public var json: JSONValue {
-        [
+        var object: [String: JSONValue] = [
             "model": .string(model), "firmware": .string(firmware), "date": .string(date),
             "entries": .array(entries.map(\.json)),
         ]
+        if let recordedBy { object["recorded_by"] = .string(recordedBy) }
+        return .object(object)
     }
 
     /// The entry recorded for a call: the same path and a JSON-equal body, sent the same way, with the session or
@@ -173,6 +179,11 @@ public struct Fixture: Sendable, Hashable {
     /// or the source: they're ours, not the router's.
     public func anonymized() -> Fixture {
         var anonymizer = Anonymizer()
+        return anonymized(with: &anonymizer)
+    }
+
+    /// The fixture anonymized with `anonymizer`, which then knows what it replaced.
+    func anonymized(with anonymizer: inout Anonymizer) -> Fixture {
         let replaced = anonymizer.anonymize(
             entries.map { entry in
                 var object = entry.json.objectValue ?? [:]

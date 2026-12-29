@@ -324,4 +324,56 @@ struct ProblemReportTests {
             #expect(!text.contains(value), "\(value) is in the report")
         }
     }
+
+    @Test("The router's answers: a file from the demo's router, without the household, deleted when it's done")
+    func answersFile() async throws {
+        let test = TestStorage()
+        defer { test.remove() }
+        let app = AppModel(storage: test.storage, launch: LaunchOptions(arguments: ["Netzli"]))
+        await app.enterDemo()
+        let router = try #require(app.router)
+        await router.refresh()
+
+        let folder = URL.temporaryDirectory.appending(path: "\(test.name).report", directoryHint: .isDirectory)
+        let answers = RouterAnswersFile(folder: folder)
+        answers.start(router)
+        guard case .asking(0, let total) = answers.state else {
+            Issue.record("\(answers.state)")
+            return
+        }
+        #expect(total > 40)
+        await answers.finished()
+        guard case .ready(let url, let bytes) = answers.state else {
+            Issue.record("\(answers.state)")
+            return
+        }
+        #expect(url.lastPathComponent.hasPrefix("netzli-IB4-00-"), "\(url.lastPathComponent)")
+        let data = try Data(contentsOf: url)
+        #expect(data.count == bytes)
+        let file = try Fixture(data: data)
+        #expect(file.recordedBy?.hasPrefix("Netzli ") == true)
+        #expect(file.entries.count >= total - 5)
+
+        let text = String(decoding: data, as: UTF8.self)
+        // The demo's MAC and IPv6 addresses and serial number are stand-ins already, as in the fixtures: in the file, the
+        // same stand-ins can stand for other things (`ReportFileTests` plants real-looking ones). Its names and private
+        // IPv4 addresses are the household's.
+        var personal: Set<String> = []
+        for device in router.devices.all {
+            personal.formUnion([device.name, device.ip].compactMap { $0 })
+        }
+        for network in router.wifi.summary.value?.networks ?? [] {
+            personal.formUnion([network.ssid, network.password].compactMap { $0 })
+        }
+        #expect(personal.count > 20)
+        for value in personal where value.count >= 3 {
+            let word = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: value) + "(?![\\p{L}\\p{N}])"
+            #expect(text.range(of: word, options: .regularExpression) == nil, "\(value) is in the file")
+        }
+        #expect(!text.contains("192.168."))
+
+        answers.stop()
+        #expect(answers.state == .idle)
+        #expect(!FileManager.default.fileExists(atPath: folder.path()))
+    }
 }

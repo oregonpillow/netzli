@@ -76,6 +76,7 @@ With the router's password in `IB_PASSWORD` (and `IB_HOSTNAME` if it isn't `http
 cd Packages/InternetBoxKit
 swift run ibox-probe info                       # model, firmware, serial number; needs no password
 swift run ibox-probe call wifi.summary          # any function of the app, with secrets hidden
+swift run ibox-probe record router.json         # everything the app reads, as a problem report's file
 swift run ibox-probe help                       # the other commands
 swift test --filter E2ETests                    # reads from the router (skipped without IB_PASSWORD); changes on the demos
 ```

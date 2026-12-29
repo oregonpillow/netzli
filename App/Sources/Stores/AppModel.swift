@@ -95,6 +95,7 @@ final class AppModel {
             Task { await router.refresh() }
         }
         crashes.start()
+        RouterAnswersFile.deleteFiles()
     }
 
     var router: RouterStore? {

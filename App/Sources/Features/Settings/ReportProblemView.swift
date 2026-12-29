@@ -9,6 +9,8 @@ struct ReportProblemView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
     @State private var copied = false
+    @State private var answers = RouterAnswersFile()
+    @State private var addsAnswers = false
 
     /// Made again as the router's answers come in, e.g. its capabilities after a login.
     private var currentReport: ProblemReport { .current(app, localNetwork: localNetwork) }
@@ -37,12 +39,21 @@ struct ReportProblemView: View {
             } footer: {
                 Text("In English, for the people who read it on GitHub.")
             }
+            if let router = app.router, router.state == .connected || router.state == .demo {
+                AnswersSection(router: router, answers: answers, isOn: $addsAnswers)
+            }
             Section {
                 Button("Open on GitHub", systemImage: "arrow.up.forward.app") {
                     openURL(report.issueURL())
                 }
             } footer: {
-                Text("Safari opens GitHub's form for a problem, with the report filled in.")
+                if addsAnswers {
+                    Text(
+                        "Safari opens GitHub's form for a problem, with the report filled in. Add the file with the router's answers there too."
+                    )
+                } else {
+                    Text("Safari opens GitHub's form for a problem, with the report filled in.")
+                }
             }
             if report.isTestedModel == false {
                 Section {
@@ -62,6 +73,52 @@ struct ReportProblemView: View {
             guard copied else { return }
             try? await Task.sleep(for: .seconds(1.5))
             copied = false
+        }
+        .onDisappear {
+            answers.stop()
+            addsAnswers = false
+        }
+    }
+}
+
+/// *Add the router's answers*: the switch, then how far the router is, then the file to save.
+private struct AnswersSection: View {
+    let router: RouterStore
+    let answers: RouterAnswersFile
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Section {
+            Toggle("Add the router's answers", isOn: $isOn)
+                .accessibilityIdentifier("addAnswers")
+                .onChange(of: isOn) { _, on in
+                    if on { answers.start(router) } else { answers.stop() }
+                }
+            if isOn {
+                switch answers.state {
+                case .idle:
+                    EmptyView()
+                case .asking(let done, let total):
+                    ProgressView(value: Double(done), total: Double(max(total, 1))) {
+                        Text("Asking your router… \(done) of \(total)")
+                    }
+                case .ready(let file, let bytes):
+                    ShareLink(item: file) {
+                        Label(
+                            "Save the file (\(Int64(bytes).formatted(.byteCount(style: .file))))",
+                            systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("saveAnswers")
+                case .failed:
+                    Text("Your router didn't answer. Try again when Netzli is connected to it.")
+                        .foregroundStyle(.secondary)
+                    Button("Try again") { answers.start(router) }
+                }
+            }
+        } footer: {
+            Text(
+                "For a screen that shows something wrong, or a router Netzli doesn't know yet. Netzli asks your router again for everything it can show, and saves the answers in a file for you to add to the issue. Names, addresses and keys in it are replaced, and the settings you made, such as port forwarding, are left out."
+            )
         }
     }
 }

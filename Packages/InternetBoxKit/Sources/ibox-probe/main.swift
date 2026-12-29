@@ -17,6 +17,10 @@ let usage = """
           logging in. Functions that change something also need --allow-writes; agents never use it.
       ibox-probe capabilities [--host HOST]
           What the router can do, as the app probes it after login (02 › Capabilities).
+      ibox-probe record FILE [--host HOST]
+          Asks the router for everything the app reads and saves the answers as a problem report's file, made safe
+          to post as the app makes it: personal data, private addresses and activity replaced, the household's own
+          settings as their shape only (02 › Problem reports). It only reads.
       ibox-probe functions
           The functions it can call.
       ibox-probe discover [--interface NAME]
@@ -211,6 +215,36 @@ func call(_ arguments: CommandLineArguments) async throws {
         )
     }
     if let failure { throw failure }
+}
+
+// MARK: - record
+
+func record(_ arguments: CommandLineArguments) async throws {
+    guard let file = arguments.positional.first else {
+        throw Failure("Where to? E.g. ibox-probe record router.json")
+    }
+    let http = try connection(arguments, password: try password())
+    let box = InternetBox(connection: http)
+    do {
+        let capabilities = try await Capabilities.probe(box)
+        let info = DeviceInfo(json: try await box.devices.info().body)
+        let recording = try await RouterRecording.record(
+            http, capabilities: capabilities, model: info.productClass ?? info.modelName ?? "unknown",
+            firmware: info.softwareVersion ?? "", recordedBy: "ibox-probe"
+        ) { done, total in
+            FileHandle.standardError.write(Data("\rAsking the router… \(done) of \(total)".utf8))
+        }
+        await http.logout()
+        let report = recording.forReport()
+        try report.json.jsonData(pretty: true).write(to: URL(filePath: file))
+        let refused = report.entries.filter { $0.error != nil }.count
+        print(
+            "\nRecorded \(report.entries.count) answers in \(file), \(refused) of them refusals, made safe for a report."
+                + " Read it before posting it.")
+    } catch {
+        await http.logout()
+        throw error
+    }
 }
 
 // MARK: - capabilities
@@ -589,6 +623,7 @@ do {
     case "info": try await info(arguments)
     case "call": try await call(arguments)
     case "capabilities": try await capabilities(arguments)
+    case "record": try await record(arguments)
     case "functions": functions()
     case "discover": await discover(arguments)
     case "sessions": try await sessions(arguments)
