@@ -54,6 +54,35 @@ struct WiFiChangeTests {
         #expect(Words.bands([home5, home24]) == "5 GHz, channel 36\n2.4 GHz, off")
     }
 
+    @Test("Share Wi-Fi: bands whose QR codes are the same are one network; names that repeat say their bands")
+    func sharedNetworks() throws {
+        // An Internet Box 5 Pro: 6 GHz is WPA3 only, so each band has a card, all with the same name and password.
+        let two = Self.network(
+            "vap2g0priv", band: .twoPointFourGHz, ssid: "Home", password: "Sunflower-42",
+            encryption: "WPA2-WPA3-Personal")
+        let five = Self.network(
+            "vap5g0priv", band: .fiveGHz, ssid: "Home", password: "Sunflower-42", encryption: "WPA2-WPA3-Personal")
+        let six = Self.network(
+            "vap6g0priv", band: .sixGHz, ssid: "Home", password: "Sunflower-42", encryption: "WPA3-Personal")
+        #expect(WiFiStore.cards([two, five, six]).count == 3)
+        let merged = SharedNetwork.merged(WiFiStore.cards([two, five, six]) + WiFiStore.cards([Self.guest]))
+        #expect(merged.map(\.ssid) == ["Home", "Visitors"])
+        #expect(merged.first?.bands == [.twoPointFourGHz, .fiveGHz, .sixGHz])
+        #expect(merged.map { ShareWiFiView.label(of: $0, among: merged) } == ["Home", "Visitors"])
+        // *Share* on the 6 GHz card opens the network it's merged into.
+        let card = try #require(SharedNetwork(card: [six]))
+        #expect(merged.first { $0.includes(card) }?.id == merged.first?.id)
+        #expect(merged.last?.includes(card) == false)
+
+        // Another password on 6 GHz: two networks with the same name, each with an ID of its own for the picker.
+        let otherSix = Self.network(
+            "vap6g0priv", band: .sixGHz, ssid: "Home", password: "Moonflower-7", encryption: "WPA3-Personal")
+        let apart = SharedNetwork.merged(WiFiStore.cards([two, five, otherSix]))
+        #expect(apart.count == 2 && Set(apart.map(\.id)).count == 2)
+        #expect(
+            apart.map { ShareWiFiView.label(of: $0, among: apart) } == ["Home · 2.4 GHz and 5 GHz", "Home · 6 GHz"])
+    }
+
     @Test("Edit changes the whole home network, one band with settings of its own, 6 GHz too, or the guest network")
     func targets() throws {
         let shared = Self.summary([Self.home5, Self.home24, Self.guest])
