@@ -54,6 +54,10 @@ For every phase:
 - What you learned about the router goes into the docs: into [docs/03-router-protocol.md](docs/03-router-protocol.md) or [docs/04-live-metrics.md](docs/04-live-metrics.md), and the checks you did in [docs/08-open-questions.md](docs/08-open-questions.md) have their answers there.
 - If the spec was wrong or unclear, it's fixed in the same change.
 
+## Contributors
+
+Working for someone other than the owner, e.g. on a fork? The rules above hold for you too; *Working with the owner* below and *A new machine* are about the owner's Mac, router and accounts, and aren't yours. Start with [CONTRIBUTING.md](CONTRIBUTING.md). The skills in `.agents/skills/` (also `.claude/skills/` and `.github/skills/`) walk through the common jobs: `netzli-contribute`, `netzli-troubleshoot` and `netzli-new-router`. The router is the person's own: read only, and never a second wrong password. You don't merge, and you don't push to `oregonpillow/netzli`: the owner reviews pull requests.
+
 ## Working with the owner
 
 How the work runs day to day, as agreed with the owner. It holds for every session, on any machine.
