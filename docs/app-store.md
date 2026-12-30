@@ -272,7 +272,7 @@ Showing a Wi-Fi password, a VPN configuration or a backup asks for Face ID or th
 
 ## TestFlight
 
-For P5.7 (07): a few households test a build before the release, ideally one with a DSL line (Internet-Box 3 or 5),
+For P5.7 (07), which the owner decided against on 2026-12-30 (08): a few households test a build before the release, ideally one with a DSL line (Internet-Box 3 or 5),
 one with an Internet-Box 5, and one with WLAN-Boxes (08 › H12 to H15). They're *external* testers: Apple reviews the
 first build for TestFlight (*Beta App Review*, usually within a day), and the later ones of the same version mostly
 not.
