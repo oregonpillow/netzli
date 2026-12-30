@@ -252,7 +252,7 @@ Before P5.8, for 1.0 (owner, 2026-12-29: "a must before I officially launch the 
 
 **Done when**
 
-- A report from the demo, and one from the owner's router, open GitHub's form filled in; **[owner]** tried from an iPhone, with the router's answers added to an issue.
-- The tests show that no report, and no file of the router's answers, holds the demo's or the planted personal data; **[owner]** read one report and one file from the owner's router before they're posted.
-- The triage workflow's tests pass; **[owner]** a test issue gets its labels, and a planted MAC address is removed.
+- A report from the demo, and one from the owner's router, open GitHub's form filled in; **[owner]** tried from an iPhone, with the router's answers added to an issue. *2026-12-30: done. From the owner's iPhone, the form opened in Safari with the report filled in, and the zip of the router's answers went into a test issue. Before, GitHub's app wouldn't take the `.json`: hence the `.zip` (08, 2026-12-29).*
+- The tests show that no report, and no file of the router's answers, holds the demo's or the planted personal data; **[owner]** read one report and one file from the owner's router before they're posted. *2026-12-30: done. The owner read the report; the agent compared the file with the router's own answers, read again: none of its MAC addresses, private or public IP addresses, IPv6 prefix, names, serial number and other IDs or WireGuard keys was in it, nor the router's password; every date was 1 January 2000.*
+- The triage workflow's tests pass; **[owner]** a test issue gets its labels, and a planted MAC address is removed. *2026-12-30: done, with a test issue: `bug`, `needs triage`, `router: IB5-P-00` and `privacy`, and neither `untested router` nor `needs info`; the MAC address became "[removed]", with a comment that doesn't repeat it; triage read the attached zip and found nothing in it.*
 - An agent following `netzli-contribute` on a new clone gets to a passing build and the demo.
