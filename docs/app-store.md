@@ -266,6 +266,8 @@ Without the router, tap "Try the demo" on the first screen: every feature works,
 To see the advanced settings too (firewall, port forwarding, DNS servers, backups), turn on More > Settings > Advanced mode.
 
 Showing a Wi-Fi password, a VPN configuration or a backup asks for Face ID or the passcode. Photos is used only to save the Wi-Fi's QR code, from the share sheet's "Save Image".
+
+About VPN: Netzli has no VPN features. It doesn't create or connect to a VPN on the iPhone (no Network Extension, no VPN entitlement or configuration) and never sees the iPhone's traffic. The router has a WireGuard VPN server built in, and More > Remote access is its settings screen, as on the router's own web page: it turns that server on or off, and adds or removes the devices that may connect. For a new device, the router makes a WireGuard configuration, which Netzli shows as a QR code or a .conf file for the official WireGuard app to import; the WireGuard app makes the connection. Netzli collects no user information, through this or otherwise, has no server and shares nothing with third parties: it talks only to the user's own router. The configurations of devices added from this iPhone stay in its Keychain, to be shown again. In the demo: More > Remote access.
 ```
 
 - **Contact**: the owner's name, e-mail and phone, which only Apple sees.
