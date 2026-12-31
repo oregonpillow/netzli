@@ -190,7 +190,7 @@ From a working app to the App Store.
 As in 06.
 
 - [x] **P6.1** `RouterAccess` and the error messages (06 › *RouterAccess*, *Errors*). *2026-12-31: `App/Sources/RouterAccess/`, with `AppModel` as its host; nothing uses it yet, until P6.3's actions.*
-- [ ] **P6.2** The entities and their queries, and the `AppEnum`s (06 › *Entities*).
+- [x] **P6.2** The entities and their queries, and the `AppEnum`s (06 › *Entities*). *2026-12-31: `App/Sources/Intents/`; the pickers read the snapshot cache, which now keeps the port forwarding rules (08). `InternetStatus` comes with *Check internet* in P6.3.*
 - [ ] **P6.3** The Everyday actions, with *Ask first* and the authentication rules (06 › *Actions*).
 - [ ] **P6.4** The Advanced actions, which only run while Advanced mode is on (06 › *Advanced*).
 - [ ] **P6.5** More › Shortcuts: the automation ideas, the Action button and Control Center, and *Open Shortcuts* (06 › *More › Shortcuts*).

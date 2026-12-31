@@ -256,12 +256,14 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
     Questions and failures show in the topmost view with `.changeHost()`: the main view, and every sheet that makes changes, as nothing can show over a sheet from the view below it. A question whose view goes away counts as *Cancel*.
 - **Advanced mode**: a Boolean in `UserDefaults`, and a view modifier `.advanced()` that hides what's marked Advanced in 05.
 - **Navigation**: a NavigationStack per tab. The app has **no URL scheme**: notifications (P7) and the *Open device* action (P6) open a device's screen through the app's own navigation state, e.g. a `Navigator` with the selected tab and each tab's path.
-- **Snapshot cache**: on every refresh, write what Home and the lists need, **without secrets**, as JSON in the app's Application Support folder, one file per router, keyed by its serial number. It's shown at launch before the router answers, and Shortcuts' pickers use it (06). It holds:
+- **Snapshot cache**: on every refresh, and when the app goes to the background, write what Home and the lists need, **without secrets**, as JSON in the app's Application Support folder, one file per router, keyed by its serial number. It's shown at launch before the router answers, and Shortcuts' pickers use it (06). It holds:
     - Home's overview: the status line, the counts, the Wi-Fi state, router health and alerts;
     - every device seen (its `DeviceSummary` and whether it's blocked);
     - the Wi-Fi networks' names and bands (no passwords);
-    - the port forwards and WireGuard clients (names and state, no keys);
+    - the port forwards and WireGuard clients (names and state, no keys), from when Remote access or Security last read them;
     - when each part was read.
+
+    Jobs outside the screens, e.g. the actions in Shortcuts, add what they read or changed (06 › *RouterAccess*). Writing keeps the newer of each part, the file's or the screens', so the screens don't undo a job's when they haven't read that part since.
 
     The file has a `version` number. A cache with another version is thrown away, not migrated: it's only a cache.
 - **Router profiles**: as JSON next to the cache, also with a `version` number. Each holds:

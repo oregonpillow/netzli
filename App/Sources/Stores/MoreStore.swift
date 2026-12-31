@@ -188,8 +188,10 @@ final class MoreStore {
 
     /// The rules that Security shows, as the router's web page does: made there or by an app, or opened by a device
     /// itself with UPnP; by their first external port, as there.
-    var shownRules: [PortForwardingRule] {
-        (portForwarding.value ?? []).filter(\.isShownOnWebPage).sorted { a, b in
+    var shownRules: [PortForwardingRule] { Self.shown(portForwarding.value ?? []) }
+
+    nonisolated static func shown(_ rules: [PortForwardingRule]) -> [PortForwardingRule] {
+        rules.filter(\.isShownOnWebPage).sorted { a, b in
             (a.externalPorts?.lowerBound ?? .max, a.name, a.id) < (b.externalPorts?.lowerBound ?? .max, b.name, b.id)
         }
     }
@@ -268,5 +270,6 @@ final class MoreStore {
     func addToSnapshot(_ snapshot: inout Snapshot) {
         snapshot.vpnServer = vpnServer.cached
         snapshot.vpnClients = vpnClients.cached
+        snapshot.portForwarding = portForwarding.cached
     }
 }

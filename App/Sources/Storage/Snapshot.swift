@@ -37,9 +37,44 @@ struct Snapshot: Codable, Sendable {
     // Remote access
     var vpnServer: Cached<WireGuardServer>?
     var vpnClients: Cached<[WireGuardClient]>?
+    /// Every port forwarding rule, from Remote access or Security, for Shortcuts' pickers (06 › Entities).
+    var portForwarding: Cached<[PortForwardingRule]>?
 
     init(serialNumber: String) {
         self.serialNumber = serialNumber
+    }
+
+    /// This snapshot, with the values that `other` read later: a job outside the screens, e.g. an action in Shortcuts,
+    /// saves what it read or changed (06 › RouterAccess), and the screens may not have read it since.
+    func keepingNewer(from other: Snapshot?) -> Snapshot {
+        guard let other, other.serialNumber == serialNumber else { return self }
+        var merged = self
+        merged.capabilities = capabilities ?? other.capabilities
+        merged.keepNewer(\.info, from: other)
+        merged.keepNewer(\.wan, from: other)
+        merged.keepNewer(\.nmcStatus, from: other)
+        merged.keepNewer(\.conflicts, from: other)
+        merged.keepNewer(\.bootHistory, from: other)
+        merged.keepNewer(\.sensors, from: other)
+        merged.keepNewer(\.mitigation, from: other)
+        merged.keepNewer(\.memory, from: other)
+        merged.keepNewer(\.fibre, from: other)
+        merged.keepNewer(\.devices, from: other)
+        merged.keepNewer(\.schedules, from: other)
+        merged.keepNewer(\.wifi, from: other)
+        merged.keepNewer(\.guest, from: other)
+        merged.keepNewer(\.guestTimerSeconds, from: other)
+        merged.keepNewer(\.wifiSchedule, from: other)
+        merged.keepNewer(\.vpnServer, from: other)
+        merged.keepNewer(\.vpnClients, from: other)
+        merged.keepNewer(\.portForwarding, from: other)
+        return merged
+    }
+
+    private mutating func keepNewer<Value>(_ value: WritableKeyPath<Snapshot, Cached<Value>?>, from other: Snapshot) {
+        guard let theirs = other[keyPath: value] else { return }
+        if let ours = self[keyPath: value], ours.updated >= theirs.updated { return }
+        self[keyPath: value] = theirs
     }
 
     /// The snapshot as it's written: without Wi-Fi passwords, and without the VPN devices' public keys, which only a
