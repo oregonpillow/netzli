@@ -119,7 +119,7 @@ struct EntityCatalog {
         }
     }
 
-    private nonisolated static func read(_ list: List, from box: InternetBox) async throws -> Read {
+    nonisolated static func read(_ list: List, from box: InternetBox) async throws -> Read {
         switch list {
         case .devices:
             async let devices = box.devices.summary()

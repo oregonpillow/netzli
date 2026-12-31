@@ -232,7 +232,10 @@ struct EntityTests {
         #expect(
             ScheduleChoice.blockUntilNextChange.access == .block && ScheduleChoice.blockUntilNextChange.untilNextChange)
         let titles = GuestDuration.allCases.compactMap { GuestDuration.caseDisplayRepresentations[$0] }
-        #expect(titles.map { String(localized: $0.title) } == ["1 hour", "4 hours", "1 day", "Until I turn it off"])
+        #expect(
+            titles.map { String(localized: $0.title) } == [
+                "for 1 hour", "for 4 hours", "for 1 day", "until I turn it off",
+            ])
     }
 
     static func profile(_ serial: String, _ name: String) -> RouterProfile {
@@ -259,7 +262,7 @@ private final class FakeSource: EntitySource {
     var profiles: [RouterProfile]
     var activeSerial: String?
     private(set) var snapshots: [String: Snapshot]
-    let demo: (any RouterConnection)?
+    let demoRouter: (any RouterConnection)?
 
     init(
         profiles: [RouterProfile], active: String? = nil, snapshots: [Snapshot],
@@ -268,21 +271,23 @@ private final class FakeSource: EntitySource {
         self.profiles = profiles
         activeSerial = active
         self.snapshots = Dictionary(uniqueKeysWithValues: snapshots.map { ($0.serialNumber, $0) })
-        self.demo = demo
+        demoRouter = demo
     }
 
     func entityRouters() async -> [RouterProfile] {
-        guard demo == nil else { return [AppModel.demoProfile()] }
+        guard demoRouter == nil else { return [AppModel.demoProfile()] }
         return profiles.filter { $0.serialNumber == activeSerial } + profiles.filter { $0.serialNumber != activeSerial }
     }
 
     func cachedSnapshot(of serialNumber: String) -> Snapshot? {
-        demo == nil ? snapshots[serialNumber] : nil
+        demoRouter == nil ? snapshots[serialNumber] : nil
     }
 
     func password(serialNumber: String) -> String? { "secret" }
     func passwordRefused(serialNumber: String) {}
-    func demoConnection() async -> (any RouterConnection)? { demo }
+    func demo() async -> (profile: RouterProfile, connection: any RouterConnection)? {
+        demoRouter.map { (AppModel.demoProfile(), $0) }
+    }
 
     func updateSnapshot(of serialNumber: String?, _ update: (inout Snapshot) -> Void) {
         guard let serialNumber else { return }

@@ -65,7 +65,7 @@ final class AppModel {
     @ObservationIgnored private var launchNavigation: LaunchOptions?
     @ObservationIgnored private var backgroundSince: Date?
     @ObservationIgnored private let monitor = NetworkMonitor()
-    /// The demo starting, which an action waits for when iOS starts the app for it (`demoConnection()`).
+    /// The demo starting, which an action waits for when iOS starts the app for it (`demo()`).
     @ObservationIgnored private var demoStart: Task<Void, Never>?
 
     init(storage: Storage = Storage(), launch: LaunchOptions = LaunchOptions(arguments: [])) {
@@ -351,10 +351,10 @@ extension AppModel: RouterAccessHost {
         saveProfiles()
     }
 
-    func demoConnection() async -> (any RouterConnection)? {
+    func demo() async -> (profile: RouterProfile, connection: any RouterConnection)? {
         await demoStart?.value
         guard isDemo, let router, router.isDemo else { return nil }
-        return router.link.connection
+        return (router.profile, router.link.connection)
     }
 
     /// Also reads the router again when the app shows it, so the screens show what changed.
@@ -385,6 +385,42 @@ extension AppModel: EntitySource {
 
     func cachedSnapshot(of serialNumber: String) -> Snapshot? {
         isDemo ? nil : storage.loadSnapshot(serialNumber: serialNumber)
+    }
+}
+
+/// For the actions in Shortcuts (06 › Actions).
+extension AppModel: ActionHost {
+    /// The screens' when they show that router, else the cache's. Not on mobile data: this iPhone isn't on the
+    /// router's Wi-Fi then, whatever the cache last saw.
+    func thisIPhoneConnection(to profile: RouterProfile) -> DeviceConnection? {
+        if phoneConnection == .mobileData { return nil }
+        if let router, router.profile.serialNumber == profile.serialNumber {
+            return router.devices.thisDeviceConnection
+        }
+        guard let mac = profile.thisDeviceMAC,
+            let device = storage.loadSnapshot(serialNumber: profile.serialNumber)?.devices?.value.first(where: {
+                $0.mac?.caseInsensitiveCompare(mac) == .orderedSame
+            }),
+            device.isConnected
+        else { return nil }
+        return device.connection
+    }
+
+    func capabilities(of profile: RouterProfile) -> Capabilities? {
+        if let router, router.profile.serialNumber == profile.serialNumber { return router.capabilities }
+        return storage.loadSnapshot(serialNumber: profile.serialNumber)?.capabilities
+    }
+
+    /// *Open device*: the device's screen, on its router, which the app shows if it doesn't already.
+    func open(_ device: EntityID) async throws {
+        await demoStart?.value
+        if !(isDemo && router?.profile.serialNumber == device.serialNumber) {
+            guard let profile = profiles.first(where: { $0.serialNumber == device.serialNumber }) else {
+                throw RouterAccessError.noRouter
+            }
+            show(profile)
+        }
+        navigator.open(.device(device.key))
     }
 }
 

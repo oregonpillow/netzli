@@ -9,11 +9,12 @@ enum GuestDuration: String, AppEnum, CaseIterable {
     case untilTurnedOff
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Guest Wi-Fi duration"
+    /// As they read in *Turn guest Wi-Fi on or off*: "Turn on the guest Wi-Fi for 4 hours".
     static let caseDisplayRepresentations: [GuestDuration: DisplayRepresentation] = [
-        .oneHour: "1 hour",
-        .fourHours: "4 hours",
-        .oneDay: "1 day",
-        .untilTurnedOff: "Until I turn it off",
+        .oneHour: "for 1 hour",
+        .fourHours: "for 4 hours",
+        .oneDay: "for 1 day",
+        .untilTurnedOff: "until I turn it off",
     ]
 
     /// For `wifi.set_guest_enabled`: 0 is until it's turned off.
@@ -27,6 +28,18 @@ enum GuestDuration: String, AppEnum, CaseIterable {
     }
 }
 
+/// A network to share, or whose password to give (06 › Actions).
+enum WiFiNetworkChoice: String, AppEnum, CaseIterable {
+    case home
+    case guest
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Wi-Fi network"
+    static let caseDisplayRepresentations: [WiFiNetworkChoice: DisplayRepresentation] = [
+        .home: "Home network",
+        .guest: "Guest network",
+    ]
+}
+
 /// The router's lights (06 › Entities).
 enum RouterLight: String, AppEnum, CaseIterable {
     case status
@@ -37,7 +50,7 @@ enum RouterLight: String, AppEnum, CaseIterable {
     static let caseDisplayRepresentations: [RouterLight: DisplayRepresentation] = [
         .status: "Status light",
         .wifi: "Wi-Fi light",
-        .both: "Both",
+        .both: "Both lights",
     ]
 
     var lights: [InternetBox.LED.Light] {

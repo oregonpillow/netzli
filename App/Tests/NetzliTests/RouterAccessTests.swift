@@ -195,7 +195,7 @@ struct RouterAccessTests {
         try test.storage.setPassword("not-a-real-password", serialNumber: Self.home.serialNumber)
         let app = AppModel(storage: test.storage)
         defer { app.router?.stop() }
-        #expect(await app.demoConnection() == nil)
+        #expect(await app.demo() == nil)
 
         app.passwordRefused(serialNumber: Self.office.serialNumber)
         app.passwordRefused(serialNumber: Self.home.serialNumber)
@@ -209,7 +209,7 @@ struct RouterAccessTests {
         #expect(test.storage.loadSnapshot(serialNumber: "SN0000000009") == nil, "not a saved router")
 
         await app.enterDemo()
-        #expect(await app.demoConnection() != nil)
+        #expect(await app.demo()?.profile.serialNumber == AppModel.demoProfile().serialNumber)
         app.leaveDemo()
     }
 
@@ -224,7 +224,7 @@ private final class FakeHost: RouterAccessHost {
     var profiles: [RouterProfile]
     var activeSerial: String?
     var passwords: [String: String]
-    let demo: (any RouterConnection)?
+    let demoRouter: (any RouterConnection)?
     private(set) var refused: [String] = []
     private(set) var snapshots: [String: Snapshot] = [:]
     private(set) var demoUpdates = 0
@@ -236,12 +236,14 @@ private final class FakeHost: RouterAccessHost {
         self.profiles = profiles
         activeSerial = active
         self.passwords = passwords ?? Dictionary(uniqueKeysWithValues: profiles.map { ($0.serialNumber, "secret") })
-        self.demo = demo
+        demoRouter = demo
     }
 
     func password(serialNumber: String) -> String? { passwords[serialNumber] }
     func passwordRefused(serialNumber: String) { refused.append(serialNumber) }
-    func demoConnection() async -> (any RouterConnection)? { demo }
+    func demo() async -> (profile: RouterProfile, connection: any RouterConnection)? {
+        demoRouter.map { (AppModel.demoProfile(), $0) }
+    }
 
     func updateSnapshot(of serialNumber: String?, _ update: (inout Snapshot) -> Void) {
         guard let serialNumber else {
