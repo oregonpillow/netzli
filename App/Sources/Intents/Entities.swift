@@ -49,6 +49,8 @@ struct DeviceEntity: SnapshotEntity {
     @Property(title: "Network") var network: String
     /// Its schedule blocks it now.
     @Property(title: "Blocked") var isBlocked: Bool
+    /// Whether the cache lists it: one that isn't may be gone, which an action checks (06 › Entities).
+    let isListed: Bool
     private let symbol: String
     private let subtitle: String
 
@@ -56,6 +58,7 @@ struct DeviceEntity: SnapshotEntity {
     init(_ device: DeviceSummary, mac: String, on router: RouterProfile, schedules: [Schedule], namingRouter: Bool) {
         id = EntityID(serialNumber: router.serialNumber, key: mac).description
         serialNumber = router.serialNumber
+        isListed = true
         symbol = DeviceIcons.symbol(for: device.type)
         let network =
             device.isConnected ? Words.link(of: device) ?? String(localized: "Connected") : String(localized: "Offline")
@@ -72,6 +75,7 @@ struct DeviceEntity: SnapshotEntity {
     init(gone id: EntityID) {
         self.id = id.description
         serialNumber = id.serialNumber
+        isListed = false
         symbol = DeviceIcons.generic.symbol
         subtitle = String(localized: "The router doesn't list it any more.")
         name = id.key

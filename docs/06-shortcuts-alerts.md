@@ -29,12 +29,13 @@ Everything is in the app target; there's no extension (02 › *Repository layout
 ```text
 App/Sources/
 ├── RouterAccess/   # short jobs outside the screens: actions and background refresh
-├── Intents/        # from P6: the actions (App Intents) and their entities
+├── Intents/        # from P6: the actions (App Intents), their entities, and what they do (Actions.swift)
 └── Alerts/         # from P7: background refresh and notifications
 ```
 
 - **Actions run in the app.** When one runs while the app isn't open, e.g. from an automation, the Action button or a shortcut on the Home Screen, iOS starts the app in the background to run it, without showing it. Only *Open device* opens the app.
 - **Actions don't use the screens' stores.** They go through `RouterAccess` and `InternetBoxKit` only, so they behave the same whether the app is open or not.
+- **The intents only pass their parameters on.** What an action does and says is in `Actions`, which tests run without Shortcuts (*Testing*); `ActionHost` is what it needs from the app besides `RouterAccessHost`: how this iPhone is connected to the router, for the warning (*Asking first*), and what the app found the router can do.
 
 ### RouterAccess
 
@@ -48,9 +49,10 @@ struct RouterAccess {
     func run<T: Sendable>(
         on serialNumber: String? = nil,            // nil: the active router, or else any saved one that answers
         within limit: Duration = .seconds(20),     // finding the router and the job together
-        _ job: @escaping @Sendable (InternetBox) async throws -> T,
+        _ job: @escaping @Sendable (InternetBox, RouterProfile) async throws -> T,  // also (InternetBox) alone
         cache: ((T, inout Snapshot) -> Void)? = nil
     ) async throws -> T
+    func router(_ serialNumber: String? = nil) async throws -> RouterProfile  // found, without logging in
 }
 ```
 
@@ -96,8 +98,8 @@ Actions say the same things as the app, in the words of 01 › *Connection state
 - **Suggested first**: connected devices, by name; then offline devices with a schedule; then the others, the most recently seen first. The active router's first; with more than one router, the subtitle names the router: "Wi-Fi 5 GHz · Home".
 - A device chosen in a shortcut is stored by its ID, so renaming it doesn't break the shortcut. One the router no longer lists, e.g. a forgotten device, keeps its ID, named by its MAC address, with "The router doesn't list it any more.": the action says what's wrong (*Errors*), not Shortcuts.
 - **One router is the usual case.** Actions that aren't about a device have an optional *Router* parameter. Left empty, `RouterAccess` picks the router.
-- **Results** that have several values are entities too, so Shortcuts can use each value: `InternetStatus` (working, connection type, public IPv4 address, download and upload now in Mbit/s, router uptime). It comes with *Check internet* (P6.3).
-- **Choices** are `AppEnum`s: `GuestDuration` (*1 hour*, *4 hours*, *1 day*, *Until I turn it off*: 1, 4, 24 and 0 hours), `RouterLight` (*Status light*, *Wi-Fi light*, *Both*), `DeviceFilter` (*All*, *Wi-Fi*, *Wired*, *Guest*), `ScheduleChoice` (*Follow the schedule*, *Allow until the schedule next blocks*, *Block until the schedule next allows*: 01 › *Devices*).
+- **Results** that have several values are entities too (`TransientAppEntity`), so Shortcuts can use each value: `InternetStatus` (working, connection type, public IPv4 address, download and upload now in Mbit/s, router uptime) and `GuestWiFiStatus` (on, name, when it turns off, the devices on it).
+- **Choices** are `AppEnum`s: `GuestDuration` (*for 1 hour*, *for 4 hours*, *for 1 day*, *until I turn it off*: 1, 4, 24 and 0 hours, worded to read in the sentence), `RouterLight` (*Status light*, *Wi-Fi light*, *Both lights*), `DeviceFilter` (*All*, *Wi-Fi*, *Wired*, *Guest*), `ScheduleChoice` (*Follow the schedule*, *Allow until the schedule next blocks*, *Block until the schedule next allows*: 01 › *Devices*), `WiFiNetworkChoice` (*Home network*, *Guest network*).
 
 ## Actions
 
@@ -107,22 +109,26 @@ Phase P6. Each action has a `parameterSummary` that reads as a sentence in Short
 
 | Action | Parameters | Result, and the sentence shown | Router functions (05) |
 | --- | --- | --- | --- |
-| **Check internet** | router | `InternetStatus`. "Your internet is working. Right now it's using 85 Mbit/s down and 12 up." | `nmc.wan_status(details: true)`; `devices.network_xt`, whose last two samples give the speed now |
-| **Get devices** | which (`DeviceFilter`), connected only (on) | the devices. "13 devices are connected: 4 on Wi-Fi and 9 wired." | `devices.summary` |
-| **Is device connected** | device | true or false. "Anna's iPad is connected, on Wi-Fi." | `devices.summary` |
+| **Check internet** | router | `InternetStatus`. "Your internet is working. Right now it's using 85 Mbit/s down and 12 Mbit/s up.", or "Your internet isn't working." The speed now is Home's: the router's history, averaged the same way (04 › *The figure shown*), on the internet interface the app found | `nmc.wan_status(details: true)`, `devices.info` (uptime), `devices.network_xt` |
+| **Get devices** | which (`DeviceFilter`), connected only (on), router | the devices. "13 devices are connected: 4 on Wi-Fi and 9 wired." for all the connected ones, otherwise "4 devices" | `devices.summary`, `scheduler.complete_schedules` (blocked) |
+| **Is device connected** | device | true or false. "Anna's iPad is connected, on Wi-Fi 5 GHz.", or "Anna's iPad isn't connected." | `devices.summary` |
 | **Block internet** | device | — Like the switch on the device's screen (01 › *Devices*): a device without a schedule is blocked until *Allow internet*; one with a schedule follows it again. The sentence says which: "Anna's iPad can't use the internet now." or "Anna's iPad follows its schedule again. It's allowed now." | `devices.block` |
-| **Allow internet** | device | — Turns the schedule and the time limit off, and keeps them. | `devices.unblock` |
-| **Change schedule for now** | device, choice (`ScheduleChoice`) | — Fails with "\<name\> has no schedule." when it has none, and, for *Allow* and *Block*, "\<name\>'s schedule is off." when it's off. | `scheduler.override_device_schedule` |
-| **Turn guest Wi-Fi on or off** | on, for how long (`GuestDuration`, 4 hours by default), ask first | — "The guest Wi-Fi is on. It turns off at 22:15." Turning it on fails while Wi-Fi is off: "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first." (03 › *Quirks to keep*) | `wifi.set_guest_enabled` |
-| **Get guest Wi-Fi** | router | on, how long it stays on, name, devices on it | `wifi.guest`, `wifi.activation_timer`, `devices.summary` |
-| **Share Wi-Fi** | network: *Home* or *Guest*; by default the guest network when it's on, otherwise home | shows the QR code, the name and the password; returns the QR code as an image | `wifi.summary` |
-| **Get Wi-Fi password** | network | the password, as text | `wifi.summary` |
-| **Wake device** | device | — | `devices.wake_on_lan` |
-| **Set router lights** | light (`RouterLight`), brightness in % | — Below 30 %, the lights are off (08 › H24). | `led.set` |
-| **Turn Wi-Fi on or off** | on, ask first | — | `wifi.set_enabled` |
+| **Allow internet** | device | — Turns the schedule and the time limit off, and keeps them. "Anna's iPad can use the internet again." | `devices.unblock` |
+| **Change schedule for now** | device, choice (`ScheduleChoice`) | — "Anna's iPad is allowed until its schedule next blocks.", or "…is blocked until its schedule next allows."; *Follow the schedule* says what *Block internet* says. Fails with "\<name\> has no schedule." when it has none, or for *Allow* and *Block* when its schedule never changes (*Block internet*'s, all week), and with "\<name\>'s schedule is off." when it's off | `scheduler.device_schedule`, then `scheduler.override_device_schedule` |
+| **Turn guest Wi-Fi on or off** | on, for how long (`GuestDuration`, 4 hours by default), ask first (when off), router | — "The guest Wi-Fi is on. It turns off at 22:15.", "…tomorrow at 09:00." or, later, "…on \<the day and time\>."; "The guest Wi-Fi is on." until it's turned off; "The guest Wi-Fi is off." Turning it on fails while Wi-Fi is off: "Wi-Fi is off, and the guest Wi-Fi can only be on with it. Turn on Wi-Fi first." (03 › *Quirks to keep*) | `wifi.set_guest_enabled` |
+| **Get guest Wi-Fi** | router | `GuestWiFiStatus`, and the same sentence | `wifi.guest`, `wifi.activation_timer`, `wifi.summary` (name), `devices.summary`, `scheduler.complete_schedules` |
+| **Share Wi-Fi** | network: *Home* or *Guest*; by default the guest network when it's on, otherwise home; router | shows the Wi-Fi tab's card: the QR code, the name and the password; returns the card as a PNG image | `wifi.summary`, `wifi.guest` |
+| **Get Wi-Fi password** | network (*Home* by default), router | the password, as text | `wifi.summary`, `wifi.guest` |
+| **Wake device** | device | — "Sent. The device shows as connected once it's awake." | `devices.wake_on_lan` |
+| **Set router lights** | light (`RouterLight`, both by default), brightness in % (100 by default), router | — Below 30 %, the lights are off (08 › H24): it's sent as 0, as the app's sliders do. | `led.set` |
+| **Turn Wi-Fi on or off** | on, ask first (when off), router | — | `wifi.set_enabled` |
 | **Turn VPN device on or off** | VPN client (`VPNClientEntity`), on | — | `wireguard.set_client` |
-| **Restart router** | router, ask first | — "Your router is restarting. Internet and Wi-Fi are back in about 3 minutes." | `nmc.reboot` |
-| **Open device** | device | opens its screen in the app (`OpenIntent`) | — |
+| **Restart router** | ask first, router | — "Your router is restarting. Internet and Wi-Fi are back in about 3 minutes." | `nmc.reboot` |
+| **Open device** | device | opens its screen in the app (`OpenIntent`), on its router, which the app shows if it doesn't already | — |
+
+- **A device the cache doesn't list** (*Entities*) may still be on the router's list: an action for it reads `devices.summary` first, and fails with "\<name\> isn't on your router's list any more." if it isn't there.
+- **What an action changed goes into the cache** (*RouterAccess*), e.g. a device's schedule as `devices.block` answers it, or the guest Wi-Fi on, so the app and the pickers show it.
+- **The passwords aren't cached**: *Share Wi-Fi* and *Get Wi-Fi password* read them from the router each time, so they work only at home or on the VPN.
 
 ### Advanced
 
@@ -137,7 +143,8 @@ Advanced mode can't hide actions from Shortcuts, which reads its list when the a
 
 ### Asking first, and Face ID
 
-- **Ask first.** Actions whose router function has a question (05 › *Questions to ask first*) have an *Ask first* parameter, on by default. When it's on and the question's condition applies, the action asks with `requestConfirmation`, using the same question as the app, plus "This iPhone will lose its connection to the router." when that applies (01 › *Safety*). An automation that must run unattended, e.g. a restart at night, can turn *Ask first* off; that's the user's own choice.
+- **Ask first.** Actions whose router function has a question (05 › *Questions to ask first*) have an *Ask first* parameter, on by default. When it's on and the question's condition applies, the action asks with `requestConfirmation`, using the same question and button as the app, plus "This iPhone will lose its connection to the router too." when that applies (01 › *Safety*): from how the app last saw this iPhone connected to that router, and never on mobile data. It asks only once the router answers who it is, so it doesn't ask, and then fail. An automation that must run unattended, e.g. a restart at night, can turn *Ask first* off; that's the user's own choice.
+- **Cut off by its own change.** Wi-Fi off from this iPhone on Wi-Fi, the guest Wi-Fi off from the guest Wi-Fi, and a restart can cut the action's connection before the router answers. For those, a connection lost during the change means the router is making it: the action says it's done.
 - **Authentication** (`authenticationPolicy`):
     - Face ID or the passcode every time (`.requiresLocalDeviceAuthentication`): *Share Wi-Fi*, *Get Wi-Fi password*.
     - Allowed while locked (`.alwaysAllowed`): *Check internet*, *Get guest Wi-Fi*.
@@ -201,7 +208,7 @@ No Live Activity: it would need a widget extension.
 
 ## Testing
 
-- **Actions**: `perform()` of each action against a `DemoRouter` and a `ScriptedConnection`, including the errors of *Errors*: unreachable, wrong password, a blocked login, not available, a device that's gone.
+- **Actions**: what each one does, says and asks (`Actions`, `ActionTests`), against the demo's household, in demo mode and as a saved router with its cache; including the errors of *Errors* (`RouterAccessTests`: unreachable, wrong password, a blocked login, not available; a device that's gone) and a change that cuts its own connection.
 - **Entity queries**: from a cache fixture, with renamed and forgotten devices, and two routers.
 - **Background refresh**: the comparison (new devices, a new boot counter with each cause, a new firmware version, a new public IPv4 address, and none while the line is down) from cache fixtures. On a device, start the task from the debugger with `BGTaskScheduler`'s `_simulateLaunchForTaskWithIdentifier:`.
 - **On a device**, before each release with P6 or P7 work (07): an automation at home and one away from home; a shortcut on the Action button; the actions in Shortcuts from a TestFlight build; the alerts after a day of normal use.

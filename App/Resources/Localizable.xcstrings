@@ -95,6 +95,50 @@
         }
       }
     },
+    "%@ can use the internet again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann wieder ins Internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ peut de nouveau accéder à Internet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ può di nuovo usare internet."
+          }
+        }
+      }
+    },
+    "%@ can't use the internet now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann jetzt nicht mehr ins Internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne peut plus accéder à Internet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ora non può usare internet."
+          }
+        }
+      }
+    },
     "%@ dBm" : {
       "localizations" : {
         "de" : {
@@ -139,6 +183,50 @@
         }
       }
     },
+    "%@ follows its schedule again. It's allowed now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ folgt wieder dem Zeitplan. Das Internet ist jetzt erlaubt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ suit de nouveau sa programmation. L’accès est autorisé en ce moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ segue di nuovo la sua programmazione. Ora l’accesso è consentito."
+          }
+        }
+      }
+    },
+    "%@ follows its schedule again. It's blocked now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ folgt wieder dem Zeitplan. Das Internet ist jetzt gesperrt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ suit de nouveau sa programmation. L’accès est bloqué en ce moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ segue di nuovo la sua programmazione. Ora l’accesso è bloccato."
+          }
+        }
+      }
+    },
     "%@ found at %@" : {
       "localizations" : {
         "de" : {
@@ -167,6 +255,28 @@
         }
       }
     },
+    "%@ has no schedule." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keinen Zeitplan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de programmation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha una programmazione."
+          }
+        }
+      }
+    },
     "%@ interference" : {
       "localizations" : {
         "de" : {
@@ -185,6 +295,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ di interferenze"
+          }
+        }
+      }
+    },
+    "%@ is allowed until its schedule next blocks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist erlaubt, bis der Zeitplan wieder sperrt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est autorisé jusqu’au prochain blocage programmé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è consentito fino al prossimo blocco programmato."
+          }
+        }
+      }
+    },
+    "%@ is blocked until its schedule next allows." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist gesperrt, bis der Zeitplan wieder erlaubt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est bloqué jusqu’au prochain déblocage programmé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è bloccato fino al prossimo sblocco programmato."
+          }
+        }
+      }
+    },
+    "%@ is connected, on %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist über %2$@ verbunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is connected, on %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est connecté via %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ è connesso tramite %2$@."
+          }
+        }
+      }
+    },
+    "%@ is connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist verbunden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est connecté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è connesso."
+          }
+        }
+      }
+    },
+    "%@ isn't connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht verbunden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas connecté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è connesso."
           }
         }
       }
@@ -561,6 +787,28 @@
         }
       }
     },
+    "%@'s schedule is off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zeitplan von %@ ist ausgeschaltet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmation de %@ est désactivée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La programmazione di %@ è disattivata."
+          }
+        }
+      }
+    },
     "%@, %@ to %@" : {
       "localizations" : {
         "de" : {
@@ -869,6 +1117,122 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld dispositivi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld devices are connected: %lld on Wi-Fi and %lld wired." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@devices@: %2$lld im WLAN und %3$lld per Kabel."
+          },
+          "substitutions" : {
+            "devices" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Gerät ist verbunden"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Geräte sind verbunden"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%#@devices@: %2$lld on Wi-Fi and %3$lld wired."
+          },
+          "substitutions" : {
+            "devices" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "new",
+                      "value" : "%arg device is connected"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "new",
+                      "value" : "%arg devices are connected"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@devices@: %2$lld en Wi-Fi et %3$lld par câble."
+          },
+          "substitutions" : {
+            "devices" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg appareil est connecté"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg appareils sont connectés"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@devices@: %2$lld su Wi-Fi e %3$lld via cavo."
+          },
+          "substitutions" : {
+            "devices" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg dispositivo è connesso"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg dispositivi sono connessi"
+                    }
+                  }
                 }
               }
             }
@@ -2646,6 +3010,50 @@
         }
       }
     },
+    "Allow internet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet erlauben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser Internet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti internet"
+          }
+        }
+      }
+    },
+    "Allow internet for ${device}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet für ${device} erlauben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser Internet pour ${device}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti internet per ${device}"
+          }
+        }
+      }
+    },
     "Allow until the schedule next blocks" : {
       "localizations" : {
         "de" : {
@@ -2774,6 +3182,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Consentito finché non scegli «Segui la programmazione»"
+          }
+        }
+      }
+    },
+    "Allows or blocks a device with a schedule until the schedule next changes, or follows the schedule again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubt oder sperrt ein Gerät mit Zeitplan, bis der Zeitplan wieder wechselt, oder lässt es wieder dem Zeitplan folgen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorise ou bloque un appareil doté d’une programmation jusqu’au prochain changement programmé, ou lui fait suivre de nouveau sa programmation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente o blocca un dispositivo con una programmazione fino al prossimo cambio programmato, oppure gli fa seguire di nuovo la programmazione."
           }
         }
       }
@@ -2998,6 +3428,28 @@
         }
       }
     },
+    "Ask first" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuerst fragen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander d’abord"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi prima"
+          }
+        }
+      }
+    },
     "Asking your router… %lld of %lld" : {
       "localizations" : {
         "de" : {
@@ -3016,6 +3468,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interrogo il router… %lld di %lld"
+          }
+        }
+      }
+    },
+    "Asks first, as the app does, when this cuts devices off. Turn it off for an automation that runs on its own." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt zuerst, wie die App, wenn dabei Geräte die Verbindung verlieren. Schalte es für eine Automation aus, die von selbst läuft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande d’abord, comme l’app, si des appareils perdent ainsi leur connexion. Désactivez cette option pour une automatisation qui s’exécute toute seule."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiede prima, come l’app, se così alcuni dispositivi perdono la connessione. Disattivalo per un’automazione che si avvia da sola."
           }
         }
       }
@@ -3287,6 +3761,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blocca internet"
+          }
+        }
+      }
+    },
+    "Block internet for ${device}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet für ${device} sperren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloquer Internet pour ${device}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocca internet per ${device}"
           }
         }
       }
@@ -3599,6 +4095,28 @@
         }
       }
     },
+    "Both lights" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beide Leuchten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les deux voyants"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrambe le spie"
+          }
+        }
+      }
+    },
     "Breakdown" : {
       "localizations" : {
         "de" : {
@@ -3617,6 +4135,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ripartizione"
+          }
+        }
+      }
+    },
+    "Brightness" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helligkeit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luminosité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luminosità"
           }
         }
       }
@@ -3951,6 +4491,28 @@
         }
       }
     },
+    "Change schedule for now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitplan für jetzt ändern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la programmation pour maintenant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia la programmazione per adesso"
+          }
+        }
+      }
+    },
     "Change the Wi-Fi channel? Devices on this band lose their connection for a moment, and for about a minute on 5 GHz channels 52 to 112, where the router first listens for radar." : {
       "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
       "extractionState" : "manual",
@@ -4129,6 +4691,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Larghezza canale"
+          }
+        }
+      }
+    },
+    "Check internet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet prüfen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier Internet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla internet"
           }
         }
       }
@@ -4397,6 +4981,28 @@
         }
       }
     },
+    "Connected only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur verbundene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectés seulement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo connessi"
+          }
+        }
+      }
+    },
     "Connected via %@" : {
       "localizations" : {
         "de" : {
@@ -4487,6 +5093,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connessione"
+          }
+        }
+      }
+    },
+    "Connection type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anschlussart"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type de connexion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo di connessione"
           }
         }
       }
@@ -5868,6 +6496,28 @@
         }
       }
     },
+    "Dims the router's lights, or turns them off: below 30 percent, they're off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmt die Leuchten des Routers oder schaltet sie aus: Unter 30 Prozent sind sie aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atténue les voyants du routeur ou les éteint: en dessous de 30 pour cent, ils sont éteints."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbassa le spie del router o le spegne: sotto il 30 percento sono spente."
+          }
+        }
+      }
+    },
     "Direction" : {
       "localizations" : {
         "de" : {
@@ -6002,6 +6652,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download %1$@, upload %2$@"
+          }
+        }
+      }
+    },
+    "Download now (Mbit/s)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download aktuell (Mbit/s)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download actuel (Mbit/s)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download attuale (Mbit/s)"
           }
         }
       }
@@ -7002,6 +7674,28 @@
         }
       }
     },
+    "For ${device}: ${choice}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für ${device}: ${choice}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ${device}: ${choice}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ${device}: ${choice}"
+          }
+        }
+      }
+    },
     "For a screen that shows something wrong, or a router Netzli doesn't know yet. Netzli asks your router again for everything it can show, and saves the answers in a file for you to add to the issue. Names, addresses and keys in it are replaced, and the settings you made, such as port forwarding, are left out." : {
       "localizations" : {
         "de" : {
@@ -7042,6 +7736,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ad esempio un Pi-hole a casa o un servizio DNS pubblico. Se questi server non rispondono, i dispositivi non possono aprire i siti web. I dispositivi usano i nuovi server alla prossima connessione."
+          }
+        }
+      }
+    },
+    "For how long" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie lange"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant combien de temps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per quanto tempo"
           }
         }
       }
@@ -7288,6 +8004,94 @@
         }
       }
     },
+    "Get Wi-Fi password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN-Passwort abrufen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir le mot de passe Wi-Fi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni la password Wi-Fi"
+          }
+        }
+      }
+    },
+    "Get devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte abrufen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir les appareils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni i dispositivi"
+          }
+        }
+      }
+    },
+    "Get devices: ${filter}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte abrufen: ${filter}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir les appareils: ${filter}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni i dispositivi: ${filter}"
+          }
+        }
+      }
+    },
+    "Get guest Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gast-WLAN abrufen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir le Wi-Fi invité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni il Wi-Fi ospiti"
+          }
+        }
+      }
+    },
     "Get started" : {
       "localizations" : {
         "de" : {
@@ -7306,6 +8110,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inizia"
+          }
+        }
+      }
+    },
+    "Get the password of ${network}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort von ${network} abrufen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir le mot de passe de ${network}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni la password di ${network}"
           }
         }
       }
@@ -8256,6 +9082,28 @@
         }
       }
     },
+    "Internet status" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internetstatus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "État d’Internet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stato di internet"
+          }
+        }
+      }
+    },
     "Internet-Box" : {
       "localizations" : {
         "de" : {
@@ -8274,6 +9122,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Internet-Box"
+          }
+        }
+      }
+    },
+    "Is ${device} connected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist ${device} verbunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${device} est-il connecté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${device} è connesso"
+          }
+        }
+      }
+    },
+    "Is device connected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist das Gerät verbunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’appareil est-il connecté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il dispositivo è connesso"
           }
         }
       }
@@ -9006,6 +9898,28 @@
         }
       }
     },
+    "Light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leuchte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voyant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spia"
+          }
+        }
+      }
+    },
     "Light bulb" : {
       "localizations" : {
         "de" : {
@@ -9046,6 +9960,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spie"
+          }
+        }
+      }
+    },
+    "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while this iPhone is away." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie der Schalter auf der Seite des Geräts: Ein Gerät ohne Zeitplan kann nicht ins Internet, bis du es wieder erlaubst; eines mit Zeitplan folgt ihm wieder. Für jede Nacht ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comme l’interrupteur sur la page de l’appareil: un appareil sans programmation ne peut plus accéder à Internet jusqu’à ce que vous l’autorisiez de nouveau; un appareil avec une programmation la suit de nouveau. Pour chaque nuit, une programmation dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come l’interruttore nella schermata del dispositivo: un dispositivo senza programmazione non può usare internet finché non lo consenti di nuovo; uno con una programmazione la segue di nuovo. Per ogni notte è meglio una programmazione nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
           }
         }
       }
@@ -11574,6 +12510,28 @@
         }
       }
     },
+    "Open ${target}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${target} öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir ${target}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri ${target}"
+          }
+        }
+      }
+    },
     "Open Settings" : {
       "localizations" : {
         "de" : {
@@ -11592,6 +12550,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri Impostazioni"
+          }
+        }
+      }
+    },
+    "Open device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l’appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il dispositivo"
           }
         }
       }
@@ -11636,6 +12616,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperta dal dispositivo stesso (UPnP)"
+          }
+        }
+      }
+    },
+    "Opens the device's screen in the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Seite des Geräts in der App."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la page de l’appareil dans l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la schermata del dispositivo nell’app."
           }
         }
       }
@@ -13054,6 +14056,28 @@
         }
       }
     },
+    "Restarts your router. Internet and Wi-Fi are down for a few minutes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet deinen Router neu. Internet und WLAN sind für einige Minuten unterbrochen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarre votre routeur. Internet et le Wi-Fi sont coupés pendant quelques minutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia il router. Internet e Wi-Fi non funzionano per qualche minuto."
+          }
+        }
+      }
+    },
     "Restore" : {
       "localizations" : {
         "de" : {
@@ -13204,6 +14228,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spia del router"
+          }
+        }
+      }
+    },
+    "Router uptime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betriebszeit des Routers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps de fonctionnement du routeur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo di attività del router"
           }
         }
       }
@@ -13846,6 +14892,28 @@
         }
       }
     },
+    "Set ${light} to ${brightness} percent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${light} auf ${brightness} Prozent stellen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régler ${light} sur ${brightness} pour cent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta ${light} al ${brightness} percento"
+          }
+        }
+      }
+    },
     "Set a passcode for this iPhone first, in the Settings app under Face ID & Passcode." : {
       "localizations" : {
         "de" : {
@@ -13886,6 +14954,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imposta una programmazione"
+          }
+        }
+      }
+    },
+    "Set router lights" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leuchten des Routers einstellen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régler les voyants du routeur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta le spie del router"
           }
         }
       }
@@ -14332,6 +15422,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra impostazioni per utenti esperti, come l’inoltro porte, i server DNS e i backup."
+          }
+        }
+      }
+    },
+    "Shows the QR code that joins the Wi-Fi, with its name and password, and gives it as an image. By default the guest Wi-Fi while it's on, otherwise your home network." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt den QR-Code, der mit dem WLAN verbindet, mit Name und Passwort, und gibt ihn als Bild weiter. Standardmässig das Gast-WLAN, wenn es eingeschaltet ist, sonst dein Heimnetz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche le code QR qui permet de rejoindre le Wi-Fi, avec son nom et son mot de passe, et le fournit sous forme d’image. Par défaut le Wi-Fi invité s’il est activé, sinon votre réseau domestique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra il codice QR per collegarsi al Wi-Fi, con nome e password, e lo fornisce come immagine. Per impostazione predefinita il Wi-Fi ospiti se è attivo, altrimenti la rete domestica."
           }
         }
       }
@@ -15838,6 +16950,28 @@
         }
       }
     },
+    "The devices on your router's list now: all of them, or those on Wi-Fi, wired or on the guest Wi-Fi." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Geräte, die dein Router jetzt aufführt: alle, oder die im WLAN, per Kabel oder im Gast-WLAN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils que votre routeur affiche maintenant: tous, ou ceux en Wi-Fi, par câble ou sur le Wi-Fi invité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi elencati ora dal router: tutti, oppure quelli su Wi-Fi, via cavo o sul Wi-Fi ospiti."
+          }
+        }
+      }
+    },
     "The fibre signal is weak" : {
       "localizations" : {
         "de" : {
@@ -15900,6 +17034,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La prima misurazione può richiedere fino a 2 minuti."
+          }
+        }
+      }
+    },
+    "The guest Wi-Fi is off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN ist ausgeschaltet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi invité est désactivé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi ospiti è disattivato."
+          }
+        }
+      }
+    },
+    "The guest Wi-Fi is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN ist eingeschaltet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi invité est activé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi ospiti è attivo."
+          }
+        }
+      }
+    },
+    "The guest Wi-Fi is on. It turns off at %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN ist eingeschaltet. Es schaltet sich um %@ aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi invité est activé. Il se désactivera à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi ospiti è attivo. Si disattiverà alle %@."
+          }
+        }
+      }
+    },
+    "The guest Wi-Fi is on. It turns off on %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN ist eingeschaltet. Es schaltet sich am %@ aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi invité est activé. Il se désactivera le %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi ospiti è attivo. Si disattiverà il %@."
+          }
+        }
+      }
+    },
+    "The guest Wi-Fi is on. It turns off tomorrow at %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gast-WLAN ist eingeschaltet. Es schaltet sich morgen um %@ aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi invité est activé. Il se désactivera demain à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Wi-Fi ospiti è attivo. Si disattiverà domani alle %@."
           }
         }
       }
@@ -16098,6 +17342,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è stato possibile salvare la password su questo iPhone."
+          }
+        }
+      }
+    },
+    "The password of your home network or of the guest Wi-Fi." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort deines Heimnetzes oder des Gast-WLANs."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe de votre réseau domestique ou du Wi-Fi invité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password della rete domestica o del Wi-Fi ospiti."
           }
         }
       }
@@ -17838,6 +19104,116 @@
         }
       }
     },
+    "Turn ${on} VPN device ${client}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN-Gerät ${client} ${on}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} l’appareil VPN ${client}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} il dispositivo VPN ${client}"
+          }
+        }
+      }
+    },
+    "Turn ${on} Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN ${on}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} le Wi-Fi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} il Wi-Fi"
+          }
+        }
+      }
+    },
+    "Turn ${on} the guest Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gast-WLAN ${on}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} le Wi-Fi invité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} il Wi-Fi ospiti"
+          }
+        }
+      }
+    },
+    "Turn ${on} the guest Wi-Fi ${duration}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gast-WLAN ${duration} ${on}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} le Wi-Fi invité ${duration}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} il Wi-Fi ospiti ${duration}"
+          }
+        }
+      }
+    },
+    "Turn VPN device on or off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN-Gerät ein- oder ausschalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer ou désactiver un appareil VPN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva o disattiva un dispositivo VPN"
+          }
+        }
+      }
+    },
     "Turn Wi-Fi off on a schedule? During the off periods, every wireless device loses its connection." : {
       "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
       "extractionState" : "manual",
@@ -17862,6 +19238,28 @@
         }
       }
     },
+    "Turn Wi-Fi on or off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN ein- oder ausschalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer ou désactiver le Wi-Fi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva o disattiva il Wi-Fi"
+          }
+        }
+      }
+    },
     "Turn band steering on? The router then moves wireless devices between bands, and they lose their connection for a moment when it does." : {
       "comment" : "A question before a change (05, FunctionCatalog): the confirm button says what it does.",
       "extractionState" : "manual",
@@ -17882,6 +19280,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vuoi attivare il band steering? Il router sposterà i dispositivi Wi-Fi tra le bande. A ogni cambio di banda, i dispositivi interessati si disconnetteranno per un momento."
+          }
+        }
+      }
+    },
+    "Turn guest Wi-Fi on or off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gast-WLAN ein- oder ausschalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer ou désactiver le Wi-Fi invité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva o disattiva il Wi-Fi ospiti"
           }
         }
       }
@@ -18314,6 +19734,28 @@
         }
       }
     },
+    "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while this iPhone is away." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet alle WLAN-Netze ein oder aus, auch das Gast-WLAN. Für jede Nacht ist der WLAN-Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active ou désactive tous les réseaux Wi-Fi, y compris le Wi-Fi invité. Pour chaque nuit, la programmation du Wi-Fi dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva o disattiva tutte le reti Wi-Fi, anche il Wi-Fi ospiti. Per ogni notte è meglio la programmazione Wi-Fi nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
+          }
+        }
+      }
+    },
     "Turns off" : {
       "localizations" : {
         "de" : {
@@ -18332,6 +19774,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disattivazione"
+          }
+        }
+      }
+    },
+    "Turns the device's schedule and daily time limit off, and keeps them for when you block it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet den Zeitplan und das tägliche Zeitlimit des Geräts aus und behält sie für die nächste Sperre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactive la programmation et la limite de temps quotidienne de l’appareil, et les garde pour le prochain blocage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva la programmazione e il limite di tempo giornaliero del dispositivo e li conserva per il prossimo blocco."
+          }
+        }
+      }
+    },
+    "Turns the guest Wi-Fi on for a while, or off. It can only be on while Wi-Fi is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet das Gast-WLAN für eine Weile ein oder aus. Es kann nur eingeschaltet sein, solange das WLAN eingeschaltet ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active le Wi-Fi invité pour un moment, ou le désactive. Il ne peut être activé que si le Wi-Fi est activé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva il Wi-Fi ospiti per un po’, o lo disattiva. Può essere attivo solo quando il Wi-Fi è attivo."
           }
         }
       }
@@ -18574,6 +20060,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upload"
+          }
+        }
+      }
+    },
+    "Upload now (Mbit/s)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload aktuell (Mbit/s)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload actuel (Mbit/s)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload attuale (Mbit/s)"
           }
         }
       }
@@ -18974,6 +20482,50 @@
         }
       }
     },
+    "Wake ${device}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${device} aufwecken"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réveiller ${device}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riattiva ${device}"
+          }
+        }
+      }
+    },
+    "Wake device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät aufwecken"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réveiller un appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riattiva un dispositivo"
+          }
+        }
+      }
+    },
     "Wake up" : {
       "localizations" : {
         "de" : {
@@ -19234,6 +20786,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Che cos’è?"
+          }
+        }
+      }
+    },
+    "Whether a VPN device can connect to your router." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob sich ein VPN-Gerät mit deinem Router verbinden darf."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si un appareil VPN peut se connecter à votre routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se un dispositivo VPN può connettersi al router."
+          }
+        }
+      }
+    },
+    "Whether a device is connected to your router now, and how." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob ein Gerät jetzt mit deinem Router verbunden ist, und wie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si un appareil est connecté à votre routeur en ce moment, et comment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se un dispositivo è connesso al router in questo momento, e come."
+          }
+        }
+      }
+    },
+    "Whether the guest Wi-Fi is on, when it turns off, its name and the devices on it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob das Gast-WLAN eingeschaltet ist, wann es sich ausschaltet, sein Name und die Geräte darin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si le Wi-Fi invité est activé, quand il se désactive, son nom et les appareils qui y sont connectés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se il Wi-Fi ospiti è attivo, quando si disattiva, il suo nome e i dispositivi connessi."
+          }
+        }
+      }
+    },
+    "Whether your internet works, how your router is connected, and how much it's using now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob dein Internet funktioniert, wie dein Router angeschlossen ist und wie viel er gerade nutzt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si votre connexion Internet fonctionne, comment votre routeur est connecté et combien il utilise en ce moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se internet funziona, come è collegato il router e quanto sta usando in questo momento."
           }
         }
       }
@@ -19766,6 +21406,28 @@
         }
       }
     },
+    "Working" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonctionne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funziona"
+          }
+        }
+      }
+    },
     "Yes" : {
       "localizations" : {
         "de" : {
@@ -19878,6 +21540,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’iPhone ti chiede se Netzli può trovare dispositivi sulla rete locale. Scegli «Consenti»."
+          }
+        }
+      }
+    },
+    "Your internet is working." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Internet funktioniert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre connexion Internet fonctionne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet funziona."
+          }
+        }
+      }
+    },
+    "Your internet is working. Right now it's using %@ down and %@ up." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Internet funktioniert. Gerade nutzt es %1$@ im Download und %2$@ im Upload."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your internet is working. Right now it's using %1$@ down and %2$@ up."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre connexion Internet fonctionne. En ce moment, elle utilise %1$@ en download et %2$@ en upload."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet funziona. In questo momento usa %1$@ in download e %2$@ in upload."
+          }
+        }
+      }
+    },
+    "Your internet isn't working." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Internet funktioniert nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre connexion Internet ne fonctionne pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internet non funziona."
           }
         }
       }
@@ -20102,6 +21836,72 @@
         }
       }
     },
+    "for 1 day" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "für 1 Tag"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pendant 1 jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per 1 giorno"
+          }
+        }
+      }
+    },
+    "for 1 hour" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "für 1 Stunde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pendant 1 heure"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per 1 ora"
+          }
+        }
+      }
+    },
+    "for 4 hours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "für 4 Stunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pendant 4 heures"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per 4 ore"
+          }
+        }
+      }
+    },
     "iPad" : {
       "localizations" : {
         "de" : {
@@ -20164,6 +21964,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mai"
+          }
+        }
+      }
+    },
+    "off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ausschalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva"
+          }
+        }
+      }
+    },
+    "on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "einschalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva"
           }
         }
       }
@@ -20260,6 +22104,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Casa"
+          }
+        }
+      }
+    },
+    "until I turn it off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dauerhaft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jusqu’à ce que je le désactive"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finché non lo disattivo"
           }
         }
       }

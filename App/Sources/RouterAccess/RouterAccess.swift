@@ -13,8 +13,8 @@ protocol RouterAccessHost: AnyObject {
     /// The router refused the saved password: it isn't tried again until the user enters it in the app (06 ›
     /// RouterAccess).
     func passwordRefused(serialNumber: String)
-    /// The demo's router while the app is in demo mode, else nil.
-    func demoConnection() async -> (any RouterConnection)?
+    /// The demo's router and its profile while the app is in demo mode, else nil.
+    func demo() async -> (profile: RouterProfile, connection: any RouterConnection)?
     /// Keeps what a job read or changed in the router's snapshot cache, so the app and the pickers show it; nil is
     /// the demo's router, which has no cache.
     func updateSnapshot(of serialNumber: String?, _ update: (inout Snapshot) -> Void)
@@ -45,18 +45,19 @@ struct RouterAccess {
     /// - Parameters:
     ///   - serialNumber: the router to use. nil: the active one if it answers, or else any saved one that answers.
     ///   - limit: how long finding the router and the job may take together.
+    ///   - job: gets the router's profile too, e.g. for the IDs of the devices it lists.
     ///   - cache: puts what the job read or changed into the router's snapshot, after it worked, dated when it was
     ///     read: the screens keep a part that's newer than theirs (`Snapshot.keepingNewer(from:)`).
     func run<T: Sendable>(
         on serialNumber: String? = nil, within limit: Duration = defaultLimit,
-        _ job: @escaping @Sendable (InternetBox) async throws -> T,
+        _ job: @escaping @Sendable (InternetBox, RouterProfile) async throws -> T,
         cache: ((T, inout Snapshot) -> Void)? = nil
     ) async throws -> T {
-        if let demo = await host.demoConnection() {
-            let box = InternetBox(connection: demo)
+        if let demo = await host.demo() {
+            let box = InternetBox(connection: demo.connection)
             let value: T
             do {
-                value = try await Self.limited(limit) { try await job(box) }
+                value = try await Self.limited(limit) { try await job(box, demo.profile) }
             } catch {
                 throw Self.failure(error)
             }
@@ -65,13 +66,11 @@ struct RouterAccess {
         }
         let start = ContinuousClock.now
         let (profile, link) = try await find(serialNumber)
-        guard !profile.passwordNeeded, host.password(serialNumber: profile.serialNumber) != nil else {
-            throw RouterAccessError.wrongPassword
-        }
+        try checkPassword(of: profile)
         let box = InternetBox(connection: link.connection)
         let value: T
         do {
-            value = try await Self.limited(limit - (ContinuousClock.now - start)) { try await job(box) }
+            value = try await Self.limited(limit - (ContinuousClock.now - start)) { try await job(box, profile) }
         } catch {
             await Self.logout(link)
             if case .wrongPassword? = error as? RouterError {
@@ -83,6 +82,31 @@ struct RouterAccess {
         await Self.logout(link)
         if let cache { host.updateSnapshot(of: profile.serialNumber) { cache(value, &$0) } }
         return value
+    }
+
+    /// `run`, for a job that doesn't need the router's profile.
+    func run<T: Sendable>(
+        on serialNumber: String? = nil, within limit: Duration = defaultLimit,
+        _ job: @escaping @Sendable (InternetBox) async throws -> T,
+        cache: ((T, inout Snapshot) -> Void)? = nil
+    ) async throws -> T {
+        try await run(on: serialNumber, within: limit, { box, _ in try await job(box) }, cache: cache)
+    }
+
+    /// The router a job would run on, found as `run` finds it, without logging in: e.g. to ask first with the right
+    /// warning, and not when it can't be reached (06 › Asking first). In demo mode, the demo's.
+    func router(_ serialNumber: String? = nil) async throws -> RouterProfile {
+        if let demo = await host.demo() { return demo.profile }
+        let (profile, _) = try await find(serialNumber)
+        try checkPassword(of: profile)
+        return profile
+    }
+
+    /// A refused password isn't tried again until the user enters it in the app (06 › RouterAccess).
+    private func checkPassword(of profile: RouterProfile) throws {
+        guard !profile.passwordNeeded, host.password(serialNumber: profile.serialNumber) != nil else {
+            throw RouterAccessError.wrongPassword
+        }
     }
 
     // MARK: - Finding the router
