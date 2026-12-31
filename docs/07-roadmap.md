@@ -25,7 +25,7 @@ How to build the app, one phase at a time. **v1, the first App Store release, is
 | P4 · Advanced mode | The handful of Advanced features; every function 05 puts in the app | 01, 05 |
 | P5 · Release | Accessibility, polish, App Store: **v1.0** | 02 › *Release*, 08 |
 | P6 · Shortcuts | Actions and automations; no Siri | 06 |
-| P7 · Alerts | Background refresh; alerts for new devices, restarts and IP address conflicts | 06 |
+| P7 · Alerts | Background refresh; alerts for new devices, restarts, IP address conflicts and a new public IP address | 06 |
 | P8 · iPad and Mac | Sidebar layouts; a Mac app | below |
 | P9 · German, French, Italian | Translated app, actions and App Store page | 01 › *Accessibility and languages* |
 | P10 · Reports and contributions | *Report a problem* in the app; GitHub's forms and triage; help for contributors | 01 › *Reporting a problem*, 02 › *Problem reports*, *Issues and contributions* |
@@ -189,7 +189,7 @@ From a working app to the App Store.
 
 As in 06.
 
-- [ ] **P6.1** `RouterAccess` and the error messages (06 › *RouterAccess*, *Errors*).
+- [x] **P6.1** `RouterAccess` and the error messages (06 › *RouterAccess*, *Errors*). *2026-12-31: `App/Sources/RouterAccess/`, with `AppModel` as its host; nothing uses it yet, until P6.3's actions.*
 - [ ] **P6.2** The entities and their queries, and the `AppEnum`s (06 › *Entities*).
 - [ ] **P6.3** The Everyday actions, with *Ask first* and the authentication rules (06 › *Actions*).
 - [ ] **P6.4** The Advanced actions, which only run while Advanced mode is on (06 › *Advanced*).

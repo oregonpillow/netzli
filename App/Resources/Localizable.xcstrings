@@ -189,6 +189,28 @@
         }
       }
     },
+    "%@ isn't on your router's list any more." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht mehr in der Liste deines Routers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est plus dans la liste de votre routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è più nell’elenco del router."
+          }
+        }
+      }
+    },
     "%@ kbit/s" : {
       "localizations" : {
         "de" : {
@@ -13824,6 +13846,28 @@
         }
       }
     },
+    "Set up your router in the app first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte deinen Router zuerst in der App ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurez d’abord votre routeur dans l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura prima il router nell’app."
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "de" : {
@@ -16102,6 +16146,28 @@
         }
       }
     },
+    "The router didn't accept the password. Open the app to enter it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat das Passwort nicht akzeptiert. Öffne die App und gib es nochmals ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas accepté le mot de passe. Ouvrez l’app pour le saisir à nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha accettato la password. Apri l’app per inserirla di nuovo."
+          }
+        }
+      }
+    },
     "The router didn't accept this change." : {
       "localizations" : {
         "de" : {
@@ -16142,6 +16208,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il router non ha accettato questa password."
+          }
+        }
+      }
+    },
+    "The router didn't accept this: %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router hat das nicht akzeptiert: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur n’a pas accepté ceci: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha accettato questa richiesta: %@."
           }
         }
       }
@@ -16318,6 +16406,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il router non risponde da quando ha iniziato a riavviarsi."
+          }
+        }
+      }
+    },
+    "The router isn't answering. Try again in a moment." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Router antwortet nicht. Versuche es gleich nochmals."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le routeur ne répond pas. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non risponde. Riprova tra un momento."
           }
         }
       }
@@ -17132,6 +17242,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è possibile verificare il certificato di questo router."
+          }
+        }
+      }
+    },
+    "This router's certificate can't be checked. Open the app to see why." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Zertifikat dieses Routers lässt sich nicht prüfen. Öffne die App, um zu sehen, warum."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le certificat de ce routeur ne peut pas être vérifié. Ouvrez l’app pour savoir pourquoi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è possibile verificare il certificato di questo router. Apri l’app per scoprire perché."
           }
         }
       }
@@ -19658,6 +19790,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il tuo router non ha risposto. Riprova quando Netzli è connesso."
+          }
+        }
+      }
+    },
+    "Your router doesn't have this." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router hat diese Funktion nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur n’a pas cette fonction."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router non ha questa funzione."
           }
         }
       }

@@ -65,6 +65,8 @@ final class AppModel {
     @ObservationIgnored private var launchNavigation: LaunchOptions?
     @ObservationIgnored private var backgroundSince: Date?
     @ObservationIgnored private let monitor = NetworkMonitor()
+    /// The demo starting, which an action waits for when iOS starts the app for it (`demoConnection()`).
+    @ObservationIgnored private var demoStart: Task<Void, Never>?
 
     init(storage: Storage = Storage(), launch: LaunchOptions = LaunchOptions(arguments: [])) {
         if launch.reset { storage.reset() }
@@ -83,7 +85,7 @@ final class AppModel {
         profiles = file.profiles
         activeSerial = file.activeSerial
         if launch.isDemo || storage.demo {
-            Task { await startDemo() }
+            demoStart = Task { await startDemo() }
         } else if let profile = activeProfile {
             activate(profile)
             openLaunchNavigation()
@@ -216,7 +218,9 @@ final class AppModel {
     func enterDemo() async {
         storage.demo = true
         addingRouter = nil
-        await startDemo()
+        let start = Task { await startDemo() }
+        demoStart = start
+        await start.value
     }
 
     func leaveDemo() {
@@ -323,6 +327,47 @@ final class AppModel {
             await job()
             task.end()
         }
+    }
+}
+
+// MARK: - Router access
+
+/// For the actions in Shortcuts and background refresh (06 › RouterAccess).
+extension AppModel: RouterAccessHost {
+    func password(serialNumber: String) -> String? {
+        storage.password(serialNumber: serialNumber)
+    }
+
+    func passwordRefused(serialNumber: String) {
+        // The active router's store keeps a copy of the profile, which it saves.
+        if let router, !router.isDemo, router.profile.serialNumber == serialNumber {
+            router.connectionFailed(.wrongPassword)
+            return
+        }
+        guard let index = profiles.firstIndex(where: { $0.serialNumber == serialNumber }),
+            !profiles[index].passwordNeeded
+        else { return }
+        profiles[index].passwordNeeded = true
+        saveProfiles()
+    }
+
+    func demoConnection() async -> (any RouterConnection)? {
+        await demoStart?.value
+        guard isDemo, let router, router.isDemo else { return nil }
+        return router.link.connection
+    }
+
+    /// Also reads the router again when the app shows it, so the screens show what changed.
+    func updateSnapshot(of serialNumber: String?, _ update: (inout Snapshot) -> Void) {
+        if let router, scenePhase == .active,
+            serialNumber == nil ? router.isDemo : !router.isDemo && router.profile.serialNumber == serialNumber
+        {
+            Task { await router.refresh() }
+        }
+        guard let serialNumber, profiles.contains(where: { $0.serialNumber == serialNumber }) else { return }
+        var snapshot = storage.loadSnapshot(serialNumber: serialNumber) ?? Snapshot(serialNumber: serialNumber)
+        update(&snapshot)
+        storage.saveSnapshot(snapshot)
     }
 }
 
