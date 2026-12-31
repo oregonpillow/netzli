@@ -269,7 +269,7 @@ The probe reads about 15 things, at most 3 at a time. Other refusals leave that 
     - "password needed", set after a refused login (06 › *RouterAccess*);
     - this iPhone's MAC address on that router (*This iPhone*);
     - the MAC addresses already seen, each with when first seen, and when the device list was last shown: for the "New" badges, "2 new since you last looked", and the new-device alert (06);
-    - the boot counter last seen, for the restart alert (06).
+    - the boot counter last seen, for the restart alert, and the public IPv4 address last seen, for the public IP address alert (06). The firmware above tells the restart alert about an update.
 
     The password is in the Keychain, and so are the configurations of the VPN devices this iPhone added (*Security and privacy*).
 - **One `Storage` type** reads and writes all of the above, so if an extension is ever added, moving the data into an App Group is one change.

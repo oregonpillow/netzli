@@ -15,7 +15,7 @@ The owner answered Q1 to Q9 on 2026-11-23. To change one, change it here, with t
 | Q5 | **Wi-Fi signal words** | As proposed | "Excellent" from −55 dBm up, "Good" to −67, "Fair" to −75, "Weak" below −75 dBm. |
 | Q6 | **Price** | As proposed | Free, without in-app purchases, like pyinternetbox. |
 | Q7 | **Router health words** | As proposed | "Busy" when the CPU is above 80 % for a minute; "Hot" when thermal mitigation is on (`mitigation.status` is `Mitigation`, as the router's web page reads it; 2026-12-10) or a sensor is above 85 °C, otherwise "Normal". The tested box shows 37 to 59 °C at rest. The router sends its CPU every 126 s (H6), so "Busy" goes by the latest `cpu` event: above 80 % (2026-11-24). |
-| Q8 | **Minimum iOS** | **iOS 18** for now (D7) | Check again at the start of P6: iOS 27's `LongRunningIntent` would make the speed test action simpler (06 › *Speed test*). |
+| Q8 | **Minimum iOS** | **iOS 18** for now (D7) | Raise it only when a feature needs an API that iOS 18 doesn't have. |
 | Q9 | **Advanced actions in Shortcuts** | They **refuse to run while Advanced mode is off**, with "Turn on Advanced mode in the app to use this." And **no Siri**: Shortcuts and automations are a must, Siri isn't. | 06 › *Advanced*, *No Siri*; 00 › *Not goals*. |
 
 ## Checks on a router and an iPhone
@@ -118,8 +118,6 @@ Things nobody has measured yet. Most take a few minutes with `ibox-probe` (02 �
 - **H18 · Rotating private Wi-Fi addresses.** With the iPhone's private Wi-Fi address set to *Rotating*: does *This iPhone* still find itself (it matches by IP address, 02 › *This iPhone*)? How do such devices look in the device list over a few weeks?
     - *Answer (2026-11-24)*: not checked: the owner decided it isn't needed, as the router already has to deal with devices that change their MAC address. *This iPhone* matches by IP address, so a new MAC address doesn't change it.
     - *Seen on 2026-11-29*: an iPhone has a private address of its own on each network (iOS's default). The owner's has one on the main Wi-Fi and another on the guest Wi-Fi, so the router lists it as two devices, and named the second like the first with "-2" added. Each has its own screen: the one on the guest Wi-Fi without speeds (04 › *Guest Wi-Fi*).
-- **H19 · The speed test action** before iOS 27: does an action with `openAppWhenRun` return its result to Shortcuts after about a minute (06 › *Speed test*)?
-    - *Left for later (2026-12-04, P5.6)*: it's P6's (Shortcuts): 07 › P6 needs it answered, after Q8 is checked again.
 - **H20 · Background refresh in practice.** How often does iOS run the app's refresh in a normal week? Write it down, and tune the alerts' text (06 › *Alerts*).
     - *Left for later (2026-12-04, P5.6)*: it's P7's (Alerts): it needs the app's background refresh, which comes with P7, and a week on an iPhone (07 › P7).
 

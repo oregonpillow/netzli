@@ -179,7 +179,7 @@ From a working app to the App Store.
 - [x] **P5.3 Speed**: from a cold start to Home with cached data in under 1 second on a recent iPhone **[owner]**; memory stays flat with Live open for 30 minutes. *2026-12-04: done. On the owner's iPhone 14, `LaunchTests` measured 0.64 s to Home with the router saved, the average of 5 starts in a Debug build; on the simulator its figures are mostly the simulator's (08). Memory stays at 40 MB with Live open for 40 minutes in the demo (`tools/memory-soak.sh`). The owner skipped the same check with the router on an iPhone (08). Release builds didn't build, and CI builds them now.*
 - [x] **P5.4 Privacy** (02 › *Security and privacy*): the privacy manifest, the Info.plist texts, "Data Not Collected", a privacy policy page and a support link. *2026-12-04: done. The manifest was right: the Release build uses only `UserDefaults` of the APIs that need a reason. Info.plist has a text for Photos now, without which iOS 27 didn't offer *Save Image* for the Wi-Fi's QR code. The app talks only to the router. The privacy policy and support pages are in `site/`, linked in Settings › About, for GitHub Pages once the repository is public (02 › *Release*). Left: **[owner]** at P5.8, turn on GitHub Pages and run the *Pages* workflow; at P5.5, answer App Store Connect's privacy questions with "Data Not Collected".*
 - [x] **P5.5 App Store**: texts in English, screenshots made by a UI test in demo mode, App Review notes (02 › *Release*). **[owner]** The final icon (01 › *Look*), and the texts approved. *2026-11-29: the owner's icon is in the app (08, decided on 2026-11-29). 2026-12-04: the texts, App Store Connect's answers and the App Review notes are in [app-store.md](app-store.md); `tools/app-store-screenshots.sh` makes the screenshots, for the 6.9-inch iPhone and the iPhone Duo (08). The owner approved the texts. Left: **[owner]** at P5.8, enter them and the screenshots in App Store Connect, and try the app on the Duo simulator.*
-- [x] **P5.6 Router checks**: every check in 08 is answered, or explicitly left for later with a reason. *2026-12-04: done. The router still had firmware 15.21.36, and the E2E tests' reads found one new thing: once the guest Wi-Fi's timer has run out, the router refuses to read it, which the app now reads as no timer, as the web UI does (08 › H25). H12 to H15 need other routers, for P5.7's TestFlight households; H19 and H20 belong to P6 and P7; the open parts of H2, H9, H23, H24 and H27 aren't needed for 1.0, each with its reason in 08.*
+- [x] **P5.6 Router checks**: every check in 08 is answered, or explicitly left for later with a reason. *2026-12-04: done. The router still had firmware 15.21.36, and the E2E tests' reads found one new thing: once the guest Wi-Fi's timer has run out, the router refuses to read it, which the app now reads as no timer, as the web UI does (08 › H25). H12 to H15 need other routers, for P5.7's TestFlight households; H20 belongs to P7; the open parts of H2, H9, H23, H24 and H27 aren't needed for 1.0, each with its reason in 08.*
 - [x] **P5.7 TestFlight** **[owner]** with a few households, ideally including one with DSL (Internet Box 3 or 5) and one with WLAN-Boxes. The agent fixes what they find. *2026-12-04: ready. Version 1.0.0; `tools/testflight.sh` uploads a build of `main`, and TestFlight's texts and steps are in [app-store.md](app-store.md) › *TestFlight*.* *2026-12-30: no households (owner: "i've already tested it and if people report fixes then i'll just push an update"). Routers the owner doesn't have report through *Report a problem* and *Report how it goes* (P10), and H12 to H15 in 08 wait for those.*
 - [ ] **P5.8 Release 1.0** **[owner]**, after P9 and P10: 1.0 is in English, German, French and Italian (08, 2026-12-06), and has *Report a problem* (08, 2026-12-29).
 
@@ -187,15 +187,14 @@ From a working app to the App Store.
 
 ## P6 · Shortcuts
 
-As in 06. First, check the minimum iOS again (08 › Q8).
+As in 06.
 
 - [ ] **P6.1** `RouterAccess` and the error messages (06 › *RouterAccess*, *Errors*).
 - [ ] **P6.2** The entities and their queries, and the `AppEnum`s (06 › *Entities*).
 - [ ] **P6.3** The Everyday actions, with *Ask first* and the authentication rules (06 › *Actions*).
-- [ ] **P6.4** The speed test action (06 › *Speed test*).
-- [ ] **P6.5** The Advanced actions, which only run while Advanced mode is on (06 › *Advanced*).
-- [ ] **P6.6** More › Shortcuts: the automation ideas, the Action button and Control Center, and *Open Shortcuts* (06 › *More › Shortcuts*).
-- [ ] **P6.7** Tests (06 › *Testing*).
+- [ ] **P6.4** The Advanced actions, which only run while Advanced mode is on (06 › *Advanced*).
+- [ ] **P6.5** More › Shortcuts: the automation ideas, the Action button and Control Center, and *Open Shortcuts* (06 › *More › Shortcuts*).
+- [ ] **P6.6** Tests (06 › *Testing*).
 
 **Done when**
 
@@ -203,14 +202,13 @@ As in 06. First, check the minimum iOS again (08 › Q8).
 - An Advanced action, with Advanced mode off, fails with "Turn on Advanced mode in the app to use this."
 - **[owner]** The actions are in Shortcuts in a TestFlight build, and a shortcut made with them runs from the Action button.
 - **[owner]** An automation run away from home, without the VPN, fails with "Can't reach your router" within 5 seconds.
-- 08 › H19 is answered.
 
 ## P7 · Alerts
 
 As in 06 › *Alerts*. In the app; no extension.
 
 - [ ] **P7.1** Background refresh: the `BGAppRefreshTask`, its Info.plist entries, and the comparison with what's already known.
-- [ ] **P7.2** The alerts and Settings › Alerts, with the notification permission, and the *Block internet* and *Show* buttons.
+- [ ] **P7.2** The alerts (new device, router restarted, IP address conflict, public IP address changed) and Settings › Alerts, with the notification permission, and the *Block internet* and *Show* buttons.
 - [ ] **P7.3** Tests (06 › *Testing*).
 
 **Done when**

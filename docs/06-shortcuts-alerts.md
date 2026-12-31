@@ -6,9 +6,9 @@ There's no Siri, no widgets and no Control Center controls (00 › *Not goals*).
 
 ## What people get
 
-- Use the app's actions in Shortcuts and in automations: dim the router's lights at bedtime, run a speed test every week and keep the results in a note, turn on the guest Wi-Fi with an NFC tag by the door.
+- Use the app's actions in Shortcuts and in automations: dim the router's lights at bedtime, turn on the guest Wi-Fi with an NFC tag by the door.
 - Press the Action button to turn on the guest Wi-Fi, through a shortcut made with the app's actions.
-- Hear about new devices on the network, when iOS lets the app check.
+- Hear about new devices on the network, a restart of the router, an IP address conflict or a new public IP address, when iOS lets the app check.
 
 ## The limits, said plainly
 
@@ -16,7 +16,7 @@ They come from iOS and from the router. The app explains them where they matter.
 
 1. **Only at home or on the VPN.** Every action talks to the router directly (D4). An automation that runs while the iPhone is elsewhere, without the router's VPN on, fails with "Can't reach your router". It fails within a few seconds; it doesn't hang.
 2. **The router's own schedules are more reliable.** A device schedule or the Wi-Fi schedule runs on the router, whether this iPhone is at home, turned off or on holiday. An automation only runs when this iPhone runs it. So for "every night", recommend a schedule, and say so in the descriptions of the block and Wi-Fi actions.
-3. **30 seconds.** iOS gives an action about 30 seconds in the background. Everything fits, except the speed test, which takes about a minute (*Speed test* below).
+3. **30 seconds.** iOS gives an action about 30 seconds in the background. Each action is a few requests to the router, done within 20 seconds (*RouterAccess*).
 4. **Background checks are rare.** iOS decides when the app may check the router in the background: a few times a day at best, never on a schedule. So alerts can be hours old.
 5. **No secrets where others can see them.** Passwords never show on the Lock Screen or in notifications. Actions that reveal one need Face ID or the passcode.
 
@@ -33,7 +33,7 @@ App/Sources/
 └── Alerts/         # from P7: background refresh and notifications
 ```
 
-- **Actions run in the app.** When one runs while the app isn't open, e.g. from an automation, the Action button or a shortcut on the Home Screen, iOS starts the app in the background to run it, without showing it. Only *Open device*, and the speed test before iOS 27 (*Speed test*), open the app.
+- **Actions run in the app.** When one runs while the app isn't open, e.g. from an automation, the Action button or a shortcut on the Home Screen, iOS starts the app in the background to run it, without showing it. Only *Open device* opens the app.
 - **Actions don't use the screens' stores.** They go through `RouterAccess` and `InternetBoxKit` only, so they behave the same whether the app is open or not.
 
 ### RouterAccess
@@ -87,7 +87,7 @@ Actions say the same things as the app, in the words of 01 › *Connection state
 - **Pickers work away from home.** The cache holds every device the app has seen, without secrets. Searching by name works (`EntityStringQuery`). Suggested first: connected devices, then devices with a schedule or a time limit.
 - A device chosen in a shortcut is stored by its ID, so renaming it doesn't break the shortcut.
 - **One router is the usual case.** Actions that aren't about a device have an optional *Router* parameter. Left empty, `RouterAccess` picks the router.
-- **Results** that have several values are entities too, so Shortcuts can use each value: `InternetStatus` (working, connection type, public IPv4 address, download and upload now in Mbit/s, router uptime) and `SpeedTestResult` (date, ping in ms, download and upload in Mbit/s).
+- **Results** that have several values are entities too, so Shortcuts can use each value: `InternetStatus` (working, connection type, public IPv4 address, download and upload now in Mbit/s, router uptime).
 - **Choices** are `AppEnum`s: `GuestDuration` (*1 hour*, *4 hours*, *1 day*, *Until I turn it off*: 1, 4, 24 and 0 hours), `RouterLight` (*Status light*, *Wi-Fi light*, *Both*), `DeviceFilter` (*All*, *Wi-Fi*, *Wired*, *Guest*), `ScheduleChoice` (*Follow the schedule*, *Allow until the schedule next blocks*, *Block until the schedule next allows*: 01 › *Devices*).
 
 ## Actions
@@ -110,8 +110,6 @@ Phase P6. Each action has a `parameterSummary` that reads as a sentence in Short
 | **Get Wi-Fi password** | network | the password, as text | `wifi.summary` |
 | **Wake device** | device | — | `devices.wake_on_lan` |
 | **Set router lights** | light (`RouterLight`), brightness in % | — Below 30 %, the lights are off (08 › H24). | `led.set` |
-| **Run speed test** | router | `SpeedTestResult`. "Download 940 Mbit/s, upload 910, ping 3 ms." | `speedtest.start`, `speedtest.status` |
-| **Get last speed test** | router | `SpeedTestResult`, from the app's own list (no router needed) | — |
 | **Turn Wi-Fi on or off** | on, ask first | — | `wifi.set_enabled` |
 | **Turn VPN device on or off** | VPN client (`VPNClientEntity`), on | — | `wireguard.set_client` |
 | **Restart router** | router, ask first | — "Your router is restarting. Internet and Wi-Fi are back in about 3 minutes." | `nmc.reboot` |
@@ -133,16 +131,8 @@ Advanced mode can't hide actions from Shortcuts, which reads its list when the a
 - **Ask first.** Actions whose router function has a question (05 › *Questions to ask first*) have an *Ask first* parameter, on by default. When it's on and the question's condition applies, the action asks with `requestConfirmation`, using the same question as the app, plus "This iPhone will lose its connection to the router." when that applies (01 › *Safety*). An automation that must run unattended, e.g. a restart at night, can turn *Ask first* off; that's the user's own choice.
 - **Authentication** (`authenticationPolicy`):
     - Face ID or the passcode every time (`.requiresLocalDeviceAuthentication`): *Share Wi-Fi*, *Get Wi-Fi password*.
-    - Allowed while locked (`.alwaysAllowed`): *Check internet*, *Get guest Wi-Fi*, *Get last speed test*.
+    - Allowed while locked (`.alwaysAllowed`): *Check internet*, *Get guest Wi-Fi*.
     - An unlocked iPhone (`.requiresAuthentication`): every other action. So nobody can unblock a device or turn on the guest Wi-Fi from a locked iPhone, e.g. with the Action button.
-
-### Speed test
-
-The router's test takes about a minute and has to be followed every second (03, and `run_speed_test` in pyinternetbox's MCP server: start one, or follow one that's already running; keep each phase's result as it comes). That doesn't fit in 30 seconds:
-
-- **iOS 27 and later**: a `LongRunningIntent` runs the test in `performBackgroundTask`, and reports progress: ping, download, upload, a third each. iOS shows the progress as a Live Activity.
-- **Earlier iOS**: the action opens the app (`openAppWhenRun`), whose *Speed test* screen runs the test, and returns the result when it's done. Check that Shortcuts gets the result this way (08 › H19). If not: the action starts the test and says "The speed test is running. The result is in the app in about a minute." *Get last speed test* reads it afterwards.
-- Every result goes into the app's list of results (01 › *Speed test*), whatever started the test.
 
 ### No Siri
 
@@ -160,7 +150,6 @@ Ideas for More › Shortcuts and for the README. Each one is a Shortcuts persona
 | --- | --- | --- |
 | Guest Wi-Fi by the door | An NFC tag is held | *Turn guest Wi-Fi on* for 4 hours, then *Share Wi-Fi* |
 | A dark bedroom | 22:00, or the Sleep focus starts | *Set router lights* to 0 %; at 07:00, back to 100 % |
-| A speed log | Sundays at 20:00 | *Run speed test*, then add the result to a note or a spreadsheet |
 | Homework time | A button on the Home Screen | *Change schedule for now* › *Block until the schedule next allows* for the children's tablets (*Block internet* for a tablet without a schedule); a second button sets *Follow the schedule* again |
 | Wake the PC | The Action button | *Wake device* |
 | A restart at night | Every day at 04:00, *Ask first* off | *Restart router* |
@@ -183,26 +172,31 @@ More › Shortcuts explains this, with two ready examples: *Turn guest Wi-Fi on*
 Phase P7, in the app. Settings › **Alerts**, each one off until turned on. Turning the first one on asks for permission to send notifications.
 
 - **New device**: "New on Home: Galaxy-S24, on Wi-Fi 5 GHz." Buttons: *Block internet* (needs an unlocked iPhone; a new device has no schedule, so it's blocked until allowed again) and *Show*, which opens the device's screen through the app's navigation (02 › *The app*).
-- **Router restarted**: "Your router restarted at 03:12, after a power cut." From `nmc.reboot_info` and `nmc.reboot_history`.
+- **Router restarted**, with why, from `nmc.reboot_info` and `nmc.reboot_history` (`BootRecord.Cause`, as the Router screen words it):
+    - a firmware update: "Your router restarted at 03:12 for a firmware update, to 15.21.40." Swisscom installs updates by itself, usually at night, and an update always restarts the router: the start before has the `ShutdownReason` "Upgrade" (03 › *Quirks to keep*). The new version is `DeviceInfo:get`'s `SoftwareVersion`, which `RouterAccess` reads anyway to find the router; a version other than the profile's means an update too, should the history not say so;
+    - a power cut: "Your router restarted at 03:12, after a power cut.";
+    - the router itself: "Your router restarted itself at 03:12, after a problem.";
+    - a restart someone asked for, e.g. in the web interface: "Your router was restarted at 03:12." One from this iPhone isn't announced: the app sees the new boot counter itself when the router is back.
 - **IP address conflict**: from `nmc.ip_conflicts`.
+- **Public IP address changed**: "Your public IP address changed." While the router's VPN is on (`wireguard.server_status`, read only when the address changed), also "VPN devices set up with the old one can't connect until they get a new configuration. DynDNS avoids this.", as a VPN device without DynDNS finds the router by its public IPv4 address (01 › *Remote access*). From `nmc.wan_status(details: true)`. The IPv4 address only: a home's IPv6 prefix rarely changes, and devices change their own IPv6 addresses all the time on purpose. The address isn't in the notification, so it doesn't show on the Lock Screen: *Show* opens More › Internet, which has it. No address, e.g. while the line is down, isn't a change: it compares addresses it saw.
 
 How it works:
 
 - **Background refresh**: a `BGAppRefreshTask`, asked for whenever the app goes to the background, at the earliest 30 minutes later. iOS chooses when it actually runs. Info.plist: `UIBackgroundModes` with `fetch`, and the task's identifier in `BGTaskSchedulerPermittedIdentifiers`.
-- The task runs `RouterAccess` with a limit of 20 seconds: `devices.summary`, `nmc.reboot_info`, `nmc.ip_conflicts`. It compares them with what's known (the MAC addresses already seen on each router, and the boot counter, kept with the router's profile), sends notifications and updates the cache. When iOS says the time is up, it stops.
+- The task runs `RouterAccess` with a limit of 20 seconds: `devices.summary`, `nmc.reboot_info`, `nmc.ip_conflicts` and `nmc.wan_status(details: true)`, and `nmc.reboot_history` when the boot counter changed. It reads only what the alerts that are on need. It compares them with what's known (the MAC addresses already seen on each router, the boot counter, the firmware version and the public IPv4 address, kept with the router's profile), sends notifications and updates the cache. When iOS says the time is up, it stops.
 - The same comparison runs when the app opens. Home's "2 new since you last looked" uses it (01), and that part is in v1.
 - Under the switches: "Alerts come when iOS lets the app check, which can be hours later, and only while this iPhone is at home or on the VPN."
 - Phones with a rotating private Wi-Fi address look new whenever their address changes. The alert says "new device", which is what the router sees.
 
-No Live Activity of the app's own: it would need a widget extension. On iOS 27, the speed test action's progress shows as a Live Activity that iOS draws itself (*Speed test*).
+No Live Activity: it would need a widget extension.
 
 ## Testing
 
 - **Actions**: `perform()` of each action against a `DemoRouter` and a `ScriptedConnection`, including the errors of *Errors*: unreachable, wrong password, a blocked login, not available, a device that's gone.
 - **Entity queries**: from a cache fixture, with renamed and forgotten devices, and two routers.
-- **Background refresh**: the comparison (new devices, a new boot counter) from cache fixtures. On a device, start the task from the debugger with `BGTaskScheduler`'s `_simulateLaunchForTaskWithIdentifier:`.
+- **Background refresh**: the comparison (new devices, a new boot counter with each cause, a new firmware version, a new public IPv4 address, and none while the line is down) from cache fixtures. On a device, start the task from the debugger with `BGTaskScheduler`'s `_simulateLaunchForTaskWithIdentifier:`.
 - **On a device**, before each release with P6 or P7 work (07): an automation at home and one away from home; a shortcut on the Action button; the actions in Shortcuts from a TestFlight build; the alerts after a day of normal use.
 
 ## Later
 
-- **iPad and Mac** (P8): the same actions and alerts. On the Mac there's no 30-second limit, so the speed test can run in the background.
+- **iPad and Mac** (P8): the same actions and alerts.
