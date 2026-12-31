@@ -42,19 +42,24 @@ One entry point for code that isn't a screen of the app: actions and background 
 
 ```swift
 /// Connects to a saved router for one short job, then logs out. (06)
-public enum RouterAccess {
-    public static func run<T: Sendable>(
-        on router: RouterProfile.ID? = nil,        // nil: the active router, or else any saved one that answers
-        within limit: Duration = .seconds(20),
-        _ job: @Sendable (InternetBox) async throws -> T
+@MainActor
+struct RouterAccess {
+    init(host: any RouterAccessHost)              // the app's model (`AppModel`), or a test's
+    func run<T: Sendable>(
+        on serialNumber: String? = nil,            // nil: the active router, or else any saved one that answers
+        within limit: Duration = .seconds(20),     // finding the router and the job together
+        _ job: @escaping @Sendable (InternetBox) async throws -> T,
+        cache: ((T, inout Snapshot) -> Void)? = nil
     ) async throws -> T
 }
 ```
 
-1. **Find the router.** The one asked for; otherwise the active profile; otherwise every saved profile at once. A router answers when `DeviceInfo:get` (no password needed) returns within 3 seconds with the profile's serial number. If none does: `unreachable`.
+`RouterAccessHost` is what it needs from the app: the saved profiles and which is active, the passwords, the demo's router, and the snapshot cache.
+
+1. **Find the router.** The one asked for; otherwise every saved profile at once, and the active one wins when it answers, so an automation doesn't wait 3 seconds for it before asking the others. A router answers when `DeviceInfo:get` (no password needed) returns within 3 seconds with the profile's serial number, at its home address or its saved address; the home address wins, as on the screens (02 › *Discovery*). If none does: `unreachable`, or `certificate` when one answered with a certificate that fails the check.
 2. **Log in** with the password from the Keychain, **run the job**, and **log out**, also when the job fails (02 › *Session*). A job has its own session, separate from the one the app's screens use, even when the app is open; the Internet Box 4 allowed 50 sessions at once (08 › H1).
 3. **A refused password isn't tried again** in the background. After one refused login, the profile is marked "password needed", and only the app's password screen clears that, when the user enters the password. Retrying in a loop would block logins: 5 wrong passwords in a row block them for 15 s (08 › H2). A blocked login (`loginBlocked`: someone tried too many wrong passwords) isn't a wrong password: the job fails with the router's wait (*Errors*), and the profile isn't marked.
-4. **Update the snapshot cache** with what the job read or changed, e.g. the guest Wi-Fi is now on, so the app and the device pickers show it.
+4. **Update the snapshot cache** with what the job read or changed, e.g. the guest Wi-Fi is now on, so the app and the device pickers show it: the job's `cache`, only after it worked. While the app shows that router, it reads it again too.
 5. **Demo mode**: while the app is in demo mode, `RouterAccess` uses the app's `DemoRouter`, so App Review can try every action. When iOS starts the app just for an action, the demo starts fresh. That's fine.
 
 Tests inject a `ScriptedConnection` or a `DemoRouter` instead of the network.
@@ -69,9 +74,11 @@ Actions say the same things as the app, in the words of 01 › *Connection state
 | `unreachable` | "Can't reach your router. Connect to your home Wi-Fi, or turn on your VPN." |
 | `wrongPassword`, or the profile needs a password | "The router didn't accept the password. Open the app to enter it again." |
 | `loginBlocked` | "Too many wrong passwords. Try again in \<seconds\> seconds." |
-| Timeout, router busy | "The router isn't answering. Try again in a moment." |
-| `notAvailable` | "Your router doesn't have this." |
+| `notAnswering`: it answered who it is, but not the job, or not within the limit | "The router isn't answering. Try again in a moment." |
+| `certificate` (02 › *TLS*) | "This router's certificate can't be checked. Open the app to see why." |
+| `notAvailable`, `notPermitted` | "Your router doesn't have this." |
 | `rejected` | "The router didn't accept this: \<its reason\>." |
+| `unexpectedAnswer` | "Netzli doesn't understand the router's answer." |
 | `invalidInput` | the check's own message, e.g. the Wi-Fi password rules |
 | A device that's gone | "\<name\> isn't on your router's list any more." |
 
