@@ -371,6 +371,23 @@ extension AppModel: RouterAccessHost {
     }
 }
 
+/// For Shortcuts' pickers (06 › Entities).
+extension AppModel: EntitySource {
+    func entityRouters() async -> [RouterProfile] {
+        await demoStart?.value
+        if isDemo { return router.map { [$0.profile] } ?? [] }
+        var routers = profiles
+        if let active = routers.firstIndex(where: { $0.serialNumber == activeSerial }) {
+            routers.insert(routers.remove(at: active), at: 0)
+        }
+        return routers
+    }
+
+    func cachedSnapshot(of serialNumber: String) -> Snapshot? {
+        isDemo ? nil : storage.loadSnapshot(serialNumber: serialNumber)
+    }
+}
+
 /// Time to finish a job after the app went to the background.
 @MainActor
 final class BackgroundTask {

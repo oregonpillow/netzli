@@ -86,15 +86,17 @@ Actions say the same things as the app, in the words of 01 › *Connection state
 
 | Entity | ID | Shown as | Properties, for Shortcuts | Where the list comes from |
 | --- | --- | --- | --- | --- |
-| `DeviceEntity` | `<serial>/<MAC>` | its name, how it's connected ("Wi-Fi 5 GHz", "Ethernet · ETH3", "Offline") and its icon | name, MAC address, IP address, type, connected, connection, blocked | the snapshot cache |
+| `DeviceEntity` | `<serial>/<MAC>` | its name, its network ("Wi-Fi 5 GHz", "Ethernet (ETH3)", "Offline") and its icon | name, MAC address, IP address, type, connected, network, blocked | the snapshot cache |
 | `RouterEntity` | serial number | the profile's name ("Home") and model | name, model, address | the saved profiles |
-| `PortForwardEntity` | `<serial>/<rule ID>` | the rule's name and ports | name, device, ports, protocol, on | the snapshot cache |
-| `VPNClientEntity` | `<serial>/<name>` | the WireGuard client's name | name, on, connected | the snapshot cache |
+| `PortForwardEntity` | `<serial>/<rule ID>` | the rule's name and what it forwards ("TCP 25565 → Raspberry Pi"), as Security shows the rules | name, device, ports, protocol, on | the snapshot cache |
+| `VPNClientEntity` | `<serial>/<name>` | the WireGuard client's name, and whether it's on | name, on | the snapshot cache |
 
-- **Pickers work away from home.** The cache holds every device the app has seen, without secrets. Searching by name works (`EntityStringQuery`). Suggested first: connected devices, then devices with a schedule or a time limit.
-- A device chosen in a shortcut is stored by its ID, so renaming it doesn't break the shortcut.
+- **Pickers work away from home.** The cache holds every device the router lists, without secrets. A list the cache doesn't have yet, e.g. the VPN devices before Remote access was first opened, is read from the router when it answers, within 10 seconds, and kept. In demo mode, the lists come from the demo's router.
+- **Search** (`EntityStringQuery`): devices by name, IP or MAC address; rules by name, device or port; VPN devices by name. Ignoring case and accents.
+- **Suggested first**: connected devices, by name; then offline devices with a schedule; then the others, the most recently seen first. The active router's first; with more than one router, the subtitle names the router: "Wi-Fi 5 GHz · Home".
+- A device chosen in a shortcut is stored by its ID, so renaming it doesn't break the shortcut. One the router no longer lists, e.g. a forgotten device, keeps its ID, named by its MAC address, with "The router doesn't list it any more.": the action says what's wrong (*Errors*), not Shortcuts.
 - **One router is the usual case.** Actions that aren't about a device have an optional *Router* parameter. Left empty, `RouterAccess` picks the router.
-- **Results** that have several values are entities too, so Shortcuts can use each value: `InternetStatus` (working, connection type, public IPv4 address, download and upload now in Mbit/s, router uptime).
+- **Results** that have several values are entities too, so Shortcuts can use each value: `InternetStatus` (working, connection type, public IPv4 address, download and upload now in Mbit/s, router uptime). It comes with *Check internet* (P6.3).
 - **Choices** are `AppEnum`s: `GuestDuration` (*1 hour*, *4 hours*, *1 day*, *Until I turn it off*: 1, 4, 24 and 0 hours), `RouterLight` (*Status light*, *Wi-Fi light*, *Both*), `DeviceFilter` (*All*, *Wi-Fi*, *Wired*, *Guest*), `ScheduleChoice` (*Follow the schedule*, *Allow until the schedule next blocks*, *Block until the schedule next allows*: 01 › *Devices*).
 
 ## Actions

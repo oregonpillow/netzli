@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 @main
@@ -8,7 +9,12 @@ struct NetzliApp: App {
     init() {
         let launch = LaunchOptions(arguments: ProcessInfo.processInfo.arguments)
         // Unit tests run inside the app: they make their own models, and the app shows nothing.
-        _app = State(initialValue: launch.isUnitTesting ? nil : AppModel(launch: launch))
+        let app = launch.isUnitTesting ? nil : AppModel(launch: launch)
+        if let app {
+            // For the actions in Shortcuts and their pickers (06), also when iOS starts the app just for one.
+            AppDependencyManager.shared.add(dependency: app)
+        }
+        _app = State(initialValue: app)
     }
 
     var body: some Scene {

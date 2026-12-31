@@ -7486,6 +7486,28 @@
         }
       }
     },
+    "Guest Wi-Fi duration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer des Gast-WLANs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durée du Wi-Fi invité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durata del Wi-Fi ospiti"
+          }
+        }
+      }
+    },
     "Guest network" : {
       "localizations" : {
         "de" : {
@@ -12004,6 +12026,28 @@
         }
       }
     },
+    "Port forwarding rule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel für Portweiterleitung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle de redirection de port"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regola di inoltro porte"
+          }
+        }
+      }
+    },
     "Port forwarding sends the VPN's port, %@, to other devices too: %@. The VPN or the rules may stop working." : {
       "localizations" : {
         "de" : {
@@ -13142,6 +13186,28 @@
         }
       }
     },
+    "Router light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leuchte des Routers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voyant du routeur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spia del router"
+          }
+        }
+      }
+    },
     "Router's address" : {
       "localizations" : {
         "de" : {
@@ -13468,6 +13534,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Programmazione"
+          }
+        }
+      }
+    },
+    "Schedule for now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitplan für jetzt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmation pour maintenant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmazione per adesso"
           }
         }
       }
@@ -18248,6 +18336,28 @@
         }
       }
     },
+    "Type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        }
+      }
+    },
     "UPnP" : {
       "localizations" : {
         "de" : {
@@ -18618,6 +18728,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN"
+          }
+        }
+      }
+    },
+    "VPN device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN-Gerät"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareil VPN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo VPN"
           }
         }
       }
@@ -19102,6 +19234,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Che cos’è?"
+          }
+        }
+      }
+    },
+    "Which devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Geräte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quels appareils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quali dispositivi"
           }
         }
       }

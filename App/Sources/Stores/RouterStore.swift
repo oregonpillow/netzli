@@ -461,10 +461,13 @@ final class RouterStore {
 
     // MARK: - Lifecycle
 
-    /// The app went to the background: stop trying again and reading for Live, and log out (02 › Session).
+    /// The app went to the background: keep what the screens show, stop trying again and reading for Live, and log out
+    /// (02 › Session).
     func enterBackground() async {
         retryTask?.cancel()
         refreshTask?.cancel()
+        // What the screens read since the last refresh, e.g. a device's new name, for Shortcuts' pickers (06 › Entities).
+        if lastRefresh != nil { saveSnapshot() }
         await live.stop()
         await link.logout()
     }
@@ -492,7 +495,7 @@ final class RouterStore {
 
     private func saveSnapshot() {
         guard !isDemo, let storage = app?.storage else { return }
-        storage.saveSnapshot(snapshot)
+        storage.saveSnapshot(snapshot.keepingNewer(from: storage.loadSnapshot(serialNumber: profile.serialNumber)))
     }
 
     /// Keeps the speed test results, but not the demo's.

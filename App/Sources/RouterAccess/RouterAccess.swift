@@ -45,7 +45,8 @@ struct RouterAccess {
     /// - Parameters:
     ///   - serialNumber: the router to use. nil: the active one if it answers, or else any saved one that answers.
     ///   - limit: how long finding the router and the job may take together.
-    ///   - cache: puts what the job read or changed into the router's snapshot, after it worked.
+    ///   - cache: puts what the job read or changed into the router's snapshot, after it worked, dated when it was
+    ///     read: the screens keep a part that's newer than theirs (`Snapshot.keepingNewer(from:)`).
     func run<T: Sendable>(
         on serialNumber: String? = nil, within limit: Duration = defaultLimit,
         _ job: @escaping @Sendable (InternetBox) async throws -> T,
