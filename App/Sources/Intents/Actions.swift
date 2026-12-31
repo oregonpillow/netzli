@@ -11,6 +11,8 @@ protocol ActionHost: EntitySource {
     func thisIPhoneConnection(to router: RouterProfile) -> DeviceConnection?
     /// What the app last found the router can do, e.g. its internet interface.
     func capabilities(of router: RouterProfile) -> Capabilities?
+    /// Whether Advanced mode is on in the app: the Advanced actions run only then (06 › Advanced).
+    var advancedMode: Bool { get }
 }
 
 /// The question an action asks before a change, as the app asks it (06 › Asking first).
@@ -31,11 +33,14 @@ enum ActionError: Error, Hashable, CustomLocalizedStringResourceConvertible {
     case noSchedule(String)
     /// *Change schedule for now*, allowing or blocking with a schedule that's off.
     case scheduleOff(String)
+    /// An Advanced action while Advanced mode is off.
+    case advancedModeOff
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .noSchedule(let name): "\(name) has no schedule."
         case .scheduleOff(let name): "\(name)'s schedule is off."
+        case .advancedModeOff: "Turn on Advanced mode in the app to use this."
         }
     }
 }
@@ -402,6 +407,46 @@ struct Actions {
             try await Self.cuttingOff(true) { _ = try await box.nmc.reboot() }
         }
         return "Your router is restarting. Internet and Wi-Fi are back in about 3 minutes."
+    }
+
+    // MARK: - Advanced
+
+    /// *Turn port forwarding on or off*: the rule keeps the rest of its settings. Turning on a rule that would take the
+    /// VPN's port while the VPN is on fails with the kit's refusal: the app asks to turn the VPN off first, an action
+    /// doesn't (01 › Security (A)).
+    func setPortForwarding(_ rule: PortForwardEntity, on: Bool) async throws {
+        try checkAdvancedMode()
+        let id = rule.ruleID
+        let date = now()
+        _ = try await access.run(on: rule.serialNumber) { box in
+            _ = try await box.firewall.enablePortForwarding(name: id, enable: on)
+            return PortForwardingRule.list(in: try await box.firewall.portForwarding().body)
+        } cache: { rules, snapshot in
+            snapshot.portForwarding = Cached(value: rules, updated: date)
+        }
+    }
+
+    /// *Set DNS servers for devices*: up to 2 IPv4 addresses, e.g. a Pi-hole; none gives devices the router again.
+    /// Checked as the kit checks them, before the router is contacted.
+    func setDNSServers(_ servers: [String], on serialNumber: String?) async throws -> LocalizedStringResource {
+        try checkAdvancedMode()
+        let servers = servers.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        do {
+            _ = try InternetBox.DNS.checkedServers(servers, version: .ipv4)
+        } catch {
+            throw RouterAccess.failure(error)
+        }
+        try await access.run(on: serialNumber) { box in
+            _ = try await box.dns.setDeviceServers(servers)
+        }
+        return servers.isEmpty
+            ? "Devices ask the router again when they next reconnect."
+            : "Devices use the new DNS servers when they next reconnect."
+    }
+
+    /// The Advanced actions run only while Advanced mode is on (06 › Advanced): checked before anything else.
+    private func checkAdvancedMode() throws {
+        guard host.advancedMode else { throw ActionError.advancedModeOff }
     }
 
     // MARK: - Asking first

@@ -400,3 +400,55 @@ struct RestartRouterIntent: AppIntent {
         return .result(dialog: IntentDialog(sentence))
     }
 }
+
+// MARK: - Advanced
+
+struct SetPortForwardingIntent: AppIntent {
+    static let title: LocalizedStringResource = "Turn port forwarding on or off"
+    static let description = IntentDescription(
+        "Turns a port forwarding rule on or off, and keeps the rest of it. Works only while Advanced mode is on in the app."
+    )
+    static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
+
+    @Parameter(title: "Rule") var rule: PortForwardEntity
+    @Parameter(title: "On", default: true, displayName: Bool.IntentDisplayName(true: "on", false: "off"))
+    var on: Bool
+    @Dependency private var app: AppModel
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Turn \(\.$on) port forwarding rule \(\.$rule)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        try await Actions(host: app) { try await ask($0) }.setPortForwarding(rule, on: on)
+        return .result()
+    }
+}
+
+struct SetDNSServersIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set DNS servers for devices"
+    static let description = IntentDescription(
+        "The DNS servers your router gives devices, e.g. a Pi-hole: up to 2 IPv4 addresses. Leave them empty to use the router again, as at first. Works only while Advanced mode is on in the app."
+    )
+    static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
+
+    @Parameter(title: "First server") var first: String?
+    @Parameter(title: "Second server") var second: String?
+    @Parameter(title: "Router") var router: RouterEntity?
+    @Dependency private var app: AppModel
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set DNS servers for devices to \(\.$first)") {
+            \.$second
+            \.$router
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let sentence = try await Actions(host: app) { try await ask($0) }.setDNSServers(
+            [first, second].compactMap(\.self), on: router?.id)
+        return .result(dialog: IntentDialog(sentence))
+    }
+}

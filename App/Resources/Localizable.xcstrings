@@ -6188,6 +6188,28 @@
         }
       }
     },
+    "Devices ask the router again when they next reconnect." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte fragen wieder den Router, sobald sie sich das nächste Mal verbinden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils interrogent de nouveau le routeur à leur prochaine connexion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi chiedono di nuovo al router alla prossima connessione."
+          }
+        }
+      }
+    },
     "Devices ask the router. This is how it's set up at first." : {
       "localizations" : {
         "de" : {
@@ -6448,6 +6470,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I dispositivi chiedono allora a quei server invece che al router: i nomi dei tuoi dispositivi di casa potrebbero non funzionare più, e così anche l’Internet-Guard di Swisscom, che blocca i siti pericolosi. Se un server non risponde, i siti web non si aprono. I dispositivi usano i nuovi server appena si riconnettono."
+          }
+        }
+      }
+    },
+    "Devices use the new DNS servers when they next reconnect." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte verwenden die neuen DNS-Server, sobald sie sich das nächste Mal verbinden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils utilisent les nouveaux serveurs DNS à leur prochaine connexion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi usano i nuovi server DNS alla prossima connessione."
           }
         }
       }
@@ -14298,6 +14342,28 @@
         }
       }
     },
+    "Rule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regola"
+          }
+        }
+      }
+    },
     "Running for" : {
       "localizations" : {
         "de" : {
@@ -14910,6 +14976,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imposta ${light} al ${brightness} percento"
+          }
+        }
+      }
+    },
+    "Set DNS servers for devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS-Server für Geräte festlegen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définir les serveurs DNS des appareils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta i server DNS per i dispositivi"
+          }
+        }
+      }
+    },
+    "Set DNS servers for devices to ${first}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS-Server für Geräte auf ${first} setzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définir les serveurs DNS des appareils sur ${first}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta i server DNS per i dispositivi su ${first}"
           }
         }
       }
@@ -16682,6 +16792,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La DMZ invia a un dispositivo tutte le connessioni da internet che nessuna regola di inoltro porte gestisce."
+          }
+        }
+      }
+    },
+    "The DNS servers your router gives devices, e.g. a Pi-hole: up to 2 IPv4 addresses. Leave them empty to use the router again, as at first. Works only while Advanced mode is on in the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die DNS-Server, die dein Router den Geräten gibt, z. B. ein Pi-hole: bis zu 2 IPv4-Adressen. Lass sie leer, um wieder den Router zu verwenden, wie zu Beginn. Funktioniert nur, wenn der erweiterte Modus in der App eingeschaltet ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les serveurs DNS que votre routeur donne aux appareils, p. ex. un Pi-hole: jusqu’à 2 adresses IPv4. Laissez-les vides pour utiliser de nouveau le routeur, comme au départ. Ne fonctionne que si le mode avancé est activé dans l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I server DNS che il router fornisce ai dispositivi, ad es. un Pi-hole: fino a 2 indirizzi IPv4. Lasciali vuoti per usare di nuovo il router, come all’inizio. Funziona solo se la modalità avanzata è attiva nell’app."
           }
         }
       }
@@ -19148,6 +19280,28 @@
         }
       }
     },
+    "Turn ${on} port forwarding rule ${rule}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel für Portweiterleitung ${rule} ${on}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} la règle de redirection de port ${rule}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${on} la regola di inoltro porte ${rule}"
+          }
+        }
+      }
+    },
     "Turn ${on} the guest Wi-Fi" : {
       "localizations" : {
         "de" : {
@@ -19622,6 +19776,28 @@
         }
       }
     },
+    "Turn on Advanced mode in the app to use this." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schalte in der App den erweiterten Modus ein, um das zu nutzen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez le mode avancé dans l’app pour utiliser cette action."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva la modalità avanzata nell’app per usare questa azione."
+          }
+        }
+      }
+    },
     "Turn on App lock" : {
       "localizations" : {
         "de" : {
@@ -19712,6 +19888,28 @@
         }
       }
     },
+    "Turn port forwarding on or off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portweiterleitung ein- oder ausschalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer ou désactiver une redirection de port"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva o disattiva l’inoltro porte"
+          }
+        }
+      }
+    },
     "Turning it off moves its devices to another band. Those that can't move lose their connection, on the guest network too." : {
       "localizations" : {
         "de" : {
@@ -19730,6 +19928,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disattivandola, i suoi dispositivi passano a un’altra banda. Quelli che non possono farlo perdono la connessione, anche sulla rete ospiti."
+          }
+        }
+      }
+    },
+    "Turns a port forwarding rule on or off, and keeps the rest of it. Works only while Advanced mode is on in the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet eine Regel für Portweiterleitung ein oder aus und behält den Rest der Regel. Funktioniert nur, wenn der erweiterte Modus in der App eingeschaltet ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active ou désactive une règle de redirection de port et garde le reste de la règle. Ne fonctionne que si le mode avancé est activé dans l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva o disattiva una regola di inoltro porte e mantiene il resto della regola. Funziona solo se la modalità avanzata è attiva nell’app."
           }
         }
       }

@@ -306,6 +306,55 @@ struct ActionTests {
         #expect(await demo.changes.isEmpty)
     }
 
+    @Test("The Advanced actions run only while Advanced mode is on, and ask the router nothing otherwise")
+    func advancedModeOff() async throws {
+        let demo = try Self.household()
+        let host = FakeActionHost(demo: demo)
+        let rules: [PortForwardEntity] = await EntityCatalog(source: host).all()
+        let rule = try #require(rules.first)
+        let requests = await demo.requests.count
+        host.advancedMode = false
+        let (actions, _) = Self.actions(host)
+        await #expect(throws: ActionError.advancedModeOff) { try await actions.setPortForwarding(rule, on: false) }
+        await #expect(throws: ActionError.advancedModeOff) { try await actions.setDNSServers([], on: nil) }
+        #expect(await demo.requests.count == requests)
+    }
+
+    @Test("Turn port forwarding on or off: the rules go into the cache")
+    func portForwarding() async throws {
+        let demo = try Self.household()
+        let host = FakeActionHost(profiles: [Self.home])
+        var (actions, _) = Self.actions(host)
+        actions.access.link = { profile, _ in EntityTests.link(profile, connection: demo, answers: true) }
+        var snapshot = Snapshot(serialNumber: Self.home.serialNumber)
+        let rules = PortForwardingRule.list(in: try await InternetBox(connection: demo).firewall.portForwarding().body)
+        snapshot.portForwarding = Cached(value: rules, updated: .now)
+        let entities = PortForwardEntity.entities(of: Self.home, in: snapshot, namingRouter: false)
+        let rule = try #require(entities.first { $0.isOn })
+        try await actions.setPortForwarding(rule, on: false)
+        #expect(await Self.endpoints(demo) == ["Firewall:setPortForwarding", "Firewall:commit"])
+        let cached = host.snapshots[Self.home.serialNumber]?.portForwarding?.value.first { $0.id == rule.ruleID }
+        #expect(cached?.isEnabled == false)
+    }
+
+    @Test("Set DNS servers for devices: checked first, as the router's web page checks them")
+    func dnsServers() async throws {
+        let demo = try Self.household()
+        let (actions, _) = Self.actions(FakeActionHost(demo: demo))
+        let set = try await actions.setDNSServers([" 192.168.1.53 ", ""], on: nil)
+        #expect(String(localized: set) == "Devices use the new DNS servers when they next reconnect.")
+        let reset = try await actions.setDNSServers([], on: nil)
+        #expect(String(localized: reset) == "Devices ask the router again when they next reconnect.")
+        #expect(await Self.calls(demo).map { $0.parameters["DNSServers"] } == ["192.168.1.53", ""])
+        await #expect(throws: RouterAccessError.invalidInput("“192.168.1” isn't an IPv4 address.")) {
+            try await actions.setDNSServers(["192.168.1"], on: nil)
+        }
+        await #expect(throws: RouterAccessError.invalidInput("Give at most 2 DNS servers, not 3.")) {
+            try await actions.setDNSServers(["1.1.1.1", "8.8.8.8", "9.9.9.9"], on: nil)
+        }
+        #expect(await Self.calls(demo).count == 2)
+    }
+
     // MARK: - Helpers
 
     /// Actions that record the questions they ask, and answer them with `questions.answer`.
@@ -354,6 +403,7 @@ final class FakeActionHost: ActionHost {
     let demoRouter: DemoRouter?
     /// How this iPhone is connected to the router.
     var connection: DeviceConnection?
+    var advancedMode = true
 
     init(
         profiles: [RouterProfile] = [], demo: DemoRouter? = nil,
