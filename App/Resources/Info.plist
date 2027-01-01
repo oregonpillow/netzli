@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>io.github.oregonpillow.netzli.refresh</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Netzli</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -17,6 +21,10 @@
 	<string>Netzli talks to your Internet-Box on your home network, to show what's connected and change its settings.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Netzli saves the QR code for your Wi-Fi to Photos when you choose Save Image.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>

@@ -259,6 +259,22 @@ final class RouterStore {
         self.mitigation.apply(results.5)
         self.memory.apply(results.6)
         self.fibre.apply(results.7)
+        noteForAlerts(wan: results.0, conflicts: results.2, history: results.3)
+    }
+
+    /// Notes what the alerts compare, as background refresh does, so what the app has shown isn't announced later
+    /// (06 › Alerts). Only what was read now: a value from the cache may be older than what's known.
+    private func noteForAlerts(
+        wan: ReadOutcome<WANStatus>, conflicts: ReadOutcome<[IPConflict]>, history: ReadOutcome<[BootRecord]>
+    ) {
+        var reading = AlertReading()
+        if case .value(let wan) = wan { reading.wan = wan }
+        if case .value(let conflicts) = conflicts { reading.conflicts = conflicts }
+        if case .value(let history) = history, let current = history.last {
+            reading.bootCounter = Int64(current.number)
+            reading.bootHistory = history
+        }
+        _ = AlertCheck.compare(reading, with: &profile, kinds: [])
     }
 
     /// The fibre line, only on fibre: DSL routers don't have it.
@@ -432,6 +448,13 @@ final class RouterStore {
         await refresh()
     }
 
+    /// Changes the profile from outside the store, e.g. what background refresh found (06 › Alerts), and saves it.
+    func updateProfile<T>(_ update: (inout RouterProfile) -> T) -> T {
+        let result = update(&profile)
+        saveProfile()
+        return result
+    }
+
     /// Renames the router, e.g. from Settings.
     func rename(_ name: String) {
         profile.name = name
@@ -447,7 +470,6 @@ final class RouterStore {
         if let mine = DeviceList.thisDevice(in: list, address: localAddress, remembered: profile.thisDeviceMAC) {
             profile.thisDeviceMAC = mine
         }
-        if let counter = bootHistory.value?.last?.number { profile.bootCounter = Int64(counter) }
         saveProfile()
     }
 

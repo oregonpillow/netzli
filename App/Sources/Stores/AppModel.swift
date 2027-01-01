@@ -39,6 +39,10 @@ final class AppModel {
     var advancedMode: Bool {
         didSet { storage.advancedMode = advancedMode }
     }
+    /// The alerts that are on (06 › Alerts). Background refresh runs only while one is.
+    var alerts: Set<AlertKind> {
+        didSet { storage.alerts = alerts }
+    }
     /// How often Live reads (01 › Settings, *Live updates*).
     var livePace: LivePace {
         didSet {
@@ -78,6 +82,7 @@ final class AppModel {
         hidesDemoBanner = launch.hidesDemoBanner
         launchNavigation = launch
         advancedMode = storage.advancedMode
+        alerts = storage.alerts
         livePace = storage.livePace
         appLock = storage.appLock
         isLocked = storage.appLock
@@ -309,6 +314,7 @@ final class AppModel {
             guard backgroundSince == nil else { return }
             backgroundSince = .now
             secrets.lock()
+            BackgroundRefresh.schedule(wantsBackgroundRefresh)
             if let router { Self.inBackground("Log out") { await router.enterBackground() } }
         case .active:
             guard let since = backgroundSince else { return }
@@ -318,6 +324,48 @@ final class AppModel {
         default:
             break
         }
+    }
+
+    /// Whether background refresh has anything to do: an alert is on, and a router is saved. Not in demo mode.
+    var wantsBackgroundRefresh: Bool {
+        !alerts.isEmpty && !profiles.isEmpty && !isDemo
+    }
+
+    /// Background refresh (06 › Alerts, *How it works*): reads what the alerts that are on need from the router that
+    /// answers, compares it with what's known, and keeps what's new. Asks for the next refresh first. Stops when iOS
+    /// says the time is up.
+    ///
+    /// - Returns: what the alerts tell, for the notifications.
+    @discardableResult
+    func refreshInBackground() async -> [AlertEvent] {
+        await demoStart?.value
+        BackgroundRefresh.schedule(wantsBackgroundRefresh)
+        guard wantsBackgroundRefresh else { return [] }
+        let kinds = alerts
+        do {
+            let (reading, serialNumber) = try await RouterAccess(host: self).run(within: BackgroundRefresh.limit) {
+                box, profile in
+                (try await AlertReading.read(box, known: profile, kinds: kinds), profile.serialNumber)
+            } cache: { found, snapshot in
+                found.0.add(to: &snapshot)
+            }
+            return updateProfile(serialNumber) { AlertCheck.compare(reading, with: &$0, kinds: kinds) } ?? []
+        } catch {
+            Self.logger.notice("Background refresh: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+    }
+
+    /// Changes a saved router's profile. The active router's store keeps a copy of its profile, which it saves: the
+    /// change goes there then, so the store doesn't save over it later.
+    func updateProfile<T>(_ serialNumber: String, _ update: (inout RouterProfile) -> T) -> T? {
+        if let router, !router.isDemo, router.profile.serialNumber == serialNumber {
+            return router.updateProfile(update)
+        }
+        guard let index = profiles.firstIndex(where: { $0.serialNumber == serialNumber }) else { return nil }
+        let result = update(&profiles[index])
+        saveProfiles()
+        return result
     }
 
     /// Runs a short job that should finish although the app went to the background.
