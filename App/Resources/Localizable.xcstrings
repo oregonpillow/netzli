@@ -10476,24 +10476,24 @@
         }
       }
     },
-    "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while this iPhone is away." : {
+    "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while you're away." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wie der Schalter auf der Seite des Geräts: Ein Gerät ohne Zeitplan kann nicht ins Internet, bis du es wieder erlaubst; eines mit Zeitplan folgt ihm wieder. Für jede Nacht ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+            "value" : "Wie der Schalter auf der Seite des Geräts: Ein Gerät ohne Zeitplan kann nicht ins Internet, bis du es wieder erlaubst; eines mit Zeitplan folgt ihm wieder. Für jede Nacht ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn du unterwegs bist."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comme l’interrupteur sur la page de l’appareil: un appareil sans programmation ne peut plus accéder à Internet jusqu’à ce que vous l’autorisiez de nouveau; un appareil avec une programmation la suit de nouveau. Pour chaque nuit, une programmation dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+            "value" : "Comme l’interrupteur sur la page de l’appareil: un appareil sans programmation ne peut plus accéder à Internet jusqu’à ce que vous l’autorisiez de nouveau; un appareil avec une programmation la suit de nouveau. Pour chaque nuit, une programmation dans l’app est préférable: votre routeur la garde, même quand vous n’êtes pas là."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Come l’interruttore nella schermata del dispositivo: un dispositivo senza programmazione non può usare internet finché non lo consenti di nuovo; uno con una programmazione la segue di nuovo. Per ogni notte è meglio una programmazione nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
+            "value" : "Come l’interruttore nella schermata del dispositivo: un dispositivo senza programmazione non può usare internet finché non lo consenti di nuovo; uno con una programmazione la segue di nuovo. Per ogni notte è meglio una programmazione nell’app: il router la mantiene, anche quando sei fuori casa."
           }
         }
       }
@@ -20742,24 +20742,24 @@
         }
       }
     },
-    "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while this iPhone is away." : {
+    "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while you're away." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schaltet alle WLAN-Netze ein oder aus, auch das Gast-WLAN. Für jede Nacht ist der WLAN-Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+            "value" : "Schaltet alle WLAN-Netze ein oder aus, auch das Gast-WLAN. Für jede Nacht ist der WLAN-Zeitplan in der App besser: Dein Router behält ihn, auch wenn du unterwegs bist."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active ou désactive tous les réseaux Wi-Fi, y compris le Wi-Fi invité. Pour chaque nuit, la programmation du Wi-Fi dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+            "value" : "Active ou désactive tous les réseaux Wi-Fi, y compris le Wi-Fi invité. Pour chaque nuit, la programmation du Wi-Fi dans l’app est préférable: votre routeur la garde, même quand vous n’êtes pas là."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva o disattiva tutte le reti Wi-Fi, anche il Wi-Fi ospiti. Per ogni notte è meglio la programmazione Wi-Fi nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
+            "value" : "Attiva o disattiva tutte le reti Wi-Fi, anche il Wi-Fi ospiti. Per ogni notte è meglio la programmazione Wi-Fi nell’app: il router la mantiene, anche quando sei fuori casa."
           }
         }
       }
