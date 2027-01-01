@@ -297,6 +297,7 @@ The screen, from the top:
 - **Router**: its model (`ProductClass`, e.g. `IB5-P-00`) and its firmware and hardware versions; how Netzli reaches it, as a kind, not the address (its name, a private address or a public one; HTTPS or plain HTTP; a certificate the user chose to trust); and the connection's state (*Connection states*), e.g. "not at home".
 - **What it has** (02 › *Capabilities*): fibre, DSL or Ethernet, and the link type; the Wi-Fi bands and guest access points; how many Ethernet ports and WLAN-Boxes; WireGuard; and the functions it doesn't have.
 - **What went wrong** in the last 7 days, newest first, at most 20: when, as a time ago; where (a read, a change, the connection, Live, the speed test, finding the router, the password); the router function's name, as in 05; the kind of error (02 › *Errors*), with the HTTP status and the router's error numbers; and how often it happened. Not the error's text: the router's and the app's messages can repeat what was sent or read, such as a name.
+- **Alerts**, when one is on: which; whether iOS lets Netzli refresh in the background (on, off, not allowed, or off in Low Power Mode); how many background checks there were in the last 7 days, how many reached the router, and when the last one was (06 › *Alerts*).
 - **The last crash**, if Netzli crashed in the last 7 days: when, which build, the kind of exception, and where it happened in the code, as offsets into the app and the system's libraries, for the build's symbols (02 › *Release*); and how many more crashes there were.
 
 For example:

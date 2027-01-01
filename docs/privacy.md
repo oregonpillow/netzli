@@ -17,7 +17,8 @@ doesn't track you.
 - If you turn on alerts, in *Settings › Alerts*, Netzli checks your router from time to time in the background, when
   iOS lets it. The notifications come from your iPhone itself, not from a server. To tell what's new, Netzli keeps what
   it saw last: the devices it has seen, the router's last restart and firmware version, IP address conflicts, and your
-  public IP address.
+  public IP address. It also keeps when it checked in the last 7 days, and whether it reached your router, for
+  *Settings › Alerts* and the report below.
 - Your router's password, and the configurations of the VPN devices you add in Netzli, are in the iPhone's Keychain, on
   this iPhone only: not in iCloud, and not moved to another iPhone.
 - Live speeds are kept only while Netzli is open. Speed test results are kept on your iPhone. The router runs the speed

@@ -116,6 +116,34 @@ struct ProblemReportTests {
         #expect(older.isTestedModel == false, "the Internet-Box 2 hasn't been tested in full: Report how it goes")
     }
 
+    @Test("With an alert on: which, whether iOS lets Netzli check, and the checks of the last 7 days")
+    func alerts() {
+        var report = Self.report()
+        func line() -> String { report.text.components(separatedBy: "\n")[2] }
+        report.alerts = .init(
+            kinds: [.newDevice, .restarted], refresh: .on,
+            checks: [
+                .init(date: Self.ago(8 * 24 * 3600), reached: true),
+                .init(date: Self.ago(26 * 3600), reached: false),
+                .init(date: Self.ago(5 * 3600), reached: true),
+                .init(date: Self.ago(2 * 3600), reached: true),
+            ])
+        #expect(
+            line()
+                == "Alerts: newDevice, restarted; background refresh on; 3 checks in the last 7 days, 2 reached the router, last: 2 h ago"
+        )
+        #expect(report.text.components(separatedBy: "\n")[1].hasPrefix("Netzli: "))
+        report.alerts = .init(kinds: [.publicAddress], refresh: .lowPowerMode, checks: [])
+        #expect(
+            line() == "Alerts: publicAddress; background refresh off in Low Power Mode; no checks in the last 7 days")
+        report.alerts = .init(
+            kinds: [.ipConflict], refresh: .off, checks: [.init(date: Self.ago(30), reached: false)])
+        #expect(
+            line()
+                == "Alerts: ipConflict; background refresh off; 1 check in the last 7 days, 0 reached the router, last: just now"
+        )
+    }
+
     @Test("Without a router, with nothing wrong, in the demo")
     func otherStates() {
         var report = Self.report()

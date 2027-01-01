@@ -215,7 +215,7 @@ As in 06 › *Alerts*. In the app; no extension.
 
 - **[owner]** On a test iPhone used normally for a week, background refresh ran and a new device was announced.
 - **[owner]** *Block internet* from a notification on a locked iPhone asks to unlock first, then works.
-- 08 › H20 is answered.
+- 08 › H20 is answered. *The problem report's Alerts line shows how often background refresh ran in the last 7 days, and how often it reached the router (01 › Reporting a problem).*
 
 ## P8 · iPad and Mac
 
