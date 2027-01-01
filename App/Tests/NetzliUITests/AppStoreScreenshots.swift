@@ -22,6 +22,8 @@ final class AppStoreScreenshots: XCTestCase {
     func testScreenshots() throws {
         let language = ProcessInfo.processInfo.environment["NETZLI_LANGUAGE"] ?? "en"
         let shareLabel = try XCTUnwrap(Self.share[language], "no screenshots in \(language)")
+        // The iPad shows lists next to what's chosen in them (07 › P8.1).
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
         var number = 0
         func launch(_ arguments: String...) -> XCUIApplication {
             let app = XCUIApplication.netzli("-reset", "-demo", "-screenshots", language: language)
@@ -53,23 +55,26 @@ final class AppStoreScreenshots: XCTestCase {
         sleep(3)
         keep("Home", of: app)
 
-        app = launch("-tab", "live")
+        app = isPad ? launch("-open", "band:5GHz") : launch("-tab", "live")
         waitUntil(app.element("internetNow"), "label", startsWith: "Download")
         // The breakdown's chart starts when Live opens.
         sleep(45)
         keep("Live", of: app)
 
-        app = launch("-tab", "devices")
-        // Near the top in every language: the list makes its rows as they show.
-        XCTAssertTrue(app.element(containing: "Apple TV").waitForExistence(timeout: 10))
-        sleep(2)
-        keep("Devices", of: app)
+        if !isPad {
+            app = launch("-tab", "devices")
+            // Near the top in every language: the list makes its rows as they show.
+            XCTAssertTrue(app.element(containing: "Apple TV").waitForExistence(timeout: 10))
+            sleep(2)
+            keep("Devices", of: app)
+        }
 
+        // On the iPad, next to the list.
         app = launch("-open", "device:02:00:00:00:00:0C")
         XCTAssertTrue(app.element(containing: "Noah").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("deviceSpeed").waitForExistence(timeout: 10))
         sleep(3)
-        keep("Device", of: app)
+        keep(isPad ? "Devices" : "Device", of: app)
 
         app = launch("-open", "device:02:00:00:00:00:06")
         let schedule = app.buttons["schedule"]

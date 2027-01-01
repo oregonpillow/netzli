@@ -31,11 +31,11 @@ else
     print "✓ Xcode $have"
 fi
 
-# The simulator CI tests on, e.g. "platform=iOS Simulator,name=iPhone 17,OS=27.2".
-destination=$(grep -o "platform=iOS Simulator[^']*" $workflow | head -1)
-device=${${destination#*name=}%%,*}
-os=${destination##*OS=}
-if [[ -n $have ]]; then
+# The simulators CI tests on, e.g. "platform=iOS Simulator,name=iPhone 17,OS=27.2", and an iPad.
+for destination in ${(f)"$(grep -o "platform=iOS Simulator[^']*" $workflow | sort -u)"}; do
+    device=${${destination#*name=}%%,*}
+    os=${destination##*OS=}
+    [[ -n $have ]] || break
     if xcrun simctl list devices available 2>/dev/null | awk -v os="-- iOS $os --" -v device="    $device (" '
         /^-- / { in_os = ($0 == os) } in_os && index($0, device) == 1 { found = 1 } END { exit !found }'; then
         print "✓ the $device simulator with iOS $os"
@@ -43,7 +43,7 @@ if [[ -n $have ]]; then
         print "! No $device simulator with iOS $os, which tools/ci-local.sh tests on. Add iOS $os in Xcode › Settings ›" \
             "Components, then: xcrun simctl create \"$device\" \"$device\" com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}"
     fi
-fi
+done
 
 if command -v xcodegen >/dev/null; then
     print "✓ xcodegen"

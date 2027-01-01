@@ -4,8 +4,9 @@
 # build/app-store/<simulator>/<language>/ as "1 Home.png" and so on, in the store's order, for App Store Connect. It
 # takes about 3 minutes per simulator and language.
 #
-#   tools/app-store-screenshots.sh                     the two App Store Connect asks for: iPhone 18 Pro (6.3-inch
-#                                                      display, the size it requires) and iPhone Duo (its outer display)
+#   tools/app-store-screenshots.sh                     the three App Store Connect asks for: iPhone 18 Pro (6.3-inch
+#                                                      display, the size it requires), iPhone Duo (its outer display)
+#                                                      and iPad Pro 13-inch (M5)
 #   tools/app-store-screenshots.sh "iPhone Duo" ...    some simulators, by name
 #
 # Needs XcodeGen and jq. A simulator that wasn't running is shut down again after, as each one keeps a few cores busy.
@@ -22,7 +23,7 @@ done
 for variable in ${(k)parameters[(I)IB_*]}; do unset $variable; done
 
 simulators=("$@")
-(( $# )) || simulators=("iPhone 18 Pro" "iPhone Duo")
+(( $# )) || simulators=("iPhone 18 Pro" "iPhone Duo" "iPad Pro 13-inch (M5)")
 work=$(mktemp -d "${${TMPDIR:-/tmp}%/}/netzli-screenshots.XXXXXX")
 udid=
 booted=()
@@ -39,6 +40,8 @@ cleanup() {
 trap cleanup EXIT
 
 xcodegen generate --quiet
+bundle=$(xcodebuild -showBuildSettings -quiet -project Netzli.xcodeproj -target Netzli -json 2>/dev/null |
+    jq -r '.[0].buildSettings.PRODUCT_BUNDLE_IDENTIFIER')
 for name in $simulators; do
     # The newest iOS that has a simulator of that name.
     udid=$(xcrun simctl list devices available -j | jq -r --arg name "$name" '
@@ -53,6 +56,8 @@ for name in $simulators; do
     xcrun simctl ui $udid appearance light
     xcrun simctl status_bar $udid override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
         --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100
+    # A new install: the iPad keeps an app's windows, and would show one left from before as "1 Hidden Window".
+    xcrun simctl uninstall $udid "$bundle" 2>/dev/null || true
 
     rm -rf "build/app-store/$name"
     for language in en de fr it; do

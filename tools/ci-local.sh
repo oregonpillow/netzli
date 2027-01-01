@@ -5,10 +5,10 @@
 #
 #   tools/ci-local.sh                     the current commit
 #   tools/ci-local.sh <commit>            another one, e.g. a branch
-#   tools/ci-local.sh --new-simulator     on a new simulator, deleted after, rather than the one in use: no files,
+#   tools/ci-local.sh --new-simulator     on new simulators, deleted after, rather than the ones in use: no files,
 #                                         settings or permissions from earlier runs, e.g. before a release (02 › Release)
 #
-# Needs the Xcode and the simulator that ci.yml names (it reads them from there), XcodeGen, uv and jq. Like CI, it runs
+# Needs the Xcode and the simulators that ci.yml names (it reads them from there), XcodeGen, uv and jq. Like CI, it runs
 # without the router or any secret: it unsets the IB_ variables. It takes about 30 minutes. The summary at the end
 # goes into the pull request; the logs, and the test results if the app's tests fail, are kept only if a step fails.
 set -euo pipefail
@@ -29,9 +29,10 @@ done
 
 workflow=.github/workflows/ci.yml
 xcode_app=$(grep -o 'Xcode_[0-9.]*\.app' $workflow | head -1)
-destination=$(grep -o "platform=iOS Simulator[^']*" $workflow | head -1)
-if [[ -z $xcode_app || -z $destination ]]; then
-    print -u2 "Can't find Xcode's version or the simulator in $workflow."
+destination=$(grep -o "platform=iOS Simulator,name=iPhone[^']*" $workflow | head -1)
+ipad_destination=$(grep -o "platform=iOS Simulator,name=iPad[^']*" $workflow | head -1)
+if [[ -z $xcode_app || -z $destination || -z $ipad_destination ]]; then
+    print -u2 "Can't find Xcode's version or the simulators in $workflow."
     exit 1
 fi
 xcode_version=${${xcode_app#Xcode_}%.app}
@@ -52,12 +53,13 @@ logs=$work/logs
 mkdir "$logs"
 failed=0
 simulator=${${destination#platform=iOS Simulator,name=}/,OS=/ with iOS }
-new_udid=
+ipad=${${ipad_destination#platform=iOS Simulator,name=}%%,*}
+new_udids=()
 cleanup() {
-    if [[ -n $new_udid ]]; then
-        xcrun simctl shutdown "$new_udid" 2>/dev/null || true
-        xcrun simctl delete "$new_udid"
-    fi
+    for udid in $new_udids; do
+        xcrun simctl shutdown "$udid" 2>/dev/null || true
+        xcrun simctl delete "$udid"
+    done
     if (( failed )); then
         print "The logs are in $logs. Delete $work when you're done with them."
     else
@@ -70,9 +72,12 @@ trap 'failed=1; exit 130' INT TERM
 if (( new_simulator )); then
     device=${${destination#*name=}%%,*}
     os=${destination##*OS=}
-    new_udid=$(xcrun simctl create "Netzli CI" "$device" "com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}")
-    destination="platform=iOS Simulator,id=$new_udid"
+    new_udids+=($(xcrun simctl create "Netzli CI" "$device" "com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}"))
+    destination="platform=iOS Simulator,id=${new_udids[1]}"
     simulator+=" (a new one)"
+    new_udids+=($(xcrun simctl create "Netzli CI iPad" "$ipad" "com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}"))
+    ipad_destination="platform=iOS Simulator,id=${new_udids[2]}"
+    ipad+=" (a new one)"
 fi
 
 summary=()
@@ -164,6 +169,10 @@ step "App tests (unit, and UI in demo mode)" xcodebuild test -quiet -project Net
 step "The backup test, on the simulator itself" xcodebuild test-without-building -quiet -project Netzli.xcodeproj \
     -scheme Netzli -destination "$destination" -derivedDataPath build/DerivedData \
     -resultBundlePath build/Backups.xcresult -only-testing:$backup_test
+# The iPad's own tests (07 › P8.1): the other UI tests run on the iPhone, and these skip there.
+step "iPad tests, in demo mode" xcodebuild test-without-building -quiet -project Netzli.xcodeproj -scheme Netzli \
+    -destination "$ipad_destination" -derivedDataPath build/DerivedData -resultBundlePath build/IPad.xcresult \
+    -only-testing:NetzliUITests/IPadTests
 # What TestFlight and the App Store get: the tests build for debugging only.
 step "Release build" xcodebuild build -quiet -project Netzli.xcodeproj -scheme Netzli -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath build/Release CODE_SIGNING_ALLOWED=NO \
@@ -182,7 +191,7 @@ triage_log=("$logs"/*"Triage's tests.log"(N))
 if [[ -n ${triage_log[1]:-} ]]; then
     counts+=("  Triage: $(grep -oE '^Ran [0-9]+' "${triage_log[1]}" | grep -oE '[0-9]+') tests")
 fi
-results=(build/Netzli.xcresult(N) build/Backups.xcresult(N))
+results=(build/Netzli.xcresult(N) build/Backups.xcresult(N) build/IPad.xcresult(N))
 if (( ${#results} )); then
     counts+=("  App: $(for result in $results; do xcrun xcresulttool get test-results summary --path $result; done |
         jq -rs 'def total(f): map(f) | add;
@@ -192,7 +201,7 @@ fi
 
 print
 print "CI on this Mac: $(git -C "$repo" rev-parse --short "$commit"), Xcode $xcode_version" \
-    "($(xcodebuild -version | sed -n 's/^Build version //p')), $simulator"
+    "($(xcodebuild -version | sed -n 's/^Build version //p')), $simulator, and $ipad"
 print -l -- $summary
 print -l -- $counts
 if (( failed )); then
