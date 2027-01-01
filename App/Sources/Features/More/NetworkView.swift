@@ -40,7 +40,7 @@ struct NetworkView: View {
             }
         }
         .navigationTitle("Network")
-        .refreshable {
+        .refreshing {
             await more.loadNetwork()
             if advancedMode { await more.loadDeviceDNS() }
         }

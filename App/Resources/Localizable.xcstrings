@@ -3129,21 +3129,75 @@
     "Alerts come when iOS lets the app check, which can be hours later, and only while this iPhone is at home or on the VPN." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hinweise kommen, wenn iOS die App nachsehen lässt, was Stunden später sein kann, und nur, während dieses iPhone zu Hause oder im VPN ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hinweise kommen, wenn iPadOS die App nachsehen lässt, was Stunden später sein kann, und nur, während dieses iPad zu Hause oder im VPN ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hinweise kommen, wenn iOS die App nachsehen lässt, was Stunden später sein kann, und nur, während dieses iPhone zu Hause oder im VPN ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alerts come when iPadOS lets the app check, which can be hours later, and only while this iPad is at home or on the VPN."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Alerts come when iOS lets the app check, which can be hours later, and only while this iPhone is at home or on the VPN."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les alertes arrivent quand iOS laisse l’app vérifier, ce qui peut prendre des heures, et seulement quand cet iPhone est à la maison ou sur le VPN."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Les alertes arrivent quand iPadOS laisse l’app vérifier, ce qui peut prendre des heures, et seulement quand cet iPad est à la maison ou sur le VPN."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Les alertes arrivent quand iOS laisse l’app vérifier, ce qui peut prendre des heures, et seulement quand cet iPhone est à la maison ou sur le VPN."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gli avvisi arrivano quando iOS lascia controllare l’app, anche ore dopo, e solo mentre questo iPhone è a casa o sulla VPN."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gli avvisi arrivano quando iPadOS lascia controllare l’app, anche ore dopo, e solo mentre questo iPad è a casa o sulla VPN."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gli avvisi arrivano quando iOS lascia controllare l’app, anche ore dopo, e solo mentre questo iPhone è a casa o sulla VPN."
+                }
+              }
+            }
           }
         }
       }
@@ -3437,21 +3491,75 @@
     "An automation at a set time runs wherever this iPhone is: away from home without the VPN, it fails, and Shortcuts says why. For the same thing every school night, a schedule in the app works better: your router keeps it, even when no iPhone is at home." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine Automation zu einer festen Zeit läuft, wo immer dieses iPhone ist: Unterwegs ohne VPN schlägt sie fehl, und Kurzbefehle sagt, warum. Für dasselbe an jedem Schulabend ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn kein iPhone zu Hause ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Eine Automation zu einer festen Zeit läuft, wo immer dieses iPad ist: Unterwegs ohne VPN schlägt sie fehl, und Kurzbefehle sagt, warum. Für dasselbe an jedem Schulabend ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn kein iPad zu Hause ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Eine Automation zu einer festen Zeit läuft, wo immer dieses iPhone ist: Unterwegs ohne VPN schlägt sie fehl, und Kurzbefehle sagt, warum. Für dasselbe an jedem Schulabend ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn kein iPhone zu Hause ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "An automation at a set time runs wherever this iPad is: away from home without the VPN, it fails, and Shortcuts says why. For the same thing every school night, a schedule in the app works better: your router keeps it, even when no iPad is at home."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "An automation at a set time runs wherever this iPhone is: away from home without the VPN, it fails, and Shortcuts says why. For the same thing every school night, a schedule in the app works better: your router keeps it, even when no iPhone is at home."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une automatisation à heure fixe s’exécute où que soit cet iPhone: en déplacement sans le VPN, elle échoue, et Raccourcis dit pourquoi. Pour la même chose chaque soir d’école, une programmation dans l’app est préférable: votre routeur la garde, même quand aucun iPhone n’est à la maison."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Une automatisation à heure fixe s’exécute où que soit cet iPad: en déplacement sans le VPN, elle échoue, et Raccourcis dit pourquoi. Pour la même chose chaque soir d’école, une programmation dans l’app est préférable: votre routeur la garde, même quand aucun iPad n’est à la maison."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Une automatisation à heure fixe s’exécute où que soit cet iPhone: en déplacement sans le VPN, elle échoue, et Raccourcis dit pourquoi. Pour la même chose chaque soir d’école, une programmation dans l’app est préférable: votre routeur la garde, même quand aucun iPhone n’est à la maison."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un’automazione a un’ora fissa si avvia ovunque si trovi questo iPhone: fuori casa senza la VPN non riesce, e Comandi Rapidi dice perché. Per la stessa cosa ogni sera di scuola è meglio una programmazione nell’app: il router la mantiene, anche quando nessun iPhone è a casa."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un’automazione a un’ora fissa si avvia ovunque si trovi questo iPad: fuori casa senza la VPN non riesce, e Comandi Rapidi dice perché. Per la stessa cosa ogni sera di scuola è meglio una programmazione nell’app: il router la mantiene, anche quando nessun iPad è a casa."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un’automazione a un’ora fissa si avvia ovunque si trovi questo iPhone: fuori casa senza la VPN non riesce, e Comandi Rapidi dice perché. Per la stessa cosa ogni sera di scuola è meglio una programmazione nell’app: il router la mantiene, anche quando nessun iPhone è a casa."
+                }
+              }
+            }
           }
         }
       }
@@ -3884,21 +3992,75 @@
     "Background App Refresh isn't allowed on this iPhone, so Netzli can't check for alerts." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Hintergrundaktualisierung ist auf diesem iPhone nicht erlaubt, deshalb kann Netzli nicht nachsehen, ob es Hinweise gibt."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Die Hintergrundaktualisierung ist auf diesem iPad nicht erlaubt, deshalb kann Netzli nicht nachsehen, ob es Hinweise gibt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Die Hintergrundaktualisierung ist auf diesem iPhone nicht erlaubt, deshalb kann Netzli nicht nachsehen, ob es Hinweise gibt."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Background App Refresh isn't allowed on this iPad, so Netzli can't check for alerts."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Background App Refresh isn't allowed on this iPhone, so Netzli can't check for alerts."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’actualisation en arrière-plan n’est pas autorisée sur cet iPhone: Netzli ne peut donc pas vérifier s’il y a des alertes."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "L’actualisation en arrière-plan n’est pas autorisée sur cet iPad: Netzli ne peut donc pas vérifier s’il y a des alertes."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "L’actualisation en arrière-plan n’est pas autorisée sur cet iPhone: Netzli ne peut donc pas vérifier s’il y a des alertes."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiorna app in background non è consentito su questo iPhone, quindi Netzli non può controllare se ci sono avvisi."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aggiorna app in background non è consentito su questo iPad, quindi Netzli non può controllare se ci sono avvisi."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aggiorna app in background non è consentito su questo iPhone, quindi Netzli non può controllare se ci sono avvisi."
+                }
+              }
+            }
           }
         }
       }
@@ -4566,21 +4728,75 @@
     "Can't reach the router. Check that this iPhone is on your home Wi-Fi." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Router nicht erreichbar. Prüfe, ob dieses iPhone mit deinem WLAN zu Hause verbunden ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Router nicht erreichbar. Prüfe, ob dieses iPad mit deinem WLAN zu Hause verbunden ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Router nicht erreichbar. Prüfe, ob dieses iPhone mit deinem WLAN zu Hause verbunden ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Can't reach the router. Check that this iPad is on your home Wi-Fi."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Can't reach the router. Check that this iPhone is on your home Wi-Fi."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de joindre le routeur. Vérifiez que cet iPhone est connecté au Wi-Fi de chez vous."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossible de joindre le routeur. Vérifiez que cet iPad est connecté au Wi-Fi de chez vous."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossible de joindre le routeur. Vérifiez que cet iPhone est connecté au Wi-Fi de chez vous."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile raggiungere il router. Verifica che questo iPhone sia connesso al Wi-Fi di casa."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossibile raggiungere il router. Verifica che questo iPad sia connesso al Wi-Fi di casa."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossibile raggiungere il router. Verifica che questo iPhone sia connesso al Wi-Fi di casa."
+                }
+              }
+            }
           }
         }
       }
@@ -5005,6 +5221,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scegli"
+          }
+        }
+      }
+    },
+    "Choose a device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein Gerät"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un dispositivo"
+          }
+        }
+      }
+    },
+    "Choose a row" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Zeile"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une ligne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una riga"
           }
         }
       }
@@ -8079,21 +8339,75 @@
     "For example *Turn on the guest Wi-Fi for 4 hours*, or *Block internet* for one device. Actions that change something need an unlocked iPhone." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Beispiel *Gast-WLAN für 4 Stunden einschalten* oder *Internet sperren* für ein Gerät. Aktionen, die etwas ändern, brauchen ein entsperrtes iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zum Beispiel *Gast-WLAN für 4 Stunden einschalten* oder *Internet sperren* für ein Gerät. Aktionen, die etwas ändern, brauchen ein entsperrtes iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zum Beispiel *Gast-WLAN für 4 Stunden einschalten* oder *Internet sperren* für ein Gerät. Aktionen, die etwas ändern, brauchen ein entsperrtes iPhone."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For example *Turn on the guest Wi-Fi for 4 hours*, or *Block internet* for one device. Actions that change something need an unlocked iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For example *Turn on the guest Wi-Fi for 4 hours*, or *Block internet* for one device. Actions that change something need an unlocked iPhone."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Par exemple *Activer le Wi-Fi invité pendant 4 heures*, ou *Bloquer Internet* pour un appareil. Les actions qui modifient quelque chose nécessitent un iPhone déverrouillé."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Par exemple *Activer le Wi-Fi invité pendant 4 heures*, ou *Bloquer Internet* pour un appareil. Les actions qui modifient quelque chose nécessitent un iPad déverrouillé."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Par exemple *Activer le Wi-Fi invité pendant 4 heures*, ou *Bloquer Internet* pour un appareil. Les actions qui modifient quelque chose nécessitent un iPhone déverrouillé."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ad esempio *Attiva il Wi-Fi ospiti per 4 ore*, o *Blocca internet* per un dispositivo. Le azioni che modificano qualcosa richiedono un iPhone sbloccato."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ad esempio *Attiva il Wi-Fi ospiti per 4 ore*, o *Blocca internet* per un dispositivo. Le azioni che modificano qualcosa richiedono un iPad sbloccato."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ad esempio *Attiva il Wi-Fi ospiti per 4 ore*, o *Blocca internet* per un dispositivo. Le azioni che modificano qualcosa richiedono un iPhone sbloccato."
+                }
+              }
+            }
           }
         }
       }
@@ -9883,21 +10197,75 @@
     "Keep it safe. It's kept on this iPhone only, so you can show it again on the VPN device's screen." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewahre sie sicher auf. Sie wird nur auf diesem iPhone gespeichert, damit du sie auf der Seite des VPN-Geräts wieder anzeigen kannst."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bewahre sie sicher auf. Sie wird nur auf diesem iPad gespeichert, damit du sie auf der Seite des VPN-Geräts wieder anzeigen kannst."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bewahre sie sicher auf. Sie wird nur auf diesem iPhone gespeichert, damit du sie auf der Seite des VPN-Geräts wieder anzeigen kannst."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep it safe. It's kept on this iPad only, so you can show it again on the VPN device's screen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep it safe. It's kept on this iPhone only, so you can show it again on the VPN device's screen."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conservez-la en lieu sûr. Elle n’est conservée que sur cet iPhone, pour que vous puissiez l’afficher à nouveau sur la page de l’appareil VPN."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservez-la en lieu sûr. Elle n’est conservée que sur cet iPad, pour que vous puissiez l’afficher à nouveau sur la page de l’appareil VPN."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservez-la en lieu sûr. Elle n’est conservée que sur cet iPhone, pour que vous puissiez l’afficher à nouveau sur la page de l’appareil VPN."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conservala in un posto sicuro. Viene salvata solo su questo iPhone, così puoi mostrarla di nuovo nella pagina del dispositivo VPN."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservala in un posto sicuro. Viene salvata solo su questo iPad, così puoi mostrarla di nuovo nella pagina del dispositivo VPN."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservala in un posto sicuro. Viene salvata solo su questo iPhone, così puoi mostrarla di nuovo nella pagina del dispositivo VPN."
+                }
+              }
+            }
           }
         }
       }
@@ -9905,21 +10273,75 @@
     "Keep it safe. It's kept on this iPhone only: the router doesn't keep the private key." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewahre sie sicher auf. Sie ist nur auf diesem iPhone gespeichert: Der Router behält den privaten Schlüssel nicht."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bewahre sie sicher auf. Sie ist nur auf diesem iPad gespeichert: Der Router behält den privaten Schlüssel nicht."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bewahre sie sicher auf. Sie ist nur auf diesem iPhone gespeichert: Der Router behält den privaten Schlüssel nicht."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep it safe. It's kept on this iPad only: the router doesn't keep the private key."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep it safe. It's kept on this iPhone only: the router doesn't keep the private key."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conservez-la en lieu sûr. Elle n’est conservée que sur cet iPhone: le routeur ne garde pas la clé privée."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservez-la en lieu sûr. Elle n’est conservée que sur cet iPad: le routeur ne garde pas la clé privée."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservez-la en lieu sûr. Elle n’est conservée que sur cet iPhone: le routeur ne garde pas la clé privée."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conservala in un posto sicuro. Viene salvata solo su questo iPhone: il router non conserva la chiave privata."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservala in un posto sicuro. Viene salvata solo su questo iPad: il router non conserva la chiave privata."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservala in un posto sicuro. Viene salvata solo su questo iPhone: il router non conserva la chiave privata."
+                }
+              }
+            }
           }
         }
       }
@@ -9949,21 +10371,75 @@
     "Kept on this iPhone: the router doesn't keep them." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf diesem iPhone gespeichert: Der Router behält sie nicht."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Auf diesem iPad gespeichert: Der Router behält sie nicht."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Auf diesem iPhone gespeichert: Der Router behält sie nicht."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept on this iPad: the router doesn't keep them."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept on this iPhone: the router doesn't keep them."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conservés sur cet iPhone: le routeur ne les garde pas."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservés sur cet iPad: le routeur ne les garde pas."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conservés sur cet iPhone: le routeur ne les garde pas."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvati su questo iPhone: il router non li conserva."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Salvati su questo iPad: il router non li conserva."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Salvati su questo iPhone: il router non li conserva."
+                }
+              }
+            }
           }
         }
       }
@@ -10479,21 +10955,75 @@
     "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while this iPhone is away." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wie der Schalter auf der Seite des Geräts: Ein Gerät ohne Zeitplan kann nicht ins Internet, bis du es wieder erlaubst; eines mit Zeitplan folgt ihm wieder. Für jede Nacht ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wie der Schalter auf der Seite des Geräts: Ein Gerät ohne Zeitplan kann nicht ins Internet, bis du es wieder erlaubst; eines mit Zeitplan folgt ihm wieder. Für jede Nacht ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPad unterwegs ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wie der Schalter auf der Seite des Geräts: Ein Gerät ohne Zeitplan kann nicht ins Internet, bis du es wieder erlaubst; eines mit Zeitplan folgt ihm wieder. Für jede Nacht ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while this iPad is away."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while this iPhone is away."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comme l’interrupteur sur la page de l’appareil: un appareil sans programmation ne peut plus accéder à Internet jusqu’à ce que vous l’autorisiez de nouveau; un appareil avec une programmation la suit de nouveau. Pour chaque nuit, une programmation dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Comme l’interrupteur sur la page de l’appareil: un appareil sans programmation ne peut plus accéder à Internet jusqu’à ce que vous l’autorisiez de nouveau; un appareil avec une programmation la suit de nouveau. Pour chaque nuit, une programmation dans l’app est préférable: votre routeur la garde, même quand cet iPad n’est pas là."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Comme l’interrupteur sur la page de l’appareil: un appareil sans programmation ne peut plus accéder à Internet jusqu’à ce que vous l’autorisiez de nouveau; un appareil avec une programmation la suit de nouveau. Pour chaque nuit, une programmation dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Come l’interruttore nella schermata del dispositivo: un dispositivo senza programmazione non può usare internet finché non lo consenti di nuovo; uno con una programmazione la segue di nuovo. Per ogni notte è meglio una programmazione nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Come l’interruttore nella schermata del dispositivo: un dispositivo senza programmazione non può usare internet finché non lo consenti di nuovo; uno con una programmazione la segue di nuovo. Per ogni notte è meglio una programmazione nell’app: il router la mantiene, anche quando questo iPad è fuori casa."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Come l’interruttore nella schermata del dispositivo: un dispositivo senza programmazione non può usare internet finché non lo consenti di nuovo; uno con una programmazione la segue di nuovo. Per ogni notte è meglio una programmazione nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
+                }
+              }
+            }
           }
         }
       }
@@ -11485,21 +12015,75 @@
     "Netzli checks it once this iPhone is back on your home network." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli prüft es, sobald dieses iPhone wieder in deinem Heimnetz ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli prüft es, sobald dieses iPad wieder in deinem Heimnetz ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli prüft es, sobald dieses iPhone wieder in deinem Heimnetz ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli checks it once this iPad is back on your home network."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli checks it once this iPhone is back on your home network."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli le vérifiera dès que cet iPhone sera de retour sur votre réseau domestique."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli le vérifiera dès que cet iPad sera de retour sur votre réseau domestique."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli le vérifiera dès que cet iPhone sera de retour sur votre réseau domestique."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli verifica la modifica appena questo iPhone torna sulla rete domestica."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli verifica la modifica appena questo iPad torna sulla rete domestica."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli verifica la modifica appena questo iPhone torna sulla rete domestica."
+                }
+              }
+            }
           }
         }
       }
@@ -11507,21 +12091,75 @@
     "Netzli collects no data. Everything stays between this iPhone and your router: no servers, no analytics." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli sammelt keine Daten. Alles bleibt zwischen diesem iPhone und deinem Router: keine Server, keine Analyse der App-Nutzung."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli sammelt keine Daten. Alles bleibt zwischen diesem iPad und deinem Router: keine Server, keine Analyse der App-Nutzung."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli sammelt keine Daten. Alles bleibt zwischen diesem iPhone und deinem Router: keine Server, keine Analyse der App-Nutzung."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli collects no data. Everything stays between this iPad and your router: no servers, no analytics."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli collects no data. Everything stays between this iPhone and your router: no servers, no analytics."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli ne collecte aucune donnée. Tout reste entre cet iPhone et votre routeur: aucun serveur, aucune analyse de l’utilisation de l’app."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli ne collecte aucune donnée. Tout reste entre cet iPad et votre routeur: aucun serveur, aucune analyse de l’utilisation de l’app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli ne collecte aucune donnée. Tout reste entre cet iPhone et votre routeur: aucun serveur, aucune analyse de l’utilisation de l’app."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli non raccoglie dati. Tutto resta tra questo iPhone e il tuo router: niente server, nessuna analisi dell’uso dell’app."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli non raccoglie dati. Tutto resta tra questo iPad e il tuo router: niente server, nessuna analisi dell’uso dell’app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli non raccoglie dati. Tutto resta tra questo iPhone e il tuo router: niente server, nessuna analisi dell’uso dell’app."
+                }
+              }
+            }
           }
         }
       }
@@ -11749,21 +12387,75 @@
     "Netzli reads the router's settings again once this iPhone is back on your home network." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli liest die Einstellungen des Routers neu, sobald dieses iPhone wieder in deinem Heimnetz ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli liest die Einstellungen des Routers neu, sobald dieses iPad wieder in deinem Heimnetz ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli liest die Einstellungen des Routers neu, sobald dieses iPhone wieder in deinem Heimnetz ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli reads the router's settings again once this iPad is back on your home network."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli reads the router's settings again once this iPhone is back on your home network."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli relira les réglages du routeur dès que cet iPhone sera de retour sur votre réseau domestique."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli relira les réglages du routeur dès que cet iPad sera de retour sur votre réseau domestique."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli relira les réglages du routeur dès que cet iPhone sera de retour sur votre réseau domestique."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli rilegge le impostazioni del router appena questo iPhone torna sulla rete domestica."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli rilegge le impostazioni del router appena questo iPad torna sulla rete domestica."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli rilegge le impostazioni del router appena questo iPhone torna sulla rete domestica."
+                }
+              }
+            }
           }
         }
       }
@@ -11837,21 +12529,75 @@
     "Netzli writes a report for its developers: which iPhone, router and version of Netzli you have, and what went wrong lately. Nothing about your home: no names, addresses, passwords, Wi-Fi networks or settings. Netzli doesn't send it: you post it on GitHub, where everyone can read it. You need a GitHub account." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli schreibt einen Bericht für seine Entwickler: welches iPhone, welchen Router und welche Version von Netzli du hast, und was in letzter Zeit schiefging. Nichts über dein Zuhause: keine Namen, Adressen, Passwörter, WLANs oder Einstellungen. Netzli sendet ihn nicht: Du stellst ihn auf GitHub, wo alle ihn lesen können. Du brauchst dafür ein GitHub-Konto."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli schreibt einen Bericht für seine Entwickler: welches iPad, welchen Router und welche Version von Netzli du hast, und was in letzter Zeit schiefging. Nichts über dein Zuhause: keine Namen, Adressen, Passwörter, WLANs oder Einstellungen. Netzli sendet ihn nicht: Du stellst ihn auf GitHub, wo alle ihn lesen können. Du brauchst dafür ein GitHub-Konto."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli schreibt einen Bericht für seine Entwickler: welches iPhone, welchen Router und welche Version von Netzli du hast, und was in letzter Zeit schiefging. Nichts über dein Zuhause: keine Namen, Adressen, Passwörter, WLANs oder Einstellungen. Netzli sendet ihn nicht: Du stellst ihn auf GitHub, wo alle ihn lesen können. Du brauchst dafür ein GitHub-Konto."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli writes a report for its developers: which iPad, router and version of Netzli you have, and what went wrong lately. Nothing about your home: no names, addresses, passwords, Wi-Fi networks or settings. Netzli doesn't send it: you post it on GitHub, where everyone can read it. You need a GitHub account."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli writes a report for its developers: which iPhone, router and version of Netzli you have, and what went wrong lately. Nothing about your home: no names, addresses, passwords, Wi-Fi networks or settings. Netzli doesn't send it: you post it on GitHub, where everyone can read it. You need a GitHub account."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli rédige un rapport pour ses développeurs: quel iPhone, quel routeur et quelle version de Netzli vous avez, et ce qui n’a pas fonctionné récemment. Rien sur votre domicile: ni noms, ni adresses, ni mots de passe, ni réseaux Wi-Fi, ni réglages. Netzli ne l’envoie pas: vous le publiez sur GitHub, où tout le monde peut le lire. Il vous faut un compte GitHub."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli rédige un rapport pour ses développeurs: quel iPad, quel routeur et quelle version de Netzli vous avez, et ce qui n’a pas fonctionné récemment. Rien sur votre domicile: ni noms, ni adresses, ni mots de passe, ni réseaux Wi-Fi, ni réglages. Netzli ne l’envoie pas: vous le publiez sur GitHub, où tout le monde peut le lire. Il vous faut un compte GitHub."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli rédige un rapport pour ses développeurs: quel iPhone, quel routeur et quelle version de Netzli vous avez, et ce qui n’a pas fonctionné récemment. Rien sur votre domicile: ni noms, ni adresses, ni mots de passe, ni réseaux Wi-Fi, ni réglages. Netzli ne l’envoie pas: vous le publiez sur GitHub, où tout le monde peut le lire. Il vous faut un compte GitHub."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Netzli scrive un rapporto per i suoi sviluppatori: quale iPhone, router e versione di Netzli hai, e cosa è andato storto di recente. Niente sulla tua casa: nessun nome, indirizzo, password, rete Wi-Fi o impostazione. Netzli non lo invia: lo pubblichi tu su GitHub, dove tutti possono leggerlo. Ti serve un account GitHub."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli scrive un rapporto per i suoi sviluppatori: quale iPad, router e versione di Netzli hai, e cosa è andato storto di recente. Niente sulla tua casa: nessun nome, indirizzo, password, rete Wi-Fi o impostazione. Netzli non lo invia: lo pubblichi tu su GitHub, dove tutti possono leggerlo. Ti serve un account GitHub."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Netzli scrive un rapporto per i suoi sviluppatori: quale iPhone, router e versione di Netzli hai, e cosa è andato storto di recente. Niente sulla tua casa: nessun nome, indirizzo, password, rete Wi-Fi o impostazione. Netzli non lo invia: lo pubblichi tu su GitHub, dove tutti possono leggerlo. Ti serve un account GitHub."
+                }
+              }
+            }
           }
         }
       }
@@ -12069,21 +12815,75 @@
     "No Internet-Box answers at this address. Check it, and that this iPhone is on your home Wi-Fi." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unter dieser Adresse antwortet keine Internet-Box. Prüfe die Adresse und ob dieses iPhone mit deinem WLAN zu Hause verbunden ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unter dieser Adresse antwortet keine Internet-Box. Prüfe die Adresse und ob dieses iPad mit deinem WLAN zu Hause verbunden ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unter dieser Adresse antwortet keine Internet-Box. Prüfe die Adresse und ob dieses iPhone mit deinem WLAN zu Hause verbunden ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No Internet-Box answers at this address. Check it, and that this iPad is on your home Wi-Fi."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No Internet-Box answers at this address. Check it, and that this iPhone is on your home Wi-Fi."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune Internet-Box ne répond à cette adresse. Vérifiez-la, et vérifiez que cet iPhone est connecté au Wi-Fi de chez vous."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aucune Internet-Box ne répond à cette adresse. Vérifiez-la, et vérifiez que cet iPad est connecté au Wi-Fi de chez vous."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aucune Internet-Box ne répond à cette adresse. Vérifiez-la, et vérifiez que cet iPhone est connecté au Wi-Fi de chez vous."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna Internet-Box risponde a questo indirizzo. Controllalo e verifica che questo iPhone sia connesso al Wi-Fi di casa."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nessuna Internet-Box risponde a questo indirizzo. Controllalo e verifica che questo iPad sia connesso al Wi-Fi di casa."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nessuna Internet-Box risponde a questo indirizzo. Controllalo e verifica che questo iPhone sia connesso al Wi-Fi di casa."
+                }
+              }
+            }
           }
         }
       }
@@ -14422,6 +15222,28 @@
         }
       }
     },
+    "Refresh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna"
+          }
+        }
+      }
+    },
     "Remote access" : {
       "localizations" : {
         "de" : {
@@ -15309,21 +16131,75 @@
     "Scan it with the WireGuard app on the other device, or send it to the WireGuard app on this iPhone." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanne den Code mit der WireGuard-App auf dem anderen Gerät oder sende die Konfiguration an die WireGuard-App auf diesem iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scanne den Code mit der WireGuard-App auf dem anderen Gerät oder sende die Konfiguration an die WireGuard-App auf diesem iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scanne den Code mit der WireGuard-App auf dem anderen Gerät oder sende die Konfiguration an die WireGuard-App auf diesem iPhone."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scan it with the WireGuard app on the other device, or send it to the WireGuard app on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scan it with the WireGuard app on the other device, or send it to the WireGuard app on this iPhone."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scannez ce code avec l’app WireGuard sur l’autre appareil, ou envoyez la configuration à l’app WireGuard sur cet iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scannez ce code avec l’app WireGuard sur l’autre appareil, ou envoyez la configuration à l’app WireGuard sur cet iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scannez ce code avec l’app WireGuard sur l’autre appareil, ou envoyez la configuration à l’app WireGuard sur cet iPhone."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scansiona il codice con l’app WireGuard sull’altro dispositivo oppure invia la configurazione all’app WireGuard su questo iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scansiona il codice con l’app WireGuard sull’altro dispositivo oppure invia la configurazione all’app WireGuard su questo iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Scansiona il codice con l’app WireGuard sull’altro dispositivo oppure invia la configurazione all’app WireGuard su questo iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -15749,21 +16625,75 @@
     "Set a passcode for this iPhone first, in the Settings app under Face ID & Passcode." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lege zuerst einen Code für dieses iPhone fest, in der App «Einstellungen» unter «Face ID & Code»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lege zuerst einen Code für dieses iPad fest, in der App «Einstellungen»."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lege zuerst einen Code für dieses iPhone fest, in der App «Einstellungen» unter «Face ID & Code»."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Set a passcode for this iPad first, in the Settings app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Set a passcode for this iPhone first, in the Settings app under Face ID & Passcode."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définissez d’abord un code pour cet iPhone dans l’app Réglages, sous «Face ID et code»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Définissez d’abord un code pour cet iPad dans l’app Réglages."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Définissez d’abord un code pour cet iPhone dans l’app Réglages, sous «Face ID et code»."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prima imposta un codice per questo iPhone, nell’app Impostazioni in «Face ID e codice»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prima imposta un codice per questo iPad, nell’app Impostazioni."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prima imposta un codice per questo iPhone, nell’app Impostazioni in «Face ID e codice»."
+                }
+              }
+            }
           }
         }
       }
@@ -18247,21 +19177,75 @@
     "The password couldn't be saved on this iPhone." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Passwort konnte nicht auf diesem iPhone gespeichert werden."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Das Passwort konnte nicht auf diesem iPad gespeichert werden."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Das Passwort konnte nicht auf diesem iPhone gespeichert werden."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The password couldn't be saved on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The password couldn't be saved on this iPhone."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le mot de passe n’a pas pu être enregistré sur cet iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Le mot de passe n’a pas pu être enregistré sur cet iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Le mot de passe n’a pas pu être enregistré sur cet iPhone."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non è stato possibile salvare la password su questo iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Non è stato possibile salvare la password su questo iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Non è stato possibile salvare la password su questo iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -19171,21 +20155,75 @@
     "They're kept only on this iPhone." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie sind nur auf diesem iPhone gespeichert."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sie sind nur auf diesem iPad gespeichert."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sie sind nur auf diesem iPhone gespeichert."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "They're kept only on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "They're kept only on this iPhone."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ils ne sont conservés que sur cet iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ils ne sont conservés que sur cet iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ils ne sont conservés que sur cet iPhone."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vengono conservati solo su questo iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vengono conservati solo su questo iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vengono conservati solo su questo iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -19215,21 +20253,75 @@
     "This iPhone" : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses iPhone"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dieses iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dieses iPhone"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cet iPhone"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPhone"
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo iPhone"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Questo iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Questo iPhone"
+                }
+              }
+            }
           }
         }
       }
@@ -19237,21 +20329,75 @@
     "This iPhone kept it when it added the VPN device." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses iPhone hat sie beim Hinzufügen des VPN-Geräts gespeichert."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dieses iPad hat sie beim Hinzufügen des VPN-Geräts gespeichert."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dieses iPhone hat sie beim Hinzufügen des VPN-Geräts gespeichert."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad kept it when it added the VPN device."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone kept it when it added the VPN device."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cet iPhone l’a conservée lors de l’ajout de l’appareil VPN."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPad l’a conservée lors de l’ajout de l’appareil VPN."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPhone l’a conservée lors de l’ajout de l’appareil VPN."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo iPhone l’ha salvata quando ha aggiunto il dispositivo VPN."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Questo iPad l’ha salvata quando ha aggiunto il dispositivo VPN."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Questo iPhone l’ha salvata quando ha aggiunto il dispositivo VPN."
+                }
+              }
+            }
           }
         }
       }
@@ -19259,21 +20405,75 @@
     "This iPhone lost its connection to the router, as expected." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses iPhone hat wie erwartet die Verbindung zum Router verloren."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dieses iPad hat wie erwartet die Verbindung zum Router verloren."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dieses iPhone hat wie erwartet die Verbindung zum Router verloren."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad lost its connection to the router, as expected."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone lost its connection to the router, as expected."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cet iPhone a perdu sa connexion au routeur, comme prévu."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPad a perdu sa connexion au routeur, comme prévu."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPhone a perdu sa connexion au routeur, comme prévu."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Come previsto, questo iPhone ha perso la connessione al router."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Come previsto, questo iPad ha perso la connessione al router."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Come previsto, questo iPhone ha perso la connessione al router."
+                }
+              }
+            }
           }
         }
       }
@@ -19281,21 +20481,75 @@
     "This iPhone too: open Settings › Wi-Fi and choose “%@”." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auch dieses iPhone: Öffne Einstellungen › WLAN und wähle «%@»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Auch dieses iPad: Öffne Einstellungen › WLAN und wähle «%@»."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Auch dieses iPhone: Öffne Einstellungen › WLAN und wähle «%@»."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad too: open Settings › Wi-Fi and choose “%@”."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone too: open Settings › Wi-Fi and choose “%@”."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cet iPhone aussi: ouvrez Réglages › Wi-Fi et choisissez «%@»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPad aussi: ouvrez Réglages › Wi-Fi et choisissez «%@»."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPhone aussi: ouvrez Réglages › Wi-Fi et choisissez «%@»."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anche questo iPhone: apri Impostazioni › Wi-Fi e scegli «%@»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anche questo iPad: apri Impostazioni › Wi-Fi e scegli «%@»."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anche questo iPhone: apri Impostazioni › Wi-Fi e scegli «%@»."
+                }
+              }
+            }
           }
         }
       }
@@ -19303,21 +20557,75 @@
     "This iPhone will lose its connection to the router too." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auch dieses iPhone verliert die Verbindung zum Router."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Auch dieses iPad verliert die Verbindung zum Router."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Auch dieses iPhone verliert die Verbindung zum Router."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad will lose its connection to the router too."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone will lose its connection to the router too."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cet iPhone perdra aussi sa connexion au routeur."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPad perdra aussi sa connexion au routeur."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cet iPhone perdra aussi sa connexion au routeur."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anche questo iPhone perderà la connessione al router."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anche questo iPad perderà la connessione al router."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anche questo iPhone perderà la connessione al router."
+                }
+              }
+            }
           }
         }
       }
@@ -20745,21 +22053,75 @@
     "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while this iPhone is away." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schaltet alle WLAN-Netze ein oder aus, auch das Gast-WLAN. Für jede Nacht ist der WLAN-Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Schaltet alle WLAN-Netze ein oder aus, auch das Gast-WLAN. Für jede Nacht ist der WLAN-Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPad unterwegs ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Schaltet alle WLAN-Netze ein oder aus, auch das Gast-WLAN. Für jede Nacht ist der WLAN-Zeitplan in der App besser: Dein Router behält ihn, auch wenn dieses iPhone unterwegs ist."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while this iPad is away."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while this iPhone is away."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active ou désactive tous les réseaux Wi-Fi, y compris le Wi-Fi invité. Pour chaque nuit, la programmation du Wi-Fi dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Active ou désactive tous les réseaux Wi-Fi, y compris le Wi-Fi invité. Pour chaque nuit, la programmation du Wi-Fi dans l’app est préférable: votre routeur la garde, même quand cet iPad n’est pas là."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Active ou désactive tous les réseaux Wi-Fi, y compris le Wi-Fi invité. Pour chaque nuit, la programmation du Wi-Fi dans l’app est préférable: votre routeur la garde, même quand cet iPhone n’est pas là."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva o disattiva tutte le reti Wi-Fi, anche il Wi-Fi ospiti. Per ogni notte è meglio la programmazione Wi-Fi nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Attiva o disattiva tutte le reti Wi-Fi, anche il Wi-Fi ospiti. Per ogni notte è meglio la programmazione Wi-Fi nell’app: il router la mantiene, anche quando questo iPad è fuori casa."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Attiva o disattiva tutte le reti Wi-Fi, anche il Wi-Fi ospiti. Per ogni notte è meglio la programmazione Wi-Fi nell’app: il router la mantiene, anche quando questo iPhone è fuori casa."
+                }
+              }
+            }
           }
         }
       }
@@ -22687,21 +24049,75 @@
     "Your iPhone asks whether Netzli may find devices on your local network. Choose Allow." : {
       "localizations" : {
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein iPhone fragt, ob Netzli Geräte in deinem lokalen Netzwerk finden darf. Wähle «Erlauben»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dein iPad fragt, ob Netzli Geräte in deinem lokalen Netzwerk finden darf. Wähle «Erlauben»."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dein iPhone fragt, ob Netzli Geräte in deinem lokalen Netzwerk finden darf. Wähle «Erlauben»."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPad asks whether Netzli may find devices on your local network. Choose Allow."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPhone asks whether Netzli may find devices on your local network. Choose Allow."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre iPhone vous demande si Netzli peut trouver des appareils sur votre réseau local. Choisissez «Autoriser»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre iPad vous demande si Netzli peut trouver des appareils sur votre réseau local. Choisissez «Autoriser»."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre iPhone vous demande si Netzli peut trouver des appareils sur votre réseau local. Choisissez «Autoriser»."
+                }
+              }
+            }
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’iPhone ti chiede se Netzli può trovare dispositivi sulla rete locale. Scegli «Consenti»."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "L’iPad ti chiede se Netzli può trovare dispositivi sulla rete locale. Scegli «Consenti»."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "L’iPhone ti chiede se Netzli può trovare dispositivi sulla rete locale. Scegli «Consenti»."
+                }
+              }
+            }
           }
         }
       }

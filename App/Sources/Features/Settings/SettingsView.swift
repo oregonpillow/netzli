@@ -88,6 +88,7 @@ struct SettingsView: View {
 /// Settings › Routers: the saved routers, which one is shown, and adding, renaming and removing them.
 struct RoutersView: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
     @State private var renaming: RouterProfile?
     @State private var newName = ""
     @State private var removing: RouterProfile?
@@ -148,7 +149,7 @@ struct RoutersView: View {
                         Button("Remove", systemImage: "trash", role: .destructive) { removing = profile }
                     }
                 }
-                Button("Add a router", systemImage: "plus") { app.addingRouter = AddRouter() }
+                Button("Add a router", systemImage: "plus") { navigator.addingRouter = AddRouter() }
             } footer: {
                 Text("Netzli switches by itself when it finds another saved router.")
             }

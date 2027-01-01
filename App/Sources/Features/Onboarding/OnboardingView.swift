@@ -6,6 +6,7 @@ import SwiftUI
 /// password.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
     @State private var model: OnboardingModel
     private let isAdding: Bool
 
@@ -20,7 +21,7 @@ struct OnboardingView: View {
                 .toolbar {
                     if isAdding {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { app.addingRouter = nil }
+                            Button("Cancel") { navigator.addingRouter = nil }
                         }
                     }
                 }
@@ -386,9 +387,11 @@ private struct NameStep: View {
 #Preview("Welcome") {
     OnboardingView(start: .welcome)
         .environment(AppModel.preview())
+        .environment(Navigator())
 }
 
 #Preview("Find") {
     OnboardingView(start: .find, isAdding: true)
         .environment(AppModel.preview())
+        .environment(Navigator())
 }

@@ -5,6 +5,7 @@ import SwiftUI
 /// navigation bar (`withBanner()`).
 struct ConnectionBanner: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
     @Environment(RouterStore.self) private var router
     @State private var enteringPassword = false
     @State private var certificate: CertificateQuestion?
@@ -58,7 +59,8 @@ struct ConnectionBanner: View {
                     Text("This isn't \(router.name), it's another Internet-Box.")
                 } action: {
                     Button {
-                        app.addingRouter = AddRouter(found: FoundRouter(address: router.profile.address, info: info))
+                        navigator.addingRouter = AddRouter(
+                            found: FoundRouter(address: router.profile.address, info: info))
                     } label: {
                         Text("Add it").largeTarget()
                     }

@@ -56,7 +56,7 @@ struct BlockingView: View {
                 }
             }
         }
-        .refreshable {
+        .refreshing {
             await devices.refresh()
             await devices.loadAllTimeLimits()
         }

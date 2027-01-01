@@ -42,12 +42,15 @@ def arguments(text):
 
 
 def forms(localization):
-    """A localization's texts by form: "" for a plain one, the plural category, or a substitution's form."""
+    """A localization's texts by form: "" for a plain one, the plural category, "device:<device>" for a device's
+    wording, e.g. the iPad's, or a substitution's form."""
     texts = {}
     if "stringUnit" in localization:
         texts[""] = localization["stringUnit"]
     for category, variation in localization.get("variations", {}).get("plural", {}).items():
         texts[category] = variation["stringUnit"]
+    for device, variation in localization.get("variations", {}).get("device", {}).items():
+        texts[f"device:{device}"] = variation["stringUnit"]
     for name, substitution in localization.get("substitutions", {}).items():
         for category, variation in substitution.get("variations", {}).get("plural", {}).items():
             texts[f"{name}.{category}"] = variation["stringUnit"]
@@ -78,9 +81,9 @@ def check(path):
                 value = unit.get("value", "")
                 if language == "de" and "ß" in value:
                     problems.append(f"{where}: ß, which Swiss German writes ss")
-                if form == "" and arguments(value) != expected:
+                if (form == "" or form.startswith("device:")) and arguments(value) != expected:
                     problems.append(f"{where}: arguments {sorted(arguments(value))}, not {sorted(expected)}")
-                if form and "." not in form:
+                elif form and "." not in form:
                     if not set(arguments(value)) <= set(expected):
                         problems.append(f"{where}: arguments {sorted(arguments(value))}, not in {sorted(expected)}")
     return problems

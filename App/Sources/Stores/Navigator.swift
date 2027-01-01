@@ -1,8 +1,8 @@
 import Foundation
 import InternetBoxKit
 
-/// Where each tab is (02 › The app, *Navigation*): the app has no URL scheme, so Home's cards and alerts, and later
-/// notifications and Shortcuts, open screens through this.
+/// Where each tab is in a window (02 › The app, *Navigation*): the app has no URL scheme, so Home's cards and alerts,
+/// notifications and Shortcuts open screens through this. On the iPad, each window has its own (07 › P8.1).
 @MainActor
 @Observable
 final class Navigator {
@@ -20,6 +20,8 @@ final class Navigator {
     var devicesFilter = DeviceList.Filter.all
     /// The device list's search, e.g. an address from Home's alert about IP address conflicts.
     var devicesSearch = ""
+    /// Onboarding for another router, as a sheet: from Settings, or *Add it* in the banner.
+    var addingRouter: AddRouter?
 
     func open(_ route: Route) {
         switch route {

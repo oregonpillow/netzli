@@ -28,6 +28,7 @@ struct NetzliApp: App {
                     .onChange(of: scenePhase) { _, phase in app.scenePhaseChanged(to: phase) }
             }
         }
+        .commands { AppCommands() }
         // For the alerts (06 › Alerts), also when iOS starts the app just for it.
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             await app?.refreshInBackground()

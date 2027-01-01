@@ -56,7 +56,7 @@ struct WiFiView: View {
                 .advanced()
         }
         .navigationTitle("Wi-Fi")
-        .refreshable {
+        .refreshing {
             await router.refresh()
             if advancedMode { await wifi.loadAdvanced() }
         }
