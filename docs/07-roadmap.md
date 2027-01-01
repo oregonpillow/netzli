@@ -194,7 +194,7 @@ As in 06.
 - [x] **P6.3** The Everyday actions, with *Ask first* and the authentication rules (06 › *Actions*). *2026-12-31: the intents in `App/Sources/Intents/Intents.swift`, what they do in `Actions.swift`, with `ActionTests`; the decisions in 08.*
 - [x] **P6.4** The Advanced actions, which only run while Advanced mode is on (06 › *Advanced*). *2026-12-31: in `Intents.swift` and `Actions.swift`, with `ActionTests`.*
 - [x] **P6.5** More › Shortcuts: the automation ideas, the Action button and Control Center, and *Open Shortcuts* (06 › *More › Shortcuts*). *2027-01-01: `App/Sources/Features/More/ShortcutsView.swift`, with `MoreTests.testShortcutsPage`.*
-- [ ] **P6.6** Tests (06 › *Testing*).
+- [x] **P6.6** Tests (06 › *Testing*). *2027-01-01: `ShortcutsMetadataTests` checks what Shortcuts reads; the actions themselves are in `ActionTests`, the entities in `EntityTests`, `RouterAccess` in `RouterAccessTests`. The version is 1.1.0. Left: the owner's checks on an iPhone, below.*
 
 **Done when**
 
