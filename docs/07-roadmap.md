@@ -219,7 +219,7 @@ As in 06 › *Alerts*. In the app; no extension.
 
 ## P8 · iPad and Mac
 
-- [ ] **P8.1 iPad**: on wide screens, a sidebar (`NavigationSplitView`) instead of the tabs, with lists and details side by side (Devices, Live's breakdown); keyboard shortcuts (⌘R refreshes); pointer hover; several windows.
+- [x] **P8.1 iPad**: on wide screens, a sidebar (`NavigationSplitView`) instead of the tabs, with lists and details side by side (Devices, Live's breakdown); keyboard shortcuts (⌘R refreshes); pointer hover; several windows. *2027-01-01: the tabs' own iPad form (`.sidebarAdaptable`), with Live, Devices and More side by side (`TabStack`); ⌘R and ⌘1 to ⌘5 (`AppCommands`); a `Navigator` per window (`AppWindow`); the iPad's words in the string catalog; `IPadTests`, which CI runs on an iPad simulator, and the App Store's iPad screenshots. The decisions are in 08.*
 - [ ] **P8.2 Mac**: a native macOS destination of the same SwiftUI code (InternetBoxKit already runs on macOS 15), not Mac Catalyst, unless that turns out much simpler; write down why in 08. macOS has its own Local Network permission (macOS 15) and needs the App Sandbox's outgoing-network entitlement.
 - [ ] **P8.3 A menu bar item** on the Mac: ↓ and ↑ now, at the *Gentle* pace, and the internet status. A Mac at home is often on all day: show what's gathered since the app started, still kept in memory only.
 - [ ] **P8.4** The actions and alerts on iPad and Mac (06 › *Later*).

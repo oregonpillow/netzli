@@ -339,7 +339,10 @@ language's set goes to its language in App Store Connect.
 | 6 | Share Wi-Fi, with the QR code |
 | 7 | Speed test, with its result |
 
-The script makes both sizes App Store Connect asks for, about 3 minutes per size and language:
+The iPad has 6: Live shows the 5 GHz band's devices next to the breakdown, and Devices shows Noah's iPad next to the
+list, in place of 3 and 4.
+
+The script makes the sizes App Store Connect asks for, about 3 minutes per size and language:
 
 - **6.3-inch iPhone** ("iPhone with Dynamic Island, medium display"), the one size App Store Connect requires: the
   iPhone 18 Pro simulator, 1206 × 2622 pixels. App Store Connect scales them for the other iPhones. The 6.9-inch size
@@ -348,3 +351,6 @@ The script makes both sizes App Store Connect asks for, about 3 minutes per size
   built with the iOS 27.1 SDK or later, as Netzli is, and the store then shows a "made for iPhone Duo" badge. Netzli
   runs on it as on any iPhone, without a layout of its own (P8). **[owner]** try it on the Duo simulator before the
   release.
+- **13-inch iPad**, from 1.1, which runs on the iPad (P8.1): the iPad Pro 13-inch (M5) simulator, 2064 × 2752 pixels.
+  App Store Connect scales them for the other iPads. The script installs the app anew first, as the iPad keeps an
+  app's windows, and a window left from before shows as "1 Hidden Window".
