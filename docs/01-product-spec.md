@@ -13,7 +13,7 @@ What the app does and how it behaves. How it's built is in 02; which router func
 
 ## Navigation
 
-iPhone: a tab bar with five tabs. iPad (P8.1): the same tabs at the top, which become a sidebar with the button next to them, and start as one in landscape. On the iPad, Live, Devices and More show their list and what's chosen in it side by side, with "Choose a device" or "Choose a row" until something is; the other tabs, and the iPad in a narrow window, e.g. in Split View, show a stack as on the iPhone. Each window has its own tabs and screens. A keyboard's shortcuts: ⌘R refreshes the screen in front, as pulling down does, and ⌘1 to ⌘5 show the tabs. A Mac with Apple silicon runs the iPad app, in a window (00 › *Not goals*).
+iPhone: a tab bar with five tabs. iPad (P8.1): the same tabs at the top, which become a sidebar with the button next to them, and start as one in landscape. On the iPad, Live, Devices and More show their list and what's chosen in it side by side, with "Choose a device" or "Choose a row" until something is; the other tabs, and the iPad in a narrow window, e.g. in Split View, show a stack as on the iPhone. Each window has its own tabs and screens. A keyboard's shortcuts: ⌘R refreshes the screen in front, as pulling down does, and ⌘1 to ⌘5 show the tabs. A Mac with Apple silicon runs the iPad app, in a window (00 › *Not goals*). It speaks of an iPad there, e.g. "This iPad", as macOS tells the app it's on one; the problem report names the Mac.
 
 | Tab | Purpose |
 | --- | --- |
@@ -293,7 +293,7 @@ The screen, from the top:
 **What the report holds**, and nothing else. Each line is made from values of a known kind, e.g. a version, a number, a state or a function's name; never from text the router or a person wrote, which can hold anything:
 
 - **Netzli**: its version and build, the app's language, Advanced mode, Live's pace, how many routers are saved, and whether it's the demo.
-- **iPhone**: the model's identifier, e.g. `iPhone15,2`, the iOS version, how it's connected (Wi-Fi, mobile data, a VPN), and whether it may reach the local network.
+- **iPhone**: the model's identifier, e.g. `iPhone15,2`, the iOS version, how it's connected (Wi-Fi, mobile data, a VPN), and whether it may reach the local network. On an iPad, *iPad*; as the iPad app on a Mac, *Mac (iPad app)*, with the Mac's identifier, e.g. `Mac15,7`, and the macOS version, as the system tells the app an iPad's there.
 - **Router**: its model (`ProductClass`, e.g. `IB5-P-00`) and its firmware and hardware versions; how Netzli reaches it, as a kind, not the address (its name, a private address or a public one; HTTPS or plain HTTP; a certificate the user chose to trust); and the connection's state (*Connection states*), e.g. "not at home".
 - **What it has** (02 › *Capabilities*): fibre, DSL or Ethernet, and the link type; the Wi-Fi bands and guest access points; how many Ethernet ports and WLAN-Boxes; WireGuard; and the functions it doesn't have.
 - **What went wrong** in the last 7 days, newest first, at most 20: when, as a time ago; where (a read, a change, the connection, Live, the speed test, finding the router, the password); the router function's name, as in 05; the kind of error (02 › *Errors*), with the HTTP status and the router's error numbers; and how often it happened. Not the error's text: the router's and the app's messages can repeat what was sent or read, such as a name.

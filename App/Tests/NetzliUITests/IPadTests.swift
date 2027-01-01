@@ -58,6 +58,17 @@ final class IPadTests: XCTestCase {
         XCTAssertTrue(app.button(containing: "Lena's iPad").isSelected, "the list shows which one it is")
     }
 
+    /// More › Shortcuts leaves out what an iPad doesn't have, the Action button and NFC (07 › P8.2).
+    @MainActor
+    func testShortcuts() throws {
+        let app = try launch("-open", "shortcuts")
+        expect("In Control Center: Wake device.", in: app, timeout: 20)
+        expect("Add the Shortcuts control, then choose the shortcut.", in: app, scrolling: true)
+        expect("need an unlocked iPad", in: app)
+        XCTAssertFalse(app.element(containing: "Action button").exists, "an iPad has no Action button")
+        XCTAssertFalse(app.element(containing: "NFC").exists, "an iPad can't read NFC tags")
+    }
+
     /// ⌘1 to ⌘5 show the tabs, and ⌘R refreshes the screen in front.
     @MainActor
     func testKeyboard() throws {

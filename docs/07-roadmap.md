@@ -222,9 +222,9 @@ As in 06 › *Alerts*. In the app; no extension.
 No Mac app of its own (owner, 2027-01-01; 00 › *Not goals*): Macs with Apple silicon run the iPad app.
 
 - [x] **P8.1 iPad**: on wide screens, a sidebar (`NavigationSplitView`) instead of the tabs, with lists and details side by side (Devices, Live's breakdown); keyboard shortcuts (⌘R refreshes); pointer hover; several windows. *2027-01-01: the tabs' own iPad form (`.sidebarAdaptable`), with Live, Devices and More side by side (`TabStack`); ⌘R and ⌘1 to ⌘5 (`AppCommands`); a `Navigator` per window (`AppWindow`); the iPad's words in the string catalog; `IPadTests`, which CI runs on an iPad simulator, and the App Store's iPad screenshots. The decisions are in 08.*
-- [ ] **P8.2** The actions and alerts on the iPad (06 › *Later*). And the iPad app on a Mac with Apple silicon: check what works there, e.g. finding the router from a Mac on a cable, logging in, the actions in Shortcuts, the alerts, and which device the problem report names; fix it, or say in the app what doesn't work on a Mac.
+- [x] **P8.2** The actions and alerts on the iPad (06 › *iPad and Mac*). And the iPad app on a Mac with Apple silicon: check what works there, e.g. finding the router from a Mac on a cable, logging in, the actions in Shortcuts, the alerts, and which device the problem report names; fix it, or say in the app what doesn't work on a Mac. *2027-01-01: More › Shortcuts leaves out the Action button and NFC on an iPad (`IPadTests.testShortcuts`); the problem report names the Mac and macOS, not the iPad macOS makes the app see. On a Mac the app finds the router on a cable (#78) and logs in, and iOS's background refresh takes its request. The decisions are in 08.*
 
-**Done when**: every screen works on iPad in both orientations, in split view and in Stage Manager, with a keyboard and pointer too; and the iPad app works on a Mac with Apple silicon; **[owner]** checked on a real iPad and on a Mac.
+**Done when**: every screen works on iPad in both orientations, in split view and in Stage Manager, with a keyboard and pointer too; and the iPad app works on a Mac with Apple silicon; **[owner]** checked on a real iPad and on a Mac, including, on the Mac, Netzli's actions in the Shortcuts app and whether Settings › Alerts says background refresh reached the router.
 
 ## P9 · German, French and Italian
 

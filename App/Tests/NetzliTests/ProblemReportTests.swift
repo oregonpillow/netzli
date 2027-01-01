@@ -144,6 +144,14 @@ struct ProblemReportTests {
         )
     }
 
+    @Test("The iPad app on a Mac names the Mac and macOS, not the iPad that macOS makes it see")
+    func mac() {
+        var report = Self.report()
+        report.phone = .init(
+            model: "Mac15,7", system: "macOS 26.7.5", connection: .wired, localNetwork: .allowed, isMac: true)
+        #expect(report.text.contains("\nMac (iPad app): Mac15,7, macOS 26.7.5, wired, local network allowed\n"))
+    }
+
     @Test("Without a router, with nothing wrong, in the demo")
     func otherStates() {
         var report = Self.report()

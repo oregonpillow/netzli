@@ -20,12 +20,14 @@ struct ProblemReport: Equatable, Sendable {
     }
 
     struct Phone: Equatable, Sendable {
-        /// e.g. "iPhone15,2".
+        /// e.g. "iPhone15,2"; a Mac's, e.g. "Mac15,7".
         var model: String
-        /// e.g. "iOS 27.2".
+        /// e.g. "iOS 27.2"; on a Mac, "macOS 26.7.5".
         var system: String
         var connection: PhoneConnection?
         var localNetwork: LocalNetworkAccess?
+        /// The iPad app on a Mac with Apple silicon.
+        var isMac = false
     }
 
     struct Router: Equatable, Sendable {
@@ -147,7 +149,7 @@ struct ProblemReport: Equatable, Sendable {
         case .denied: parts.append("local network not allowed")
         case .unknown, nil: break
         }
-        let device = phone.model.hasPrefix("iPad") ? "iPad" : "iPhone"
+        let device = phone.isMac ? "Mac (iPad app)" : phone.model.hasPrefix("iPad") ? "iPad" : "iPhone"
         return "\(device): " + parts.joined(separator: ", ")
     }
 
@@ -331,10 +333,18 @@ enum ReportValue {
         return nil
     }
 
-    /// The model's identifier, e.g. "iPhone15,2"; in the simulator, the simulated model's.
+    /// The model's identifier, e.g. "iPhone15,2"; in the simulator, the simulated model's. As the iPad app on a Mac,
+    /// the Mac's, e.g. "Mac15,7": `uname` names an iPad there.
     static var phoneModel: String {
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
             return (token(simulated) ?? "?") + " (simulator)"
+        }
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            var size = 0
+            sysctlbyname("hw.model", nil, &size, nil, 0)
+            var model = [UInt8](repeating: 0, count: size)
+            guard size > 0, sysctlbyname("hw.model", &model, &size, nil, 0) == 0 else { return "Mac" }
+            return token(String(decoding: model.prefix { $0 != 0 }, as: UTF8.self)) ?? "Mac"
         }
         var system = utsname()
         uname(&system)
@@ -342,6 +352,17 @@ enum ReportValue {
             String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
         }
         return token(machine) ?? "?"
+    }
+
+    /// The system and its version, e.g. "iOS 27.2". As the iPad app on a Mac, macOS's, e.g. "macOS 26.7.5", from
+    /// `ProcessInfo`'s "Version 26.7.5 (Build 25G450)": `UIDevice` says iPadOS there.
+    @MainActor static var phoneSystem: String {
+        guard ProcessInfo.processInfo.isiOSAppOnMac else {
+            return [UIDevice.current.systemName, UIDevice.current.systemVersion].compactMap(token)
+                .joined(separator: " ")
+        }
+        let words = ProcessInfo.processInfo.operatingSystemVersionString.split(separator: " ")
+        return (["macOS"] + words.dropFirst().prefix(1).compactMap { token(String($0)) }).joined(separator: " ")
     }
 
     /// The app's language, in English, e.g. "German".
@@ -366,12 +387,10 @@ extension ProblemReport {
         let reach = router.map { Router.Reach($0.link.address, isDemo: $0.isDemo) }
         let isLocal = reach == .name || reach == .privateAddress || reach == .linkLocalAddress
         let phone = Phone(
-            model: ReportValue.phoneModel,
-            system: [UIDevice.current.systemName, UIDevice.current.systemVersion].compactMap(ReportValue.token)
-                .joined(separator: " "),
-            connection: app.phoneConnection,
+            model: ReportValue.phoneModel, system: ReportValue.phoneSystem, connection: app.phoneConnection,
             localNetwork: localNetwork ?? app.localNetwork
-                ?? (router?.state == .connected && isLocal ? .allowed : nil))
+                ?? (router?.state == .connected && isLocal ? .allowed : nil),
+            isMac: ProcessInfo.processInfo.isiOSAppOnMac)
         let problems = router?.problems ?? app.problems
         return ProblemReport(
             netzli: netzli, phone: phone,
