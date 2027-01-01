@@ -2012,6 +2012,50 @@
         }
       }
     },
+    "A button on the Home Screen: *Change schedule for now* to *Block until the schedule next allows*, for the children's tablets. A second button: *Follow the schedule*." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Kurzbefehl auf dem Home-Bildschirm: *Zeitplan für jetzt ändern* auf *Sperren, bis der Zeitplan wieder erlaubt*, für die Tablets der Kinder. Ein zweiter: *Dem Zeitplan folgen*."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un raccourci sur l’écran d’accueil: *Modifier la programmation pour maintenant* sur *Bloquer jusqu’au prochain déblocage programmé*, pour les tablettes des enfants. Un second: *Suivre la programmation*."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un comando rapido nella schermata Home: *Cambia la programmazione per adesso* su *Blocca fino al prossimo sblocco programmato*, per i tablet dei bambini. Un secondo: *Segui la programmazione*."
+          }
+        }
+      }
+    },
+    "A dark bedroom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein dunkles Schlafzimmer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une chambre sombre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una camera al buio"
+          }
+        }
+      }
+    },
     "A device opened the port itself (UPnP). While UPnP is on, it may open it again, and the VPN may then stop working." : {
       "localizations" : {
         "de" : {
@@ -2232,6 +2276,28 @@
         }
       }
     },
+    "A restart at night" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Neustart in der Nacht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un redémarrage la nuit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un riavvio di notte"
+          }
+        }
+      }
+    },
     "A schedule turns Wi-Fi off at set times, e.g. at night." : {
       "localizations" : {
         "de" : {
@@ -2408,6 +2474,50 @@
         }
       }
     },
+    "Action button" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionstaste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton Action"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasto Azione"
+          }
+        }
+      }
+    },
+    "Action button and Control Center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionstaste und Kontrollzentrum"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton Action et Centre de contrôle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasto Azione e Centro di Controllo"
+          }
+        }
+      }
+    },
     "Activity" : {
       "localizations" : {
         "de" : {
@@ -2580,6 +2690,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungila"
+          }
+        }
+      }
+    },
+    "Add the Shortcuts control, then choose the shortcut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die Steuerung von Kurzbefehle hinzu und wähle dann den Kurzbefehl."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez la commande de Raccourcis, puis choisissez le raccourci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi il controllo di Comandi Rapidi, poi scegli il comando rapido."
           }
         }
       }
@@ -3252,6 +3384,28 @@
         }
       }
     },
+    "An automation at a set time runs wherever this iPhone is: away from home without the VPN, it fails, and Shortcuts says why. For the same thing every school night, a schedule in the app works better: your router keeps it, even when no iPhone is at home." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Automation zu einer festen Zeit läuft, wo immer dieses iPhone ist: Unterwegs ohne VPN schlägt sie fehl, und Kurzbefehle sagt, warum. Für dasselbe an jedem Schulabend ist ein Zeitplan in der App besser: Dein Router behält ihn, auch wenn kein iPhone zu Hause ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une automatisation à heure fixe s’exécute où que soit cet iPhone: en déplacement sans le VPN, elle échoue, et Raccourcis dit pourquoi. Pour la même chose chaque soir d’école, une programmation dans l’app est préférable: votre routeur la garde, même quand aucun iPhone n’est à la maison."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un’automazione a un’ora fissa si avvia ovunque si trovi questo iPhone: fuori casa senza la VPN non riesce, e Comandi Rapidi dice perché. Per la stessa cosa ogni sera di scuola è meglio una programmazione nell’app: il router la mantiene, anche quando nessun iPhone è a casa."
+          }
+        }
+      }
+    },
     "An upper-case letter" : {
       "localizations" : {
         "de" : {
@@ -3512,6 +3666,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chiede Face ID o il codice quando apri Netzli."
+          }
+        }
+      }
+    },
+    "At 22:00, or when the Sleep Focus starts: *Set router lights* to 0 percent. At 07:00, back to 100." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um 22:00 oder wenn der Fokus «Schlafen» beginnt: *Leuchten des Routers einstellen* auf 0 Prozent. Um 07:00 wieder auf 100."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À 22:00, ou quand la concentration Sommeil commence: *Régler les voyants du routeur* sur 0 pour cent. À 07:00, de nouveau sur 100."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle 22:00, o quando inizia la full immersion Riposo: *Imposta le spie del router* allo 0 percento. Alle 07:00, di nuovo al 100."
           }
         }
       }
@@ -5225,6 +5401,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continua"
+          }
+        }
+      }
+    },
+    "Control Center and the Lock Screen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrollzentrum und Sperrbildschirm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centre de contrôle et écran verrouillé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centro di Controllo e schermata di blocco"
           }
         }
       }
@@ -7124,6 +7322,28 @@
         }
       }
     },
+    "Every day at 04:00: *Restart router*, with *Ask first* off, and the automation set to run without asking." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden Tag um 04:00: *Router neu starten*, mit *Zuerst fragen* aus, und die Automation so eingestellt, dass sie ohne Nachfrage läuft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque jour à 04:00: *Redémarrer le routeur*, avec *Demander d’abord* désactivé, et l’automatisation réglée pour s’exécuter sans demander."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni giorno alle 04:00: *Riavvia router*, con *Chiedi prima* disattivato e l’automazione impostata per avviarsi senza chiedere."
+          }
+        }
+      }
+    },
     "Every device is in Internet blocking already." : {
       "localizations" : {
         "de" : {
@@ -7762,6 +7982,28 @@
         }
       }
     },
+    "For example *Turn on the guest Wi-Fi for 4 hours*, or *Block internet* for one device. Actions that change something need an unlocked iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Beispiel *Gast-WLAN für 4 Stunden einschalten* oder *Internet sperren* für ein Gerät. Aktionen, die etwas ändern, brauchen ein entsperrtes iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par exemple *Activer le Wi-Fi invité pendant 4 heures*, ou *Bloquer Internet* pour un appareil. Les actions qui modifient quelque chose nécessitent un iPhone déverrouillé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad esempio *Attiva il Wi-Fi ospiti per 4 ore*, o *Blocca internet* per un dispositivo. Le azioni che modificano qualcosa richiedono un iPhone sbloccato."
+          }
+        }
+      }
+    },
     "For example a Pi-hole at home, or a public DNS service. If these servers don't answer, devices can't open websites. Devices use the new servers when they next reconnect." : {
       "localizations" : {
         "de" : {
@@ -8356,6 +8598,28 @@
         }
       }
     },
+    "Guest Wi-Fi by the door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gast-WLAN an der Haustür"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Wi-Fi invité près de la porte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi ospiti vicino alla porta"
+          }
+        }
+      }
+    },
     "Guest Wi-Fi duration" : {
       "localizations" : {
         "de" : {
@@ -8598,6 +8862,28 @@
         }
       }
     },
+    "Homework time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit für Hausaufgaben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’heure des devoirs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora dei compiti"
+          }
+        }
+      }
+    },
     "Host names" : {
       "localizations" : {
         "de" : {
@@ -8814,6 +9100,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Icona"
+          }
+        }
+      }
+    },
+    "Ideas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idee"
           }
         }
       }
@@ -10372,6 +10680,28 @@
         }
       }
     },
+    "Make a shortcut with one of the actions, then choose it in Settings › Action Button › Shortcut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle einen Kurzbefehl mit einer der Aktionen und wähle ihn dann unter Einstellungen › Aktionstaste › Kurzbefehl."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez un raccourci avec l’une des actions, puis choisissez-le dans Réglages › Bouton Action › Raccourci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un comando rapido con una delle azioni, poi sceglilo in Impostazioni › Tasto Azione › Comando rapido."
+          }
+        }
+      }
+    },
     "Manufacturer" : {
       "localizations" : {
         "de" : {
@@ -11340,6 +11670,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Netzli scrive un rapporto per i suoi sviluppatori: quale iPhone, router e versione di Netzli hai, e cosa è andato storto di recente. Niente sulla tua casa: nessun nome, indirizzo, password, rete Wi-Fi o impostazione. Netzli non lo invia: lo pubblichi tu su GitHub, dove tutti possono leggerlo. Ti serve un account GitHub."
+          }
+        }
+      }
+    },
+    "Netzli's actions are in the Shortcuts app: search for Netzli in its list of actions. They reach your router at home, or away from home with your VPN on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aktionen von Netzli sind in der App Kurzbefehle: Suche in ihrer Liste der Aktionen nach Netzli. Sie erreichen deinen Router zu Hause, oder unterwegs mit eingeschaltetem VPN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les actions de Netzli se trouvent dans l’app Raccourcis: recherchez Netzli dans sa liste d’actions. Elles atteignent votre routeur à la maison, ou en déplacement avec votre VPN activé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le azioni di Netzli sono nell’app Comandi Rapidi: cerca Netzli nel suo elenco di azioni. Raggiungono il router a casa, o fuori casa con la VPN attiva."
           }
         }
       }
@@ -12594,6 +12946,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri Impostazioni"
+          }
+        }
+      }
+    },
+    "Open Shortcuts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehle öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Raccourcis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Comandi Rapidi"
           }
         }
       }
@@ -15360,6 +15734,28 @@
         }
       }
     },
+    "Shortcuts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comandi Rapidi"
+          }
+        }
+      }
+    },
     "Show" : {
       "localizations" : {
         "de" : {
@@ -16770,6 +17166,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La rete %@ ha questo nome con un’altra password. Usa la stessa password o un altro nome."
+          }
+        }
+      }
+    },
+    "The Action button: *Wake device*." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aktionstaste: *Gerät aufwecken*."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bouton Action: *Réveiller un appareil*."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tasto Azione: *Riattiva un dispositivo*."
           }
         }
       }
@@ -20746,6 +21164,28 @@
         }
       }
     },
+    "Wake the PC" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den PC aufwecken"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réveiller le PC"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riattivare il PC"
+          }
+        }
+      }
+    },
     "Wake up" : {
       "localizations" : {
         "de" : {
@@ -21006,6 +21446,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Che cos’è?"
+          }
+        }
+      }
+    },
+    "When an NFC tag is held: *Turn on the guest Wi-Fi for 4 hours*, then *Share Wi-Fi*." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ein NFC-Tag gehalten wird: *Gast-WLAN für 4 Stunden einschalten*, dann *WLAN teilen*."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand un tag NFC est approché: *Activer le Wi-Fi invité pendant 4 heures*, puis *Partager le Wi-Fi*."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando si avvicina un tag NFC: *Attiva il Wi-Fi ospiti per 4 ore*, poi *Condividi Wi-Fi*."
           }
         }
       }

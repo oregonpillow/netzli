@@ -26,8 +26,8 @@ final class Navigator {
         case .device:
             tab = .devices
             devicesPath = [route]
-        case .internet, .speedTest, .blocking, .remoteAccess, .security, .network, .router, .settings, .routers,
-            .about:
+        case .internet, .speedTest, .blocking, .remoteAccess, .security, .network, .router, .shortcuts, .settings,
+            .routers, .about:
             tab = .more
             morePath = [route]
         case .vpnClient:
@@ -89,6 +89,8 @@ enum Route: Hashable {
     case security
     case network
     case router
+    /// More › Shortcuts: ideas for the app's actions (06 › *More › Shortcuts*).
+    case shortcuts
     case settings
     case routers
     case about

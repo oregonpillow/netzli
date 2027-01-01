@@ -26,6 +26,8 @@ the router's web page.
   or a daily time limit, a fixed IP address, or wake them up.
 - **Wi-Fi**: turn the Wi-Fi and the guest Wi-Fi on or off, change their names and passwords, and share them as a QR
   code.
+- **Shortcuts**: Netzli's actions in Shortcuts, for automations, the Action button and Control Center, e.g. the guest
+  Wi-Fi on for 4 hours from an NFC tag by the door, or the router's lights off at bedtime.
 - **And more**: speed tests, the router's own VPN with a QR code for each device, restarts and the router's lights.
   Advanced mode adds firewall levels, port forwarding, DNS servers and backups.
 

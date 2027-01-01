@@ -36,6 +36,9 @@ struct MoreView: View {
                 }
             }
             Section {
+                NavigationLink(value: Route.shortcuts) {
+                    Label("Shortcuts", systemImage: "square.2.layers.3d")
+                }
                 NavigationLink(value: Route.settings) {
                     Label("Settings", systemImage: "gear")
                 }
