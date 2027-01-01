@@ -67,7 +67,7 @@ struct DeviceView: View {
         }
         .navigationTitle(devices.device(mac).map(DeviceRow.name) ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable {
+        .refreshing {
             await devices.refresh()
             await load()
         }

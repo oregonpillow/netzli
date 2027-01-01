@@ -5,7 +5,8 @@ import SwiftUI
 /// The device list (01 › Devices): connected and offline devices, with search, filters, sorting, badges for this
 /// iPhone, new devices and blocked ones, and the download speed of those whose traffic the router measures.
 struct DevicesView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.listSelection) private var selection
     @Environment(RouterStore.self) private var router
     @Environment(DevicesStore.self) private var devices
     @Environment(LiveStore.self) private var live
@@ -14,7 +15,7 @@ struct DevicesView: View {
     @Environment(\.isOffline) private var isOffline
 
     var body: some View {
-        @Bindable var navigator = app.navigator
+        @Bindable var navigator = navigator
         let blocked = devices.blocked
         let speeds = live.snapshot.speeds(of: devices.all, now: .now)
         let shown = DeviceList.sorted(
@@ -23,7 +24,7 @@ struct DevicesView: View {
             by: sort, activity: speeds.mapValues { $0.down + $0.up })
         let connected = shown.filter(\.isConnected)
         let offline = shown.filter { !$0.isConnected }
-        List {
+        List(selection: selection) {
             Section {
                 Picker("Show", selection: $navigator.devicesFilter) {
                     ForEach(DeviceList.Filter.allCases, id: \.self) { filter in
@@ -85,8 +86,8 @@ struct DevicesView: View {
                 }
             }
         }
-        .refreshable { await router.refresh() }
-        .onChange(of: app.navigator.tab, initial: true) { _, tab in
+        .refreshing { await router.refresh() }
+        .onChange(of: navigator.tab, initial: true) { _, tab in
             if tab == .devices { devices.listAppeared() }
         }
         .watchLive([.wifiDevices, .ports])

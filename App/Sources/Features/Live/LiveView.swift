@@ -6,6 +6,7 @@ import SwiftUI
 /// Live (01 › Live): what the network is doing right now (*Now*), and how much each Wi-Fi device has used (*Usage*).
 struct LiveView: View {
     @Environment(RouterStore.self) private var router
+    @Environment(\.listSelection) private var selection
     @Environment(\.advancedMode) private var advancedMode
     @State private var page = Page.now
 
@@ -23,7 +24,7 @@ struct LiveView: View {
                     Text("Live needs your home network or your VPN.")
                 }
             } else {
-                List {
+                List(selection: selection) {
                     Section {
                         Picker("Show", selection: $page) {
                             Text("Now").tag(Page.now)
@@ -46,7 +47,7 @@ struct LiveView: View {
                         UsageSections()
                     }
                 }
-                .refreshable { await router.devices.refresh() }
+                .refreshing { await router.devices.refresh() }
             }
         }
         .navigationTitle("Live")

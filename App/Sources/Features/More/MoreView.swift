@@ -4,9 +4,10 @@ import SwiftUI
 /// The More tab (01 › More), with Security in Advanced mode.
 struct MoreView: View {
     @Environment(RouterStore.self) private var router
+    @Environment(\.listSelection) private var selection
 
     var body: some View {
-        List {
+        List(selection: selection) {
             Section {
                 NavigationLink(value: Route.internet) {
                     Label("Internet", systemImage: "globe")
@@ -109,7 +110,7 @@ struct InternetView: View {
             }
         }
         .navigationTitle("Internet")
-        .refreshable { await more.loadInternet() }
+        .refreshing { await more.loadInternet() }
         .task { await more.loadInternet() }
     }
 

@@ -24,7 +24,7 @@ struct HomeView: View {
         }
         .listSectionSpacing(.compact)
         .navigationTitle(router.name)
-        .refreshable {
+        .refreshing {
             await router.refresh()
             if advancedMode { await router.more.loadHomeAlerts() }
         }
@@ -135,7 +135,7 @@ private struct StatusLabel: View {
 
 /// Alerts, only when there are any (01 › Home).
 private struct AlertsSection: View {
-    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
     @Environment(RouterStore.self) private var router
     @Environment(\.advancedMode) private var advancedMode
 
@@ -153,19 +153,19 @@ private struct AlertsSection: View {
                         NavigationLink(value: Route.security) { AlertRow(alert: alert) }
                     case .conflict(let address):
                         OpeningRow {
-                            app.navigator.showDevices(search: address)
+                            navigator.showDevices(search: address)
                         } label: {
                             AlertRow(alert: alert)
                         }
                     case .blocked:
                         OpeningRow {
-                            app.navigator.showDevices(filter: .blocked)
+                            navigator.showDevices(filter: .blocked)
                         } label: {
                             AlertRow(alert: alert)
                         }
                     case .wifiOff:
                         OpeningRow {
-                            app.navigator.tab = .wifi
+                            navigator.tab = .wifi
                         } label: {
                             AlertRow(alert: alert)
                         }
@@ -199,7 +199,7 @@ private struct AlertRow: View {
 /// ↓ and ↑ now, with the last 15 minutes as a small chart, from the router's history read every 30 s (01 › Home,
 /// 04 › *Home*). Tap: Live.
 private struct InternetNow: View {
-    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
     @Environment(LiveStore.self) private var live
     @Environment(RouterStore.self) private var router
 
@@ -215,7 +215,7 @@ private struct InternetNow: View {
         if router.state.allowsReads, !live.snapshot.unavailable.contains(.internetHistory) {
             Section {
                 OpeningRow {
-                    app.navigator.tab = .live
+                    navigator.tab = .live
                 } label: {
                     VStack(alignment: .leading, spacing: 8) {
                         SummaryRow(title: "Internet now", systemImage: "arrow.up.arrow.down") {
@@ -238,13 +238,13 @@ private struct InternetNow: View {
 
 /// "13 connected · 4 on Wi-Fi, 9 wired", and the devices that are new since the list was last shown.
 private struct DevicesSummary: View {
-    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
     @Environment(DevicesStore.self) private var devices
 
     var body: some View {
         Section {
             OpeningRow {
-                app.navigator.showDevices()
+                navigator.showDevices()
             } label: {
                 SummaryRow(title: "Devices", systemImage: "laptopcomputer.and.iphone") {
                     if devices.list.value != nil || devices.list.isPlaceholder {
@@ -269,14 +269,14 @@ private struct DevicesSummary: View {
 
 /// "Wi-Fi on · Guest off", and the guest Wi-Fi's switch.
 private struct WiFiSummary: View {
-    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
     @Environment(WiFiStore.self) private var wifi
     @Environment(\.isOffline) private var isOffline
 
     var body: some View {
         Section {
             OpeningRow {
-                app.navigator.tab = .wifi
+                navigator.tab = .wifi
             } label: {
                 SummaryRow(title: "Wi-Fi", systemImage: "wifi") {
                     if let state {
@@ -361,13 +361,14 @@ private struct QuickActions: View {
 /// The one-time tip after onboarding (01 › Onboarding).
 private struct VPNTip: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         Section {
             HStack(alignment: .top) {
                 Button {
                     app.dismissVPNTip()
-                    app.navigator.open(.remoteAccess)
+                    navigator.open(.remoteAccess)
                 } label: {
                     Label("Away from home? Set up a VPN in More › Remote access.", systemImage: "lock.shield")
                         .foregroundStyle(.primary)

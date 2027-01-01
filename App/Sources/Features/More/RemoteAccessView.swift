@@ -74,7 +74,7 @@ struct RemoteAccessView: View {
             }
         }
         .navigationTitle("Remote access")
-        .refreshable { await more.loadRemoteAccess() }
+        .refreshing { await more.loadRemoteAccess() }
         .task { await more.loadRemoteAccess() }
         .sheet(isPresented: $adds) {
             AddVPNDeviceSheet()
@@ -367,7 +367,7 @@ struct VPNClientView: View {
             }
         }
         .navigationTitle(name)
-        .refreshable { await more.loadRemoteAccess() }
+        .refreshing { await more.loadRemoteAccess() }
         .task {
             if more.vpnClients.value == nil { await more.loadRemoteAccess() }
         }

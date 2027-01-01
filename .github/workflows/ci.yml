@@ -56,6 +56,15 @@ jobs:
           -resultBundlePath build/Netzli.xcresult
           SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 
+      # The iPad's own tests (07 › P8.1): the other UI tests run on the iPhone, and these skip there.
+      - name: iPad tests, in demo mode
+        run: >-
+          xcodebuild test-without-building -quiet -project Netzli.xcodeproj -scheme Netzli
+          -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2'
+          -derivedDataPath build/DerivedData
+          -resultBundlePath build/IPad.xcresult
+          -only-testing:NetzliUITests/IPadTests
+
       # What TestFlight and the App Store get: the tests build for debugging only.
       - name: Release build
         run: >-
@@ -74,7 +83,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Netzli.xcresult
-          path: build/Netzli.xcresult
+          path: |
+            build/Netzli.xcresult
+            build/IPad.xcresult
           retention-days: 7
 
   generated:

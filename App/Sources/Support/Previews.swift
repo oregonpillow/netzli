@@ -15,6 +15,7 @@ struct DemoPreview<Content: View>: View {
             content
                 .changeHost()
                 .environment(app)
+                .environment(app.navigator)
                 .environment(router)
                 .environment(router.devices)
                 .environment(router.wifi)

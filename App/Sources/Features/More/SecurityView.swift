@@ -27,7 +27,7 @@ struct SecurityView: View {
             DMZSection { sheet = .dmz }
         }
         .navigationTitle("Security")
-        .refreshable { await more.loadSecurity() }
+        .refreshing { await more.loadSecurity() }
         .task { await more.loadSecurity() }
         .sheet(item: $sheet) { sheet in
             switch sheet {

@@ -21,7 +21,11 @@ final class AppModel {
     }
 
     let storage: Storage
-    let navigator = Navigator()
+    /// The window in front (07 › P8.1): notifications, Shortcuts and the launch options open their screens there.
+    /// Each window has its own (`navigatorForNewWindow()`).
+    @ObservationIgnored private(set) var navigator = Navigator()
+    /// Every window's, e.g. to go back to Home in all of them for another router.
+    @ObservationIgnored private let windows = NSHashTable<Navigator>.weakObjects()
     let secrets = SecretsGate()
     /// What went wrong lately with the saved routers, and Netzli's crashes, for problem reports (02 › Problem
     /// reports).
@@ -59,8 +63,6 @@ final class AppModel {
     private(set) var scenePhase = ScenePhase.active
     /// The one-time tip after onboarding (01 › Onboarding): "Away from home? Set up a VPN…".
     private(set) var showsVPNTip = false
-    /// Onboarding for another router, as a sheet: from Settings, or *Add it* in the banner.
-    var addingRouter: AddRouter?
     /// Whether iOS lets Netzli reach the local network, as onboarding found out last, for problem reports.
     @ObservationIgnored var localNetwork: LocalNetworkAccess?
 
@@ -70,6 +72,7 @@ final class AppModel {
     /// Where the launch options open the app, once: `-tab` and `-open`.
     @ObservationIgnored private var launchNavigation: LaunchOptions?
     @ObservationIgnored private var backgroundSince: Date?
+    @ObservationIgnored private var unlocking: Task<Void, Never>?
     @ObservationIgnored private let monitor = NetworkMonitor()
     /// The alerts' notifications (06 › Alerts).
     @ObservationIgnored let notifications = AlertNotifications()
@@ -121,6 +124,34 @@ final class AppModel {
     /// How this iPhone is connected now, for problem reports.
     var phoneConnection: PhoneConnection? { monitor.connection }
 
+    // MARK: - Windows
+
+    /// A new window's tabs and screens. The first window takes the ones opened already, e.g. by the notification that
+    /// started the app.
+    func navigatorForNewWindow() -> Navigator {
+        let navigator = windows.contains(navigator) ? Navigator() : navigator
+        windows.add(navigator)
+        return navigator
+    }
+
+    /// The window the user turned to, e.g. by tapping in it.
+    func windowCameToFront(_ navigator: Navigator) {
+        self.navigator = navigator
+    }
+
+    /// Back to Home in every window, e.g. for another router.
+    private func resetNavigation() {
+        for navigator in windows.allObjects + [navigator] {
+            navigator.reset()
+        }
+    }
+
+    private func closeAddingRouter() {
+        for navigator in windows.allObjects + [navigator] {
+            navigator.addingRouter = nil
+        }
+    }
+
     // MARK: - Routers
 
     /// Shows a saved router: its cached snapshot at once, then what the router says.
@@ -135,7 +166,7 @@ final class AppModel {
             snapshot: storage.loadSnapshot(serialNumber: profile.serialNumber), app: self)
         activeSerial = profile.serialNumber
         saveProfiles()
-        navigator.reset()
+        resetNavigation()
         mode = .router(store)
     }
 
@@ -159,7 +190,7 @@ final class AppModel {
         profiles.append(profile)
         storage.demo = false
         if !storage.vpnTipShown { showsVPNTip = true }
-        addingRouter = nil
+        closeAddingRouter()
         activate(profile)
     }
 
@@ -230,7 +261,7 @@ final class AppModel {
     /// Enters the demo, from Welcome or Settings: it stays until the user leaves it.
     func enterDemo() async {
         storage.demo = true
-        addingRouter = nil
+        closeAddingRouter()
         let start = Task { await startDemo() }
         demoStart = start
         await start.value
@@ -244,7 +275,7 @@ final class AppModel {
             activate(profile)
             if let router { Task { await router.refresh() } }
         } else {
-            navigator.reset()
+            resetNavigation()
             mode = .onboarding
         }
     }
@@ -259,7 +290,7 @@ final class AppModel {
             // Thomas's laptop was added on this iPhone: its configuration is kept, in memory as long as the demo.
             let kept = await demo.vpnConfiguration(of: DemoHousehold.vpnDeviceAddedHere)
             let connection: any RouterConnection = faults.isEmpty ? demo : FaultyConnection(demo, faults: faults)
-            navigator.reset()
+            resetNavigation()
             let store = RouterStore(profile: Self.demoProfile(), link: .demo(connection), app: self)
             if let kept { store.more.vpnConfigurations.keep(kept, for: DemoHousehold.vpnDeviceAddedHere) }
             mode = .router(store)
@@ -300,11 +331,18 @@ final class AppModel {
         return outcome
     }
 
+    /// Asks for Face ID or the passcode once, also when several windows ask at the same time (07 › P8.1).
     func unlock() async {
-        switch await Authenticator.authenticate(reason: String(localized: "Unlock Netzli")) {
-        case .authenticated, .noPasscode: isLocked = false
-        case .refused: break
+        if let unlocking { return await unlocking.value }
+        let unlocking = Task {
+            switch await Authenticator.authenticate(reason: String(localized: "Unlock Netzli")) {
+            case .authenticated, .noPasscode: isLocked = false
+            case .refused: break
+            }
         }
+        self.unlocking = unlocking
+        await unlocking.value
+        self.unlocking = nil
     }
 
     func dismissVPNTip() {

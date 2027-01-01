@@ -70,7 +70,7 @@ struct RouterView: View {
             }
         }
         .navigationTitle("Router")
-        .refreshable { await more.loadRouter() }
+        .refreshing { await more.loadRouter() }
         .task { await more.loadRouter() }
     }
 }
