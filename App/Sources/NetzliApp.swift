@@ -18,12 +18,17 @@ struct NetzliApp: App {
     }
 
     var body: some Scene {
+        let app = app
         WindowGroup {
             if let app {
                 RootView()
                     .environment(app)
                     .onChange(of: scenePhase) { _, phase in app.scenePhaseChanged(to: phase) }
             }
+        }
+        // For the alerts (06 › Alerts), also when iOS starts the app just for it.
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await app?.refreshInBackground()
         }
     }
 }

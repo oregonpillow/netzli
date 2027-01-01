@@ -207,7 +207,7 @@ As in 06.
 
 As in 06 › *Alerts*. In the app; no extension.
 
-- [ ] **P7.1** Background refresh: the `BGAppRefreshTask`, its Info.plist entries, and the comparison with what's already known.
+- [x] **P7.1** Background refresh: the `BGAppRefreshTask`, its Info.plist entries, and the comparison with what's already known. *2027-01-01: `App/Sources/Alerts/`, with `AlertCheckTests`; which alerts are on is in `Storage`, with no switches yet, so nothing runs in the background until P7.2.*
 - [ ] **P7.2** The alerts (new device, router restarted, IP address conflict, public IP address changed) and Settings › Alerts, with the notification permission, and the *Block internet* and *Show* buttons.
 - [ ] **P7.3** Tests (06 › *Testing*).
 

@@ -34,6 +34,10 @@ struct RouterProfile: Codable, Hashable, Identifiable, Sendable {
     var deviceListShown: Date?
     /// The boot counter last seen, for the restart alert (06).
     var bootCounter: Int64?
+    /// The addresses of the IP address conflicts last seen, for their alert (06).
+    var conflicts: [String]?
+    /// The public IPv4 address last seen, for its alert (06).
+    var publicIPv4: String?
 
     var id: String { serialNumber }
 

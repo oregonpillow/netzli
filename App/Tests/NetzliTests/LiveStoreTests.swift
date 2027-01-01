@@ -81,12 +81,13 @@ struct LiveStoreTests {
 
     /// Waits until `condition` holds, for up to 10 s.
     static func wait(
-        _ what: String, sourceLocation: SourceLocation = #_sourceLocation, until condition: () -> Bool
+        _ what: String, within seconds: TimeInterval = 10, sourceLocation: SourceLocation = #_sourceLocation,
+        until condition: () -> Bool
     ) async throws {
-        let deadline = Date.now.addingTimeInterval(10)
+        let deadline = Date.now.addingTimeInterval(seconds)
         while !condition() {
             guard Date.now < deadline else {
-                Issue.record("no \(what) within 10 s", sourceLocation: sourceLocation)
+                Issue.record("no \(what) within \(Int(seconds)) s", sourceLocation: sourceLocation)
                 return
             }
             try await Task.sleep(for: .milliseconds(50))

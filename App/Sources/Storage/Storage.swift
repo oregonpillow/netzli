@@ -158,6 +158,7 @@ final class Storage {
         case demo = "demo"
         case vpnTipShown = "vpnTipShown"
         case livePace = "livePace"
+        case alerts = "alerts"
     }
 
     /// Advanced mode (01 › Settings): off by default.
@@ -188,6 +189,12 @@ final class Storage {
     var livePace: LivePace {
         get { defaults.string(forKey: Key.livePace.rawValue).flatMap(LivePace.init(rawValue:)) ?? .normal }
         set { defaults.set(newValue.rawValue, forKey: Key.livePace.rawValue) }
+    }
+
+    /// The alerts that are on (06 › Alerts): none by default.
+    var alerts: Set<AlertKind> {
+        get { Set((defaults.stringArray(forKey: Key.alerts.rawValue) ?? []).compactMap(AlertKind.init(rawValue:))) }
+        set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Key.alerts.rawValue) }
     }
 
     // MARK: - Files
