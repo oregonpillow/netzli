@@ -209,7 +209,7 @@ As in 06 › *Alerts*. In the app; no extension.
 
 - [x] **P7.1** Background refresh: the `BGAppRefreshTask`, its Info.plist entries, and the comparison with what's already known. *2027-01-01: `App/Sources/Alerts/`, with `AlertCheckTests`; which alerts are on is in `Storage`, with no switches yet, so nothing runs in the background until P7.2.*
 - [x] **P7.2** The alerts (new device, router restarted, IP address conflict, public IP address changed) and Settings › Alerts, with the notification permission, and the *Block internet* and *Show* buttons. *2027-01-01: `App/Sources/Alerts/AlertNotifications.swift` and `App/Sources/Features/Settings/AlertsView.swift`, with `AlertNotificationTests` and `DemoTests.testAlerts`.*
-- [ ] **P7.3** Tests (06 › *Testing*).
+- [x] **P7.3** Tests (06 › *Testing*). *2027-01-01: `AlertTests` taps the notifications as iOS shows them, which the demo sends with `-demoAlert`; the comparison and the notifications' words were tested with P7.1 and P7.2. Left: the owner's checks on an iPhone, below.*
 
 **Done when**
 

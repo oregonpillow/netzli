@@ -155,7 +155,8 @@ final class AlertNotifications: NSObject {
         }
     }
 
-    private func add(_ message: Message) async {
+    /// Sends `message`, now or `after` so many seconds.
+    private func add(_ message: Message, after seconds: TimeInterval? = nil) async {
         let content = UNMutableNotificationContent()
         content.title = message.title
         if let subtitle = message.subtitle { content.subtitle = subtitle }
@@ -165,11 +166,34 @@ final class AlertNotifications: NSObject {
         content.threadIdentifier = "\(message.info["router"] ?? "")-\(message.kind.rawValue)"
         content.userInfo = message.info.merging(["kind": message.kind.rawValue]) { first, _ in first }
         do {
-            try await center.add(UNNotificationRequest(identifier: message.id, content: content, trigger: nil))
+            let trigger = seconds.map { UNTimeIntervalNotificationTrigger(timeInterval: $0, repeats: false) }
+            try await center.add(UNNotificationRequest(identifier: message.id, content: content, trigger: trigger))
         } catch {
             Self.logger.notice("Notification not sent: \(error.localizedDescription, privacy: .public)")
         }
     }
+
+    #if DEBUG
+        /// `-demoAlert <kind>`, for UI tests (07 › P7.3): the alert that background refresh would send about the demo's
+        /// router, which it doesn't check, 8 seconds after iOS allowed notifications. Time for the test to go to the
+        /// Home Screen.
+        func sendDemo(_ kind: String) async {
+            let event: AlertEvent? =
+                switch kind {
+                case "newDevice": .newDevice(mac: "02:00:00:00:00:09", name: "Anna's MacBook Air", link: "Wi-Fi 5 GHz")
+                case "restarted":
+                    .restarted(at: .now.addingTimeInterval(-3600), cause: .firmwareUpdate, firmware: "15.21.40")
+                case "ipConflict": .ipConflict(address: "192.168.1.10", devices: ["Apple TV", "Anna's MacBook Air"])
+                case "publicAddress": .publicAddressChanged(vpnOn: true)
+                default: nil
+                }
+            guard let event, await allow() else { return }
+            center.removeAllDeliveredNotifications()
+            for message in Self.messages(for: [event], router: AppModel.demoProfile(), naming: false) {
+                await add(message, after: 8)
+            }
+        }
+    #endif
 
     // MARK: - Answering
 
@@ -194,7 +218,8 @@ final class AlertNotifications: NSObject {
     /// *Block internet* from a notification, as the action of that name does. Its answer is a second notification, as
     /// the app isn't open. Only on the notification's router: in demo mode, actions reach the demo's.
     static func block(mac: String, name: String, on serial: String, host: any ActionHost) async -> Message {
-        let actions = Actions(host: host) { _ in }
+        // A notification can't ask: nothing that needs asking first runs from one.
+        let actions = Actions(host: host) { _ in throw CancellationError() }
         let outcome: String
         if let demo = await host.demo(), demo.profile.serialNumber != serial {
             outcome = String(localized: "Leave the demo first: the alert is about your own router.")
@@ -218,22 +243,32 @@ final class AlertNotifications: NSObject {
 }
 
 extension AlertNotifications: UNUserNotificationCenterDelegate {
+    /// With a completion handler, not `async`: UIKit wants it called on the main thread, and the `async` form calls it
+    /// on another, which stops the app.
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         let info = response.notification.request.content.userInfo.reduce(into: [String: String]()) { info, entry in
             if let key = entry.key as? String, let value = entry.value as? String { info[key] = value }
         }
-        guard let kind = info["kind"].flatMap(Kind.init(rawValue:)) else { return }
         let button = Button(rawValue: response.actionIdentifier)
-        guard button != nil || response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        await respond(to: button, kind: kind, info: info)
+        let isTap = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        // Called once, on the main actor; the SDK doesn't mark it Sendable.
+        nonisolated(unsafe) let done = completionHandler
+        Task { @MainActor in
+            if let kind = info["kind"].flatMap(Kind.init(rawValue:)), button != nil || isTap {
+                await respond(to: button, kind: kind, info: info)
+            }
+            done()
+        }
     }
 
     /// While the app is open, a notification shows as a banner too.
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
     }
 }

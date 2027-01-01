@@ -14,6 +14,8 @@ import InternetBoxKit
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
 /// - `-demoDelay <seconds>`: each of the demo's changes takes this long, as on a real router.
 /// - `-demoSlow <call>`: the demo's reads whose path contains `<call>` take 10 s, e.g. to see a section's placeholder.
+/// - `-demoAlert <newDevice|restarted|ipConflict|publicAddress>`: in debug builds, the demo sends that alert as a
+///   notification, for UI tests (`AlertNotifications.sendDemo`).
 /// - `-screenshots`: the App Store's screenshots, in debug builds: the demo without its banner (02 › Release).
 /// - `-uiTesting`: started by a UI test. In debug builds, onboarding then fills in the router's password from the
 ///   named pipe at the environment's `NETZLI_TEST_PASSWORD_PIPE`, for the UI test with a real router
@@ -31,6 +33,7 @@ struct LaunchOptions: Equatable, Sendable {
     var isUnitTesting: Bool
     var testPasswordPipe: String?
     var hidesDemoBanner = false
+    var demoAlert: String?
 
     init(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
         let arguments = Array(arguments.dropFirst())
@@ -50,6 +53,7 @@ struct LaunchOptions: Equatable, Sendable {
         #if DEBUG
             if arguments.contains("-uiTesting") { testPasswordPipe = environment["NETZLI_TEST_PASSWORD_PIPE"] }
             hidesDemoBanner = arguments.contains("-screenshots")
+            demoAlert = values("-demoAlert").last
         #endif
     }
 }
