@@ -26,7 +26,7 @@ How to build the app, one phase at a time. **v1, the first App Store release, is
 | P5 · Release | Accessibility, polish, App Store: **v1.0** | 02 › *Release*, 08 |
 | P6 · Shortcuts | Actions and automations; no Siri | 06 |
 | P7 · Alerts | Background refresh; alerts for new devices, restarts, IP address conflicts and a new public IP address | 06 |
-| P8 · iPad and Mac | Sidebar layouts; a Mac app | below |
+| P8 · iPad | Sidebar layouts, several windows; the iPad app on a Mac | below |
 | P9 · German, French, Italian | Translated app, actions and App Store page | 01 › *Accessibility and languages* |
 | P10 · Reports and contributions | *Report a problem* in the app; GitHub's forms and triage; help for contributors | 01 › *Reporting a problem*, 02 › *Problem reports*, *Issues and contributions* |
 
@@ -217,14 +217,14 @@ As in 06 › *Alerts*. In the app; no extension.
 - **[owner]** *Block internet* from a notification on a locked iPhone asks to unlock first, then works.
 - 08 › H20 is answered. *The problem report's Alerts line shows how often background refresh ran in the last 7 days, and how often it reached the router (01 › Reporting a problem).*
 
-## P8 · iPad and Mac
+## P8 · iPad
+
+No Mac app of its own (owner, 2027-01-01; 00 › *Not goals*): Macs with Apple silicon run the iPad app.
 
 - [x] **P8.1 iPad**: on wide screens, a sidebar (`NavigationSplitView`) instead of the tabs, with lists and details side by side (Devices, Live's breakdown); keyboard shortcuts (⌘R refreshes); pointer hover; several windows. *2027-01-01: the tabs' own iPad form (`.sidebarAdaptable`), with Live, Devices and More side by side (`TabStack`); ⌘R and ⌘1 to ⌘5 (`AppCommands`); a `Navigator` per window (`AppWindow`); the iPad's words in the string catalog; `IPadTests`, which CI runs on an iPad simulator, and the App Store's iPad screenshots. The decisions are in 08.*
-- [ ] **P8.2 Mac**: a native macOS destination of the same SwiftUI code (InternetBoxKit already runs on macOS 15), not Mac Catalyst, unless that turns out much simpler; write down why in 08. macOS has its own Local Network permission (macOS 15) and needs the App Sandbox's outgoing-network entitlement.
-- [ ] **P8.3 A menu bar item** on the Mac: ↓ and ↑ now, at the *Gentle* pace, and the internet status. A Mac at home is often on all day: show what's gathered since the app started, still kept in memory only.
-- [ ] **P8.4** The actions and alerts on iPad and Mac (06 › *Later*).
+- [ ] **P8.2** The actions and alerts on the iPad (06 › *Later*). And the iPad app on a Mac with Apple silicon: check what works there, e.g. finding the router from a Mac on a cable, logging in, the actions in Shortcuts, the alerts, and which device the problem report names; fix it, or say in the app what doesn't work on a Mac.
 
-**Done when**: every screen works on iPad in both orientations, in split view and in Stage Manager, and on the Mac with keyboard and mouse; **[owner]** the Mac app is on TestFlight.
+**Done when**: every screen works on iPad in both orientations, in split view and in Stage Manager, with a keyboard and pointer too; and the iPad app works on a Mac with Apple silicon; **[owner]** checked on a real iPad and on a Mac.
 
 ## P9 · German, French and Italian
 

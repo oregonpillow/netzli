@@ -13,7 +13,7 @@ How the app is built. The router's wire protocol is in 03; the live-metrics engi
 | QR codes | CoreImage (`CIFilter.qrCodeGenerator`) |
 | Tests | Swift Testing; XCUITest for UI tests |
 | Project | XcodeGen (`project.yml`); Swift Package Manager for `InternetBoxKit` |
-| Later | App Intents (P6), BackgroundTasks and UserNotifications for alerts (P7), a Mac version (P8) |
+| After v1 | App Intents (P6), BackgroundTasks and UserNotifications for alerts (P7), the iPad (P8); no Mac app of its own: Macs with Apple silicon run the iPad app |
 | Minimum | iOS 18 (D7); `InternetBoxKit` also macOS 15, for tests and `ibox-probe` |
 
 No third-party dependencies (D6).

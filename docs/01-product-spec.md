@@ -13,7 +13,7 @@ What the app does and how it behaves. How it's built is in 02; which router func
 
 ## Navigation
 
-iPhone: a tab bar with five tabs. iPad (P8.1): the same tabs at the top, which become a sidebar with the button next to them, and start as one in landscape. On the iPad, Live, Devices and More show their list and what's chosen in it side by side, with "Choose a device" or "Choose a row" until something is; the other tabs, and the iPad in a narrow window, e.g. in Split View, show a stack as on the iPhone. Each window has its own tabs and screens. A keyboard's shortcuts: ⌘R refreshes the screen in front, as pulling down does, and ⌘1 to ⌘5 show the tabs. The Mac comes later (P8.2).
+iPhone: a tab bar with five tabs. iPad (P8.1): the same tabs at the top, which become a sidebar with the button next to them, and start as one in landscape. On the iPad, Live, Devices and More show their list and what's chosen in it side by side, with "Choose a device" or "Choose a row" until something is; the other tabs, and the iPad in a narrow window, e.g. in Split View, show a stack as on the iPhone. Each window has its own tabs and screens. A keyboard's shortcuts: ⌘R refreshes the screen in front, as pulling down does, and ⌘1 to ⌘5 show the tabs. A Mac with Apple silicon runs the iPad app, in a window (00 › *Not goals*).
 
 | Tab | Purpose |
 | --- | --- |

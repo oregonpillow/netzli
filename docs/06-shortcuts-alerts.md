@@ -239,4 +239,4 @@ No Live Activity: it would need a widget extension.
 
 ## Later
 
-- **iPad and Mac** (P8): the same actions and alerts.
+- **iPad** (P8.2): the same actions and alerts, and in the iPad app on a Mac with Apple silicon as far as macOS lets them run there.
