@@ -164,6 +164,7 @@ extension View {
                     case .security: SecurityView()
                     case .network: NetworkView()
                     case .router: RouterView()
+                    case .shortcuts: ShortcutsView()
                     case .settings: SettingsView()
                     case .routers: RoutersView()
                     case .about: AboutView()

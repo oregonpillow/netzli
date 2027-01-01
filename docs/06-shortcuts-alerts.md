@@ -156,7 +156,12 @@ No Siri phrases (*App Shortcuts*), no spoken answers and no Siri tips in the app
 
 ### More › Shortcuts
 
-A short page in the app: the automation ideas below, how to put a shortcut on the Action button or in Control Center (*The Action button and Control Center*), and *Open Shortcuts* (the `shortcuts://` URL).
+A short page in the app, in More above Settings (`ShortcutsView`), the same for every router and in demo mode:
+
+- where the actions are: in the Shortcuts app, by searching for Netzli in its list of actions; they reach the router at home, or away from home with the VPN on;
+- *Open Shortcuts* (the `shortcuts://` URL);
+- *Ideas*: the automation ideas below, each with the actions' names in italics, as Shortcuts shows them, e.g. *Turn on the guest Wi-Fi for 4 hours*; under them, that an automation at a set time fails away from home without the VPN, and that a schedule works better for every night;
+- *Action button and Control Center* (*The Action button and Control Center*), with the two examples.
 
 ## Automations
 
@@ -165,7 +170,7 @@ Ideas for More › Shortcuts and for the README. Each one is a Shortcuts persona
 | Idea | When | Actions |
 | --- | --- | --- |
 | Guest Wi-Fi by the door | An NFC tag is held | *Turn guest Wi-Fi on* for 4 hours, then *Share Wi-Fi* |
-| A dark bedroom | 22:00, or the Sleep focus starts | *Set router lights* to 0 %; at 07:00, back to 100 % |
+| A dark bedroom | 22:00, or the Sleep Focus starts | *Set router lights* to 0 %; at 07:00, back to 100 % |
 | Homework time | A button on the Home Screen | *Change schedule for now* › *Block until the schedule next allows* for the children's tablets (*Block internet* for a tablet without a schedule); a second button sets *Follow the schedule* again |
 | Wake the PC | The Action button | *Wake device* |
 | A restart at night | Every day at 04:00, *Ask first* off | *Restart router* |
@@ -181,7 +186,7 @@ The app has no widgets or controls of its own (00 › *Not goals*), but people c
 - **Action button**: make a shortcut with the action, then choose it in Settings › Action Button › Shortcut.
 - **Control Center and the Lock Screen**: add Shortcuts' own control and choose the shortcut.
 
-More › Shortcuts explains this, with two ready examples: *Turn guest Wi-Fi on* for 4 hours, and *Block internet* for a chosen device. Actions that change something need an unlocked iPhone (*Asking first, and Face ID*), so nothing changes from a locked one.
+More › Shortcuts explains this, with two examples: *Turn on the guest Wi-Fi for 4 hours*, and *Block internet* for a chosen device. Actions that change something need an unlocked iPhone (*Asking first, and Face ID*), so nothing changes from a locked one.
 
 ## Alerts
 

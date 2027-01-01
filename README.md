@@ -21,6 +21,8 @@ home network and what the internet is doing right now, and change the everyday s
 - **Devices**: who's connected and how much they use. Rename them, block their internet, give them a bedtime schedule
   or a daily time limit.
 - **Wi-Fi**: the Wi-Fi and the guest Wi-Fi, their names and passwords, and a QR code to share them.
+- **Shortcuts**: the app's actions in Shortcuts, for automations, the Action button and Control Center, e.g. the guest
+  Wi-Fi on for 4 hours from an NFC tag by the door, or the router's lights off at bedtime.
 - **And more**: speed tests, the router's own VPN, restarts and the router's lights. Advanced mode adds firewall
   levels, port forwarding, DNS servers and backups.
 

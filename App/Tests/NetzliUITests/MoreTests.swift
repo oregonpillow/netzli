@@ -131,6 +131,18 @@ final class MoreTests: XCTestCase {
         }
     }
 
+    /// More › Shortcuts (07 › P6.5): the ideas for the app's actions, and a link that opens Shortcuts.
+    @MainActor
+    func testShortcutsPage() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-tab", "more")
+        app.launch()
+        app.open("Shortcuts")
+        XCTAssertTrue(app.navigationBars["Shortcuts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.links["Open Shortcuts"].exists, "no link to Shortcuts")
+        expect("Guest Wi-Fi by the door", in: app)
+        expect("Settings › Action Button › Shortcut", in: app, scrolling: true)
+    }
+
     /// Settings › About › Report a problem (07 › P10.2, P10.3): the demo's report, with what went wrong, to copy or to
     /// open on GitHub, and the file of the demo's router's answers. The demo's router has been tested, so it doesn't
     /// ask how it goes.

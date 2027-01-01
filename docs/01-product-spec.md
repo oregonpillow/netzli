@@ -21,7 +21,7 @@ iPhone: a tab bar with five tabs. iPad and Mac get a sidebar later (P8).
 | **Live** | What the network is doing right now, and how much each Wi-Fi device has used. |
 | **Devices** | Everything that is or was connected, and what can be done with each device. |
 | **Wi-Fi** | The Wi-Fi and guest networks: on or off, names, passwords, sharing. |
-| **More** | Internet, speed test, internet blocking, remote access, network, router, security (A), settings. |
+| **More** | Internet, speed test, internet blocking, remote access, network, router, security (A), Shortcuts, settings. |
 
 Screens marked **(A)** below, or sections and actions inside screens marked so, only show with Advanced mode on.
 
@@ -192,6 +192,10 @@ Model, firmware, serial number and MAC address (each copies, *Look*), uptime, nu
 
 **(A) Backups**: save the settings to a file in Files, after Face ID or the passcode (*Secrets*), e.g. "internetbox-2026-12-03.cfg"; and restore from a file. A file that isn't a backup is refused before anything is sent; then it asks, naming the file, and the router restarts, with the "Restarting…" screen. If the router didn't restart (its count of starts didn't go up), the restore didn't happen either: "Nothing was restored. The router didn't restart, though it normally does after a restore. This can happen in the first few minutes after it starts: try again in a few minutes." (08 › H28). Say under them: "A backup holds all the router's settings, with its passwords. Keep it somewhere safe. Restoring one replaces every setting, and the router restarts."
 
+### Shortcuts
+
+Where the app's actions are (in the Shortcuts app, by searching for Netzli), ideas for automations, how to put a shortcut on the Action button or in Control Center, and *Open Shortcuts*: 06 › *More › Shortcuts*.
+
 ### Settings
 
 - **Routers**: the saved routers (name, model, address), add, remove, rename, and which one is active. The app switches by itself when it finds a different saved router.
@@ -199,7 +203,7 @@ Model, firmware, serial number and MAC address (each copies, *Look*), uptime, nu
 - **Live updates**: *Gentle* (5 s), *Normal* (2 s, the default), *Fast* (1 s, the internet figure only).
 - **App lock**: Face ID or the passcode when the app opens. Off by default.
 - **Demo mode**: enter or leave.
-- Later: **Alerts** (P7), and a **Shortcuts** page in More (P6): see 06.
+- Later: **Alerts** (P7): see 06.
 - **About**: version, *Report a problem* and *Suggest an idea* (*Reporting a problem*), source code, pyinternetbox, licences, the disclaimer, the privacy policy, "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that" (link), and "Need a setting that isn't here? The router's web page and pyinternetbox have the rest" (links).
 
 ## Safety
