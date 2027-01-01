@@ -50,15 +50,24 @@ public struct LocalNetwork: Sendable, Hashable, Codable {
         self.netmask = netmask
     }
 
-    /// The phone's network: `en0`, the Wi-Fi on an iPhone (02 › This iPhone). In the simulator, the Mac's first
-    /// interface with an IPv4 address that isn't link-local, e.g. a cable's, as `en0` is the Mac's Wi-Fi, which may be
-    /// off.
+    /// The phone's network (02 › This iPhone): the first of `en0`, `en1`, … with an IPv4 address that isn't link-local.
+    /// That's `en0`, the Wi-Fi, on an iPhone or iPad on Wi-Fi; a cable's otherwise, e.g. an iPad's USB-C Ethernet
+    /// adapter, or a Mac's, where the app runs as an iPad app or in the simulator, and `en0` may be its Wi-Fi, off.
     public static func current() -> LocalNetwork? {
-        #if targetEnvironment(simulator)
-            (0..<32).lazy.compactMap { current(interface: "en\($0)") }.first { $0.address.value >> 16 != 0xA9FE }
-        #else
-            current(interface: "en0")
-        #endif
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0, let first = list else { return nil }
+        defer { freeifaddrs(list) }
+        var found: [(number: Int, network: LocalNetwork)] = []
+        for entry in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let item = entry.pointee
+            let name = String(cString: item.ifa_name)
+            guard name.hasPrefix("en"), let number = Int(name.dropFirst(2)), let address = item.ifa_addr,
+                address.pointee.sa_family == UInt8(AF_INET), let netmask = item.ifa_netmask
+            else { continue }
+            let network = LocalNetwork(address: ipv4(address), netmask: ipv4(netmask))
+            if network.address.value >> 16 != 0xA9FE { found.append((number, network)) }
+        }
+        return found.min { $0.number < $1.number }?.network
     }
 
     /// The IPv4 address of an interface, from `getifaddrs`, e.g. `en0`.
