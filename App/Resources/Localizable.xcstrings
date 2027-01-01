@@ -3859,6 +3859,50 @@
         }
       }
     },
+    "Background App Refresh is off for Netzli, so it can't check for alerts. Turn it on in the Settings app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Hintergrundaktualisierung ist für Netzli ausgeschaltet, deshalb kann die App nicht nachsehen, ob es Hinweise gibt. Schalte sie in der App Einstellungen ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’actualisation en arrière-plan est désactivée pour Netzli: l’app ne peut donc pas vérifier s’il y a des alertes. Activez-la dans l’app Réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna app in background è disattivato per Netzli, quindi l’app non può controllare se ci sono avvisi. Attivalo nell’app Impostazioni."
+          }
+        }
+      }
+    },
+    "Background App Refresh isn't allowed on this iPhone, so Netzli can't check for alerts." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Hintergrundaktualisierung ist auf diesem iPhone nicht erlaubt, deshalb kann Netzli nicht nachsehen, ob es Hinweise gibt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’actualisation en arrière-plan n’est pas autorisée sur cet iPhone: Netzli ne peut donc pas vérifier s’il y a des alertes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna app in background non è consentito su questo iPhone, quindi Netzli non può controllare se ci sono avvisi."
+          }
+        }
+      }
+    },
     "Backups" : {
       "localizations" : {
         "de" : {
@@ -10012,6 +10056,28 @@
         }
       }
     },
+    "Last checked %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt nachgesehen %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière vérification %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimo controllo %@."
+          }
+        }
+      }
+    },
     "Last connected %@" : {
       "localizations" : {
         "de" : {
@@ -10748,6 +10814,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ricerca della tua Internet-Box…"
+          }
+        }
+      }
+    },
+    "Low Power Mode is on: Netzli can't check for alerts until it's off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Stromsparmodus ist eingeschaltet: Netzli kann erst wieder nachsehen, ob es Hinweise gibt, wenn er aus ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mode économie d’énergie est activé: Netzli ne peut pas vérifier s’il y a des alertes tant qu’il l’est."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modalità risparmio energetico è attiva: Netzli non può controllare se ci sono avvisi finché non la disattivi."
           }
         }
       }

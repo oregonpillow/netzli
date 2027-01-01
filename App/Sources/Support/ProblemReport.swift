@@ -62,6 +62,14 @@ struct ProblemReport: Equatable, Sendable {
         var state: String
     }
 
+    /// The alerts (06 › Alerts), when one is on: which, whether iOS lets Netzli check in the background, and how often
+    /// it did.
+    struct Alerts: Equatable, Sendable {
+        var kinds: [AlertKind]
+        var refresh: BackgroundRefresh.Status
+        var checks: [BackgroundRefresh.Check]
+    }
+
     var netzli: Netzli
     var phone: Phone
     var router: Router?
@@ -71,6 +79,7 @@ struct ProblemReport: Equatable, Sendable {
     /// The newest first.
     var crashes: [Crash]
     var now: Date
+    var alerts: Alerts?
 
     /// At most this many problems, the newest.
     static let problemsShown = 20
@@ -90,7 +99,9 @@ struct ProblemReport: Equatable, Sendable {
 
     /// The report, with the newest `kept` problems.
     func text(keeping kept: Int) -> String {
-        var lines = ["Netzli report", netzliLine, phoneLine, routerLine]
+        var lines = ["Netzli report", netzliLine]
+        if let alerts { lines.append(alertsLine(alerts)) }
+        lines += [phoneLine, routerLine]
         if let capabilities {
             lines += capabilityLines(capabilities)
         }
@@ -108,6 +119,24 @@ struct ProblemReport: Equatable, Sendable {
         ]
         if netzli.isDemo { parts.append("demo") }
         return "Netzli: " + parts.joined(separator: ", ")
+    }
+
+    /// e.g. "Alerts: newDevice, restarted; background refresh on; 12 checks in the last 7 days, 5 reached the router,
+    /// last: 2 h ago".
+    private func alertsLine(_ alerts: Alerts) -> String {
+        let checks = alerts.checks.filter { now.timeIntervalSince($0.date) < BackgroundRefresh.checksKept }
+        var parts = [
+            alerts.kinds.map(\.rawValue).joined(separator: ", "), "background refresh \(alerts.refresh.rawValue)",
+        ]
+        if let last = checks.last {
+            let count = checks.count == 1 ? "1 check" : "\(checks.count) checks"
+            let reached = checks.filter(\.reached).count
+            parts.append(
+                "\(count) in the last 7 days, \(reached) reached the router, last: \(Self.ago(last.date, now: now))")
+        } else {
+            parts.append("no checks in the last 7 days")
+        }
+        return "Alerts: " + parts.joined(separator: "; ")
     }
 
     private var phoneLine: String {
@@ -359,6 +388,11 @@ extension ProblemReport {
                     state: router.state.reportName)
             },
             capabilities: router?.capabilities, problems: problems.recent(now: now),
-            crashes: app.crashes.recent(now: now), now: now)
+            crashes: app.crashes.recent(now: now), now: now,
+            alerts: app.alerts.isEmpty
+                ? nil
+                : Alerts(
+                    kinds: AlertKind.allCases.filter(app.alerts.contains), refresh: .current,
+                    checks: app.backgroundChecks))
     }
 }

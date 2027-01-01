@@ -183,6 +183,23 @@ struct AlertCheckTests {
         #expect(await app.refreshInBackground().isEmpty)
     }
 
+    @Test("The background checks of the last 7 days are kept, with the settings")
+    func checksKept() {
+        let now = TestDates.tuesday(at: 15)
+        let old = BackgroundRefresh.Check(date: now.addingTimeInterval(-7 * 24 * 3600 - 60), reached: true)
+        let recent = BackgroundRefresh.Check(date: now.addingTimeInterval(-3600), reached: false)
+        let new = BackgroundRefresh.Check(date: now, reached: true)
+        #expect(BackgroundRefresh.noting(new, in: [old, recent]) == [recent, new])
+
+        let test = TestStorage()
+        defer { test.remove() }
+        #expect(test.storage.backgroundChecks.isEmpty)
+        test.storage.backgroundChecks = [recent, new]
+        #expect(test.storage.backgroundChecks == [recent, new])
+        test.storage.reset()
+        #expect(test.storage.backgroundChecks.isEmpty)
+    }
+
     static func profile() -> RouterProfile {
         RouterProfile(serialNumber: "SN0000000001", name: "Home", address: try! RouterAddress("127.0.0.1:1"))
     }

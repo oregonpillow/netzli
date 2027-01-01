@@ -43,6 +43,8 @@ final class AppModel {
     var alerts: Set<AlertKind> {
         didSet { storage.alerts = alerts }
     }
+    /// When background refresh ran lately, for Settings › Alerts and the problem report.
+    private(set) var backgroundChecks: [BackgroundRefresh.Check]
     /// How often Live reads (01 › Settings, *Live updates*).
     var livePace: LivePace {
         didSet {
@@ -85,6 +87,7 @@ final class AppModel {
         launchNavigation = launch
         advancedMode = storage.advancedMode
         alerts = storage.alerts
+        backgroundChecks = storage.backgroundChecks
         livePace = storage.livePace
         appLock = storage.appLock
         isLocked = storage.appLock
@@ -354,6 +357,7 @@ final class AppModel {
             } cache: { found, snapshot in
                 found.0.add(to: &snapshot)
             }
+            noteBackgroundCheck(reached: true)
             let events =
                 updateProfile(serialNumber) { AlertCheck.compare(reading, with: &$0, kinds: kinds) } ?? []
             if let profile = profiles.first(where: { $0.serialNumber == serialNumber }) {
@@ -361,9 +365,15 @@ final class AppModel {
             }
             return events
         } catch {
+            noteBackgroundCheck(reached: false)
             Self.logger.notice("Background refresh: \(error.localizedDescription, privacy: .public)")
             return []
         }
+    }
+
+    private func noteBackgroundCheck(reached: Bool, now: Date = .now) {
+        backgroundChecks = BackgroundRefresh.noting(.init(date: now, reached: reached), in: backgroundChecks)
+        storage.backgroundChecks = backgroundChecks
     }
 
     /// A notification's screen (06 › Alerts): on its router, which the app shows if it doesn't already. Nothing when

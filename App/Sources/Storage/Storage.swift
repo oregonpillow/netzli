@@ -159,6 +159,7 @@ final class Storage {
         case vpnTipShown = "vpnTipShown"
         case livePace = "livePace"
         case alerts = "alerts"
+        case backgroundChecks = "backgroundChecks"
     }
 
     /// Advanced mode (01 › Settings): off by default.
@@ -195,6 +196,15 @@ final class Storage {
     var alerts: Set<AlertKind> {
         get { Set((defaults.stringArray(forKey: Key.alerts.rawValue) ?? []).compactMap(AlertKind.init(rawValue:))) }
         set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Key.alerts.rawValue) }
+    }
+
+    /// When background refresh ran lately (06 › Alerts): times and whether it reached the router, nothing else.
+    var backgroundChecks: [BackgroundRefresh.Check] {
+        get {
+            defaults.data(forKey: Key.backgroundChecks.rawValue)
+                .flatMap { try? JSONDecoder().decode([BackgroundRefresh.Check].self, from: $0) } ?? []
+        }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.backgroundChecks.rawValue) }
     }
 
     // MARK: - Files

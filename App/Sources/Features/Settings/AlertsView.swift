@@ -6,8 +6,10 @@ import UIKit
 struct AlertsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     /// Notifications are off for Netzli in the Settings app.
     @State private var denied = false
+    @State private var refresh = BackgroundRefresh.Status.on
 
     var body: some View {
         Form {
@@ -30,6 +32,8 @@ struct AlertsView: View {
                     )
                     if app.isDemo {
                         Text("The demo sends no alerts: they come from your own router.")
+                    } else if let last = app.backgroundChecks.last(where: \.reached) {
+                        Text("Last checked \(Words.ago(last.date)).")
                     }
                 }
             }
@@ -42,9 +46,49 @@ struct AlertsView: View {
                     Text("Notifications are off for Netzli. Turn them on in the Settings app to get alerts.")
                 }
             }
+            if let problem = refreshProblem {
+                Section {
+                    if refresh == .off {
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                    } else {
+                        Text(problem)
+                    }
+                } footer: {
+                    if refresh == .off { Text(problem) }
+                }
+            }
         }
         .navigationTitle("Alerts")
-        .task { denied = await AlertNotifications.areDenied() }
+        .task { await check() }
+        // Back from the Settings app, or Low Power Mode changed.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await check() } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            Task { await check() }
+        }
+    }
+
+    private func check() async {
+        refresh = .current
+        denied = await AlertNotifications.areDenied()
+    }
+
+    /// Why iOS doesn't let Netzli check for alerts, if it doesn't.
+    private var refreshProblem: String? {
+        switch refresh {
+        case .on: nil
+        case .off:
+            String(
+                localized:
+                    "Background App Refresh is off for Netzli, so it can't check for alerts. Turn it on in the Settings app."
+            )
+        case .restricted:
+            String(localized: "Background App Refresh isn't allowed on this iPhone, so Netzli can't check for alerts.")
+        case .lowPowerMode: String(localized: "Low Power Mode is on: Netzli can't check for alerts until it's off.")
+        }
     }
 
     /// On asks for permission first; an alert stays off while notifications are off for Netzli.
