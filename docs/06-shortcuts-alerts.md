@@ -136,8 +136,8 @@ For settings that are Advanced in the app (05). **They only run while Advanced m
 
 | Action | Parameters | What it does |
 | --- | --- | --- |
-| **Turn port forwarding on or off** | rule (`PortForwardEntity`), on | `firewall.enable_port_forwarding`, which keeps the rest of the rule. Turning on a rule for the VPN's port while the VPN is on fails with the kit's refusal: the app asks to turn the VPN off first, an action doesn't (01 › *Security (A)*) |
-| **Set DNS servers for devices** | up to 2 addresses; none means "the router". E.g. a Pi-hole on and off again. | `dns.set_device_servers` |
+| **Turn port forwarding on or off** | rule (`PortForwardEntity`), on | `firewall.enable_port_forwarding`, which keeps the rest of the rule. Turning on a rule for the VPN's port while the VPN is on fails with the kit's refusal: the app asks to turn the VPN off first, an action doesn't (01 › *Security (A)*). Then `firewall.port_forwarding`, for the cache |
+| **Set DNS servers for devices** | first server, second server (IPv4 addresses, both optional; none means "the router"), router. E.g. a Pi-hole on and off again. | `dns.set_device_servers`, after the kit's check of the addresses, so a wrong one fails before the router is asked. "Devices use the new DNS servers when they next reconnect.", or "Devices ask the router again when they next reconnect." |
 
 Advanced mode can't hide actions from Shortcuts, which reads its list when the app is installed; refusing to run is the next best thing. A shortcut made while Advanced mode was on stops working when it's turned off, and says why. Each Advanced action checks the setting first, before it contacts the router.
 
