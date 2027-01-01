@@ -8,8 +8,8 @@ import InternetBoxKit
 /// - `-advanced`: Advanced mode on.
 /// - `-tab <home|live|devices|wifi|more>`, `-open <screen>`: a tab, or a screen of More (`Route`'s names, e.g.
 ///   `internet`, `speedTest`, `blocking`, `remoteAccess`, `vpnClient:<name>`, `security`, `network`, `router`,
-///   `settings`), of Live (`routerHealth`, `ports`, `port:<name>`, `band:<2.4GHz|5GHz|6GHz>`), of Wi-Fi
-///   (`radio:<band>`, `neighbours:<band>`), or a device (`device:<MAC>`).
+///   `shortcuts`, `settings`, `alerts`), of Live (`routerHealth`, `ports`, `port:<name>`,
+///   `band:<2.4GHz|5GHz|6GHz>`), of Wi-Fi (`radio:<band>`, `neighbours:<band>`), or a device (`device:<MAC>`).
 /// - `-demoFail <call>`, `-demoMissing <call>`, `-demoEmpty <call>`: the demo's calls whose path contains `<call>`
 ///   fail, are missing (404), or answer an empty list, for the states of 01 › *When something's missing*.
 /// - `-demoDelay <seconds>`: each of the demo's changes takes this long, as on a real router.
@@ -78,6 +78,7 @@ extension Navigator {
             case "router": .router
             case "shortcuts": .shortcuts
             case "settings": .settings
+            case "alerts": .alerts
             case "routers": .routers
             case "about": .about
             case "report": .report

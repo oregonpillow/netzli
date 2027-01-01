@@ -190,15 +190,25 @@ More › Shortcuts explains this, with two examples: *Turn on the guest Wi-Fi fo
 
 ## Alerts
 
-Phase P7, in the app. Settings › **Alerts**, each one off until turned on. Turning the first one on asks for permission to send notifications.
+Phase P7, in the app. Settings › **Alerts** (`AlertsView`): a switch for each, off until turned on, with a line under its name:
 
-- **New device**: "New on Home: Galaxy-S24, on Wi-Fi 5 GHz." Buttons: *Block internet* (needs an unlocked iPhone; a new device has no schedule, so it's blocked until allowed again) and *Show*, which opens the device's screen through the app's navigation (02 › *The app*).
-- **Router restarted**, with why, from `nmc.reboot_info` and `nmc.reboot_history` (`BootRecord.Cause`, as the Router screen words it):
-    - a firmware update: "Your router restarted at 03:12 for a firmware update, to 15.21.40." Swisscom installs updates by itself, usually at night, and an update always restarts the router: the start before has the `ShutdownReason` "Upgrade" (03 › *Quirks to keep*). The new version is `DeviceInfo:get`'s `SoftwareVersion`, which `RouterAccess` reads anyway to find the router; a version other than the profile's means an update too, should the history not say so;
+- **New device**: "When a device connects for the first time."
+- **Router restarted**: "With why, e.g. a firmware update or a power cut."
+- **IP address conflict**: "When two devices use the same IP address."
+- **Public IP address changed**: "VPN devices set up with your router's address then need a new configuration."
+
+Turning one on asks iOS for permission to send notifications, which iOS asks only the first time. While notifications are off for Netzli in the Settings app, the switch stays off, and the screen says "Notifications are off for Netzli. Turn them on in the Settings app to get alerts.", with *Open Settings* (`UIApplication.openNotificationSettingsURLString`). In demo mode the switches work, and the screen adds "The demo sends no alerts: they come from your own router."
+
+The notifications (`AlertNotifications`) have the switch's name as their title, and, with more than one router saved, the router's name under it. Tapping one opens what Home's alert of the same kind opens, on the notification's router, which the app shows if it doesn't already (`AppModel.open(_:on:)`); nothing for a router removed since. The app shows them as banners too while it's open.
+
+- **New device**: "New on Home: Galaxy-S24, on Wi-Fi 5 GHz.", or "New on Home: Galaxy-S24." when it left again. Buttons: *Block internet* (needs an unlocked iPhone; a new device has no schedule, so it's blocked until allowed again) and *Show*, which opens the device's screen through the app's navigation (02 › *The app*). *Block internet* works like the action of that name (`Actions.block(mac:name:isListed:on:)`), without opening the app, and a second notification says how it went, in the action's words, e.g. "Galaxy-S24 can't use the internet now." or an error of *Errors*. It acts only on the notification's router: in demo mode, where actions reach the demo, it says "Leave the demo first: the alert is about your own router." instead. More than 3 new devices at once are one notification, "4 new devices on Home.", which opens Devices.
+- **Router restarted**, with why, from `nmc.reboot_info` and `nmc.reboot_history` (`BootRecord.Cause`, as the Router screen words it); tapping it opens More › Router:
+    - a firmware update: "Your router restarted at 03:12 for a firmware update, to 15.21.40." Swisscom installs updates by itself, usually at night, and an update always restarts the router: the start before has the `ShutdownReason` "Upgrade" (03 › *Quirks to keep*). The new version is `DeviceInfo:get`'s `SoftwareVersion` (`devices.info`); a version other than the profile's means an update too, should the history not say so, or without a version, "Your router restarted at 03:12 for a firmware update.";
     - a power cut: "Your router restarted at 03:12, after a power cut.";
     - the router itself: "Your router restarted itself at 03:12, after a problem.";
-    - a restart someone asked for, e.g. in the web interface: "Your router was restarted at 03:12." One from Netzli, in the app or from a shortcut, isn't announced: Netzli gives the router the reason "Netzli" (`nmc.reboot`), which the history keeps, and whoever asked knows.
-- **IP address conflict**: from `nmc.ip_conflicts`.
+    - a restart someone asked for, e.g. in the web interface: "Your router was restarted at 03:12." One from Netzli, in the app or from a shortcut, isn't announced: Netzli gives the router the reason "Netzli" (`nmc.reboot`), which the history keeps, and whoever asked knows;
+    - anything else: "Your router restarted at 03:12."; without the time in the history, "Your router restarted."
+- **IP address conflict**: from `nmc.ip_conflicts`, in Home's words: "Anna's iPad and Lena's laptop use 192.168.1.10." Tapping it opens Devices, searched for the address.
 - **Public IP address changed**: "Your public IP address changed." While the router's VPN is on (`wireguard.server_status`, read only when the address changed), also "VPN devices set up with the old one can't connect until they get a new configuration. DynDNS avoids this.", as a VPN device without DynDNS finds the router by its public IPv4 address (01 › *Remote access*). From `nmc.wan_status(details: true)`. The IPv4 address only: a home's IPv6 prefix rarely changes, and devices change their own IPv6 addresses all the time on purpose. The address isn't in the notification, so it doesn't show on the Lock Screen: *Show* opens More › Internet, which has it. No address, e.g. while the line is down, isn't a change: it compares addresses it saw.
 
 How it works:
@@ -222,6 +232,7 @@ No Live Activity: it would need a widget extension.
 - **Entity queries**: from a cache fixture, with renamed and forgotten devices, and two routers.
 - **What Shortcuts reads** (`ShortcutsMetadataTests`): the App Intents metadata in the app (`Metadata.appintents`), which the build extracts and Shortcuts reads when the app is installed. It lists exactly the actions above, by their titles, each with a description; each has its authentication (*Asking first, and Face ID*); every text in it, down to the choices and the sentences actions read as, is in German, French and Italian; and there are no Siri phrases (*No Siri*). An action the build can't describe is left out of Shortcuts without an error, so this catches what a build alone doesn't.
 - **Background refresh** (`AlertCheckTests`): the comparison (new devices, a new boot counter with each cause, a new firmware version, IP address conflicts, a new public IPv4 address, and none while the line is down) from made-up readings; what the task reads, against the demo's router; and that the app's refresh notes the same. On a device, start the task from the debugger with `BGTaskScheduler`'s `_simulateLaunchForTaskWithIdentifier:`.
+- **Notifications** (`AlertNotificationTests`): what each alert says, in the words of *Alerts*, and more than 3 new devices as one; where tapping one leads, on its router; *Block internet* against the demo's household, with the notification that says how it went. Settings › Alerts in the demo (`DemoTests.testAlerts`): the switches, with iOS's question the first time.
 - **On a device**, before each release with P6 or P7 work (07): an automation at home and one away from home; a shortcut on the Action button; the actions in Shortcuts from a TestFlight build; the alerts after a day of normal use.
 
 ## Later

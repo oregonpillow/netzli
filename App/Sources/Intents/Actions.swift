@@ -174,10 +174,15 @@ struct Actions {
     /// *Block internet*, like the device's switch (01 › Devices): a device without a schedule is blocked until it's
     /// allowed again; one with a schedule follows it again.
     func block(_ device: DeviceEntity) async throws -> LocalizedStringResource {
-        let schedule = try await changeDevice(device) { box, mac in
+        try await block(mac: device.macAddress, name: device.name, isListed: device.isListed, on: device.serialNumber)
+    }
+
+    /// *Block internet* for a device by its MAC address, e.g. from a new device's alert (06 › Alerts).
+    func block(mac: String, name: String, isListed: Bool, on serial: String) async throws -> LocalizedStringResource {
+        let schedule = try await changeDevice(mac: mac, name: name, isListed: isListed, on: serial) { box, mac in
             Schedule.single(in: try await box.devices.block(mac: mac).body)
         }
-        return Self.access(of: device.name, with: schedule)
+        return Self.access(of: name, with: schedule)
     }
 
     /// *Allow internet*: the schedule and the time limit off, and kept.
@@ -228,10 +233,15 @@ struct Actions {
     private func changeDevice(
         _ device: DeviceEntity, _ change: @escaping @Sendable (InternetBox, String) async throws -> Schedule?
     ) async throws -> Schedule? {
-        let mac = device.macAddress
-        let name = device.name
-        let isListed = device.isListed
-        return try await access.run(on: device.serialNumber) { box in
+        try await changeDevice(
+            mac: device.macAddress, name: device.name, isListed: device.isListed, on: device.serialNumber, change)
+    }
+
+    private func changeDevice(
+        mac: String, name: String, isListed: Bool, on serialNumber: String,
+        _ change: @escaping @Sendable (InternetBox, String) async throws -> Schedule?
+    ) async throws -> Schedule? {
+        try await access.run(on: serialNumber) { box in
             try await Self.checkListed(mac, name: name, isListed: isListed, box: box)
             return try await change(box, mac)
         } cache: { schedule, snapshot in

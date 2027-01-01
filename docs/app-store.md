@@ -84,7 +84,7 @@ DISCLAIMER: THIS APP IS NOT AFFILIATED WITH OR ENDORSED BY SWISSCOM OR WINGO.
 
 ### What's new
 
-Not needed for 1.0.
+Not needed for 1.0. 1.1's comes with its release, with Shortcuts and alerts, in all four languages; the App Review notes then add how to try them: the actions in the Shortcuts app, and More › Settings › Alerts, which in the demo works but sends nothing.
 
 ## German, French and Italian
 

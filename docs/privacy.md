@@ -5,7 +5,7 @@ hide:
 
 # Privacy policy
 
-*29 December 2026*
+*1 January 2027*
 
 **Netzli collects no data.** It has no servers, no accounts and no analytics, it doesn't send crash reports, and it
 doesn't track you.
@@ -14,6 +14,10 @@ doesn't track you.
 
 - Netzli talks only to your Internet-Box: on your home network, or through your router's VPN when you're away. What it
   reads from the router, e.g. the names of your devices, stays on your iPhone, so Netzli can show it at once next time.
+- If you turn on alerts, in *Settings › Alerts*, Netzli checks your router from time to time in the background, when
+  iOS lets it. The notifications come from your iPhone itself, not from a server. To tell what's new, Netzli keeps what
+  it saw last: the devices it has seen, the router's last restart and firmware version, IP address conflicts, and your
+  public IP address.
 - Your router's password, and the configurations of the VPN devices you add in Netzli, are in the iPhone's Keychain, on
   this iPhone only: not in iCloud, and not moved to another iPhone.
 - Live speeds are kept only while Netzli is open. Speed test results are kept on your iPhone. The router runs the speed
@@ -54,5 +58,6 @@ when.
 
 ## Changes
 
+- *1 January 2027*: alerts, and what Netzli keeps on your iPhone for them.
 - *29 December 2026*: *Reporting a problem*, what Netzli keeps on your iPhone for it, and the file of the router's
   answers.
