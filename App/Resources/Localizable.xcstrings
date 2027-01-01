@@ -1468,6 +1468,34 @@
         }
       }
     },
+    "%lld new devices on %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld neue Geräte im Netz «%2$@»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld new devices on %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld nouveaux appareils sur le réseau «%2$@»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld nuovi dispositivi nella rete «%2$@»."
+          }
+        }
+      }
+    },
     "%lld new since you last looked" : {
       "localizations" : {
         "de" : {
@@ -3094,6 +3122,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avvisi"
+          }
+        }
+      }
+    },
+    "Alerts come when iOS lets the app check, which can be hours later, and only while this iPhone is at home or on the VPN." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise kommen, wenn iOS die App nachsehen lässt, was Stunden später sein kann, und nur, während dieses iPhone zu Hause oder im VPN ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alertes arrivent quand iOS laisse l’app vérifier, ce qui peut prendre des heures, et seulement quand cet iPhone est à la maison ou sur le VPN."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli avvisi arrivano quando iOS lascia controllare l’app, anche ore dopo, e solo mentre questo iPhone è a casa o sulla VPN."
           }
         }
       }
@@ -9038,6 +9088,28 @@
         }
       }
     },
+    "IP address conflict" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IP-Adresskonflikt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflit d’adresse IP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflitto di indirizzi IP"
+          }
+        }
+      }
+    },
     "IPv4 is set to %@. Choosing a mode sets IPv4 and IPv6 alike, as the router's web page does." : {
       "localizations" : {
         "de" : {
@@ -10178,6 +10250,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lascia vuoto per mantenere la password attuale."
+          }
+        }
+      }
+    },
+    "Leave the demo first: the alert is about your own router." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlasse zuerst die Demo: Der Hinweis betrifft deinen eigenen Router."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez d’abord la démo: l’alerte concerne votre propre routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci prima dalla demo: l’avviso riguarda il tuo router."
           }
         }
       }
@@ -11740,6 +11834,106 @@
         }
       }
     },
+    "New device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Gerät"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo dispositivo"
+          }
+        }
+      }
+    },
+    "New devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Geräte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveaux appareils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovi dispositivi"
+          }
+        }
+      }
+    },
+    "New on %@: %@, on %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu im Netz «%1$@»: %2$@, über %3$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New on %1$@: %2$@, on %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau sur le réseau «%1$@»: %2$@, via %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo nella rete «%1$@»: %2$@, su %3$@."
+          }
+        }
+      }
+    },
+    "New on %@: %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu im Netz «%1$@»: %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New on %1$@: %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau sur le réseau «%1$@»: %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo nella rete «%1$@»: %2$@."
+          }
+        }
+      }
+    },
     "New password" : {
       "localizations" : {
         "de" : {
@@ -12506,6 +12700,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è stato ripristinato nulla"
+          }
+        }
+      }
+    },
+    "Notifications are off for Netzli. Turn them on in the Settings app to get alerts." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind für Netzli ausgeschaltet. Schalte sie in der App Einstellungen ein, um Hinweise zu erhalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications sont désactivées pour Netzli. Activez-les dans l’app Réglages pour recevoir des alertes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le notifiche sono disattivate per Netzli. Attivale nell’app Impostazioni per ricevere gli avvisi."
           }
         }
       }
@@ -13854,6 +14070,28 @@
         }
       }
     },
+    "Public IP address changed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffentliche IP-Adresse geändert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse IP publique modifiée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo IP pubblico cambiato"
+          }
+        }
+      }
+    },
     "Public IP address, %@" : {
       "localizations" : {
         "de" : {
@@ -14646,6 +14884,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spia del router"
+          }
+        }
+      }
+    },
+    "Router restarted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Router neu gestartet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Routeur redémarré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Router riavviato"
           }
         }
       }
@@ -17364,6 +17624,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La modifica non è stata applicata."
+          }
+        }
+      }
+    },
+    "The demo sends no alerts: they come from your own router." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Demo sendet keine Hinweise: Sie kommen von deinem eigenen Router."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La démo n’envoie pas d’alertes: elles viennent de votre propre routeur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La demo non invia avvisi: arrivano dal tuo router."
           }
         }
       }
@@ -20944,6 +21226,50 @@
         }
       }
     },
+    "VPN devices set up with the old one can't connect until they get a new configuration. DynDNS avoids this." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN-Geräte, die mit der alten eingerichtet wurden, können sich erst wieder verbinden, wenn sie eine neue Konfiguration erhalten. DynDNS vermeidet das."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils VPN configurés avec l’ancienne ne peuvent plus se connecter avant d’avoir reçu une nouvelle configuration. Le DynDNS évite cela."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi VPN configurati con quello vecchio non possono connettersi finché non ricevono una nuova configurazione. Il DynDNS lo evita."
+          }
+        }
+      }
+    },
+    "VPN devices set up with your router's address then need a new configuration." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN-Geräte, die mit der Adresse deines Routers eingerichtet sind, brauchen dann eine neue Konfiguration."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils VPN configurés avec l’adresse de votre routeur ont alors besoin d’une nouvelle configuration."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi VPN configurati con l’indirizzo del router hanno poi bisogno di una nuova configurazione."
+          }
+        }
+      }
+    },
     "Value" : {
       "localizations" : {
         "de" : {
@@ -21450,6 +21776,28 @@
         }
       }
     },
+    "When a device connects for the first time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn sich ein Gerät zum ersten Mal verbindet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand un appareil se connecte pour la première fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando un dispositivo si connette per la prima volta."
+          }
+        }
+      }
+    },
     "When an NFC tag is held: *Turn on the guest Wi-Fi for 4 hours*, then *Share Wi-Fi*." : {
       "localizations" : {
         "de" : {
@@ -21468,6 +21816,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quando si avvicina un tag NFC: *Attiva il Wi-Fi ospiti per 4 ore*, poi *Condividi Wi-Fi*."
+          }
+        }
+      }
+    },
+    "When two devices use the same IP address." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn zwei Geräte dieselbe IP-Adresse verwenden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand deux appareils utilisent la même adresse IP."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando due dispositivi usano lo stesso indirizzo IP."
           }
         }
       }
@@ -22066,6 +22436,28 @@
         }
       }
     },
+    "With why, e.g. a firmware update or a power cut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Grund, z. B. ein Firmware-Update oder ein Stromausfall."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec la raison, p. ex. une mise à jour du micrologiciel ou une coupure de courant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con il motivo, ad es. un aggiornamento del firmware o un’interruzione di corrente."
+          }
+        }
+      }
+    },
     "Without the devices at home, it uses only the internet, through your home." : {
       "localizations" : {
         "de" : {
@@ -22320,6 +22712,28 @@
         }
       }
     },
+    "Your public IP address changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine öffentliche IP-Adresse hat sich geändert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre adresse IP publique a changé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo indirizzo IP pubblico è cambiato."
+          }
+        }
+      }
+    },
     "Your router" : {
       "localizations" : {
         "de" : {
@@ -22426,6 +22840,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il router si sta riavviando. Ci vorrà qualche minuto."
+          }
+        }
+      }
+    },
+    "Your router restarted at %@ for a firmware update, to %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router ist um %1$@ für ein Firmware-Update neu gestartet, auf Version %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your router restarted at %1$@ for a firmware update, to %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur a redémarré à %1$@ pour une mise à jour du micrologiciel, vers la version %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router si è riavviato alle %1$@ per un aggiornamento del firmware, alla versione %2$@."
+          }
+        }
+      }
+    },
+    "Your router restarted at %@ for a firmware update." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router ist um %@ für ein Firmware-Update neu gestartet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur a redémarré à %@ pour une mise à jour du micrologiciel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router si è riavviato alle %@ per un aggiornamento del firmware."
+          }
+        }
+      }
+    },
+    "Your router restarted at %@, after a power cut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router ist um %@ neu gestartet, nach einem Stromausfall."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur a redémarré à %@, après une coupure de courant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router si è riavviato alle %@, dopo un’interruzione di corrente."
+          }
+        }
+      }
+    },
+    "Your router restarted at %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router ist um %@ neu gestartet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur a redémarré à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router si è riavviato alle %@."
+          }
+        }
+      }
+    },
+    "Your router restarted itself at %@, after a problem." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router hat sich um %@ selbst neu gestartet, nach einem Problem."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur a redémarré de lui-même à %@, après un problème."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router si è riavviato da solo alle %@, dopo un problema."
+          }
+        }
+      }
+    },
+    "Your router restarted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router ist neu gestartet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur a redémarré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router si è riavviato."
+          }
+        }
+      }
+    },
+    "Your router was restarted at %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Router wurde um %@ neu gestartet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre routeur a été redémarré à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router è stato riavviato alle %@."
           }
         }
       }

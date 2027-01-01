@@ -315,4 +315,34 @@ final class DemoTests: XCTestCase {
         app.open("About Netzli")
         expect("Not affiliated with or endorsed by Swisscom.", in: app)
     }
+
+    /// Settings › Alerts (07 › P7.2): every alert is off at first. Turning one on asks iOS for permission the first
+    /// time on this simulator; then it's on, and Settings says so.
+    @MainActor
+    func testAlerts() {
+        let app = XCUIApplication.netzli("-reset", "-demo", "-open", "settings")
+        app.launch()
+        app.open("Alerts")
+        XCTAssertTrue(app.navigationBars["Alerts"].waitForExistence(timeout: 10))
+        for kind in ["newDevice", "restarted", "ipConflict", "publicAddress"] {
+            expect(app.switches["alert-\(kind)"], value: "0")
+        }
+        expect("The demo sends no alerts", in: app)
+        let newDevice = app.switches["alert-newDevice"]
+        newDevice.flip()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) {
+            allow.tap()
+        }
+        expect(newDevice, value: "1")
+        newDevice.flip()
+        expect(newDevice, value: "0")
+        let restarted = app.switches["alert-restarted"]
+        restarted.flip()
+        expect(restarted, value: "1")
+        app.goBack()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Alerts'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("On"), row.label)
+    }
 }

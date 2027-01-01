@@ -69,6 +69,8 @@ final class AppModel {
     @ObservationIgnored private var launchNavigation: LaunchOptions?
     @ObservationIgnored private var backgroundSince: Date?
     @ObservationIgnored private let monitor = NetworkMonitor()
+    /// The alerts' notifications (06 › Alerts).
+    @ObservationIgnored let notifications = AlertNotifications()
     /// The demo starting, which an action waits for when iOS starts the app for it (`demo()`).
     @ObservationIgnored private var demoStart: Task<Void, Never>?
 
@@ -349,11 +351,27 @@ final class AppModel {
             } cache: { found, snapshot in
                 found.0.add(to: &snapshot)
             }
-            return updateProfile(serialNumber) { AlertCheck.compare(reading, with: &$0, kinds: kinds) } ?? []
+            let events =
+                updateProfile(serialNumber) { AlertCheck.compare(reading, with: &$0, kinds: kinds) } ?? []
+            if let profile = profiles.first(where: { $0.serialNumber == serialNumber }) {
+                await notifications.send(events, router: profile, naming: profiles.count > 1)
+            }
+            return events
         } catch {
             Self.logger.notice("Background refresh: \(error.localizedDescription, privacy: .public)")
             return []
         }
+    }
+
+    /// A notification's screen (06 › Alerts): on its router, which the app shows if it doesn't already. Nothing when
+    /// the router was removed since.
+    func open(_ route: Route?, on serialNumber: String, _ navigate: ((Navigator) -> Void)? = nil) {
+        if router?.profile.serialNumber != serialNumber {
+            guard let profile = profiles.first(where: { $0.serialNumber == serialNumber }) else { return }
+            show(profile)
+        }
+        if let route { navigator.open(route) }
+        navigate?(navigator)
     }
 
     /// Changes a saved router's profile. The active router's store keeps a copy of its profile, which it saves: the

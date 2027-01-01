@@ -2,7 +2,7 @@ import InternetBoxKit
 import LiveMetrics
 import SwiftUI
 
-/// Settings (01 › Settings): the routers, Advanced mode, Live updates, App lock, the demo, and About.
+/// Settings (01 › Settings): the routers, Advanced mode, Live updates, Alerts, App lock, the demo, and About.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @State private var appLockProblem: String?
@@ -33,6 +33,11 @@ struct SettingsView: View {
                 Text(
                     "How often Live asks the router: Gentle every 5 s, Normal every 2 s, Fast every second for the internet's speed. Faster updates give the router more work."
                 )
+            }
+            Section {
+                NavigationLink(value: Route.alerts) {
+                    LabeledContent("Alerts", value: Words.onOff(!app.alerts.isEmpty))
+                }
             }
             Section {
                 Toggle("App lock", isOn: appLock)

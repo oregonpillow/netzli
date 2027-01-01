@@ -13,6 +13,8 @@ struct NetzliApp: App {
         if let app {
             // For the actions in Shortcuts and their pickers (06), also when iOS starts the app just for one.
             AppDependencyManager.shared.add(dependency: app)
+            // For a tap on an alert, also when it starts the app (06 › Alerts).
+            app.notifications.start(app: app)
         }
         _app = State(initialValue: app)
     }

@@ -201,9 +201,9 @@ Where the app's actions are (in the Shortcuts app, by searching for Netzli), ide
 - **Routers**: the saved routers (name, model, address), add, remove, rename, and which one is active. The app switches by itself when it finds a different saved router.
 - **Advanced mode** switch, with one line about what it shows.
 - **Live updates**: *Gentle* (5 s), *Normal* (2 s, the default), *Fast* (1 s, the internet figure only).
+- **Alerts**: a switch for each alert, off until turned on; the row says *On* while one is: 06 › *Alerts*.
 - **App lock**: Face ID or the passcode when the app opens. Off by default.
 - **Demo mode**: enter or leave.
-- Later: **Alerts** (P7): see 06.
 - **About**: version, *Report a problem* and *Suggest an idea* (*Reporting a problem*), source code, pyinternetbox, licences, the disclaimer, the privacy policy, "Want weeks of history? pyinternetbox's exporter and Grafana dashboards do that" (link), and "Need a setting that isn't here? The router's web page and pyinternetbox have the rest" (links).
 
 ## Safety

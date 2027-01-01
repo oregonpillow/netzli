@@ -30,6 +30,9 @@ final class Navigator {
             .routers, .about:
             tab = .more
             morePath = [route]
+        case .alerts:
+            tab = .more
+            morePath = [.settings, route]
         case .vpnClient:
             tab = .more
             morePath = [.remoteAccess, route]
@@ -92,6 +95,8 @@ enum Route: Hashable {
     /// More › Shortcuts: ideas for the app's actions (06 › *More › Shortcuts*).
     case shortcuts
     case settings
+    /// Settings › Alerts (06 › Alerts).
+    case alerts
     case routers
     case about
     /// Report a problem (01 › *Reporting a problem*).

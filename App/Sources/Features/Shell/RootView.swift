@@ -166,6 +166,7 @@ extension View {
                     case .router: RouterView()
                     case .shortcuts: ShortcutsView()
                     case .settings: SettingsView()
+                    case .alerts: AlertsView()
                     case .routers: RoutersView()
                     case .about: AboutView()
                     case .report: ReportProblemView()

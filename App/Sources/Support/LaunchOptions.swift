@@ -78,6 +78,7 @@ extension Navigator {
             case "router": .router
             case "shortcuts": .shortcuts
             case "settings": .settings
+            case "alerts": .alerts
             case "routers": .routers
             case "about": .about
             case "report": .report
