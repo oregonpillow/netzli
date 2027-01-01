@@ -5759,6 +5759,28 @@
         }
       }
     },
+    "Control Center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrollzentrum"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centre de contrôle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centro di Controllo"
+          }
+        }
+      }
+    },
     "Control Center and the Lock Screen" : {
       "localizations" : {
         "de" : {
@@ -9618,6 +9640,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nel dubbio, scegli «Entrambi»."
+          }
+        }
+      }
+    },
+    "In Control Center: *Wake device*." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Kontrollzentrum: *Gerät aufwecken*."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le Centre de contrôle: *Réveiller un appareil*."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel Centro di Controllo: *Riattiva un dispositivo*."
           }
         }
       }

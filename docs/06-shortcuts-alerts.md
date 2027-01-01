@@ -165,6 +165,8 @@ A short page in the app, in More above Settings (`ShortcutsView`), the same for 
 - *Ideas*: the automation ideas below, each with the actions' names in italics, as Shortcuts shows them, e.g. *Turn on the guest Wi-Fi for 4 hours*; under them, that an automation at a set time fails away from home without the VPN, and that a schedule works better for every night;
 - *Action button and Control Center* (*The Action button and Control Center*), with the two examples.
 
+On an iPad, also as the iPad app on a Mac, the page leaves out what it doesn't have: the Action button, and *Guest Wi-Fi by the door*, as an iPad can't read NFC tags. Its *Wake the PC* is "In Control Center: *Wake device*.", and its last section is *Control Center*, without a header.
+
 ## Automations
 
 Ideas for More › Shortcuts and for the README. Each one is a Shortcuts personal automation, made of the app's actions.
@@ -188,7 +190,7 @@ The app has no widgets or controls of its own (00 › *Not goals*), but people c
 - **Action button**: make a shortcut with the action, then choose it in Settings › Action Button › Shortcut.
 - **Control Center and the Lock Screen**: add Shortcuts' own control and choose the shortcut.
 
-More › Shortcuts explains this, with two examples: *Turn on the guest Wi-Fi for 4 hours*, and *Block internet* for a chosen device. Actions that change something need an unlocked iPhone (*Asking first, and Face ID*), so nothing changes from a locked one.
+More › Shortcuts explains this, with two examples: *Turn on the guest Wi-Fi for 4 hours*, and *Block internet* for a chosen device. Actions that change something need an unlocked iPhone (*Asking first, and Face ID*), so nothing changes from a locked one. An iPad has Control Center, but no Action button; on a Mac, Control Center takes the Shortcuts control from macOS 26.
 
 ## Alerts
 
@@ -235,8 +237,11 @@ No Live Activity: it would need a widget extension.
 - **What Shortcuts reads** (`ShortcutsMetadataTests`): the App Intents metadata in the app (`Metadata.appintents`), which the build extracts and Shortcuts reads when the app is installed. It lists exactly the actions above, by their titles, each with a description; each has its authentication (*Asking first, and Face ID*); every text in it, down to the choices and the sentences actions read as, is in German, French and Italian; there are no Siri phrases (*No Siri*); and no text names Apple's products, e.g. Siri or the iPhone, in any language, the iPad's wording included (*No Siri*). An action the build can't describe is left out of Shortcuts without an error, so this catches what a build alone doesn't.
 - **Background refresh** (`AlertCheckTests`): the comparison (new devices, a new boot counter with each cause, a new firmware version, IP address conflicts, a new public IPv4 address, and none while the line is down) from made-up readings; what the task reads, against the demo's router; and that the app's refresh notes the same. On a device, start the task from the debugger with `BGTaskScheduler`'s `_simulateLaunchForTaskWithIdentifier:`.
 - **Notifications** (`AlertNotificationTests`): what each alert says, in the words of *Alerts*, and more than 3 new devices as one; where tapping one leads, on its router; *Block internet* against the demo's household, with the notification that says how it went. Settings › Alerts in the demo (`DemoTests.testAlerts`): the switches, with iOS's question the first time. The notifications as iOS shows them (`AlertTests`), which the demo sends with `-demoAlert` (02 › *Demo*): tapping one opens its screen, *Show* opens the device, and *Block internet* blocks it without opening the app, then says so.
+- **The iPad** (`IPadTests.testShortcuts`): More › Shortcuts without the Action button and NFC.
 - **On a device**, before each release with P6 or P7 work (07): an automation at home and one away from home; a shortcut on the Action button; the actions in Shortcuts from a TestFlight build; the alerts after a day of normal use.
 
-## Later
+## iPad and Mac
 
-- **iPad** (P8.2): the same actions and alerts, and in the iPad app on a Mac with Apple silicon as far as macOS lets them run there.
+P8.2. The actions and the alerts are the same on an iPad, with Face ID or Touch ID and its passcode, Background App Refresh and Low Power Mode as on an iPhone; only More › Shortcuts differs (*More › Shortcuts*). A notification or *Open device* opens the device in the window in front, next to the list (P8.1).
+
+A Mac with Apple silicon runs the iPad app (00 › *Not goals*). macOS tells it it's an iPad, so it uses the iPad's words, and the Mac's own entry in Devices is *This iPad*. Checked with the app on a Mac (08, 2027-01-01): it finds the router, also on a cable, and logs in; iOS's background refresh is there and takes the app's request; without Touch ID, e.g. with the lid closed, the Mac's password confirms what needs it. Whether macOS runs the refresh, and Netzli's actions in the Shortcuts app on a Mac, are the owner's check (07 › P8): Settings › Alerts says when background refresh last reached the router.
