@@ -88,7 +88,7 @@ struct IsDeviceConnectedIntent: AppIntent {
 struct BlockInternetIntent: AppIntent {
     static let title: LocalizedStringResource = "Block internet"
     static let description = IntentDescription(
-        "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while this iPhone is away."
+        "Like the switch on the device's screen: a device without a schedule can't use the internet until you allow it again; one with a schedule follows it again. For every night, a schedule in the app works better: your router keeps it, even while you're away."
     )
     static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
@@ -296,7 +296,7 @@ struct GetWiFiPasswordIntent: AppIntent {
 struct SetWiFiIntent: AppIntent {
     static let title: LocalizedStringResource = "Turn Wi-Fi on or off"
     static let description = IntentDescription(
-        "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while this iPhone is away."
+        "Turns every Wi-Fi network on or off, the guest Wi-Fi's too. For every night, the Wi-Fi schedule in the app works better: your router keeps it, even while you're away."
     )
     static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 

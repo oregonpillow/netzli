@@ -70,6 +70,37 @@ struct ShortcutsMetadataTests {
         #expect(untranslated.isEmpty, "\(untranslated.sorted())")
     }
 
+    /// App Store Connect refuses a build whose actions name Apple's products, e.g. "this iPhone" in a description
+    /// (ITMS-90626, 08). Its email named "iphone"; "siri" and "apple" are known too, and the others are as likely.
+    @Test("No Apple product names in what Shortcuts shows, in any language, nor in the iPad's wording")
+    func noProductNames() throws {
+        let texts = Self.texts(in: try Self.metadata())
+        let names = /(?i)\b(siri|apple|iphone|ipad|ipados|ipod|ios|macos)\b/
+        for language in ["en", "de", "fr", "it"] {
+            let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try #require(Bundle(path: path))
+            // The iPad's and the Mac's wording is in the stringsdict, as a device's variation.
+            let variations = NSDictionary(contentsOf: bundle.bundleURL.appending(path: "Localizable.stringsdict"))
+            for text in texts {
+                var shown = [bundle.localizedString(forKey: text, value: text, table: nil)]
+                if let variation = variations?[text] { shown += Self.strings(in: variation) }
+                for string in shown {
+                    #expect(string.firstMatch(of: names) == nil, "\(language): \(string)")
+                }
+            }
+        }
+    }
+
+    /// Every string in a property list's value.
+    static func strings(in node: Any) -> [String] {
+        switch node {
+        case let string as String: [string]
+        case let dictionary as [String: Any]: dictionary.values.flatMap(Self.strings)
+        case let array as [Any]: array.flatMap(Self.strings)
+        default: []
+        }
+    }
+
     /// The App Intents metadata in the app, as Shortcuts reads it.
     static func metadata() throws -> [String: Any] {
         let url = try #require(
