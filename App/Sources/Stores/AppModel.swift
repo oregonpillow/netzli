@@ -213,6 +213,9 @@ final class AppModel {
         guard let launch = launchNavigation else { return }
         launchNavigation = nil
         navigator.open(launch: launch)
+        #if DEBUG
+            if isDemo, let kind = launch.demoAlert { Task { await notifications.sendDemo(kind) } }
+        #endif
     }
 
     private func saveProfiles() {
